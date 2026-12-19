@@ -14,6 +14,7 @@ import { resolveRowId } from "@gridly/core";
 import type { GridColumnDef } from "./types.js";
 import { EditorCell } from "./EditorCell.js";
 import { defaultColumnValidate } from "./columnValidate.js";
+import { copySelection, cutSelection, type ClipboardTable } from "../clipboard/clipboard.js";
 import { useActiveCell } from "../focus/useActiveCell.js";
 
 const features = tableFeatures({ cellSelectionFeature });
@@ -95,6 +96,11 @@ export function Grid<TData extends RowData>({
   };
   const { activeCell, activate, move, clear } = useActiveCell(focusOrders);
   const [editingCell, setEditingCell] = useState<{ rowId: string; columnId: string } | null>(null);
+  const [clipboardError, setClipboardError] = useState<string | null>(null);
+  const reportClipboardError = (message: string) => {
+    setClipboardError(message);
+    setTimeout(() => setClipboardError(null), 3000);
+  };
   const rowVirtualizer = useVirtualizer({
     count: displayedRows.length,
     getScrollElement: () => scrollRef.current,
@@ -121,6 +127,29 @@ export function Grid<TData extends RowData>({
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if ((event.nativeEvent as KeyboardEvent).isComposing) return;
     if (isTextInput(event.target)) return;
+    const modifier = event.ctrlKey || event.metaKey;
+    if (modifier && (event.key === "c" || event.key === "x")) {
+      event.preventDefault();
+      if (table.getSelectedCellCount() === 0) return;
+      if (event.key === "c") {
+        copySelection(table as unknown as ClipboardTable)
+          .then((ok) => {
+            if (!ok) reportClipboardError("Clipboard copy failed");
+          })
+          .catch(() => reportClipboardError("Clipboard copy failed"));
+        return;
+      }
+      cutSelection(table as unknown as ClipboardTable<TData>, data, columns, onDataChange)
+        .then((ok) => {
+          if (!ok) {
+            reportClipboardError("Clipboard cut failed");
+            return;
+          }
+          table.resetCellSelection(true);
+        })
+        .catch(() => reportClipboardError("Clipboard cut failed"));
+      return;
+    }
     const direction =
       event.key === "ArrowUp"
         ? "up"
@@ -286,6 +315,11 @@ export function Grid<TData extends RowData>({
           ) : null}
         </tbody>
       </table>
+      {clipboardError !== null ? (
+        <span role="alert" aria-live="polite" className="gridly-clipboard-error">
+          {clipboardError}
+        </span>
+      ) : null}
     </div>
   );
 }
