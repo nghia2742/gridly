@@ -13,6 +13,7 @@ import { useState, useRef } from "react";
 import { resolveRowId } from "@gridly/core";
 import type { GridColumnDef } from "./types.js";
 import { EditorCell } from "./EditorCell.js";
+import { defaultColumnValidate } from "./columnValidate.js";
 import { useActiveCell } from "../focus/useActiveCell.js";
 
 const features = tableFeatures({ cellSelectionFeature });
@@ -236,11 +237,14 @@ export function Grid<TData extends RowData>({
                     const initial = cell.getValue();
                     const kind =
                       column?.editor ?? (typeof initial === "number" ? "number" : "text");
+                    const columnValidate =
+                      column?.validate ?? defaultColumnValidate(kind, column?.schema);
                     return (
                       <td key={cell.id} className="gridly-cell-editing">
                         <EditorCell
                           initial={initial}
                           kind={kind}
+                          validate={columnValidate}
                           onCommit={(value) =>
                             commitEditor({ rowId: row.id, columnId: cell.column.id }, value)
                           }

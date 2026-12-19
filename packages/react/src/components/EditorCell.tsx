@@ -1,13 +1,14 @@
 "use client";
 
 import { useForm } from "react-hook-form";
-import { useRef, type KeyboardEvent } from "react";
+import { useState, useRef, type KeyboardEvent } from "react";
 
 export type EditorKind = "text" | "number";
 
 export interface EditorCellProps {
   initial: unknown;
   kind: EditorKind;
+  validate: (value: unknown) => string | null;
   onCommit: (value: unknown) => void;
   onCancel: () => void;
 }
@@ -19,23 +20,37 @@ export interface EditorCellProps {
  * created for any other cell. Enter commits, Escape cancels, Tab commits and
  * closes, blur cancels (restores the original value).
  */
-export function EditorCell({ initial, kind, onCommit, onCancel }: EditorCellProps) {
+export function EditorCell({ initial, kind, validate, onCommit, onCancel }: EditorCellProps) {
   const { register, handleSubmit } = useForm<{ value: string }>({
     defaultValues: { value: initial == null ? "" : String(initial) },
   });
 
   const committed = useRef(false);
+  const [error, setError] = useState<string | null>(null);
 
   const commit = handleSubmit((data) => {
     if (committed.current) return;
-    committed.current = true;
     const raw = data.value;
+    let parsed: unknown = raw;
     if (kind === "number") {
-      const parsed = raw === "" ? undefined : Number(raw);
-      onCommit(parsed);
+      if (raw === "") {
+        parsed = undefined;
+      } else {
+        const numeric = Number(raw);
+        if (Number.isNaN(numeric)) {
+          setError("Invalid number");
+          return;
+        }
+        parsed = numeric;
+      }
+    }
+    const message = validate(parsed);
+    if (message !== null) {
+      setError(message);
       return;
     }
-    onCommit(raw);
+    committed.current = true;
+    onCommit(parsed);
   });
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -62,13 +77,19 @@ export function EditorCell({ initial, kind, onCommit, onCancel }: EditorCellProp
   return (
     <form onSubmit={(event) => event.preventDefault()}>
       <input
-        {...register("value")}
+        {...register("value", { onChange: () => setError(null) })}
         type={kind === "number" ? "number" : "text"}
         autoFocus
         onKeyDown={handleKeyDown}
         onBlur={handleBlur}
         aria-label="Cell editor"
+        aria-invalid={error !== null}
       />
+      {error !== null ? (
+        <span role="alert" aria-live="polite" className="gridly-editor-error">
+          {error}
+        </span>
+      ) : null}
     </form>
   );
 }

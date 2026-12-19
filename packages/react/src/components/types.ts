@@ -18,4 +18,8 @@ export interface GridColumnDef {
   editable?: boolean;
   /** Editor kind; defaults to number for numeric values, text otherwise. */
   editor?: "text" | "number";
+  /** Optional Zod schema overriding the default editor validation. */
+  schema?: import("zod").ZodTypeAny;
+  /** Optional plain validator (value) => error message or null; takes precedence over schema. */
+  validate?: (value: unknown) => string | null;
 }
