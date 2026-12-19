@@ -34,3 +34,5 @@ export type { CellChange, Transaction } from "./data/transaction.js";
 export { invertTransaction, applyTransaction } from "./data/transaction.js";
 export type { HistoryStep } from "./history/history.js";
 export { TransactionHistory } from "./history/history.js";
+export type { TsvDocument } from "./clipboard/tsv.js";
+export { parseTsv, serializeTsv } from "./clipboard/tsv.js";

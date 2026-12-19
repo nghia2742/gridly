@@ -138,3 +138,13 @@ Immutable update operations in `@gridly/core` return a discriminated result `{ s
 - `redo(rows, columns)` reapplies the last undone transaction **forward**; on success it returns to the undo stack. Empty stack or failure returns `null`.
 - `canUndo()` / `canRedo()` report availability; `undoDepth()` / `redoDepth()` expose stack depths.
 - One multi-cell transaction undoes as one action: a single `undo` reverses every cell of a batch paste.
+
+## 12. TSV clipboard contract (GRID-008)
+
+Framework-independent TSV in `@gridly/core`; no browser clipboard APIs are used (core stays importable in server environments).
+
+- `parseTsv(text): string[][]` — TAB separates fields, LF separates rows; CRLF and lone CR normalize to LF first. A single trailing LF does not produce an extra empty row; further empty lines yield rows with one empty field. Empty text yields zero rows; empty cells between tabs are preserved.
+- Quoted fields: a field starting with `"` reads quoted; TAB/LF inside quotes are literal; `""` is one literal quote; after the closing quote remaining characters until the separator append literally. Mid-field quotes are literal.
+- Deterministic malformed behavior: unterminated quotes consume the rest of the input as field content; ragged rows parse without error.
+- `serializeTsv(rows): string` — fields containing TAB, LF, CR, `"`, or leading/trailing whitespace are double-quote wrapped with inner quotes doubled; other fields verbatim; TAB between fields, LF between rows, no trailing LF.
+- Round-trip: `parseTsv(serializeTsv(x))` equals `x` for supported values. Limitations: trailing empty rows are not representable (trailing LF stripped on parse); no CSV comma semantics.
