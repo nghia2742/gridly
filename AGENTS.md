@@ -20,6 +20,7 @@ This file is the entry point for agent instructions. Read only the rule files re
 | Public API shape, exports, controlled/uncontrolled contracts, compatibility | `docs/agents/public-api.md` |
 | Unit/integration/E2E test expectations | `docs/agents/testing.md` |
 | CI/release/packaging, dependency policy, definition of done, workflow gates | `docs/agents/release.md` |
+| Git branches, commits, push, PR and merge approval | `docs/agents/git-workflow.md` |
 
 ## Project references
 

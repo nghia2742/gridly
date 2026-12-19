@@ -37,4 +37,4 @@ The skill is the single owner of the delivery sequence:
 5. Review the actual diff independently.
 6. Repair failures, then deliver with evidence.
 
-Do not begin implementation before the skill is loaded, and do not skip its test, review, or delivery gates. Move GitHub Project statuses according to `backlogs/README.md`; only the user or an authorized merge workflow may set an issue to `Done`.
+Do not begin implementation before the skill is loaded, and do not skip its test, review, or delivery gates. Follow `docs/agents/git-workflow.md` for branches, commits, push and Pull Requests. Move GitHub Project statuses according to `backlogs/README.md`; only the user or an authorized merge workflow may set an issue to `Done`.
