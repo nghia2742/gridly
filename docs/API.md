@@ -103,3 +103,13 @@ Before the first public release:
 - Document browser support and SSR behavior.
 - Mark experimental APIs clearly.
 - Use semantic versioning and a changelog.
+
+## 8. Core identity contract (GRID-004)
+
+Framework-independent types live in `@gridly/core` and are exported from its entry point.
+
+- **Cell address** is `{ rowId: string; columnId: string }`. Cells are never identified by a persistent row index: sorting and filtering change visual positions but must not change identity. `isSameCell(a, b)` compares structurally.
+- **Stable row ID** is supplied by `getRowId(row, index)` when provided; otherwise the documented default is `gridly-row-<ingestIndex>`, where `ingestIndex` is the row's position when data enters Gridly. The ID is captured once and does not follow sorting or filtering.
+- **Validation behavior**: a row ID must be a non-empty string without leading or trailing whitespace (whitespace-only rejected). A violating `getRowId` throws `RowIdContractError` at ingest time, before rendering or mutation; the error names the offending index. Column IDs follow the same rules.
+- **Columns** must expose a stable `id`; visual order, hiding and reordering never change it. `meta` is the extension point for framework features (for example `editable` flags layered by the React integration).
+- **Rows** expose `{ id, data }` where `data` is consumer-owned; Gridly never mutates it.
