@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { useRef } from "react";
 import { resolveRowId } from "@gridly/core";
 import type { GridColumnDef } from "./types.js";
+import { useActiveCell } from "../focus/useActiveCell.js";
 
 const features = tableFeatures({});
 
@@ -74,6 +75,14 @@ export function Grid<TData extends RowData>({
   });
 
   const displayedRows = table.getRowModel().rows;
+  const columnIds = table
+    .getHeaderGroups()
+    .flatMap((group) => group.headers.map((header) => header.column.id));
+  const focusOrders = {
+    rowIds: displayedRows.map((row) => row.id),
+    columnIds,
+  };
+  const { activeCell, activate } = useActiveCell(focusOrders);
   const rowVirtualizer = useVirtualizer({
     count: displayedRows.length,
     getScrollElement: () => scrollRef.current,
@@ -84,6 +93,7 @@ export function Grid<TData extends RowData>({
     initialRect: { width: 0, height: DEFAULT_HEIGHT },
   });
   const virtualItems = rowVirtualizer.getVirtualItems();
+
   const totalSize = rowVirtualizer.getTotalSize();
   const startOffset = virtualItems.length > 0 ? (virtualItems[0]?.start ?? 0) : 0;
   const lastEnd = virtualItems.length > 0 ? (virtualItems[virtualItems.length - 1]?.end ?? 0) : 0;
@@ -116,9 +126,23 @@ export function Grid<TData extends RowData>({
             if (!row) return null;
             return (
               <tr key={row.id}>
-                {row.getAllCells().map((cell) => (
-                  <td key={cell.id}>{cell.getValue() as ReactNode}</td>
-                ))}
+                {row.getAllCells().map((cell) => {
+                  const isActive =
+                    activeCell !== null &&
+                    activeCell.rowId === row.id &&
+                    activeCell.columnId === cell.column.id;
+                  return (
+                    <td
+                      key={cell.id}
+                      className={isActive ? "gridly-cell-active" : undefined}
+                      tabIndex={isActive ? 0 : undefined}
+                      aria-current={isActive ? "true" : undefined}
+                      onClick={() => activate({ rowId: row.id, columnId: cell.column.id })}
+                    >
+                      {cell.getValue() as ReactNode}
+                    </td>
+                  );
+                })}
               </tr>
             );
           })}
