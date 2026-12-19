@@ -1,6 +1,12 @@
 "use client";
 
-import { tableFeatures, useTable, type ColumnDef, type RowData } from "@tanstack/react-table";
+import {
+  cellSelectionFeature,
+  tableFeatures,
+  useTable,
+  type ColumnDef,
+  type RowData,
+} from "@tanstack/react-table";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { ReactNode } from "react";
 import { useRef } from "react";
@@ -8,7 +14,7 @@ import { resolveRowId } from "@gridly/core";
 import type { GridColumnDef } from "./types.js";
 import { useActiveCell } from "../focus/useActiveCell.js";
 
-const features = tableFeatures({});
+const features = tableFeatures({ cellSelectionFeature });
 
 /** Default estimated row height in pixels before measurement. */
 const DEFAULT_ROW_HEIGHT = 35;
@@ -99,11 +105,30 @@ export function Grid<TData extends RowData>({
   const lastEnd = virtualItems.length > 0 ? (virtualItems[virtualItems.length - 1]?.end ?? 0) : 0;
   const bottomOffset = Math.max(0, totalSize - lastEnd);
 
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if ((event.nativeEvent as KeyboardEvent).isComposing) return;
+    if (!event.shiftKey) return;
+    const direction =
+      event.key === "ArrowUp"
+        ? "up"
+        : event.key === "ArrowDown"
+          ? "down"
+          : event.key === "ArrowLeft"
+            ? "left"
+            : event.key === "ArrowRight"
+              ? "right"
+              : undefined;
+    if (direction === undefined) return;
+    event.preventDefault();
+    table.extendCellSelection(direction);
+  };
+
   return (
     <div
       ref={scrollRef}
       className={className}
       style={{ height: `${DEFAULT_HEIGHT}px`, overflow: "auto" }}
+      onKeyDown={handleKeyDown}
     >
       <table className="gridly-table">
         <thead>
@@ -131,12 +156,21 @@ export function Grid<TData extends RowData>({
                     activeCell !== null &&
                     activeCell.rowId === row.id &&
                     activeCell.columnId === cell.column.id;
+                  const isSelected = cell.getIsSelected();
+                  const classes = [
+                    isActive ? "gridly-cell-active" : undefined,
+                    isSelected ? "gridly-cell-selected" : undefined,
+                  ]
+                    .filter(Boolean)
+                    .join(" ");
                   return (
                     <td
                       key={cell.id}
-                      className={isActive ? "gridly-cell-active" : undefined}
+                      className={classes.length > 0 ? classes : undefined}
                       tabIndex={isActive ? 0 : undefined}
                       aria-current={isActive ? "true" : undefined}
+                      onMouseDown={cell.getSelectionStartHandler()}
+                      onMouseEnter={cell.getSelectionExtendHandler()}
                       onClick={() => activate({ rowId: row.id, columnId: cell.column.id })}
                     >
                       {cell.getValue() as ReactNode}
