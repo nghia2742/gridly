@@ -54,6 +54,22 @@ Before implementation:
 
 Do not copy V8 examples into a V9 implementation. Do not assume a feature exists in V9 until its current official documentation confirms it.
 
+### Verified V9 selection coverage (GRID-009)
+
+Checked against https://tanstack.com/table/v9/docs/framework/react/guide/cell-selection (2026-12-19). TanStack Table V9 `cellSelectionFeature` supplies Gridly's cell/range selection requirements, so **no duplicate selection owner is introduced**; Gridly core adds only stateless range calculations (`packages/core/src/selection/range.ts`) for Gridly-owned boundaries (clipboard paste bounds, undo/redo selection restore).
+
+Supplied by V9 (docs-verified):
+- Spreadsheet-style rectangular selections: click, drag, Shift-click extend with fixed anchor; Ctrl/Cmd multi-range include/exclude rectangles; `enableCellRangeSelection`/`enableMultiCellRangeSelection` toggles.
+- State stored as corners by **stable row and column IDs** (`CellSelectionRange { anchorRowId, anchorColumnId, focusRowId, focusColumnId, operation? }`) — matches Gridly's `CellAddress { rowId, columnId }` identity contract.
+- **Ranges survive sorting, filtering, column reordering**: corners stay pinned and the rectangle recomputes between them; hidden corner column makes the range inert until reshown; pagination resolves pre-pagination order.
+- Selection vs focus distinct: `cell.getIsSelected()` / `cell.getIsFocused()` separate; excluded anchor can be focused without selected.
+- Keyboard: imperative `table.moveCellSelection(direction)`, `table.extendCellSelection(direction)` (anchor fixed), `table.setFocusedCell(rowId, columnId)`, `table.selectAllCells()`, `table.resetCellSelection(true)`; cell selection ships no keyboard handling itself — Gridly's keyboard layer (GRID-014) drives these.
+- Boundaries: memoized `table.getCellSelectionBounds()` disjoint positive rectangles; `cell.getSelectionEdges()` outline sides; per-cell `enableCellSelection` opt-out wins over table option; non-selectable cells skipped by rectangles.
+- Data reset: selection auto-resets on `data` change unless `autoResetCellSelection: false`.
+- Rendering clipboard text from `getSelectedCellRangesData()` is left to the application by V9 docs; Gridly core TSV module (GRID-008) owns that conversion.
+
+Remaining Gridly-owned (not selection ownership): paste-bounds behavior beyond dataset edges (GRID-018), selection restore across undo/redo (GRID-007 consumers), focus/active-cell layer (GRID-012).
+
 ### Verified TanStack versions (GRID-003)
 
 Checked against official docs at https://tanstack.com/table/v9 and https://tanstack.com/virtual/v3 on 2026-12-19.
