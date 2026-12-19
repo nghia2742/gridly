@@ -1,2 +1,2 @@
-// The public Grid component and React adapters are added in GRID-010 onward.
-export {};
+export { Grid } from "./components/Grid.js";
+export type { GridColumnDef } from "./components/types.js";

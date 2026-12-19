@@ -9,7 +9,7 @@
   "scripts": {
     "typecheck": "pnpm --filter \"./packages/*\" run build && pnpm -r typecheck",
     "lint": "eslint .",
-    "test": "vitest run",
+    "test": "pnpm --filter \"./packages/*\" run build && vitest run",
     "build": "pnpm -r build",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
