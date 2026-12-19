@@ -15,6 +15,7 @@ import type { GridColumnDef } from "./types.js";
 import { EditorCell } from "./EditorCell.js";
 import { defaultColumnValidate } from "./columnValidate.js";
 import { copySelection, cutSelection, type ClipboardTable } from "../clipboard/clipboard.js";
+import { pasteTsv } from "../clipboard/paste.js";
 import { useActiveCell } from "../focus/useActiveCell.js";
 
 const features = tableFeatures({ cellSelectionFeature });
@@ -124,6 +125,18 @@ export function Grid<TData extends RowData>({
     return target.isContentEditable === true;
   };
 
+  const readClipboardText = async (): Promise<string | null> => {
+    const clipboard = typeof navigator !== "undefined" ? navigator.clipboard : undefined;
+    if (clipboard !== undefined && typeof clipboard.readText === "function") {
+      try {
+        return await clipboard.readText();
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  };
+
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if ((event.nativeEvent as KeyboardEvent).isComposing) return;
     if (isTextInput(event.target)) return;
@@ -148,6 +161,42 @@ export function Grid<TData extends RowData>({
           table.resetCellSelection(true);
         })
         .catch(() => reportClipboardError("Clipboard cut failed"));
+      return;
+    }
+    if (modifier && event.key === "v") {
+      event.preventDefault();
+      readClipboardText()
+        .then((text) => {
+          if (text === null || text === undefined) {
+            reportClipboardError("Clipboard paste failed");
+            return;
+          }
+          const anchor =
+            activeCell !== null
+              ? { rowId: activeCell.rowId, columnId: activeCell.columnId }
+              : {
+                  rowId: focusOrders.rowIds[0] ?? "",
+                  columnId: focusOrders.columnIds[0] ?? "",
+                };
+          const result = pasteTsv({
+            tsv: text,
+            anchor,
+            orders: focusOrders,
+            columns,
+            data,
+            displayedRows: displayedRows.map((row) => ({
+              id: row.id,
+              original: row.original as TData,
+            })),
+            onDataChange,
+          });
+          if (!result.ok) {
+            reportClipboardError(result.error ?? "Clipboard paste failed");
+            return;
+          }
+          table.resetCellSelection(true);
+        })
+        .catch(() => reportClipboardError("Clipboard paste failed"));
       return;
     }
     const direction =

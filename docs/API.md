@@ -205,6 +205,13 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 - Clipboard permission failures fall back gracefully: `navigator.clipboard.writeText` when available, legacy `document.execCommand("copy")` otherwise; failures surface the error instead of throwing.
 - Browser APIs are touched only inside handlers, never during module initialization; grid shortcuts skip text inputs and IME composition (GRID-014 guards).
 
+## 21. Multi-cell paste contract (GRID-018)
+
+- Ctrl+V (Cmd+V) reads clipboard text, parses TSV through core `parseTsv`, and maps the matrix onto target cells starting at the active cell (first cell when no active cell).
+- Pasted rows beyond the last row and columns beyond the last column clip at grid edges; the grid never extends or wraps pasted data.
+- All pasted values are validated before any write (column Zod schema/validator, number parsing per column editor kind); any invalid value rejects the whole paste all-or-nothing, no cells change, accessible error shown.
+- The whole paste commits as one immutable next-data change through `onDataChange` and is recorded as one history transaction via core `applyBatch`; inverting and reapplying that transaction reverses the entire paste with a single undo (round-trip tested).
+
 ## 19. Editor parsing and validation contract (GRID-016)
 
 - Column-level contract: `GridColumnDef.schema` (Zod) overrides default editor validation; `validate(value) => string | null` plain override takes precedence; otherwise defaults are Zod-backed (`z.string()` text, `z.number()` number).
