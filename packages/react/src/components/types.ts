@@ -14,4 +14,8 @@ export interface GridColumnDef {
   accessorKey?: string;
   /** Optional header text. */
   header?: ReactNode;
+  /** Cells in this column can be edited (double-click opens the editor). Default false. */
+  editable?: boolean;
+  /** Editor kind; defaults to number for numeric values, text otherwise. */
+  editor?: "text" | "number";
 }

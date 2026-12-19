@@ -9,9 +9,10 @@ import {
 } from "@tanstack/react-table";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { ReactNode } from "react";
-import { useRef } from "react";
+import { useState, useRef } from "react";
 import { resolveRowId } from "@gridly/core";
 import type { GridColumnDef } from "./types.js";
+import { EditorCell } from "./EditorCell.js";
 import { useActiveCell } from "../focus/useActiveCell.js";
 
 const features = tableFeatures({ cellSelectionFeature });
@@ -42,6 +43,7 @@ export function Grid<TData extends RowData>({
   className,
   overscan = DEFAULT_OVERSCAN,
   rowHeight = DEFAULT_ROW_HEIGHT,
+  onDataChange,
 }: {
   data: TData[];
   columns: GridColumnDef[];
@@ -51,6 +53,8 @@ export function Grid<TData extends RowData>({
   overscan?: number;
   /** Estimated row height in pixels before measurement. Default 35. */
   rowHeight?: number;
+  /** Called with immutable next data when an editor commits; absent means edits are not persisted. */
+  onDataChange?: (nextData: TData[]) => void;
 }): ReactNode {
   const scrollRef = useRef<HTMLDivElement>(null);
   // Default row IDs (no consumer getRowId) are captured per row object at first
@@ -89,6 +93,7 @@ export function Grid<TData extends RowData>({
     columnIds,
   };
   const { activeCell, activate, move, clear } = useActiveCell(focusOrders);
+  const [editingCell, setEditingCell] = useState<{ rowId: string; columnId: string } | null>(null);
   const rowVirtualizer = useVirtualizer({
     count: displayedRows.length,
     getScrollElement: () => scrollRef.current,
@@ -165,6 +170,29 @@ export function Grid<TData extends RowData>({
     }
   };
 
+  const openEditor = (address: { rowId: string; columnId: string }) => {
+    const column = columns.find((entry) => entry.id === address.columnId);
+    if (!column?.editable) return;
+    setEditingCell(address);
+  };
+
+  const closeEditor = () => {
+    setEditingCell(null);
+  };
+
+  const commitEditor = (address: { rowId: string; columnId: string }, value: unknown) => {
+    const column = columns.find((entry) => entry.id === address.columnId);
+    const field = column?.accessorKey ?? address.columnId;
+    const originalRow = displayedRows.find((row) => row.id === address.rowId)?.original as
+      TData | undefined;
+    closeEditor();
+    if (!originalRow) return;
+    const nextData = data.map((row) =>
+      row === originalRow ? ({ ...(row as object), [field]: value } as TData) : row,
+    );
+    onDataChange?.(nextData);
+  };
+
   return (
     <div
       ref={scrollRef}
@@ -199,6 +227,28 @@ export function Grid<TData extends RowData>({
                     activeCell.rowId === row.id &&
                     activeCell.columnId === cell.column.id;
                   const isSelected = cell.getIsSelected();
+                  const isEditing =
+                    editingCell !== null &&
+                    editingCell.rowId === row.id &&
+                    editingCell.columnId === cell.column.id;
+                  if (isEditing) {
+                    const column = columns.find((entry) => entry.id === cell.column.id);
+                    const initial = cell.getValue();
+                    const kind =
+                      column?.editor ?? (typeof initial === "number" ? "number" : "text");
+                    return (
+                      <td key={cell.id} className="gridly-cell-editing">
+                        <EditorCell
+                          initial={initial}
+                          kind={kind}
+                          onCommit={(value) =>
+                            commitEditor({ rowId: row.id, columnId: cell.column.id }, value)
+                          }
+                          onCancel={closeEditor}
+                        />
+                      </td>
+                    );
+                  }
                   const classes = [
                     isActive ? "gridly-cell-active" : undefined,
                     isSelected ? "gridly-cell-selected" : undefined,
@@ -214,6 +264,7 @@ export function Grid<TData extends RowData>({
                       onMouseDown={cell.getSelectionStartHandler()}
                       onMouseEnter={cell.getSelectionExtendHandler()}
                       onClick={() => activate({ rowId: row.id, columnId: cell.column.id })}
+                      onDoubleClick={() => openEditor({ rowId: row.id, columnId: cell.column.id })}
                     >
                       {cell.getValue() as ReactNode}
                     </td>

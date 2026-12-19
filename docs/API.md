@@ -190,6 +190,14 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 - Guards: all grid shortcuts skip when an IME composition is active (`nativeEvent.isComposing`) or when the event target is a text input (`INPUT`/`TEXTAREA`/`SELECT`/contenteditable), so editors are never hijacked.
 - First/last row/column: movement stops at the edge; no wrap-around.
 
+## 18. Active-cell editor lifecycle (GRID-015)
+
+- Double-clicking an editable column cell mounts one editor inside that cell only (`td class="gridly-cell-editing"`); non-editable columns never open an editor. `GridColumnDef.editable` opts in (default false); `editor` forces `text`/`number`, otherwise numeric values use the number editor.
+- Exactly one React Hook Form session per active editing cell (`react-hook-form` 7.94.0, peer React 19 OK); no form instance is created for any other cell.
+- Enter commits the edited value; the Grid builds immutable next data (row object cloned, field via `accessorKey` falling back to column ID) and calls the optional `onDataChange(nextData)` prop; editor closes. Escape cancels without calling `onDataChange`; blur (including Tab moving focus out) cancels and restores the original value.
+- Editing is separate from focus and selection: the editing cell carries `gridly-cell-editing`, not `gridly-cell-active`/`gridly-cell-selected`; grid-level shortcuts skip text inputs so editor keys are never hijacked.
+- `onDataChange` absent: commits still close the editor but are not persisted; the consumer owns the data source (controlled mode).
+
 ## 16. Cell and range selection contract (GRID-013)
 
 Selection's single authoritative owner is TanStack Table V9 `cellSelectionFeature` (registered in Grid; coverage in `docs/TECH_STACK.md`); Gridly adds no duplicate selection state.
