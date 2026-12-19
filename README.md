@@ -54,6 +54,9 @@ pnpm --filter playground dev
 The playground imports the library through workspace package exports, matching how a real consumer
 uses the published package.
 
+The `/demo` route renders a 10,000-row virtualized dataset: only visible rows plus overscan are in
+the DOM.
+
 ## CI
 
 GitHub Actions run on pull requests and on pushes to `main`: install with a frozen lockfile, lint,

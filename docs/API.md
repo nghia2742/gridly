@@ -166,6 +166,10 @@ Initial props (only these are implemented; editing, selection, sorting, clipboar
 - `data: TData[]` — consumer-owned rows; never mutated.
 - `columns: GridColumnDef[]` — typed adapter `{ id (required), accessorKey?, header? }`; `accessorKey` falls back to the column ID as the object-key accessor; `header` renders in `<th scope="col">`.
 - `getRowId?: (row, index) => string` — optional; absent uses the documented default `gridly-row-<ingestIndex>` (GRID-004 contract); invalid IDs throw `RowIdContractError` at ingest.
-- `className?: string` — root div class hook; the table itself always renders `class="gridly-table"` with semantic `table/thead/tbody/tr/th/td` markup.
+- `className?: string` — root div class hook; the scroll container is the root div itself (`overflow: auto`, default height 400px) and the table always renders `class="gridly-table"` with semantic `table/thead/tbody/tr/th/td` markup.
+- `overscan?: number` — rows rendered above and below the visible window; default 5.
+- `rowHeight?: number` — estimated row height in pixels before measurement; default 35.
+
+Row virtualization (GRID-011): only visible rows plus overscan are in the DOM; the virtual range connects to the final displayed row model (`table.getRowModel().rows`), so sorting/filtering re-maps stable row IDs to new visual positions without identity changes. Row keys are stable row IDs; two `aria-hidden` spacer rows carry scroll offsets inside `tbody`. The first render (SSR and hydration) shows the same visible window via the virtualizer's `initialRect` fallback.
 
 Row IDs stable; sorting/filtering later issues reorder without changing identity. Playground homepage imports `Grid` through package exports (`@gridly/react` ".") and renders sample data SSR (verified: Name/Age headers plus Alpha/Beta/Gamma rows in prerendered HTML).

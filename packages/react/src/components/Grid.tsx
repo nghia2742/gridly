@@ -1,31 +1,54 @@
 "use client";
 
 import { tableFeatures, useTable, type ColumnDef, type RowData } from "@tanstack/react-table";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import type { ReactNode } from "react";
+import { useRef } from "react";
 import { resolveRowId } from "@gridly/core";
 import type { GridColumnDef } from "./types.js";
 
 const features = tableFeatures({});
 
+/** Default estimated row height in pixels before measurement. */
+const DEFAULT_ROW_HEIGHT = 35;
+
+/** Default overscan rows rendered above and below the visible window. */
+const DEFAULT_OVERSCAN = 5;
+
+/** Default scroll container height in pixels. */
+const DEFAULT_HEIGHT = 400;
+
 /**
- * Initial public React Grid component.
+ * Public React Grid component with row virtualization.
  *
- * Renders headers and rows through the verified TanStack Table V9 adapter
- * (core features only; sorting/filtering/selection features are added by
- * their own issues). Consumer-owned data is never mutated; row IDs follow the
- * core identity contract (GRID-004).
+ * Renders headers always and only the visible rows plus a configurable
+ * overscan through TanStack Virtual; the scroll container is the root div.
+ * The virtual range is connected to the final displayed row model
+ * (`table.getRowModel().rows`), so sorting or filtering that reorders rows
+ * re-maps the same stable row IDs to new visual positions without identity
+ * changes. Row keys are stable row IDs.
  */
 export function Grid<TData extends RowData>({
   data,
   columns,
   getRowId,
   className,
+  overscan = DEFAULT_OVERSCAN,
+  rowHeight = DEFAULT_ROW_HEIGHT,
 }: {
   data: TData[];
   columns: GridColumnDef[];
   getRowId?: (row: TData, index: number) => string;
   className?: string;
+  /** Overscan rows rendered above and below the visible window. Default 5. */
+  overscan?: number;
+  /** Estimated row height in pixels before measurement. Default 35. */
+  rowHeight?: number;
 }): ReactNode {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  // Default row IDs (no consumer getRowId) are captured per row object at first
+  // sight so reordering the same rows never changes their identities.
+  const rowIdCache = useRef(new WeakMap<object, string>());
   const tableColumns = columns.map(
     (column) =>
       ({
@@ -38,11 +61,40 @@ export function Grid<TData extends RowData>({
     features,
     columns: tableColumns as ColumnDef<typeof features, RowData, unknown>[],
     data,
-    getRowId: (row: RowData, index: number) => resolveRowId(row as TData, index, getRowId),
+    getRowId: (row: RowData, index: number) => {
+      const resolved = resolveRowId(row as TData, index, getRowId);
+      if (getRowId === undefined) {
+        const cache = rowIdCache.current;
+        const key = row as object;
+        if (!cache.has(key)) cache.set(key, resolved);
+        return cache.get(key) ?? resolved;
+      }
+      return resolved;
+    },
   });
 
+  const displayedRows = table.getRowModel().rows;
+  const rowVirtualizer = useVirtualizer({
+    count: displayedRows.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => rowHeight,
+    overscan,
+    // SSR / pre-measure fallback so the first render (server and hydration)
+    // shows the same visible window instead of an empty body.
+    initialRect: { width: 0, height: DEFAULT_HEIGHT },
+  });
+  const virtualItems = rowVirtualizer.getVirtualItems();
+  const totalSize = rowVirtualizer.getTotalSize();
+  const startOffset = virtualItems.length > 0 ? (virtualItems[0]?.start ?? 0) : 0;
+  const lastEnd = virtualItems.length > 0 ? (virtualItems[virtualItems.length - 1]?.end ?? 0) : 0;
+  const bottomOffset = Math.max(0, totalSize - lastEnd);
+
   return (
-    <div className={className}>
+    <div
+      ref={scrollRef}
+      className={className}
+      style={{ height: `${DEFAULT_HEIGHT}px`, overflow: "auto" }}
+    >
       <table className="gridly-table">
         <thead>
           {table.getHeaderGroups().map((group) => (
@@ -56,13 +108,27 @@ export function Grid<TData extends RowData>({
           ))}
         </thead>
         <tbody>
-          {table.getRowModel().rows.map((row) => (
-            <tr key={row.id}>
-              {row.getAllCells().map((cell) => (
-                <td key={cell.id}>{cell.getValue() as ReactNode}</td>
-              ))}
-            </tr>
-          ))}
+          {virtualItems.length > 0 ? (
+            <tr key="gridly-spacer-top" style={{ height: `${startOffset}px` }} aria-hidden="true" />
+          ) : null}
+          {virtualItems.map((virtualItem) => {
+            const row = displayedRows[virtualItem.index];
+            if (!row) return null;
+            return (
+              <tr key={row.id}>
+                {row.getAllCells().map((cell) => (
+                  <td key={cell.id}>{cell.getValue() as ReactNode}</td>
+                ))}
+              </tr>
+            );
+          })}
+          {virtualItems.length > 0 ? (
+            <tr
+              key="gridly-spacer-bottom"
+              style={{ height: `${bottomOffset}px` }}
+              aria-hidden="true"
+            />
+          ) : null}
         </tbody>
       </table>
     </div>
