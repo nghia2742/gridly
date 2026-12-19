@@ -198,6 +198,13 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 - Editing is separate from focus and selection: the editing cell carries `gridly-cell-editing`, not `gridly-cell-active`/`gridly-cell-selected`; grid-level shortcuts skip text inputs so editor keys are never hijacked.
 - `onDataChange` absent: commits still close the editor but are not persisted; the consumer owns the data source (controlled mode).
 
+## 19. Editor parsing and validation contract (GRID-016)
+
+- Column-level contract: `GridColumnDef.schema` (Zod) overrides default editor validation; `validate(value) => string | null` plain override takes precedence; otherwise defaults are Zod-backed (`z.string()` text, `z.number()` number).
+- Invalid values are never committed: Enter with an invalid parsed value shows an accessible error (`role="alert"`, `aria-live="polite"`, input `aria-invalid`) inside the editing cell; the editor stays open and `onDataChange` is not called. Typing clears the error; a valid Enter commits through the data boundary.
+- Number parsing: non-numeric input reports "Invalid number"; empty clears to `undefined` (rejected by `z.number()` unless a schema allows it).
+- Core engine stays independent of Zod and RHF UI details: `packages/core` has no zod/react-hook-form imports (grep verified); validation lives in the React editor layer.
+
 ## 16. Cell and range selection contract (GRID-013)
 
 Selection's single authoritative owner is TanStack Table V9 `cellSelectionFeature` (registered in Grid; coverage in `docs/TECH_STACK.md`); Gridly adds no duplicate selection state.
