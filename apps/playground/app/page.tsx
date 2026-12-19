@@ -1,6 +1,7 @@
 "use client";
 
-import { Grid, type GridColumnDef } from "@gridly/react";
+import { useState } from "react";
+import { Grid, exportCsv, importCsv, type GridColumnDef } from "@gridly/react";
 
 type User = {
   id: string;
@@ -20,10 +21,59 @@ const columns: GridColumnDef[] = [
 ];
 
 export default function Home() {
+  const [csvText, setCsvText] = useState("");
+  const [importReport, setImportReport] = useState<string[]>([]);
+
+  const handleExport = () => {
+    setCsvText(exportCsv(users, columns));
+  };
+
+  const handleImport = async (file: File | null) => {
+    if (file === null) return;
+    const text = await file.text();
+    const result = importCsv(text, columns, { hasHeaderRow: true });
+    if (result.ok) {
+      setImportReport([`Imported ${result.rows?.length ?? 0} rows (preview only)`]);
+      return;
+    }
+    setImportReport(
+      result.errors.map((error) =>
+        error.row === null ? error.message : `Row ${error.row}: ${error.message}`,
+      ),
+    );
+  };
+
   return (
     <main>
       <h1>Gridly playground</h1>
       <Grid<User> data={users} columns={columns} getRowId={(row) => row.id} />
+      <section>
+        <h2>CSV import/export</h2>
+        <p>
+          Export demo uses source data; pass a displayed snapshot to export the currently displayed
+          rows.
+        </p>
+        <button type="button" onClick={handleExport}>
+          Export source data as CSV
+        </button>
+        <input
+          type="file"
+          accept=".csv"
+          aria-label="Import CSV file"
+          onClick={(event) => {
+            (event.target as HTMLInputElement).value = "";
+          }}
+          onChange={(event) => void handleImport(event.target.files?.item(0) ?? null)}
+        />
+        {csvText !== "" ? <pre>{csvText}</pre> : null}
+        {importReport.length > 0 ? (
+          <ul>
+            {importReport.map((line, index) => (
+              <li key={index}>{line}</li>
+            ))}
+          </ul>
+        ) : null}
+      </section>
     </main>
   );
 }
