@@ -15,7 +15,7 @@
 
 ```tsx
 import { Grid } from "@gridly/react";
-import "@gridly/themes/default.css";
+import "@gridly/themes/styles.css";
 
 type User = {
   id: string;
@@ -44,6 +44,8 @@ function UsersGrid({ users }: { users: User[] }) {
 
 The exact column definition shape must be aligned with the chosen TanStack Table integration before implementation. Avoid promising an API that cannot be implemented cleanly.
 
+Verified against TanStack Table V9 (see `docs/TECH_STACK.md`): plain `accessorKey` object defs still work, and `columnHelper.accessor('name', { cell: (props) => props.getValue() })` is the typed form. `editable` is **not** a TanStack column option — Gridly must layer it itself (for example through column `meta`).
+
 ## 3. Proposed component options
 
 Potential options:
@@ -71,6 +73,8 @@ For every controllable state:
 - Specify how invalid or rejected changes are handled.
 
 Do not mix controlled and uncontrolled ownership ambiguously. Prefer a small number of predictable state controls over exposing every internal state field.
+
+Compatibility note (TanStack Table V9): the single global `onStateChange` option does not exist in V9. Per-slice `on<Slice>Change` paired with `state.<slice>`, or external atoms via `atoms`, are the supported mechanisms. Gridly's callbacks must map onto one of these; do not promise a single global change callback at the TanStack layer.
 
 ## 5. Custom cell rendering and editing
 

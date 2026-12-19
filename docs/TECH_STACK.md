@@ -54,6 +54,26 @@ Before implementation:
 
 Do not copy V8 examples into a V9 implementation. Do not assume a feature exists in V9 until its current official documentation confirms it.
 
+### Verified TanStack versions (GRID-003)
+
+Checked against official docs at https://tanstack.com/table/v9 and https://tanstack.com/virtual/v3 on 2026-12-19.
+
+| Package | Selected version | React peer | Notes |
+|---|---|---|---|
+| `@tanstack/react-table` | 9.3.1 | `react >= 18` | Stable V9 release; engines node >= 20. Pulls `@tanstack/table-core@9.3.1` and `@tanstack/react-store@^0.11.2`. |
+| `@tanstack/react-virtual` | 3.15.4 | `react ^16.8 \|\| ^17 \|\| ^18 \|\| ^19`, same for `react-dom` | **React 19 support starts at 3.11.0**; versions 3.0.0–3.10.9 peer-cap React at 18. Pulls `@tanstack/virtual-core@3.22.2`. |
+| `@tanstack/react-store` | 0.11.2 (transitive) | React 19 allowed | Satisfied by `react-table@9.3.1` dependency range `^0.11.2`. |
+
+### Verified V9 API facts (GRID-003)
+
+From official docs; supersede V8-shaped assumptions:
+
+- React adapter entry point is `useTable({ features, columns, data })` from `@tanstack/react-table`, **not** `useReactTable`. Features are declared with `tableFeatures({ ... })`; the core row model is always included, sorting/filtering/pagination row models are slots on the features object (e.g. `sortedRowModel: createSortedRowModel()`).
+- `createColumnHelper<typeof features, TData>()` takes two type parameters in V9. `accessorKey` plain-object column defs still work; `columnHelper.accessor('firstName', { cell: (props) => props.getValue() })` is the typed form.
+- Table state is atomic: `table.atoms.<slice>.get()`, `table.store.state.<slice>` for direct reads; React re-renders via the `useTable` selector (second argument) or `table.Subscribe` with `source`/`selector`.
+- **The single global `onStateChange` option is removed in V9.** Controlled slices use per-slice `state.<slice>` paired with `on<Slice>Change`, or external atoms via the `atoms` option. Gridly's controlled/uncontrolled contract must not promise `onStateChange`.
+- `row.getAllCells()` exists on core rows. `row.getVisibleCells()` is provided by the column visibility feature slot (`columnVisibilityFeature`), not the core row model — the PoC used `getAllCells()` with core features only.
+
 ## Testing
 
 | Tool | Responsibility |
