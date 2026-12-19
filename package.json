@@ -9,6 +9,7 @@
   "scripts": {
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",
+    "test": "vitest run",
     "build": "pnpm -r build",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
@@ -18,6 +19,8 @@
     "eslint": "10.17.0",
     "prettier": "3.10.3",
     "typescript": "5.9.3",
-    "typescript-eslint": "8.76.0"
+    "typescript-eslint": "8.76.0",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
   }
 }
