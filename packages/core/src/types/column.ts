@@ -23,6 +23,8 @@ export interface GridColumnMeta {
 export interface GridColumn<TMeta extends GridColumnMeta = GridColumnMeta> {
   /** Stable column identifier. Required and validated at ingest. */
   id: ColumnId;
+  /** Plain object-key accessor, aligned with TanStack V9 accessorKey form. */
+  accessorKey?: string;
   /** Optional column metadata. */
   meta?: TMeta;
 }

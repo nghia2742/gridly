@@ -111,5 +111,13 @@ Framework-independent types live in `@gridly/core` and are exported from its ent
 - **Cell address** is `{ rowId: string; columnId: string }`. Cells are never identified by a persistent row index: sorting and filtering change visual positions but must not change identity. `isSameCell(a, b)` compares structurally.
 - **Stable row ID** is supplied by `getRowId(row, index)` when provided; otherwise the documented default is `gridly-row-<ingestIndex>`, where `ingestIndex` is the row's position when data enters Gridly. The ID is captured once and does not follow sorting or filtering.
 - **Validation behavior**: a row ID must be a non-empty string without leading or trailing whitespace (whitespace-only rejected). A violating `getRowId` throws `RowIdContractError` at ingest time, before rendering or mutation; the error names the offending index. Column IDs follow the same rules.
-- **Columns** must expose a stable `id`; visual order, hiding and reordering never change it. `meta` is the extension point for framework features (for example `editable` flags layered by the React integration).
+- **Columns** must expose a stable `id`; visual order, hiding and reordering never change it. `meta` is the extension point for framework features (for example `editable` flags layered by the React integration). `accessorKey` (optional) is the plain object-key accessor aligned with the TanStack V9 form; when absent the column ID names the field.
 - **Rows** expose `{ id, data }` where `data` is consumer-owned; Gridly never mutates it.
+
+## 9. Core data update contract (GRID-005)
+
+Immutable update operations in `@gridly/core` return a discriminated result `{ status: "updated"; rows } | { status: "rejected"; reason }` and never mutate consumer-owned input; rejected updates leave the input untouched (no partial writes).
+
+- `updateCell(rows, { rowId, columnId }, value, columns?)` updates one cell by stable IDs. The target field resolves through the column's `accessorKey`, falling back to the column ID. Invalid addresses (`unknown-row`, `unknown-column`, `invalid-address` for malformed IDs) reject explicitly.
+- `updateRowData(rows, rowId, data)` replaces one row's data immutably; `updateRowFields(rows, rowId, patch)` replaces only top-level fields listed in `patch`. Unknown row IDs reject with `unknown-row`.
+- Nested structures are shared by reference; Gridly never mutates them in place.
