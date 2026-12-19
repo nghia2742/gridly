@@ -1,0 +1,101 @@
+# Gridly — Proposed Public API
+
+> This document describes an initial API direction, not an implemented or frozen contract. Keep the first release small and revise this document alongside working examples and tests.
+
+## 1. Design goals
+
+- Type-safe row and column definitions.
+- Stable row identity.
+- Consumer-friendly configuration.
+- Custom renderers and editors.
+- Controlled and uncontrolled modes with explicit behavior.
+- No requirement to use Next.js, Tailwind, shadcn/ui, or a particular router.
+
+## 2. Basic usage
+
+```tsx
+import { Grid } from "@gridly/react";
+import "@gridly/themes/default.css";
+
+type User = {
+  id: string;
+  name: string;
+  age: number;
+};
+
+const columns = [
+  { id: "name", accessorKey: "name", header: "Name", editable: true },
+  { id: "age", accessorKey: "age", header: "Age", editable: true },
+];
+
+function UsersGrid({ users }: { users: User[] }) {
+  return (
+    <Grid<User>
+      data={users}
+      columns={columns}
+      getRowId={(row) => row.id}
+      onDataChange={(nextData) => {
+        // Persist or update application state.
+      }}
+    />
+  );
+}
+```
+
+The exact column definition shape must be aligned with the chosen TanStack Table integration before implementation. Avoid promising an API that cannot be implemented cleanly.
+
+## 3. Proposed component options
+
+Potential options:
+- `data`: current row data.
+- `columns`: typed column definitions.
+- `getRowId`: stable row identifier.
+- `onDataChange`: callback for committed data changes.
+- `editable`: enable editing globally.
+- `enableSorting`: enable sorting.
+- `enableFiltering`: enable filtering.
+- `enableClipboard`: enable clipboard operations.
+- `onSelectionChange`: report selection changes.
+- `className`: root class hook.
+- `components`: custom component overrides, if the extension model proves useful.
+
+Only add an option when its behavior, default, and controlled/uncontrolled semantics are documented.
+
+## 4. Controlled and uncontrolled behavior
+
+For every controllable state:
+- Define the controlled prop.
+- Define its corresponding change callback.
+- Define the uncontrolled default.
+- Specify which value is authoritative.
+- Specify how invalid or rejected changes are handled.
+
+Do not mix controlled and uncontrolled ownership ambiguously. Prefer a small number of predictable state controls over exposing every internal state field.
+
+## 5. Custom cell rendering and editing
+
+The API should allow consumers to:
+- Render a cell using a custom renderer.
+- Provide a custom editor for a column.
+- Define parsing, formatting and validation behavior.
+- Access typed row data and cell metadata.
+
+Do not expose internal React state or store instances to custom components.
+
+## 6. Styling contract
+
+- Provide semantic class names.
+- Provide CSS variables for theme tokens.
+- Allow custom class names and style overrides where appropriate.
+- Do not require Tailwind.
+- Document whether the default stylesheet must be imported.
+
+## 7. API stability
+
+Before the first public release:
+- Add compile-tested examples.
+- Test the package from a clean consumer project.
+- Document supported React versions.
+- Document browser support and SSR behavior.
+- Mark experimental APIs clearly.
+- Use semantic versioning and a changelog.

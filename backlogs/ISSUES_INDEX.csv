@@ -1,0 +1,31 @@
+﻿ID,Title,Epic,Priority,Type,Dependencies,Issue file
+GRID-001,Create pnpm workspace monorepo,Foundation,P0,Setup,,issues/grid-001-create-pnpm-workspace-monorepo.md
+GRID-002,"Configure TypeScript, linting, formatting and CI",Foundation,P0,Setup,GRID-001,"issues/grid-002-configure-typescript,-linting,-formatting-and-ci.md"
+GRID-003,Verify TanStack Table V9 and Virtual integration,Foundation,P0,Research,GRID-001,issues/grid-003-verify-tanstack-table-v9-and-virtual-integration.md
+GRID-004,Define core public types and stable identities,Core,P0,Feature,GRID-001,issues/grid-004-define-core-public-types-and-stable-identities.md
+GRID-005,Implement core data update operations,Core,P0,Feature,GRID-004,issues/grid-005-implement-core-data-update-operations.md
+GRID-006,Implement batch updates and transactions,Core,P0,Feature,GRID-005,issues/grid-006-implement-batch-updates-and-transactions.md
+GRID-007,Implement undo and redo history,Core,P1,Feature,GRID-006,issues/grid-007-implement-undo-and-redo-history.md
+GRID-008,Implement TSV clipboard parser and serializer,Core,P0,Feature,GRID-004,issues/grid-008-implement-tsv-clipboard-parser-and-serializer.md
+GRID-009,Implement selection range calculations,Core,P1,Feature,GRID-004,issues/grid-009-implement-selection-range-calculations.md
+GRID-010,Build React Grid shell and TanStack adapter,React Grid,P0,Feature,"GRID-003, GRID-004",issues/grid-010-build-react-grid-shell-and-tanstack-adapter.md
+GRID-011,Integrate row virtualization,React Grid,P0,Feature,GRID-010,issues/grid-011-integrate-row-virtualization.md
+GRID-012,Implement active-cell focus management,Interaction,P0,Feature,GRID-010,issues/grid-012-implement-active-cell-focus-management.md
+GRID-013,Implement cell and range selection integration,Interaction,P0,Feature,"GRID-009, GRID-012",issues/grid-013-implement-cell-and-range-selection-integration.md
+GRID-014,Implement keyboard navigation,Interaction,P0,Feature,"GRID-012, GRID-013",issues/grid-014-implement-keyboard-navigation.md
+GRID-015,Implement active-cell editor lifecycle,Editing,P0,Feature,"GRID-005, GRID-010, GRID-012",issues/grid-015-implement-active-cell-editor-lifecycle.md
+GRID-016,Add Zod validation and editor parsing,Editing,P0,Feature,GRID-015,issues/grid-016-add-zod-validation-and-editor-parsing.md
+GRID-017,Implement clipboard copy and cut interactions,Clipboard,P1,Feature,"GRID-008, GRID-013",issues/grid-017-implement-clipboard-copy-and-cut-interactions.md
+GRID-018,Implement multi-cell paste,Clipboard,P0,Feature,"GRID-006, GRID-008, GRID-013, GRID-016",issues/grid-018-implement-multi-cell-paste.md
+GRID-019,Integrate sorting and filtering,Table Features,P1,Feature,"GRID-010, GRID-011",issues/grid-019-integrate-sorting-and-filtering.md
+GRID-020,Add CSV import and export,Table Features,P2,Feature,"GRID-008, GRID-018",issues/grid-020-add-csv-import-and-export.md
+GRID-021,Add customizable styling and theme tokens,Library API,P1,Feature,GRID-010,issues/grid-021-add-customizable-styling-and-theme-tokens.md
+GRID-022,Add custom cell renderer and editor extension points,Library API,P1,Feature,"GRID-015, GRID-021",issues/grid-022-add-custom-cell-renderer-and-editor-extension-points.md
+GRID-023,Define controlled and uncontrolled state contracts,Library API,P1,Feature,"GRID-010, GRID-012, GRID-013",issues/grid-023-define-controlled-and-uncontrolled-state-contracts.md
+GRID-024,Add accessibility and keyboard semantics,Quality,P1,Quality,"GRID-014, GRID-015",issues/grid-024-add-accessibility-and-keyboard-semantics.md
+GRID-025,Add core unit and React integration coverage,Quality,P0,Test,"GRID-005, GRID-007, GRID-008, GRID-015, GRID-018",issues/grid-025-add-core-unit-and-react-integration-coverage.md
+GRID-026,Add Playwright end-to-end scenarios,Quality,P1,Test,"GRID-014, GRID-018, GRID-019, GRID-024",issues/grid-026-add-playwright-end-to-end-scenarios.md
+GRID-027,"Profile and document 10,000-row performance",Performance,P1,Performance,"GRID-011, GRID-019","issues/grid-027-profile-and-document-10,000-row-performance.md"
+GRID-028,Prepare package build and exports,Release Prep,P1,Release,"GRID-021, GRID-022, GRID-023",issues/grid-028-prepare-package-build-and-exports.md
+GRID-029,Test packed package in clean consumer fixture,Release Prep,P1,Release,GRID-028,issues/grid-029-test-packed-package-in-clean-consumer-fixture.md
+GRID-030,Complete documentation and publish-ready playground,Release Prep,P1,Docs,"GRID-022, GRID-027, GRID-029",issues/grid-030-complete-documentation-and-publish-ready-playground.md

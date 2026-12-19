@@ -1,0 +1,257 @@
+# Gridly — Architecture
+
+## 1. Goals
+
+Gridly is a reusable React data-grid library designed initially for a 10,000-row dataset.
+
+The architecture must support:
+- Cell-based editing.
+- Keyboard navigation.
+- Cell and range selection.
+- Clipboard copy/cut/paste.
+- Sorting and filtering.
+- Row virtualization.
+- Validation.
+- Undo/redo.
+- Custom renderers, editors and styling.
+- Use in a consumer project without Next.js.
+
+The architecture should remain small enough for a solo portfolio project.
+
+## 2. High-level structure
+
+```text
+gridly/
+├── apps/
+│   └── playground/              # Next.js consumer/demo
+├── packages/
+│   ├── core/                    # Framework-independent logic
+│   │   └── src/
+│   │       ├── data/
+│   │       ├── transactions/
+│   │       ├── history/
+│   │       ├── selection/
+│   │       ├── clipboard/
+│   │       ├── navigation/
+│   │       └── types/
+│   ├── react/                   # React adapter and components
+│   │   └── src/
+│   │       ├── components/
+│   │       ├── editors/
+│   │       ├── hooks/
+│   │       ├── adapters/
+│   │       └── index.ts
+│   └── themes/                  # Optional default styles
+│       └── src/
+└── docs/
+```
+
+The package split is a logical boundary. It is acceptable to keep some modules together initially if extracting them would add needless complexity. Do not create empty abstractions just to fill the folder tree.
+
+## 3. Package responsibilities
+
+### `packages/core`
+
+Framework-independent modules:
+- Row/cell identity and types.
+- Data update operations.
+- Batch updates and transactions.
+- Undo/redo history.
+- Clipboard TSV parsing and serialization.
+- Selection range calculations, if not delegated to the table library.
+- Keyboard-navigation calculations that do not require DOM access.
+
+It must not import React, Next.js, or browser-only APIs.
+
+### `packages/react`
+
+React integration:
+- Public `Grid` component.
+- React hooks and adapters.
+- Cell and row rendering.
+- Active editor lifecycle.
+- Focus management and DOM integration.
+- TanStack Table and TanStack Virtual adapters.
+- Custom renderer/editor extension points.
+
+It must not import Next.js APIs.
+
+### `packages/themes`
+
+Optional default CSS:
+- CSS variables/design tokens.
+- Default grid styles.
+- Focus, selection, hover and validation states.
+
+Consumers must be able to override styles without adopting Tailwind.
+
+### `apps/playground`
+
+- Next.js demo.
+- Example datasets and column definitions.
+- Feature demonstrations.
+- Performance test page.
+- Accessibility and keyboard demonstrations.
+
+The playground must import the library through workspace package exports, just as a real consumer would.
+
+## 4. State ownership
+
+Keep each state domain under one authoritative owner.
+
+| State domain | Owner |
+|---|---|
+| Source data | Consumer in controlled mode; Gridly data layer in uncontrolled mode |
+| Table row/column model | TanStack Table integration |
+| Sorting/filtering | Table state, controlled or uncontrolled |
+| Selection | TanStack feature if it meets requirements; otherwise Gridly selection module |
+| Active cell / focus | Gridly React interaction layer |
+| Editing session | React integration; RHF for active editor only |
+| History | Gridly core transaction/history layer |
+| Virtual range | TanStack Virtual integration |
+
+Do not create duplicate writable state for the same concept. In particular, selection and active focus are related but not interchangeable.
+
+## 5. Core interaction concepts
+
+### Focus
+The cell that currently receives keyboard navigation and focus.
+
+### Selection
+The selected cell or rectangular range. Selection may include cells that are not currently focused.
+
+### Editing
+The cell whose value is currently being edited.
+
+These must be modeled separately. A focused cell is not necessarily selected, and a selected cell is not necessarily being edited.
+
+Use stable cell identity:
+
+```ts
+type CellAddress = {
+  rowId: string;
+  columnId: string;
+};
+```
+
+Do not persist row indexes as cell identity because sorting and filtering change visual positions.
+
+## 6. Data flow
+
+A typical edit follows this flow:
+
+1. User focuses a cell.
+2. User enters edit mode.
+3. React mounts the active editor.
+4. RHF manages the active editor's input lifecycle.
+5. Zod or a column-provided validator checks the proposed value.
+6. Gridly commits a transaction through the data boundary.
+7. The authoritative data source updates.
+8. History records the transaction.
+9. Relevant table and cell views update.
+
+In controlled mode, Gridly emits a proposed change and the consumer remains the source of truth. The API must define whether the consumer must immediately provide updated data and how rejected updates are represented.
+
+## 7. Transactions and history
+
+Represent committed changes as transactions rather than unrelated state mutations.
+
+A transaction should contain enough information to apply and reverse the operation, such as:
+- Stable row and column identifiers.
+- Previous value.
+- New value.
+- Operation metadata where needed.
+
+Batch paste should be one transaction so a single undo reverses the entire paste.
+
+Do not implement collaborative conflict resolution or persistent event sourcing in the MVP.
+
+## 8. Virtualization and performance
+
+- Virtualize rows; do not mount all 10,000 rows.
+- Calculate the virtual row range from the final displayed row model after sorting and filtering.
+- Render visible rows plus a configurable overscan.
+- Keep column and row identifiers stable.
+- Avoid broad state subscriptions that rerender the whole grid after one cell changes.
+- Profile before adding memoization or complex caching.
+
+Virtualization reduces DOM work; it does not automatically make sorting, filtering, validation, or data updates cheap. Benchmark those operations separately.
+
+Record benchmark conditions:
+- Browser and version.
+- Device or machine.
+- Dataset shape and size.
+- Enabled features.
+- Operation being measured.
+- Measurement method and results.
+
+Do not publish FPS or latency claims unless measured reproducibly.
+
+## 9. Public API principles
+
+The public API should be consumer-oriented, not a mirror of internal implementation.
+
+Design for:
+- Generic row data types.
+- Stable row IDs.
+- Typed column definitions.
+- Controlled/uncontrolled behavior with clear contracts.
+- Custom cell renderers and editors.
+- Callbacks for committed changes and relevant state changes.
+- Optional styling and class-name hooks.
+
+Do not expose internal stores or require consumers to understand internal transaction classes. Avoid making TanStack-specific types the only way to configure Gridly unless that dependency is intentionally part of the public contract.
+
+See `API.md` for a proposed initial API contract.
+
+## 10. SSR and browser boundaries
+
+- Package modules must be safe to import in server environments.
+- Do not read `window`, `document`, `navigator`, or clipboard APIs at module initialization.
+- Initialize DOM behavior after mount or in event handlers.
+- Test the playground with Next.js SSR and hydration.
+- Clipboard access must have a fallback and documented browser requirements.
+
+## 11. Styling
+
+- Default styles are optional and documented.
+- Use CSS variables for theme customization.
+- Use semantic class names.
+- Do not require Tailwind in consumer applications.
+- Keep playground-specific styling out of published package code.
+
+## 12. Testing boundaries
+
+Core unit tests:
+- Data operations.
+- Transactions and history.
+- Selection calculations.
+- Navigation calculations.
+- Clipboard parser/serializer.
+
+React integration tests:
+- Editing lifecycle.
+- Focus and selection.
+- Custom editors/renderers.
+- Controlled and uncontrolled modes.
+- Virtualized rows.
+
+Playwright:
+- Keyboard navigation.
+- Clipboard flows.
+- Multi-cell paste and undo.
+- Sorting/filtering interactions.
+- Validation errors.
+- Importing the package through the playground consumer.
+
+## 13. Release boundary
+
+Before publishing:
+1. Build the packages.
+2. Generate declarations.
+3. Verify package exports.
+4. Pack the package.
+5. Install the tarball in a clean fixture project.
+6. Test a minimal consumer app.
+7. Verify SSR import behavior.
+8. Publish with semantic versioning and a changelog.
