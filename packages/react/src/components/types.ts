@@ -16,6 +16,8 @@ export interface GridColumnDef {
   header?: ReactNode;
   /** Cells in this column can be edited (double-click opens the editor). Default false. */
   editable?: boolean;
+  /** Column can be filtered through the header filter input. Default false. */
+  filterable?: boolean;
   /** Editor kind; defaults to number for numeric values, text otherwise. */
   editor?: "text" | "number";
   /** Optional Zod schema overriding the default editor validation. */
