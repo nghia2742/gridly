@@ -88,7 +88,7 @@ export function Grid<TData extends RowData>({
     rowIds: displayedRows.map((row) => row.id),
     columnIds,
   };
-  const { activeCell, activate } = useActiveCell(focusOrders);
+  const { activeCell, activate, move, clear } = useActiveCell(focusOrders);
   const rowVirtualizer = useVirtualizer({
     count: displayedRows.length,
     getScrollElement: () => scrollRef.current,
@@ -105,9 +105,16 @@ export function Grid<TData extends RowData>({
   const lastEnd = virtualItems.length > 0 ? (virtualItems[virtualItems.length - 1]?.end ?? 0) : 0;
   const bottomOffset = Math.max(0, totalSize - lastEnd);
 
+  const isTextInput = (target: EventTarget | null): boolean => {
+    if (!target || !(target instanceof HTMLElement)) return false;
+    const tag = target.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
+    return target.isContentEditable === true;
+  };
+
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if ((event.nativeEvent as KeyboardEvent).isComposing) return;
-    if (!event.shiftKey) return;
+    if (isTextInput(event.target)) return;
     const direction =
       event.key === "ArrowUp"
         ? "up"
@@ -118,9 +125,44 @@ export function Grid<TData extends RowData>({
             : event.key === "ArrowRight"
               ? "right"
               : undefined;
-    if (direction === undefined) return;
-    event.preventDefault();
-    table.extendCellSelection(direction);
+    if (event.shiftKey) {
+      if (direction === undefined) return;
+      event.preventDefault();
+      table.extendCellSelection(direction);
+      return;
+    }
+    if (direction !== undefined) {
+      event.preventDefault();
+      if (activeCell === null) {
+        const firstRow = focusOrders.rowIds[0];
+        const firstColumn = focusOrders.columnIds[0];
+        if (firstRow !== undefined && firstColumn !== undefined) {
+          activate({ rowId: firstRow, columnId: firstColumn });
+        }
+        return;
+      }
+      move(direction);
+      return;
+    }
+    if (event.key === "Enter") {
+      event.preventDefault();
+      if (activeCell === null) {
+        const firstRow = focusOrders.rowIds[0];
+        const firstColumn = focusOrders.columnIds[0];
+        if (firstRow !== undefined && firstColumn !== undefined) {
+          activate({ rowId: firstRow, columnId: firstColumn });
+        }
+        return;
+      }
+      move("down");
+      return;
+    }
+    if (event.key === "Escape") {
+      event.preventDefault();
+      clear();
+      table.resetCellSelection(true);
+      return;
+    }
   };
 
   return (
