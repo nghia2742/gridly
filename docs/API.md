@@ -121,3 +121,10 @@ Immutable update operations in `@gridly/core` return a discriminated result `{ s
 - `updateCell(rows, { rowId, columnId }, value, columns?)` updates one cell by stable IDs. The target field resolves through the column's `accessorKey`, falling back to the column ID. Invalid addresses (`unknown-row`, `unknown-column`, `invalid-address` for malformed IDs) reject explicitly.
 - `updateRowData(rows, rowId, data)` replaces one row's data immutably; `updateRowFields(rows, rowId, patch)` replaces only top-level fields listed in `patch`. Unknown row IDs reject with `unknown-row`.
 - Nested structures are shared by reference; Gridly never mutates them in place.
+
+## 10. Batch and transaction contract (GRID-006)
+
+- `applyBatch(rows, edits, columns)` validates every edit first; any invalid edit rejects the whole batch (`{ status: "rejected"; errors: [{ index, reason }] }` in batch order) and nothing is written. Reasons: `invalid-address`, `unknown-row`, `unknown-column`.
+- Valid batches apply all edits immutably and return `{ status: "applied"; rows; transaction }`. Duplicate cell addresses collapse last-wins inside the transaction (first previous, final next). An empty batch applies as a no-op with an empty change list.
+- The returned `Transaction` is one history unit: `changes: CellChange[]` where each change carries `{ address, previous, next }`. `invertTransaction(transaction)` swaps previous/next; `applyTransaction(rows, transaction, columns)` replays changes forward immutably and rejects atomically on any invalid change. One inverted transaction therefore reverses an entire multi-cell batch with a single undo.
+- Determinism: batch results depend only on (rows, edits, columns); error order follows edit order; `Transaction.id` is caller-supplied and optional.
