@@ -180,6 +180,16 @@ Focus is owned by the Gridly React interaction layer, tracked by stable `{ rowId
 - Movement (`up`/`down`/`left`/`right`) translates visible positions back to stable IDs and clamps at grid edges without wrapping; it returns null when the active cell is not visible.
 - Sorting that reorders visible rows keeps focus pinned to its identity; removing or filtering the focused row, or hiding its column, loses focus (resets to null).
 
+## 17. Keyboard navigation contract (GRID-014)
+
+Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belong to GRID-015):
+
+- Arrow keys move active-cell focus by visible positions, clamped at first/last row and column without wrapping; with no active cell an Arrow (or Enter) focuses the first cell.
+- Enter moves focus down one row (spreadsheet-style); Escape clears focus and resets cell selection (`table.resetCellSelection(true)`); Tab/Shift+Tab pass through to browser focus by default.
+- Shift+Arrow extends selection (GRID-013 contract) and takes precedence over focus movement.
+- Guards: all grid shortcuts skip when an IME composition is active (`nativeEvent.isComposing`) or when the event target is a text input (`INPUT`/`TEXTAREA`/`SELECT`/contenteditable), so editors are never hijacked.
+- First/last row/column: movement stops at the edge; no wrap-around.
+
 ## 16. Cell and range selection contract (GRID-013)
 
 Selection's single authoritative owner is TanStack Table V9 `cellSelectionFeature` (registered in Grid; coverage in `docs/TECH_STACK.md`); Gridly adds no duplicate selection state.
