@@ -212,6 +212,13 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 - All pasted values are validated before any write (column Zod schema/validator, number parsing per column editor kind); any invalid value rejects the whole paste all-or-nothing, no cells change, accessible error shown.
 - The whole paste commits as one immutable next-data change through `onDataChange` and is recorded as one history transaction via core `applyBatch`; inverting and reapplying that transaction reverses the entire paste with a single undo (round-trip tested).
 
+## 22. Sorting and filtering contract (GRID-019)
+
+- Sorting and filtering use verified TanStack V9 feature slots: `rowSortingFeature`/`columnFilteringFeature` with `sortedRowModel: createSortedRowModel()`, `filteredRowModel: createFilteredRowModel()`, default `sortFns`/`filterFns`.
+- Header control (click or Enter/Space) toggles column sorting; `aria-sort` reflects ascending/descending; `GridColumnDef.filterable` columns render a header filter input wired to `column.setFilterValue`.
+- Virtualization already connects to the final displayed row model, so sorted/filtered rows render through the same virtual range; stable row IDs survive reorder/filter (identity never follows visual position).
+- Focus edge: when the active cell's row is filtered out the focus layer clears automatically (GRID-012 contract); selection corners stay pinned by stable IDs across sorts (V9).
+
 ## 19. Editor parsing and validation contract (GRID-016)
 
 - Column-level contract: `GridColumnDef.schema` (Zod) overrides default editor validation; `validate(value) => string | null` plain override takes precedence; otherwise defaults are Zod-backed (`z.string()` text, `z.number()` number).

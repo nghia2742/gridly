@@ -2,6 +2,12 @@
 
 import {
   cellSelectionFeature,
+  columnFilteringFeature,
+  createFilteredRowModel,
+  createSortedRowModel,
+  filterFns,
+  rowSortingFeature,
+  sortFns,
   tableFeatures,
   useTable,
   type ColumnDef,
@@ -18,7 +24,15 @@ import { copySelection, cutSelection, type ClipboardTable } from "../clipboard/c
 import { pasteTsv } from "../clipboard/paste.js";
 import { useActiveCell } from "../focus/useActiveCell.js";
 
-const features = tableFeatures({ cellSelectionFeature });
+const features = tableFeatures({
+  cellSelectionFeature,
+  rowSortingFeature,
+  columnFilteringFeature,
+  sortedRowModel: createSortedRowModel(),
+  filteredRowModel: createFilteredRowModel(),
+  sortFns,
+  filterFns,
+});
 
 /** Default estimated row height in pixels before measurement. */
 const DEFAULT_ROW_HEIGHT = 35;
@@ -96,6 +110,8 @@ export function Grid<TData extends RowData>({
     columnIds,
   };
   const { activeCell, activate, move, clear } = useActiveCell(focusOrders);
+  const columnFilterInput = (columnId: string): boolean =>
+    (columns.find((entry) => entry.id === columnId)?.filterable ?? false) === true;
   const [editingCell, setEditingCell] = useState<{ rowId: string; columnId: string } | null>(null);
   const [clipboardError, setClipboardError] = useState<string | null>(null);
   const reportClipboardError = (message: string) => {
@@ -285,7 +301,33 @@ export function Grid<TData extends RowData>({
             <tr key={group.id}>
               {group.headers.map((header) => (
                 <th key={header.id} scope="col">
-                  {header.isPlaceholder ? null : (header.column.columnDef.header as ReactNode)}
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    aria-sort={
+                      header.column.getIsSorted() === "asc"
+                        ? "ascending"
+                        : header.column.getIsSorted() === "desc"
+                          ? "descending"
+                          : undefined
+                    }
+                    onClick={() => header.column.toggleSorting()}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        header.column.toggleSorting();
+                      }
+                    }}
+                  >
+                    {header.isPlaceholder ? null : (header.column.columnDef.header as ReactNode)}
+                  </div>
+                  {columnFilterInput(header.column.id) ? (
+                    <input
+                      aria-label={`Filter ${String(header.column.columnDef.header ?? header.column.id)}`}
+                      value={(header.column.getFilterValue() as string) ?? ""}
+                      onChange={(event) => header.column.setFilterValue(event.target.value)}
+                    />
+                  ) : null}
                 </th>
               ))}
             </tr>
