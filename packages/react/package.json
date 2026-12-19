@@ -9,15 +9,12 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    },
-    "./poc": {
-      "types": "./dist/poc/tanstack-poc.d.ts",
-      "import": "./dist/poc/tanstack-poc.js"
     }
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run",
     "lint": "eslint src"
   },
   "peerDependencies": {
@@ -25,7 +22,9 @@
   },
   "devDependencies": {
     "@types/react": "19.3.4",
-    "react": "19.3.1"
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "@types/react-dom": "19.3.0"
   },
   "dependencies": {
     "@gridly/core": "workspace:*",

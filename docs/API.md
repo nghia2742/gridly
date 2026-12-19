@@ -24,8 +24,8 @@ type User = {
 };
 
 const columns = [
-  { id: "name", accessorKey: "name", header: "Name", editable: true },
-  { id: "age", accessorKey: "age", header: "Age", editable: true },
+  { id: "name", accessorKey: "name", header: "Name" },
+  { id: "age", accessorKey: "age", header: "Age" },
 ];
 
 function UsersGrid({ users }: { users: User[] }) {
@@ -156,3 +156,16 @@ TanStack Table V9 `cellSelectionFeature` is the authoritative selection owner (c
 - `rangeBounds(anchor, focus, rowOrder, columnOrder)` resolves corner-pinned rectangles to index bounds in the current visual orders; corners in either order normalize to min/max; unknown corners yield `undefined`.
 - `rangeAddresses(bounds, rowOrder, columnOrder)` enumerates cells row-major; `rangeContains(bounds, address, ...)` boundary-inclusive containment.
 - All helpers key by stable row/column IDs: after sorting or filtering reorders rows, the same corner pair recomputes and identities inside the range remain valid (reorder-survival tests cover reversal).
+
+## 14. Grid component initial props (GRID-010)
+
+The public `Grid<TData extends RowData>` component from `@gridly/react` (client boundary; `"use client"` directive preserved in the build) renders headers and rows through TanStack Table V9 core features.
+
+Initial props (only these are implemented; editing, selection, sorting, clipboard options from section 3 are added by their own issues):
+
+- `data: TData[]` — consumer-owned rows; never mutated.
+- `columns: GridColumnDef[]` — typed adapter `{ id (required), accessorKey?, header? }`; `accessorKey` falls back to the column ID as the object-key accessor; `header` renders in `<th scope="col">`.
+- `getRowId?: (row, index) => string` — optional; absent uses the documented default `gridly-row-<ingestIndex>` (GRID-004 contract); invalid IDs throw `RowIdContractError` at ingest.
+- `className?: string` — root div class hook; the table itself always renders `class="gridly-table"` with semantic `table/thead/tbody/tr/th/td` markup.
+
+Row IDs stable; sorting/filtering later issues reorder without changing identity. Playground homepage imports `Grid` through package exports (`@gridly/react` ".") and renders sample data SSR (verified: Name/Age headers plus Alpha/Beta/Gamma rows in prerendered HTML).
