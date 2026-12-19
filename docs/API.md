@@ -172,4 +172,12 @@ Initial props (only these are implemented; editing, selection, sorting, clipboar
 
 Row virtualization (GRID-011): only visible rows plus overscan are in the DOM; the virtual range connects to the final displayed row model (`table.getRowModel().rows`), so sorting/filtering re-maps stable row IDs to new visual positions without identity changes. Row keys are stable row IDs; two `aria-hidden` spacer rows carry scroll offsets inside `tbody`. The first render (SSR and hydration) shows the same visible window via the virtualizer's `initialRect` fallback.
 
+## 15. Active-cell focus contract (GRID-012)
+
+Focus is owned by the Gridly React interaction layer, tracked by stable `{ rowId, columnId }` identity and separate from selection and editing (a focused cell is not necessarily selected; a selected cell is not necessarily focused).
+
+- Clicking a cell activates it: the `<td>` gains `class="gridly-cell-active"`, `tabindex="0"` (DOM-focusable) and `aria-current="true"`; clicking another cell moves the indicator.
+- Movement (`up`/`down`/`left`/`right`) translates visible positions back to stable IDs and clamps at grid edges without wrapping; it returns null when the active cell is not visible.
+- Sorting that reorders visible rows keeps focus pinned to its identity; removing or filtering the focused row, or hiding its column, loses focus (resets to null).
+
 Row IDs stable; sorting/filtering later issues reorder without changing identity. Playground homepage imports `Grid` through package exports (`@gridly/react` ".") and renders sample data SSR (verified: Name/Age headers plus Alpha/Beta/Gamma rows in prerendered HTML).
