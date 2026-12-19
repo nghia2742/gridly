@@ -12,7 +12,7 @@ Render only visible rows plus overscan using TanStack Virtual.
 
 ## Context
 
-Read `AGENTS.md` and the relevant sections of:
+Read `AGENTS.md` (rule map) and the relevant `docs/agents/*.md` files, plus:
 - `docs/TECH_STACK.md`
 - `docs/ARCHITECTURE.md`
 - `docs/ROADMAP.md`

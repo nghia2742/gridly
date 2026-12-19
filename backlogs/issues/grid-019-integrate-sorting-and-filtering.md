@@ -12,7 +12,7 @@ Add sorting and filtering using verified table APIs.
 
 ## Context
 
-Read `AGENTS.md` and the relevant sections of:
+Read `AGENTS.md` (rule map) and the relevant `docs/agents/*.md` files, plus:
 - `docs/TECH_STACK.md`
 - `docs/ARCHITECTURE.md`
 - `docs/ROADMAP.md`

@@ -87,6 +87,7 @@ gridly/
 │   ├── react/
 │   └── themes/
 ├── docs/
+│   └── agents/            # agent rule files (see AGENTS.md)
 ├── package.json
 ├── pnpm-workspace.yaml
 ├── tsconfig.base.json
