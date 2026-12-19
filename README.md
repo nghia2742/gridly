@@ -38,7 +38,7 @@ Run these from the repository root:
 | Install      | `pnpm install`      | Install and link all workspace packages     |
 | Typecheck    | `pnpm typecheck`    | Build workspace packages, then run `typecheck` in every workspace package |
 | Lint         | `pnpm lint`         | Lint the repository with ESLint flat config |
-| Test         | `pnpm test`         | Run Vitest unit and integration tests       |
+| Test         | `pnpm test`         | Build workspace packages, then run Vitest unit and integration tests |
 | Build        | `pnpm build`        | Run `build` in every workspace package      |
 | Format       | `pnpm format`       | Format files with Prettier                  |
 | Check format | `pnpm format:check` | Verify formatting without writing           |
