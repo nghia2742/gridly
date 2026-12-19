@@ -42,3 +42,67 @@ describe("Grid SSR smoke", () => {
     expect(markup).toContain('class="demo-grid"');
   });
 });
+
+describe("row virtualization", () => {
+  const manyUsers: User[] = Array.from({ length: 10000 }, (_, i) => ({
+    id: `u${i}`,
+    name: `Name${i}`,
+    age: i,
+  }));
+
+  it("renders visible rows plus overscan, not all 10000 rows", () => {
+    const markup = renderToString(
+      createElement(Grid<User>, { data: manyUsers, columns, getRowId: (row) => row.id }),
+    );
+    const rowTags = (markup.match(/<tr/g) ?? []).length;
+    expect(rowTags).toBeGreaterThan(0);
+    expect(rowTags).toBeLessThan(200);
+    expect(markup).toContain("Name0");
+    expect(markup).not.toContain("Name9999");
+  });
+
+  it("overscan is configurable with a sensible default", () => {
+    const count = (markup: string) => (markup.match(/<tr/g) ?? []).length;
+    const none = renderToString(
+      createElement(Grid<User>, {
+        data: manyUsers,
+        columns,
+        getRowId: (row) => row.id,
+        overscan: 0,
+      }),
+    );
+    const wide = renderToString(
+      createElement(Grid<User>, {
+        data: manyUsers,
+        columns,
+        getRowId: (row) => row.id,
+        overscan: 50,
+      }),
+    );
+    expect(count(wide)).toBeGreaterThan(count(none));
+    const def = renderToString(
+      createElement(Grid<User>, { data: manyUsers, columns, getRowId: (row) => row.id }),
+    );
+    expect(count(def)).toBeGreaterThan(count(none));
+    expect(count(def)).toBeLessThan(count(wide));
+  });
+
+  it("virtual range follows the displayed row model when rows reorder", () => {
+    const reversed = [...manyUsers].reverse();
+    const markup = renderToString(
+      createElement(Grid<User>, { data: reversed, columns, getRowId: (row) => row.id }),
+    );
+    expect(markup).toContain("Name9999");
+    expect(markup).not.toContain("Name0");
+  });
+
+  it("virtualizes a filtered-down dataset by reconnecting the range", () => {
+    const subset = manyUsers.slice(0, 3);
+    const markup = renderToString(
+      createElement(Grid<User>, { data: subset, columns, getRowId: (row) => row.id }),
+    );
+    expect(markup).toContain("Name0");
+    expect(markup).toContain("Name2");
+    expect(markup).not.toContain("Name3");
+  });
+});
