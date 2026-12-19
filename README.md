@@ -38,6 +38,7 @@ Run these from the repository root:
 | Install      | `pnpm install`      | Install and link all workspace packages     |
 | Typecheck    | `pnpm typecheck`    | Run `typecheck` in every workspace package  |
 | Lint         | `pnpm lint`         | Lint the repository with ESLint flat config |
+| Test         | `pnpm test`         | Run Vitest unit and integration tests       |
 | Build        | `pnpm build`        | Run `build` in every workspace package      |
 | Format       | `pnpm format`       | Format files with Prettier                  |
 | Check format | `pnpm format:check` | Verify formatting without writing           |
@@ -52,3 +53,9 @@ pnpm --filter playground dev
 
 The playground imports the library through workspace package exports, matching how a real consumer
 uses the published package.
+
+## CI
+
+GitHub Actions run on pull requests and on pushes to `main`: install with a frozen lockfile, lint,
+typecheck, test and build. A failing typecheck or test fails CI. Dependencies are cached through
+`actions/setup-node` with `cache: pnpm`.
