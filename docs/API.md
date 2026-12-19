@@ -128,3 +128,13 @@ Immutable update operations in `@gridly/core` return a discriminated result `{ s
 - Valid batches apply all edits immutably and return `{ status: "applied"; rows; transaction }`. Duplicate cell addresses collapse last-wins inside the transaction (first previous, final next). An empty batch applies as a no-op with an empty change list.
 - The returned `Transaction` is one history unit: `changes: CellChange[]` where each change carries `{ address, previous, next }`. `invertTransaction(transaction)` swaps previous/next; `applyTransaction(rows, transaction, columns)` replays changes forward immutably and rejects atomically on any invalid change. One inverted transaction therefore reverses an entire multi-cell batch with a single undo.
 - Determinism: batch results depend only on (rows, edits, columns); error order follows edit order; `Transaction.id` is caller-supplied and optional.
+
+## 11. Undo/redo history contract (GRID-007)
+
+`TransactionHistory` in `@gridly/core` records committed transactions (which already carry per-cell previous and next values) and drives undo/redo:
+
+- `commit(transaction)` records it as undoable and **clears the redo branch** — a new transaction after an undo discards the redo path.
+- `undo(rows, columns)` applies the inverted transaction immutably; on success the undone transaction moves to the redo stack and the step returns `{ rows, transaction }`. Empty stack or a failed application returns `null` with stacks and input untouched.
+- `redo(rows, columns)` reapplies the last undone transaction **forward**; on success it returns to the undo stack. Empty stack or failure returns `null`.
+- `canUndo()` / `canRedo()` report availability; `undoDepth()` / `redoDepth()` expose stack depths.
+- One multi-cell transaction undoes as one action: a single `undo` reverses every cell of a batch paste.
