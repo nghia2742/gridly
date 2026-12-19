@@ -22,3 +22,13 @@ export type {
   UpdateResult,
 } from "./data/update.js";
 export { updateCell, updateRowData, updateRowFields } from "./data/update.js";
+export type {
+  BatchCellEdit,
+  BatchEditError,
+  RejectedBatch,
+  AppliedBatch,
+  BatchResult,
+} from "./data/batch.js";
+export { applyBatch } from "./data/batch.js";
+export type { CellChange, Transaction } from "./data/transaction.js";
+export { invertTransaction, applyTransaction } from "./data/transaction.js";
