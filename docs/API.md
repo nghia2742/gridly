@@ -148,3 +148,11 @@ Framework-independent TSV in `@gridly/core`; no browser clipboard APIs are used 
 - Deterministic malformed behavior: unterminated quotes consume the rest of the input as field content; ragged rows parse without error.
 - `serializeTsv(rows): string` — fields containing TAB, LF, CR, `"`, or leading/trailing whitespace are double-quote wrapped with inner quotes doubled; other fields verbatim; TAB between fields, LF between rows, no trailing LF.
 - Round-trip: `parseTsv(serializeTsv(x))` equals `x` for supported values. Limitations: trailing empty rows are not representable (trailing LF stripped on parse); no CSV comma semantics.
+
+## 13. Selection range contract (GRID-009)
+
+TanStack Table V9 `cellSelectionFeature` is the authoritative selection owner (coverage documented in `docs/TECH_STACK.md`); Gridly core adds only stateless range calculations and never owns selection state.
+
+- `rangeBounds(anchor, focus, rowOrder, columnOrder)` resolves corner-pinned rectangles to index bounds in the current visual orders; corners in either order normalize to min/max; unknown corners yield `undefined`.
+- `rangeAddresses(bounds, rowOrder, columnOrder)` enumerates cells row-major; `rangeContains(bounds, address, ...)` boundary-inclusive containment.
+- All helpers key by stable row/column IDs: after sorting or filtering reorders rows, the same corner pair recomputes and identities inside the range remain valid (reorder-survival tests cover reversal).

@@ -36,3 +36,5 @@ export type { HistoryStep } from "./history/history.js";
 export { TransactionHistory } from "./history/history.js";
 export type { TsvDocument } from "./clipboard/tsv.js";
 export { parseTsv, serializeTsv } from "./clipboard/tsv.js";
+export type { RangeBounds } from "./selection/range.js";
+export { rangeBounds, rangeAddresses, rangeContains } from "./selection/range.js";
