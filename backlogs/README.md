@@ -9,7 +9,6 @@ The repository uses the GitHub Project `@nghia2742's gridly` for status tracking
 `Status` field options:
 - Todo
 - In Progress
-- Testing
 - In Review
 - Done
 
@@ -36,17 +35,15 @@ Suggested additional labels:
 
 The normal path is:
 
-`Todo → In Progress → Testing → In Review → Done`
+`Todo → In Progress → In Review → Done`
 
 - **Todo**: scope, acceptance criteria and dependencies have been reviewed; the issue is ready to be picked up.
-- **In Progress**: assigned to one agent and one branch; implementation is underway.
-- **Testing**: implementation is complete and verification is running: unit tests, integration tests, E2E where applicable, and playground checks.
+- **In Progress**: assigned to one agent and one branch; implementation is underway, and verification (unit tests, integration tests, E2E where applicable, playground checks) runs before the PR is opened.
 - **In Review**: PR is open; CI must be green and human review is required.
 - **Done**: PR is merged, acceptance criteria are met, and docs/`docs/API.md` are updated if behavior or public API changed.
 
 Regression transitions are allowed:
-- `Testing → In Progress` when verification fails.
-- `In Review → In Progress` or `In Review → Testing` when review requests changes.
+- `In Review → In Progress` when review requests changes; verification reruns before reopening the PR.
 - `Done` is terminal; open a follow-up issue if later work is needed.
 
 ## How to use
@@ -57,7 +54,7 @@ Regression transitions are allowed:
 4. Set the issue dependencies using the Dependencies field. GitHub does not automatically enforce these textual dependencies.
 5. Move only issues with clear scope and acceptance criteria to `Todo`.
 6. Assign one agent to one issue/branch at a time and move the issue to `In Progress`.
-7. Move the issue to `Testing`, then to `In Review` with an open PR. Mark it `Done` only after CI passes, tests pass and a human review is approved.
+7. Move the issue to `In Review` with an open PR. Mark it `Done` only after CI passes, tests pass and a human review is approved.
 
 ## Execution order
 
