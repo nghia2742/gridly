@@ -36,7 +36,7 @@ Run these from the repository root:
 | Script       | Command             | Purpose                                     |
 | ------------ | ------------------- | ------------------------------------------- |
 | Install      | `pnpm install`      | Install and link all workspace packages     |
-| Typecheck    | `pnpm typecheck`    | Run `typecheck` in every workspace package  |
+| Typecheck    | `pnpm typecheck`    | Build workspace packages, then run `typecheck` in every workspace package |
 | Lint         | `pnpm lint`         | Lint the repository with ESLint flat config |
 | Test         | `pnpm test`         | Run Vitest unit and integration tests       |
 | Build        | `pnpm build`        | Run `build` in every workspace package      |
