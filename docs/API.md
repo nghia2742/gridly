@@ -198,6 +198,13 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 - Editing is separate from focus and selection: the editing cell carries `gridly-cell-editing`, not `gridly-cell-active`/`gridly-cell-selected`; grid-level shortcuts skip text inputs so editor keys are never hijacked.
 - `onDataChange` absent: commits still close the editor but are not persisted; the consumer owns the data source (controlled mode).
 
+## 20. Clipboard copy and cut contract (GRID-017)
+
+- Ctrl+C (or Cmd+C) copies the current cell selection as TSV through core `serializeTsv`; selection regions join with a blank line between disjoint rectangles; null values serialize as empty cells. No selection is a no-op.
+- Ctrl+X (Cmd+X) cut semantics: copy first, then clear every selected cell to an empty string in one immutable next-data commit through `onDataChange`; the selection resets after a successful cut. Clipboard failure aborts the cut (no data cleared) and shows an accessible error (`role="alert"` cleared after 3s).
+- Clipboard permission failures fall back gracefully: `navigator.clipboard.writeText` when available, legacy `document.execCommand("copy")` otherwise; failures surface the error instead of throwing.
+- Browser APIs are touched only inside handlers, never during module initialization; grid shortcuts skip text inputs and IME composition (GRID-014 guards).
+
 ## 19. Editor parsing and validation contract (GRID-016)
 
 - Column-level contract: `GridColumnDef.schema` (Zod) overrides default editor validation; `validate(value) => string | null` plain override takes precedence; otherwise defaults are Zod-backed (`z.string()` text, `z.number()` number).
