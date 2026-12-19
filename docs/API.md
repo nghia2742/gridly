@@ -180,4 +180,13 @@ Focus is owned by the Gridly React interaction layer, tracked by stable `{ rowId
 - Movement (`up`/`down`/`left`/`right`) translates visible positions back to stable IDs and clamps at grid edges without wrapping; it returns null when the active cell is not visible.
 - Sorting that reorders visible rows keeps focus pinned to its identity; removing or filtering the focused row, or hiding its column, loses focus (resets to null).
 
+## 16. Cell and range selection contract (GRID-013)
+
+Selection's single authoritative owner is TanStack Table V9 `cellSelectionFeature` (registered in Grid; coverage in `docs/TECH_STACK.md`); Gridly adds no duplicate selection state.
+
+- Click (mouseDown) a cell selects it (`class="gridly-cell-selected"`); dragging across cells extends the range; Shift-click keeps the anchor fixed; Ctrl/Cmd multi-range include/exclude follow V9 defaults (`enableCellRangeSelection`/`enableMultiCellRangeSelection` left at spreadsheet defaults).
+- Keyboard extend: Shift+Arrow extends the active range's focus corner keeping its anchor (`table.extendCellSelection`), guarded against IME composition and scoped to the grid root so inputs elsewhere are not hijacked.
+- Selection and focus remain distinct owners: V9 owns selection; the Gridly interaction layer owns active-cell focus (`gridly-cell-active`/`tabindex 0`/`aria-current`). A selected cell is not necessarily focused and vice versa; `aria-selected` is not used until gridcell roles land (GRID-024).
+- Sorting/filtering/column reorder keep corners pinned by stable ids and recompute what sits between (V9); hiding a corner column makes the range inert until reshown. Consumer `data` changes reset selection by V9 default (`autoResetCellSelection: true`) — pass `autoResetCellSelection: false` to keep ranges across data changes.
+
 Row IDs stable; sorting/filtering later issues reorder without changing identity. Playground homepage imports `Grid` through package exports (`@gridly/react` ".") and renders sample data SSR (verified: Name/Age headers plus Alpha/Beta/Gamma rows in prerendered HTML).
