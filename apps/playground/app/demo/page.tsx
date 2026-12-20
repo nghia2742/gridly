@@ -12,29 +12,89 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+
+type DemoStatus = "active" | "pending" | "paused";
 
 type DemoUser = {
   id: string;
   name: string;
   email: string;
   age: number;
+  status: DemoStatus;
 };
 
-const columns: GridColumnDef[] = [
+function statusForIndex(index: number): DemoStatus {
+  if (index % 3 === 0) return "active";
+  if (index % 3 === 1) return "pending";
+  return "paused";
+}
+
+function createRows(): DemoUser[] {
+  return Array.from({ length: 10000 }, (_, index) => ({
+    id: `demo-${index}`,
+    name: `User ${index}`,
+    email: `user${index}@example.com`,
+    age: 20 + (index % 50),
+    status: statusForIndex(index),
+  }));
+}
+
+const statuses: DemoStatus[] = ["active", "pending", "paused"];
+
+const columns: GridColumnDef<DemoUser>[] = [
   { id: "name", accessorKey: "name", header: "Name" },
   { id: "email", accessorKey: "email", header: "Email" },
   { id: "age", accessorKey: "age", header: "Age" },
+  {
+    id: "status",
+    accessorKey: "status",
+    header: "Status",
+    editable: true,
+    cell: ({ value }) => {
+      const status = value as DemoStatus;
+      return (
+        <Badge
+          variant={status === "active" ? "default" : status === "pending" ? "secondary" : "outline"}
+        >
+          {status}
+        </Badge>
+      );
+    },
+    renderEditor: ({ value, commit }) => {
+      const current = typeof value === "string" ? value : "active";
+      return (
+        <Select
+          value={current}
+          onValueChange={(next) => {
+            if (typeof next === "string") commit(next);
+          }}
+        >
+          <SelectTrigger aria-label="Status editor" className="w-full" size="sm">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {statuses.map((status) => (
+              <SelectItem key={status} value={status}>
+                {status}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      );
+    },
+  },
 ];
 
-const rows: DemoUser[] = Array.from({ length: 10000 }, (_, index) => ({
-  id: `demo-${index}`,
-  name: `User ${index}`,
-  email: `user${index}@example.com`,
-  age: 20 + (index % 50),
-}));
-
 export default function DemoPage() {
+  const [rows, setRows] = useState<DemoUser[]>(createRows);
   const [customTheme, setCustomTheme] = useState(false);
 
   return (
@@ -64,11 +124,13 @@ export default function DemoPage() {
             columns={columns}
             getRowId={(row) => row.id}
             className={customTheme ? "demo-grid demo-grid--custom" : "demo-grid"}
+            onDataChange={setRows}
           />
         </CardContent>
         <CardFooter className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-muted-foreground">
-            Card, Badge, Button and Separator are shadcn/ui Base UI components.
+            Status cells use a shadcn Badge renderer and a shadcn Select editor; Card, Button and
+            Separator are shadcn/ui Base UI components too.
           </p>
           <Button
             type="button"
@@ -86,8 +148,9 @@ export default function DemoPage() {
       <section className="flex flex-col gap-1 text-sm text-muted-foreground">
         <h2 className="font-heading text-base font-medium text-foreground">Playground-only UI</h2>
         <p>
-          The shadcn/ui shell uses Tailwind in the playground only; Gridly keeps semantic classes
-          and CSS variables as its styling contract.
+          Gridly accepts custom cell renderers and editors through column definitions. The shadcn/ui
+          components here live in the playground only; Gridly keeps semantic classes and CSS
+          variables as its styling contract.
         </p>
       </section>
     </main>
