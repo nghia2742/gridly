@@ -50,13 +50,8 @@ body {
 /* Theme override demo: only CSS custom properties and semantic class hooks. */
 .demo-grid {
   width: 100%;
-}
-
-/* Numeric column (Score, Age) is third in both demo grids. */
-.demo-grid .gridly-header-cell:nth-child(3),
-.demo-grid .gridly-cell:nth-child(3) {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+  /* Whole pixels, so the lines between pinned cells are not rounded away. */
+  --gridly-line-height: 20px;
 }
 
 .demo-grid--custom {

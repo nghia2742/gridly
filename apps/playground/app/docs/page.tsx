@@ -81,7 +81,7 @@ export default function DocsGettingStartedPage() {
         <p>
           <code>columns</code> accepts plain object-key accessors through <code>accessorKey</code>.
           Set <code>editable: true</code> to allow editing (double-click or F2) and{" "}
-          <code>filterable: true</code> to add a header filter input. Committed edits build an
+          <code>filterable: true</code> to add a filter to its column menu. Committed edits build an
           immutable <code>next</code> array and hand it to <code>onDataChange</code>; Gridly never
           mutates the rows you pass in.
         </p>
@@ -107,7 +107,7 @@ export default function DocsGettingStartedPage() {
           </li>
           <li>
             <Link href="/docs/sorting-filtering">Sorting &amp; filtering</Link> — header sorting,
-            filter inputs, and stable identity across reorders.
+            the column menu, and stable identity across reorders.
           </li>
           <li>
             <Link href="/docs/custom-cells">Custom cells &amp; editors</Link> — typed renderers and

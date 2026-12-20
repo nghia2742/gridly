@@ -55,7 +55,7 @@ const featureTiles = [
   },
   {
     title: "Sorting & filtering",
-    copy: "Click a header control to sort or type into a filterable column. Stable row and column IDs keep focus and selection pinned through every reorder.",
+    copy: "Click a header control to sort or open its menu to filter, pin and resize. Stable row and column IDs keep focus and selection pinned through every reorder.",
     reverse: true,
     fragment: (
       <div data-ui className="rounded-lg bg-background p-3 text-foreground">

@@ -20,6 +20,7 @@ beforeAll(() => {
   });
 });
 
+const header = "Name,Email,Role,Team,Location,Status,Score,Salary,Start date,Remote,Phone,Notes";
 const inspector = () => document.querySelector("aside dl")?.textContent;
 const firstRow = () =>
   Array.from(document.querySelectorAll("tr.gridly-row:has(td)")[0]?.querySelectorAll("td") ?? []);
@@ -44,7 +45,7 @@ describe("playground", () => {
     expect(screen.getAllByRole("grid")).toHaveLength(1);
     expect(screen.getByRole("grid").getAttribute("aria-rowcount")).toBe("10001");
     expect(document.querySelectorAll("tr.gridly-row").length).toBeLessThan(50);
-    expect(inspector()).toContain("Rows in data10000");
+    expect(inspector()).toContain("Rows10,000");
   });
 
   it("keeps the browser from selecting text while cells are dragged", () => {
@@ -52,11 +53,33 @@ describe("playground", () => {
     for (const cell of firstRow()) expect(cell.style.userSelect).toBe("none");
   });
 
-  it("edits a cell, undoes the edit and keeps the email read-only", async () => {
+  it("opens an editor in every column", async () => {
     render(createElement(PlaygroundPage));
-    fireEvent.doubleClick(cellAt(1));
-    expect(screen.queryByLabelText("Cell editor")).toBeNull();
+    expect(firstRow()).toHaveLength(12);
+    for (let index = 0; index < 12; index++) {
+      fireEvent.doubleClick(cellAt(index));
+      const control = cellAt(index).querySelector("input, button") as HTMLElement;
+      expect(control, `column ${index}`).not.toBeNull();
+      fireEvent.keyDown(document.activeElement ?? control, { key: "Escape" });
+      await waitFor(() => expect(document.querySelector(".gridly-cell-editing")).toBeNull());
+    }
+  });
 
+  it("commits the date and checkbox editors", () => {
+    render(createElement(PlaygroundPage));
+    fireEvent.doubleClick(cellAt(8));
+    const date = screen.getByLabelText("Start date editor");
+    fireEvent.change(date, { target: { value: "2024-05-06" } });
+    fireEvent.keyDown(date, { key: "Enter" });
+    expect(cellAt(8).textContent).toBe("2024-05-06");
+
+    fireEvent.doubleClick(cellAt(9));
+    fireEvent.click(screen.getByLabelText("Remote editor"));
+    expect(cellAt(9).textContent).toBe("No");
+  });
+
+  it("edits a cell and undoes the edit", async () => {
+    render(createElement(PlaygroundPage));
     fireEvent.doubleClick(cellAt(0));
     const input = screen.getByLabelText("Cell editor");
     fireEvent.change(input, { target: { value: "Maya Updated" } });
@@ -73,6 +96,7 @@ describe("playground", () => {
     expect(cellAt(0).textContent).toBe("Aiko Bell");
     expect(inspector()).toContain("name asc");
 
+    fireEvent.click(screen.getByRole("button", { name: "Team column options" }));
     fireEvent.change(screen.getByLabelText("Filter Team"), { target: { value: "Data" } });
     await waitFor(() => expect(inspector()).toContain("team: Data"));
     expect(cellAt(3).textContent).toBe("Data");
@@ -81,18 +105,18 @@ describe("playground", () => {
 
   it("leaves the custom status editor on Escape and commits a chosen status", async () => {
     render(createElement(PlaygroundPage));
-    fireEvent.doubleClick(cellAt(4));
+    fireEvent.doubleClick(cellAt(5));
     const option = await screen.findByRole("option", { name: "paused" });
     fireEvent.keyDown(option, { key: "Escape" });
     await waitFor(() => expect(document.querySelector(".gridly-cell-editing")).toBeNull());
-    expect(cellAt(4).textContent).toBe("active");
+    expect(cellAt(5).textContent).toBe("active");
 
-    fireEvent.doubleClick(cellAt(4));
+    fireEvent.doubleClick(cellAt(5));
     const choice = await screen.findByRole("option", { name: "paused" });
     // Base UI ignores mouse clicks that did not start on the option.
     fireEvent.pointerDown(choice, { pointerType: "mouse" });
     fireEvent.click(choice, { detail: 1 });
-    await waitFor(() => expect(cellAt(4).textContent).toBe("paused"));
+    await waitFor(() => expect(cellAt(5).textContent).toBe("paused"));
     expect(document.querySelector(".gridly-cell-editing")).toBeNull();
   });
 
@@ -118,33 +142,47 @@ describe("playground", () => {
       reader.readAsText(blob);
     });
     expect(lines).toHaveLength(10001);
-    expect(lines[0]).toBe("Name,Email,Score,Team,Status");
-    expect(lines[1]).toBe("Maya Chen,maya.chen1@example.com,40,Design systems,active");
+    expect(lines[0]).toBe(
+      "Name,Email,Role,Team,Location,Status,Score,Salary,Start date,Remote,Phone,Notes",
+    );
+    expect(lines[1]).toBe(
+      "Maya Chen,maya.chen1@example.com,Designer,Design systems,Hanoi,active,40,42000,2016-01-01,Yes,555-0100,",
+    );
   });
 
   it("replaces the rows with an imported CSV and can reset them", async () => {
     render(createElement(PlaygroundPage));
-    importFile("Name,Email,Score,Team,Status\nAda Lane,ada@example.com,7,Data,paused\n");
+    importFile(
+      `${header}\nAda Lane,ada@example.com,Writer,Data,Osaka,paused,7,50000,2020-02-29,No,,\n`,
+    );
     await screen.findByText("Imported 1 row.");
     expect(firstRow().map((cell) => cell.textContent)).toEqual([
       "Ada Lane",
       "ada@example.com",
-      "7",
+      "Writer",
       "Data",
+      "Osaka",
       "paused",
+      "7",
+      "$50,000",
+      "2020-02-29",
+      "No",
+      "",
+      "",
     ]);
 
-    fireEvent.click(screen.getByRole("button", { name: "Reset data" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset table" }));
     expect(cellAt(0).textContent).toBe("Maya Chen");
     expect(screen.queryByText("Imported 1 row.")).toBeNull();
   });
 
   it("rejects a CSV with invalid values without changing the table", async () => {
     render(createElement(PlaygroundPage));
-    importFile("Name,Email,Score,Team,Status\nAda Lane,ada@example.com,,Data,gone\n");
+    importFile(`${header}\nAda Lane,ada@example.com,Writer,Data,Osaka,gone,,1,2023-02-29,No,,\n`);
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("Row 2: Score must be a number from 0 to 100");
-    expect(alert.textContent).toContain("Row 2: Choose active, pending or paused");
+    expect(alert.textContent).toContain("Row 2: Choose active, pending, paused");
+    expect(alert.textContent).toContain("Row 2: Enter a date as YYYY-MM-DD");
     expect(cellAt(0).textContent).toBe("Maya Chen");
   });
 });

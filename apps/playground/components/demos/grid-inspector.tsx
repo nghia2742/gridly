@@ -3,46 +3,42 @@ import type {
   CellAddress,
   GridCellSelectionState,
   GridColumnFiltersState,
+  GridColumnPinningState,
   GridSortingState,
 } from "@gridly/react";
 
 function Entry({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex min-h-11 items-center justify-between gap-3 rounded-lg bg-card px-3 py-2">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 text-right font-medium break-words">{children}</dd>
+    <div className="flex min-w-0 gap-1.5">
+      <dt className="shrink-0 text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 font-medium break-words">{children}</dd>
     </div>
   );
 }
 
-/** Shows the controlled state a demo passes to its grid. */
+const listed = (entries: string[]) => (entries.length === 0 ? "None" : entries.join(", "));
+
+/** One line under a demo grid with the controlled state passed to it. */
 export function GridInspector({
   activeCell,
   cellSelection,
   sorting,
   columnFilters,
+  columnPinning,
   rowCount,
-  children,
 }: {
   activeCell: CellAddress | null;
   cellSelection: GridCellSelectionState;
   sorting: GridSortingState;
   columnFilters: GridColumnFiltersState;
+  columnPinning?: GridColumnPinningState;
   rowCount: number;
-  children?: ReactNode;
 }) {
   const range = cellSelection.at(-1);
 
   return (
-    <aside className="flex min-w-0 flex-col gap-4 rounded-lg bg-secondary p-4 sm:p-5">
-      <div className="flex flex-col gap-1">
-        <h3 className="text-base font-semibold">Inspector</h3>
-        <p className="text-[13px] leading-relaxed text-muted-foreground">
-          Every value below is controlled state from the public Gridly props.
-        </p>
-      </div>
-
-      <dl className="flex flex-col gap-2 text-sm">
+    <aside aria-label="Grid state" className="rounded-lg bg-secondary px-3 py-2">
+      <dl className="flex flex-wrap gap-x-5 gap-y-1 text-[13px]">
         <Entry label="Active cell">
           {activeCell === null ? "None" : `${activeCell.rowId} / ${activeCell.columnId}`}
         </Entry>
@@ -52,19 +48,21 @@ export function GridInspector({
             : "None"}
         </Entry>
         <Entry label="Sorting">
-          {sorting.length === 0
-            ? "None"
-            : sorting.map((entry) => `${entry.id} ${entry.desc ? "desc" : "asc"}`).join(", ")}
+          {listed(sorting.map((entry) => `${entry.id} ${entry.desc ? "desc" : "asc"}`))}
         </Entry>
         <Entry label="Filters">
-          {columnFilters.length === 0
-            ? "None"
-            : columnFilters.map((entry) => `${entry.id}: ${String(entry.value)}`).join(", ")}
+          {listed(columnFilters.map((entry) => `${entry.id}: ${String(entry.value)}`))}
         </Entry>
-        <Entry label="Rows in data">{rowCount}</Entry>
+        {columnPinning ? (
+          <Entry label="Pinned">
+            {listed([
+              ...columnPinning.left.map((id) => `${id} left`),
+              ...columnPinning.right.map((id) => `${id} right`),
+            ])}
+          </Entry>
+        ) : null}
+        <Entry label="Rows">{rowCount.toLocaleString("en-US")}</Entry>
       </dl>
-
-      {children}
     </aside>
   );
 }
