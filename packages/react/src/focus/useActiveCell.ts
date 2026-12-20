@@ -1,6 +1,6 @@
 import { useCallback, useEffect } from "react";
 import type { CellAddress } from "@gridly/core";
-import { focusIsVisible, moveFocus, type FocusDirection, type FocusOrders } from "./activeCell.js";
+import { focusIsVisible, type FocusOrders } from "./activeCell.js";
 import { useControllableState } from "../state/useControllableState.js";
 
 export interface ActiveCellControl {
@@ -44,13 +44,6 @@ export function useActiveCell(orders: FocusOrders, control: ActiveCellControl = 
     setActiveCell(null);
   }, [setActiveCell]);
 
-  const move = useCallback(
-    (direction: FocusDirection) => {
-      setActiveCell((current) => (current === null ? null : moveFocus(current, direction, orders)));
-    },
-    [orders, setActiveCell],
-  );
-
   useEffect(() => {
     if (isControlled) return;
     if (activeCell !== null && !focusIsVisible(activeCell, orders)) {
@@ -58,5 +51,5 @@ export function useActiveCell(orders: FocusOrders, control: ActiveCellControl = 
     }
   }, [activeCell, isControlled, orders, setActiveCell]);
 
-  return { activeCell, activate, move, clear };
+  return { activeCell, activate, clear };
 }

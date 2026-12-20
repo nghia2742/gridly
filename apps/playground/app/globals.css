@@ -28,7 +28,7 @@ body {
   --gridly-color-selection-bg: #fed7aa;
   --gridly-color-active-bg: #ffedd5;
   --gridly-color-active-ring: #ea580c;
-  --gridly-color-focus-ring-color: #ea580c;
+  --gridly-focus-ring-color: #ea580c;
   --gridly-spacing-cell-x: 1rem;
   --gridly-spacing-cell-y: 0.5rem;
   --gridly-border-radius: 8px;

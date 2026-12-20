@@ -66,6 +66,23 @@ describe("themes styling contract", () => {
     expect(defaults).toEqual(declared);
   });
 
+  it("declares a default for every token it uses", () => {
+    const declared = new Set(tokensIn(styles));
+    const used = new Set(
+      [...styles.matchAll(/var\(\s*(--gridly-[a-z0-9-]+)/g)].map((match) => match[1]),
+    );
+    expect(used.size).toBeGreaterThan(0);
+    expect([...used].filter((token) => !declared.has(token ?? ""))).toEqual([]);
+  });
+
+  it("keeps the header visible while scrolling", () => {
+    const header = styles.match(/\.gridly-header\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(header).toMatch(/position:\s*sticky/);
+    expect(header).toMatch(/top:\s*0/);
+    // Collapsed borders would scroll away from a sticky header.
+    expect(styles).toMatch(/border-collapse:\s*separate/);
+  });
+
   it("styles every documented semantic class with an exact selector boundary", () => {
     const semanticClasses = [
       "gridly-grid",
@@ -74,7 +91,10 @@ describe("themes styling contract", () => {
       "gridly-header-row",
       "gridly-header-cell",
       "gridly-header-sort",
+      "gridly-sort-indicator",
       "gridly-filter-input",
+      "gridly-empty-row",
+      "gridly-empty-cell",
       "gridly-row",
       "gridly-cell",
       "gridly-cell-active",

@@ -166,13 +166,17 @@ Initial props (editing, selection, sorting, clipboard and controlled-state props
 - `overscan?: number` — rows rendered above and below the visible window; default 5.
 - `rowHeight?: number` — estimated row height in pixels before measurement; default 35.
 
-Row virtualization (GRID-011): only visible rows plus overscan are in the DOM; the virtual range connects to the final displayed row model (`table.getRowModel().rows`), so sorting/filtering re-maps stable row IDs to new visual positions without identity changes. Row keys are stable row IDs; two `aria-hidden` spacer rows carry scroll offsets inside `tbody`. The first render (SSR and hydration) shows the same visible window via the virtualizer's `initialRect` fallback.
+Row virtualization (GRID-011): only visible rows plus overscan are in the DOM; the virtual range connects to the final displayed row model (`table.getRowModel().rows`), so sorting/filtering re-maps stable row IDs to new visual positions without identity changes. Row keys are stable row IDs; `aria-hidden` spacer rows carry scroll offsets inside `tbody`. The first render (SSR and hydration) shows the same visible window via the virtualizer's `initialRect` fallback.
 
 ## 15. Active-cell focus contract (GRID-012)
 
 Focus is owned by the Gridly React interaction layer, tracked by stable `{ rowId, columnId }` identity and separate from selection and editing (a focused cell is not necessarily selected; a selected cell is not necessarily focused).
 
-- Clicking a cell activates it: the `<td>` gains `class="gridly-cell-active"`, `tabindex="0"` (DOM-focusable) and `aria-current="true"`; clicking another cell moves the indicator.
+- Pressing the mouse on a cell activates and focuses it, so a drag activates the cell it starts on. The active `<td>` has `class="gridly-cell-active"`, `tabindex="0"` and `aria-current="true"`. Every other cell has `tabindex="-1"`. A button or other control returned by a cell renderer keeps its own focus.
+- **Tab stop:** among the cells there is exactly one tab stop (controls returned by a cell renderer keep their own): the active cell, or the first cell when no visible cell is active. Focus arriving on a cell makes it active (and selects it if nothing is selected).
+- **Vetoing moves:** a controlled consumer that rejects an `activeCell` change should control `cellSelection` too; otherwise the selection still moves, and after a mouse press DOM focus stays on the pressed cell.
+- **DOM focus** follows the active cell after a user action in the grid, or when a cell already has focus. Changing `activeCell` from outside never takes focus from another element.
+- **Scrolling:** when the active cell changes, the grid scrolls its own container (never the page) by the smallest amount that shows the cell below the sticky header. A mouse press does not scroll. The rows of the tab stop and of an open editor stay mounted outside the visible window.
 - Movement (`up`/`down`/`left`/`right`) translates visible positions back to stable IDs and clamps at grid edges without wrapping; it returns null when the active cell is not visible.
 - Sorting that reorders visible rows keeps focus pinned to its identity; removing or filtering the focused row, or hiding its column, loses focus (resets to null). Controlled/uncontrolled ownership is documented in section 26.
 
@@ -180,9 +184,14 @@ Focus is owned by the Gridly React interaction layer, tracked by stable `{ rowId
 
 Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belong to GRID-015):
 
-- Arrow keys move active-cell focus by visible positions, clamped at first/last row and column without wrapping; with no active cell an Arrow (or Enter) focuses the first cell.
+- Arrow keys move the active cell by visible positions, clamped at first/last row and column without wrapping; with no active cell an Arrow (or Enter) activates the first cell.
+- Arrow keys and Enter also move the selection: it becomes the new active cell, so copy, cut and Shift+Arrow act on it. `onCellSelectionChange` reports this.
+- F2 opens the editor of the active cell when its column is `editable`; on other cells it does nothing.
+- Keys already handled by a control (`preventDefault()`), and keys from portals such as a menu opened from a cell, are ignored.
+- Enter on a focused button or link (sort control, cell renderer content) is left to that control.
 - Enter moves focus down one row (spreadsheet-style); Escape clears focus and resets cell selection (`table.resetCellSelection(true)`); Tab/Shift+Tab pass through to browser focus by default.
 - Shift+Arrow extends selection (GRID-013 contract) and takes precedence over focus movement.
+- With nothing selected, Shift+Arrow starts the range at the active cell. It does not scroll the extended edge into view yet.
 - Guards: all grid shortcuts skip when an IME composition is active (`nativeEvent.isComposing`) or when the event target is a text input (`INPUT`/`TEXTAREA`/`SELECT`/contenteditable), so editors are never hijacked.
 - First/last row/column: movement stops at the edge; no wrap-around.
 
@@ -192,6 +201,7 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 - Exactly one React Hook Form session per active editing cell (`react-hook-form` 7.94.0, peer React 19 OK); no form instance is created for any other cell.
 - Enter commits the edited value; the Grid builds immutable next data (row object cloned, field via `accessorKey` falling back to column ID) and calls the optional `onDataChange(nextData)` prop; editor closes. Escape cancels without calling `onDataChange`; blur (including Tab moving focus out) cancels and restores the original value.
 - Editing is separate from focus and selection: the editing cell carries `gridly-cell-editing`, not `gridly-cell-active`/`gridly-cell-selected`; grid-level shortcuts skip text inputs so editor keys are never hijacked.
+- Double-click or F2 opens the editor and moves focus into it. After a commit or cancel, focus returns to the cell, unless the user had already moved focus elsewhere. If the edit filters its own row out, focus goes to the tab stop.
 - `onDataChange` absent: commits still close the editor but are not persisted; the consumer owns the data source (controlled mode).
 
 ## 20. Clipboard copy and cut contract (GRID-017)
@@ -211,7 +221,8 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 ## 22. Sorting and filtering contract (GRID-019)
 
 - Sorting and filtering use verified TanStack V9 feature slots: `rowSortingFeature`/`columnFilteringFeature` with `sortedRowModel: createSortedRowModel()`, `filteredRowModel: createFilteredRowModel()`, default `sortFns`/`filterFns`.
-- Header control (click or Enter/Space) toggles column sorting; `aria-sort` reflects ascending/descending; `GridColumnDef.filterable` columns render a header filter input wired to `column.setFilterValue`.
+- The header control is a `<button>` that toggles column sorting; `aria-sort` on the `<th>` reflects ascending/descending and an `aria-hidden` indicator shows ▲, ▼ or ↕; `GridColumnDef.filterable` columns render a header filter input (placeholder `Filter`) wired to `column.setFilterValue`.
+- When filters hide every row of non-empty `data`, the body shows a single "No matching rows" row. The text is fixed.
 - Virtualization already connects to the final displayed row model, so sorted/filtered rows render through the same virtual range; stable row IDs survive reorder/filter (identity never follows visual position).
 - Focus edge: when the active cell's row is filtered out the focus layer clears automatically (GRID-012 contract); selection corners stay pinned by stable IDs across sorts (V9).
 
@@ -228,7 +239,9 @@ Selection's single authoritative owner is TanStack Table V9 `cellSelectionFeatur
 
 - Click (mouseDown) a cell selects it (`class="gridly-cell-selected"`); dragging across cells extends the range; Shift-click keeps the anchor fixed; Ctrl/Cmd multi-range include/exclude follow V9 defaults (`enableCellRangeSelection`/`enableMultiCellRangeSelection` left at spreadsheet defaults).
 - Keyboard extend: Shift+Arrow extends the active range's focus corner keeping its anchor (`table.extendCellSelection`), guarded against IME composition and scoped to the grid root so inputs elsewhere are not hijacked.
-- Selection and focus remain distinct owners: V9 owns selection; the Gridly interaction layer owns active-cell focus (`gridly-cell-active`/`tabindex 0`/`aria-current`). A selected cell is not necessarily focused and vice versa; `aria-selected` is not used until gridcell roles land (GRID-024).
+- Selection and focus remain distinct owners: V9 owns selection; the Gridly interaction layer owns the active cell. Mouse presses, arrow keys and Enter update both; a range selection, Shift+Arrow or a controlled value can still make them differ.
+- **Semantics (GRID-024):** the `<table>` has `role="grid"`, `aria-multiselectable` and `aria-rowcount` (header plus displayed rows); rows have `role="row"` and `aria-rowindex`; cells have `role="gridcell"` and `aria-selected`. Known limitation: there is no prop for the grid's accessible name yet.
+- **Native text selection is off on data cells** (inline `user-select: none`), so a drag highlights cells and not their text. It works without the stylesheet. Editors and filter inputs keep normal text selection; a cell renderer can set `user-select: text` on its own content.
 - Sorting/filtering/column reorder keep corners pinned by stable ids and recompute what sits between (V9); hiding a corner column makes the range inert until reshown. Consumer `data` changes reset selection by V9 default (`autoResetCellSelection: true`) — pass `autoResetCellSelection: false` to keep ranges across data changes. Controlled/uncontrolled ownership is documented in section 26.
 
 Row IDs stable; sorting/filtering later issues reorder without changing identity. Playground homepage imports `Grid` through package exports (`@gridly/react` ".") and renders sample data SSR (verified: Name/Age headers plus Alpha/Beta/Gamma rows in prerendered HTML).
@@ -253,8 +266,9 @@ React helpers exported from `@gridly/react`:
 Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exposes semantic class names; the default stylesheet in `@gridly/themes/styles.css` is optional and opt-in.
 
 - **Opt-in default stylesheet**: `import "@gridly/themes/styles.css";` once in the consumer app. Without it, the Grid still renders and scrolls (the scroll container keeps its inline height/overflow), but is otherwise unstyled. The stylesheet is isolated under `.gridly-grid` / Gridly class names and does not style bare global elements; it only declares `--gridly-*` default custom properties on `:where(:root)` and rules scoped to Gridly classes.
+- **Sticky header:** the stylesheet makes `gridly-header` sticky and uses `border-collapse: separate`, because collapsed borders do not stay with a sticky header. Override `position` on `gridly-header` to opt out; scrolling adapts.
 - **Customization hooks**: pass a consumer class through `Grid`'s `className` (appended after `gridly-grid`), or set `--gridly-*` variables on `:root`, any ancestor wrapper, or a consumer class on the Grid root. Token defaults are declared in `:where(:root)` with zero specificity, so consumer overrides win without `!important`. Semantic class rules can also be overridden in consumer CSS.
-- **Row height coupling**: virtualization estimates row height from the `rowHeight` prop (default 35px), not from CSS. If spacing, font, or line-height tokens change effective row height, pass a matching `rowHeight` to keep spacer offsets aligned.
+- **Row height**: virtualization starts from the `rowHeight` prop (default 35px) and then measures each rendered row, so spacing, font, or line-height tokens do not cause drift. A `rowHeight` close to the real height keeps the scrollbar steadier.
 - **No runtime CSS-in-JS and no new dependency**: styling is plain CSS shipped through the existing `@gridly/themes` package export.
 
 ### Semantic class names
@@ -266,7 +280,8 @@ Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exp
 | `gridly-header` | `<thead>` |
 | `gridly-header-row` | Header `<tr>` |
 | `gridly-header-cell` | Header `<th>` |
-| `gridly-header-sort` | Sortable header control wrapping the header text |
+| `gridly-header-sort` | Sort `<button>` wrapping the header text |
+| `gridly-sort-indicator` | Sort direction mark; `data-sort` is `asc`, `desc` or `none` |
 | `gridly-filter-input` | Header filter `<input>` for `filterable` columns |
 | `gridly-row` | Visible data `<tr>` |
 | `gridly-cell` | Every data `<td>` |
@@ -277,6 +292,8 @@ Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exp
 | `gridly-editor-input` | Active editor `<input>` |
 | `gridly-editor-error` | Validation error message inside the editing cell |
 | `gridly-clipboard-error` | Clipboard failure alert |
+| `gridly-empty-row` | Row shown when filters match nothing |
+| `gridly-empty-cell` | Its single cell, spanning all columns |
 | `gridly-spacer` | `aria-hidden` virtualizer spacer rows |
 
 ### CSS variables (theme tokens)
@@ -360,6 +377,7 @@ Public types exported from `@gridly/react`:
 - Invalid `commit` does not call `onDataChange`; the editor stays open, `context.error` becomes the validation message, and Gridly renders an accessible `<span role="alert" aria-live="polite" className="gridly-editor-error">`. A later valid `commit` or `cancel` clears the error. Re-rendering the editor on error replaces the previous content, so editors should be controlled/stateless enough to preserve input or manage draft state in a component.
 - `cancel()` closes the editor without calling `onDataChange`.
 - The custom editor owns its internal keyboard/blur behavior (Enter/Escape/Tab, focus management) and must call `commit`/`cancel` itself. Grid-level shortcuts (arrows, Enter, Escape, clipboard) ignore any keydown originating inside `[data-gridly-editor]`, so inputs, comboboxes and buttons inside the editor (including portals triggered from it) are not hijacked.
+- If a custom editor does not focus itself while mounting, Gridly focuses its first focusable control. Gridly tracks focus through portals, so a commit from a popup also returns focus to the cell.
 - The editor renderer is a render function; return a component element if hooks are needed. No internal stores, TanStack instances or Gridly state setters are exposed.
 
 ### Example (playground)
