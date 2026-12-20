@@ -1,12 +1,13 @@
 "use client";
 
 import { diffRows } from "@gridly/core";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { GridColumnDef } from "../components/types.js";
 import { toCoreColumns } from "../data/writeCells.js";
 import { prepareCellValue } from "../editing/cellValue.js";
 import { cellKey, createFormBinding, type GridFormBinding, type GridNavigator } from "./binding.js";
 import { cellKind } from "../components/columnValidate.js";
+import { AsyncChecks, type ColumnChecks } from "./asyncChecks.js";
 
 /** One cell whose draft value differs from the original data. */
 export interface GridCellChange {
@@ -41,8 +42,11 @@ export interface GridCellError {
   rowId: string;
   columnId: string;
   message: string;
-  /** `validation`: the column's own rules; `server`: returned by `onSubmit`. */
-  source: "validation" | "server";
+  /**
+   * `validation`: the column's own rules; `async`: its `validateAsync`;
+   * `server`: returned by `onSubmit`.
+   */
+  source: "validation" | "async" | "server";
 }
 
 /** A cell `onSubmit` rejects, with the reason to show. */
@@ -111,8 +115,15 @@ export interface GridForm<TData> {
    * cells in rows a filter hides. A second call while one runs does nothing.
    */
   submit: () => Promise<GridSubmitOutcome>;
-  /** Whether `onSubmit` is running. Edits made meanwhile stay changes after it succeeds. */
+  /**
+   * Whether a submit is running: waiting for async checks, or for `onSubmit`.
+   * Edits made meanwhile stay changes after it succeeds.
+   */
   isSubmitting: boolean;
+  /** Cells whose value `validateAsync` is checking. */
+  pendingCells: { rowId: string; columnId: string }[];
+  /** Whether any `validateAsync` check is running. */
+  isValidating: boolean;
   /**
    * Scrolls to a cell, makes it active and focuses it. Clears the column
    * filters first when they hide its row. False when no grid shows the form,
@@ -179,40 +190,39 @@ export function useGridForm<TData>({
 
   const lookup = useMemo(() => cellLookup(data, columns, getRowId), [data, columns, getRowId]);
 
-  const errors = useMemo(() => {
-    const byId = new Map(columns.map((column) => [column.id, column]));
-    const found = new Map<string, GridCellError>();
-    for (const change of changes) {
-      const column = byId.get(change.columnId);
-      // Text left in a number cell is reported as the number it failed to be.
-      const asText =
-        typeof change.next === "string" && cellKind(column, change.previous) === "number";
-      const prepared = prepareCellValue(
-        column,
-        change.previous,
-        change.next,
-        asText ? "paste" : undefined,
-      );
-      if (!prepared.ok) {
-        const { rowId, columnId } = change;
-        found.set(cellKey(rowId, columnId), {
-          rowId,
-          columnId,
-          message: prepared.message,
-          source: "validation",
-        });
-      }
-    }
-    for (const entry of stored) {
-      const key = cellKey(entry.rowId, entry.columnId);
-      if (found.has(key) || !Object.is(lookup.valueOf(entry.rowId, entry.columnId), entry.value)) {
-        continue;
-      }
-      const { rowId, columnId, message, source } = entry;
-      found.set(key, { rowId, columnId, message, source });
-    }
-    return [...found.values()].sort(lookup.compare);
-  }, [changes, columns, stored, lookup]);
+  const syncErrors = useMemo(() => validationErrors(changes, columns), [changes, columns]);
+
+  // Submit and the checks read the latest render, not the one it was created in.
+  const latest = useRef({ data, changes, syncErrors, stored, onSubmit, lookup });
+  latest.current = { data, changes, syncErrors, stored, onSubmit, lookup };
+
+  const [checkVersion, checksSettled] = useReducer((version: number) => version + 1, 0);
+  const [checks] = useState(() => new AsyncChecks<TData>(checksSettled));
+  useEffect(() => () => checks.abortAll(), [checks]);
+
+  const errors = useMemo(
+    () => collectErrors(changes, syncErrors, checks, stored, lookup),
+    // A settled check changes `checks` in place.
+    [changes, syncErrors, checks, stored, lookup, checkVersion],
+  );
+
+  const needs = useCallback(
+    () =>
+      asyncNeeds(latest.current.changes, latest.current.syncErrors, columns, latest.current.lookup),
+    [columns],
+  );
+  useEffect(() => {
+    checks.run(needs());
+  }, [checks, needs, changes, syncErrors]);
+
+  const pendingCells = useMemo(
+    () =>
+      changes
+        .filter((change) => checks.isPending(change.rowId, change.columnId, change.next))
+        .map(({ rowId, columnId }) => ({ rowId, columnId })),
+    // A started or settled check changes `checks` in place.
+    [changes, checks, checkVersion],
+  );
 
   const navigator = useRef<GridNavigator | null>(null);
   const register = useCallback((next: GridNavigator | null) => {
@@ -230,6 +240,7 @@ export function useGridForm<TData>({
     const messages = new Map(
       errors.map((error) => [cellKey(error.rowId, error.columnId), error.message]),
     );
+    const pending = new Set(pendingCells.map((cell) => cellKey(cell.rowId, cell.columnId)));
     return createFormBinding({
       originalValue: (rowId, columnId) => {
         const field = fields.get(columnId);
@@ -238,25 +249,39 @@ export function useGridForm<TData>({
       },
       isChanged: (rowId, columnId) => changed.has(cellKey(rowId, columnId)),
       errorOf: (rowId, columnId) => messages.get(cellKey(rowId, columnId)),
+      isPending: (rowId, columnId) => pending.has(cellKey(rowId, columnId)),
       register,
     });
-  }, [base, columns, getRowId, changes, errors, register]);
+  }, [base, columns, getRowId, changes, errors, pendingCells, register]);
 
-  // Submit reads the latest render, not the one it was created in.
-  const latest = useRef({ data, changes, errors, onSubmit, lookup });
-  latest.current = { data, changes, errors, onSubmit, lookup };
   const submitting = useRef(false);
 
   const submit = useCallback(async (): Promise<GridSubmitOutcome> => {
     if (submitting.current) return { status: "busy" };
-    const { data: snapshot, changes: submitted, errors: blocking, onSubmit: send } = latest.current;
-    if (blocking.length > 0) return { status: "blocked", errors: blocking };
-    if (submitted.length === 0 || send === undefined) return { status: "unchanged" };
-    const changedIds = new Set(submitted.map((change) => change.rowId));
-    const changedRows = snapshot.filter((row, index) => changedIds.has(getRowId(row, index)));
     submitting.current = true;
     setIsSubmitting(true);
     try {
+      // Failed checks run again, and every check has to end first.
+      checks.forgetFailures();
+      for (;;) {
+        checks.run(needs());
+        if (!checks.busy) break;
+        await checks.settled();
+      }
+      checksSettled();
+      const current = latest.current;
+      const blocking = collectErrors(
+        current.changes,
+        current.syncErrors,
+        checks,
+        current.stored,
+        current.lookup,
+      );
+      if (blocking.length > 0) return { status: "blocked", errors: blocking };
+      const { data: snapshot, changes: submitted, onSubmit: send } = current;
+      if (submitted.length === 0 || send === undefined) return { status: "unchanged" };
+      const changedIds = new Set(submitted.map((change) => change.rowId));
+      const changedRows = snapshot.filter((row, index) => changedIds.has(getRowId(row, index)));
       const result = await send({ data: snapshot, changes: submitted, changedRows });
       const rejected = result?.errors ?? [];
       if (rejected.length > 0) {
@@ -295,7 +320,7 @@ export function useGridForm<TData>({
       submitting.current = false;
       setIsSubmitting(false);
     }
-  }, [getRowId]);
+  }, [getRowId, checks, needs]);
 
   return {
     data,
@@ -305,9 +330,89 @@ export function useGridForm<TData>({
     errors,
     submit,
     isSubmitting,
+    pendingCells,
+    isValidating: pendingCells.length > 0,
     goToCell,
     reset,
   };
+}
+
+/** Changed cells that fail the column's own validation. */
+function validationErrors<TData>(
+  changes: GridCellChange[],
+  columns: GridColumnDef<TData>[],
+): GridCellError[] {
+  const byId = new Map(columns.map((column) => [column.id, column]));
+  const found: GridCellError[] = [];
+  for (const change of changes) {
+    const column = byId.get(change.columnId);
+    // Text left in a number cell is reported as the number it failed to be.
+    const asText =
+      typeof change.next === "string" && cellKind(column, change.previous) === "number";
+    const prepared = prepareCellValue(
+      column,
+      change.previous,
+      change.next,
+      asText ? "paste" : undefined,
+    );
+    if (!prepared.ok) {
+      const { rowId, columnId } = change;
+      found.push({ rowId, columnId, message: prepared.message, source: "validation" });
+    }
+  }
+  return found;
+}
+
+type Lookup<TData> = ReturnType<typeof cellLookup<TData>>;
+
+/** Every error of the form, one per cell, in data order, then column order. */
+function collectErrors<TData>(
+  changes: GridCellChange[],
+  syncErrors: GridCellError[],
+  checks: AsyncChecks<TData>,
+  stored: StoredError[],
+  lookup: Lookup<TData>,
+): GridCellError[] {
+  const found = new Map(syncErrors.map((error) => [cellKey(error.rowId, error.columnId), error]));
+  for (const { rowId, columnId, next } of changes) {
+    const key = cellKey(rowId, columnId);
+    const message = found.has(key) ? null : checks.resultOf(rowId, columnId, next)?.message;
+    if (message != null) found.set(key, { rowId, columnId, message, source: "async" });
+  }
+  for (const entry of stored) {
+    const key = cellKey(entry.rowId, entry.columnId);
+    if (found.has(key) || !Object.is(lookup.valueOf(entry.rowId, entry.columnId), entry.value)) {
+      continue;
+    }
+    const { rowId, columnId, message, source } = entry;
+    found.set(key, { rowId, columnId, message, source });
+  }
+  return [...found.values()].sort(lookup.compare);
+}
+
+/** Changed cells that pass validation, per column with `validateAsync`. */
+function asyncNeeds<TData>(
+  changes: GridCellChange[],
+  syncErrors: GridCellError[],
+  columns: GridColumnDef<TData>[],
+  lookup: Lookup<TData>,
+): Map<string, ColumnChecks<TData>> {
+  const invalid = new Set(syncErrors.map((error) => cellKey(error.rowId, error.columnId)));
+  const needs = new Map<string, ColumnChecks<TData>>();
+  for (const column of columns) {
+    const validate = column.validateAsync;
+    if (validate === undefined) continue;
+    const cells = changes
+      .filter((change) => change.columnId === column.id)
+      .filter((change) => !invalid.has(cellKey(change.rowId, change.columnId)))
+      .map((change) => ({
+        rowId: change.rowId,
+        row: lookup.rowOf(change.rowId) as TData,
+        value: change.next,
+      }));
+    needs.set(column.id, { validate, cells });
+  }
+  return needs;
 }
 
 function withoutServer(stored: StoredError[]): StoredError[] {
@@ -334,9 +439,11 @@ function cellLookup<TData>(
   const position = (cell: { rowId: string; columnId: string }) =>
     (rowOrder.get(cell.rowId) ?? data.length) * (columns.length + 1) +
     (columnOrder.get(cell.columnId) ?? columns.length);
+  const rowsById = new Map(data.map((row, index) => [getRowId(row, index), row]));
   return {
     of,
     valueOf: of(data),
+    rowOf: (rowId: string) => rowsById.get(rowId),
     compare: (a: { rowId: string; columnId: string }, b: { rowId: string; columnId: string }) =>
       position(a) - position(b),
   };

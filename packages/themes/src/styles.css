@@ -549,3 +549,9 @@
   margin: 0.25rem 0 0;
   color: var(--gridly-color-muted);
 }
+
+/* Being checked by validateAsync. */
+.gridly-cell-pending {
+  color: var(--gridly-color-muted);
+  font-style: italic;
+}
