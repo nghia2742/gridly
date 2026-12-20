@@ -21,7 +21,14 @@ import {
 } from "@tanstack/react-virtual";
 import type { CSSProperties, FocusEvent, MouseEvent, ReactNode } from "react";
 import { Fragment, useCallback, useLayoutEffect, useRef, useState } from "react";
-import { resolveRowId, type CellAddress } from "@gridly/core";
+import {
+  replayHistory,
+  resolveRowId,
+  TransactionHistory,
+  type BatchCellEdit,
+  type CellAddress,
+  type HistoryDirection,
+} from "@gridly/core";
 import type {
   GridCellSelectionState,
   GridColumnDef,
@@ -33,6 +40,7 @@ import { EditorCell } from "./EditorCell.js";
 import { cellKind, defaultColumnValidate } from "./columnValidate.js";
 import { copySelection, cutSelection, type ClipboardTable } from "../clipboard/clipboard.js";
 import { pasteTsv } from "../clipboard/paste.js";
+import { toCoreColumns, toCoreRows, writeCells, type SourceRow } from "../data/writeCells.js";
 import { focusIsVisible, moveFocus, type FocusDirection } from "../focus/activeCell.js";
 import {
   focusWithin,
@@ -62,6 +70,9 @@ const DEFAULT_OVERSCAN = 5;
 /** Default scroll container height in pixels. */
 const DEFAULT_HEIGHT = 400;
 
+/** Undo steps kept per grid; the oldest are dropped. */
+const HISTORY_LIMIT = 100;
+
 /** Row shown when the column filters hide every data row. */
 const EMPTY_MESSAGE = "No matching rows";
 
@@ -74,6 +85,15 @@ const CELL_STYLE: CSSProperties = { userSelect: "none", WebkitUserSelect: "none"
 
 function sameCell(a: CellAddress | null, b: CellAddress | null): boolean {
   return a !== null && b !== null && a.rowId === b.rowId && a.columnId === b.columnId;
+}
+
+/** Ctrl/Cmd+Z undoes; Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo. */
+function historyShortcut(event: React.KeyboardEvent): HistoryDirection | undefined {
+  // AltGr reports Ctrl+Alt while typing characters on some keyboard layouts.
+  if (!(event.ctrlKey || event.metaKey) || event.altKey) return undefined;
+  const key = event.key.toLowerCase();
+  if (key === "z") return event.shiftKey ? "redo" : "undo";
+  return key === "y" && !event.shiftKey ? "redo" : undefined;
 }
 
 /**
@@ -218,12 +238,40 @@ export function Grid<TData extends RowData>({
   const [editingCell, setEditingCell] = useState<{ rowId: string; columnId: string } | null>(null);
   const [editorError, setEditorError] = useState<string | null>(null);
   const [clipboardError, setClipboardError] = useState<string | null>(null);
-  const reportClipboardError = (message: string) => {
+  const reportError = (message: string) => {
     setClipboardError(message);
     setTimeout(() => setClipboardError(null), 3000);
   };
   /** Cell dismissed with Escape: no longer active, but it keeps DOM focus and stays mounted. */
   const [dismissedCell, setDismissedCell] = useState<CellAddress | null>(null);
+
+  const [history] = useState(() => new TransactionHistory<TData>({ limit: HISTORY_LIMIT }));
+
+  /** Every source row in `data` order, read from the table so it is never stale. */
+  const sourceRows = (): SourceRow<TData>[] =>
+    table.getCoreRowModel().rows.map((row) => ({ id: row.id, original: row.original as TData }));
+
+  /** Hands next data to the consumer. Replaced row objects keep their default row IDs. */
+  const proposeData = (rows: SourceRow<TData>[], nextData: TData[]) => {
+    if (getRowId === undefined) {
+      rows.forEach((row, index) => {
+        const next = nextData[index];
+        if (next !== row.original) rowIdCache.current.set(next as object, row.id);
+      });
+    }
+    onDataChange?.(nextData);
+  };
+
+  /** Every edit made in the grid goes through here and becomes one undo step. */
+  const writeEdits = (edits: BatchCellEdit[]): boolean => {
+    const rows = sourceRows();
+    const result = writeCells(rows, columns, edits);
+    if (result === null) return false;
+    if (onDataChange === undefined) return true;
+    if (result.transaction.changes.length > 0) history.commit(result.transaction);
+    proposeData(rows, result.nextData);
+    return true;
+  };
 
   const firstRowId = focusOrders.rowIds[0];
   const firstColumnId = focusOrders.columnIds[0];
@@ -472,6 +520,32 @@ export function Grid<TData extends RowData>({
     if (origin !== null && !sameCell(origin, activeCell)) activate(origin);
   };
 
+  /** Undo or redo one step, then go to the top-left visible cell it changed. */
+  const stepHistory = (direction: HistoryDirection) => {
+    const rows = sourceRows();
+    const step = replayHistory(history, direction, toCoreRows(rows), toCoreColumns(columns));
+    if (step.status === "empty") return;
+    if (step.status === "conflict") {
+      reportError(`${direction === "undo" ? "Undo" : "Redo"} unavailable: the data has changed`);
+      return;
+    }
+    proposeData(
+      rows,
+      step.rows.map((row) => row.data),
+    );
+    const changedRows = new Set(step.transaction.changes.map(({ address }) => address.rowId));
+    const changedColumns = new Set(step.transaction.changes.map(({ address }) => address.columnId));
+    const rowId = focusOrders.rowIds.find((id) => changedRows.has(id));
+    const columnId = focusOrders.columnIds.find((id) => changedColumns.has(id));
+    const origin = rowId !== undefined && columnId !== undefined ? { rowId, columnId } : null;
+    setDismissedCell(null);
+    finishClipboardEdit(origin);
+    if (sameCell(origin, visibleActiveCell)) {
+      const cell = origin === null ? null : cellElement(origin);
+      if (cell !== null) revealCell(cell);
+    }
+  };
+
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if ((event.nativeEvent as KeyboardEvent).isComposing) return;
     // Handled by a control in a cell, or sent from a portal such as its menu.
@@ -484,27 +558,33 @@ export function Grid<TData extends RowData>({
     // Caps Lock reports "C"; Ctrl+Shift+C/V stay with the browser.
     const shortcut =
       (event.ctrlKey || event.metaKey) && !event.shiftKey ? event.key.toLowerCase() : undefined;
+    const historyStep = historyShortcut(event);
+    if (historyStep !== undefined && onDataChange !== undefined) {
+      event.preventDefault();
+      stepHistory(historyStep);
+      return;
+    }
     if (shortcut === "c" || shortcut === "x") {
       event.preventDefault();
       if (table.getSelectedCellCount() === 0) return;
       if (shortcut === "c") {
         copySelection(table as unknown as ClipboardTable)
           .then((ok) => {
-            if (!ok) reportClipboardError("Clipboard copy failed");
+            if (!ok) reportError("Clipboard copy failed");
           })
-          .catch(() => reportClipboardError("Clipboard copy failed"));
+          .catch(() => reportError("Clipboard copy failed"));
         return;
       }
       const origin = selectionOrigin();
-      cutSelection(table as unknown as ClipboardTable<TData>, data, columns, onDataChange)
+      cutSelection(table as unknown as ClipboardTable<TData>, columns, writeEdits)
         .then((result) => {
           if (!result.ok) {
-            reportClipboardError(result.error ?? "Clipboard cut failed");
+            reportError(result.error ?? "Clipboard cut failed");
             return;
           }
           finishClipboardEdit(origin);
         })
-        .catch(() => reportClipboardError("Clipboard cut failed"));
+        .catch(() => reportError("Clipboard cut failed"));
       return;
     }
     if (shortcut === "v") {
@@ -512,7 +592,7 @@ export function Grid<TData extends RowData>({
       readClipboardText()
         .then((text) => {
           if (text === null || text === undefined) {
-            reportClipboardError("Clipboard paste failed");
+            reportError("Clipboard paste failed");
             return;
           }
           const anchor = selectionOrigin() ?? activeCell ?? firstCell;
@@ -522,20 +602,19 @@ export function Grid<TData extends RowData>({
             anchor,
             orders: focusOrders,
             columns,
-            data,
             displayedRows: displayedRows.map((row) => ({
               id: row.id,
               original: row.original as TData,
             })),
-            onDataChange,
+            write: writeEdits,
           });
           if (!result.ok) {
-            reportClipboardError(result.error ?? "Clipboard paste failed");
+            reportError(result.error ?? "Clipboard paste failed");
             return;
           }
           finishClipboardEdit(anchor);
         })
-        .catch(() => reportClipboardError("Clipboard paste failed"));
+        .catch(() => reportError("Clipboard paste failed"));
       return;
     }
     const direction =
@@ -615,16 +694,8 @@ export function Grid<TData extends RowData>({
   };
 
   const commitEditor = (address: { rowId: string; columnId: string }, value: unknown) => {
-    const column = columns.find((entry) => entry.id === address.columnId);
-    const field = column?.accessorKey ?? address.columnId;
-    const originalRow = displayedRows.find((row) => row.id === address.rowId)?.original as
-      TData | undefined;
     closeEditor();
-    if (!originalRow) return;
-    const nextData = data.map((row) =>
-      row === originalRow ? ({ ...(row as object), [field]: value } as TData) : row,
-    );
-    onDataChange?.(nextData);
+    writeEdits([{ ...address, value }]);
   };
 
   const validateEditorValue = (

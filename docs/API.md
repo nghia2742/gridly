@@ -133,6 +133,8 @@ Immutable update operations in `@gridly/core` return a discriminated result `{ s
 - `undo(rows, columns)` applies the inverted transaction immutably; on success the undone transaction moves to the redo stack and the step returns `{ rows, transaction }`. Empty stack or a failed application returns `null` with stacks and input untouched.
 - `redo(rows, columns)` reapplies the last undone transaction **forward**; on success it returns to the undo stack. Empty stack or failure returns `null`.
 - `canUndo()` / `canRedo()` report availability; `undoDepth()` / `redoDepth()` expose stack depths.
+- `new TransactionHistory({ limit })` keeps at most `limit` undo steps (default unlimited). `peek(direction)` reads and `discard(direction)` drops the next `"undo"` or `"redo"` entry.
+- `replayHistory(history, direction, rows, columns)` is the step to use on consumer-owned data: it compares each entry with the current rows first. See section 27 for the rules.
 - One multi-cell transaction undoes as one action: a single `undo` reverses every cell of a batch paste.
 
 ## 12. TSV clipboard contract (GRID-008)
@@ -222,7 +224,7 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 - Cells in read-only columns are skipped, and the other values keep their position; if every target is read-only, the paste is rejected with an error.
 - Pasted rows beyond the last row and columns beyond the last column clip at grid edges; the grid never extends or wraps pasted data.
 - All pasted values are validated before any write (column Zod schema/validator, number parsing per column editor kind, inferred from the cell's current value when `editor` is not set, as in the editor; blank text is not a number); any invalid value rejects the whole paste all-or-nothing, no cells change, accessible error shown.
-- The whole paste commits as one immutable next-data change through `onDataChange` and is recorded as one history transaction via core `applyBatch`; inverting and reapplying that transaction reverses the entire paste with a single undo (round-trip tested).
+- The whole paste commits as one immutable next-data change through `onDataChange` and is one undo step (section 27).
 
 ## 22. Sorting and filtering contract (GRID-019)
 
@@ -488,3 +490,16 @@ function ControlledGrid({ users, columns }: Props) {
   onActiveCellChange={(next) => console.log("focus", next)}
 />
 ```
+
+## 27. Undo and redo in the Grid (#59)
+
+- Ctrl/Cmd+Z undoes. Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo. The usual guards apply: text inputs, open editors and IME composition keep the browser's own undo.
+- One editor commit, one cut and one paste are each one step. Sorting, filtering and selection are not recorded.
+- Undo and redo build immutable next data and call `onDataChange`, like any other edit. Without `onDataChange` nothing is recorded and the shortcuts do nothing. Values are not validated again.
+- Cells are found by row and column ID in all of `data`, so a step also reaches rows hidden by a filter. Afterwards the selection resets and the top-left visible cell of the step becomes active.
+- A new edit after an undo clears the redo path. The last 100 steps are kept.
+- **Data changed by the consumer:** before each step, every cell it touches is compared (`Object.is`) with the value the step expects.
+  - An edit the consumer rejected is skipped, and the step before it is undone.
+  - If any cell holds another value, or its row or column is gone, nothing is written. The grid shows an error (`role="alert"`) and drops that step; older steps stay available.
+  - Replacing `data` with equal values keeps history usable. Object values such as `Date` only match while they are the same object.
+- History belongs to the mounted grid. Give `Grid` a new `key` to start with an empty history. There are no undo/redo props or buttons yet.

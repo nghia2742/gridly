@@ -1,9 +1,8 @@
-import type { CellAddress, ColumnId, RowId } from "../types/identity.js";
+import type { ColumnId, RowId } from "../types/identity.js";
 import { isValidColumnId, isValidRowId } from "../types/identity.js";
 import type { GridColumn } from "../types/column.js";
 import type { GridRow } from "../types/row.js";
-import { updateCell } from "./update.js";
-import type { UpdateResult } from "./update.js";
+import { updateCells } from "./update.js";
 import type { CellChange, Transaction } from "./transaction.js";
 
 /** One requested cell edit inside a batch. */
@@ -35,39 +34,18 @@ export interface AppliedBatch<TData> {
 /** Predictable result of a batch update. */
 export type BatchResult<TData> = AppliedBatch<TData> | RejectedBatch;
 
-function fieldOf(columns: GridColumn[], columnId: ColumnId): string | undefined {
-  const column = columns.find((column) => column.id === columnId);
-  if (!column) return undefined;
-  return column.accessorKey ?? column.id;
-}
-
 function validateEdit(
   edit: BatchCellEdit,
-  rows: GridRow<unknown>[],
-  columns: GridColumn[],
+  rowIds: Set<RowId>,
+  columnIds: Set<ColumnId>,
   index: number,
 ): BatchEditError | undefined {
   if (!isValidRowId(edit.rowId) || !isValidColumnId(edit.columnId)) {
     return { index, reason: "invalid-address" };
   }
-  const rowExists = rows.some((row) => row.id === edit.rowId);
-  if (!rowExists) return { index, reason: "unknown-row" };
-  const columnExists = columns.some((column) => column.id === edit.columnId);
-  if (!columnExists) return { index, reason: "unknown-column" };
+  if (!rowIds.has(edit.rowId)) return { index, reason: "unknown-row" };
+  if (!columnIds.has(edit.columnId)) return { index, reason: "unknown-column" };
   return undefined;
-}
-
-function cellValueAt<TData>(
-  rows: GridRow<TData>[],
-  address: CellAddress,
-  columns: GridColumn[],
-): unknown {
-  const row = rows.find((row) => row.id === address.rowId);
-  if (!row) return undefined;
-  const field = fieldOf(columns, address.columnId);
-  if (field === undefined) return undefined;
-  const record = row.data as Record<string, unknown>;
-  return record[field];
 }
 
 /**
@@ -86,38 +64,36 @@ export function applyBatch<TData>(
   edits: BatchCellEdit[],
   columns: GridColumn[],
 ): BatchResult<TData> {
+  const rowIds = new Set(rows.map((row) => row.id));
+  const columnIds = new Set(columns.map((column) => column.id));
   const errors: BatchEditError[] = [];
   for (let index = 0; index < edits.length; index += 1) {
-    const error = validateEdit(edits[index]!, rows as GridRow<unknown>[], columns, index);
+    const error = validateEdit(edits[index]!, rowIds, columnIds, index);
     if (error) errors.push(error);
   }
   if (errors.length > 0) {
     return { status: "rejected", errors };
   }
 
-  let current = rows;
+  const writes = edits.map(({ rowId, columnId, value }) => ({
+    address: { rowId, columnId },
+    value,
+  }));
+  const result = updateCells(rows, writes, columns);
+  if (result.status !== "updated") {
+    return { status: "rejected", errors: [{ index: result.index, reason: result.reason }] };
+  }
   const changesByAddress = new Map<string, CellChange>();
-  for (let index = 0; index < edits.length; index += 1) {
-    const edit = edits[index]!;
-    const address: CellAddress = { rowId: edit.rowId, columnId: edit.columnId };
-    const previous = cellValueAt(current, address, columns);
-    const result: UpdateResult<TData> = updateCell(current, address, edit.value, columns);
-    if (result.status !== "updated") {
-      return {
-        status: "rejected",
-        errors: [{ index, reason: result.reason as BatchEditError["reason"] }],
-      };
-    }
-    current = result.rows;
+  writes.forEach(({ address, value }, index) => {
     const key = `${address.rowId}\u0000${address.columnId}`;
     const existing = changesByAddress.get(key);
     changesByAddress.set(key, {
       address,
-      previous: existing === undefined ? previous : existing.previous,
-      next: edit.value,
+      previous: existing === undefined ? result.previous[index] : existing.previous,
+      next: value,
     });
-  }
+  });
 
   const changes = [...changesByAddress.values()];
-  return { status: "applied", rows: current, transaction: { changes } };
+  return { status: "applied", rows: result.rows, transaction: { changes } };
 }

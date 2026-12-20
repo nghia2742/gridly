@@ -19,10 +19,17 @@ export interface HistoryStep<TData> {
 export class TransactionHistory<TData> {
   private undoStack: Transaction[] = [];
   private redoStack: Transaction[] = [];
+  private readonly limit: number;
+
+  /** `limit` is the number of undo steps kept; the oldest are dropped. Default unlimited. */
+  constructor({ limit = Infinity }: { limit?: number } = {}) {
+    this.limit = limit;
+  }
 
   /** Records a committed transaction. Clears the redo branch when called after an undo. */
   commit(transaction: Transaction): void {
     this.undoStack.push(transaction);
+    if (this.undoStack.length > this.limit) this.undoStack.shift();
     this.redoStack = [];
   }
 
@@ -69,6 +76,16 @@ export class TransactionHistory<TData> {
     }
     this.undoStack.push(transaction);
     return { rows: result.rows, transaction };
+  }
+
+  /** The transaction the next undo or redo would apply, without applying it. */
+  peek(direction: "undo" | "redo"): Transaction | undefined {
+    return (direction === "undo" ? this.undoStack : this.redoStack).at(-1);
+  }
+
+  /** Drops the next undo or redo entry without applying it. */
+  discard(direction: "undo" | "redo"): void {
+    (direction === "undo" ? this.undoStack : this.redoStack).pop();
   }
 
   /** Depth of recorded undoable transactions (diagnostics/testing). */

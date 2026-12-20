@@ -48,6 +48,8 @@ const shortcuts = [
   ["Ctrl/Cmd + C", "Copy the selected cells as TSV."],
   ["Ctrl/Cmd + X", "Copy, then clear the selected editable cells in one onDataChange commit."],
   ["Ctrl/Cmd + V", "Validate and paste a TSV matrix from the top-left selected cell as one atomic change."],
+  ["Ctrl/Cmd + Z", "Undo the last edit, cut or paste in one step."],
+  ["Ctrl/Cmd + Shift + Z, Ctrl/Cmd + Y", "Redo the step that was undone."],
 ];
 
 export default function SelectionClipboardDocsPage() {
@@ -103,7 +105,8 @@ export default function SelectionClipboardDocsPage() {
           Cut clears cells to an empty string, and is rejected as a whole if any cleared cell fails
           its column&apos;s validation, so number columns usually cannot be cut. Cut and paste skip
           columns without <code>editable: true</code>, and report an error when no cell can change.
-          Grid shortcuts skip IME composition, text inputs and keys originating inside a custom
+          Undo never overwrites a value your app changed in the meantime; it reports an error
+          instead. Grid shortcuts skip IME composition, text inputs and keys originating inside a custom
           editor, including portals.
         </p>
       </DocsSection>
@@ -111,7 +114,7 @@ export default function SelectionClipboardDocsPage() {
       <DocsSection title="Working example">
         <DemoCaption>
           Click or drag across cells, press Shift+Arrow to extend, and try Ctrl/Cmd+C, X and V from
-          a cell. Double-click a cell or press F2 to edit it. To try cut, select Team cells: the other
+          a cell. Ctrl/Cmd+Z takes back any change. Double-click a cell or press F2 to edit it. To try cut, select Team cells: the other
           columns reject an empty value.
         </DemoCaption>
         <DirectoryGridDemo showThemeToggle />

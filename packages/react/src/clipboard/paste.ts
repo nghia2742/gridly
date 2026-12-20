@@ -1,5 +1,6 @@
-import { applyBatch, parseTsv, type BatchCellEdit } from "@gridly/core";
+import { parseTsv, type BatchCellEdit } from "@gridly/core";
 import type { GridColumnMeta } from "../components/types.js";
+import type { WriteEdits } from "../data/writeCells.js";
 import { cellKind, defaultColumnValidate } from "../components/columnValidate.js";
 
 export interface PasteOrders {
@@ -10,33 +11,23 @@ export interface PasteOrders {
 export interface PasteResult {
   ok: boolean;
   error?: string;
-  transaction?:
-    | {
-        changes: Array<{
-          address: { rowId: string; columnId: string };
-          previous: unknown;
-          next: unknown;
-        }>;
-      }
-    | undefined;
 }
 
 /**
  * Multi-cell paste (GRID-018): maps a parsed TSV matrix onto target cells
  * starting at the anchor, skips cells in read-only columns, validates every pasted value first (all-or-nothing),
  * clips at grid edges without wrapping or extending, and records the whole
- * paste as one history transaction through core applyBatch.
+ * paste with one `write` call, so it is one undo step.
  */
 export function pasteTsv<TData>(deps: {
   tsv: string;
   anchor: { rowId: string; columnId: string };
   orders: PasteOrders;
   columns: readonly GridColumnMeta[];
-  data: TData[];
   displayedRows: Array<{ id: string; original: TData }>;
-  onDataChange?: ((nextData: TData[]) => void) | undefined;
+  write: WriteEdits;
 }): PasteResult {
-  const { tsv, anchor, orders, columns, data, displayedRows, onDataChange } = deps;
+  const { tsv, anchor, orders, columns, displayedRows, write } = deps;
   const matrix = parseTsv(tsv);
   if (matrix.length === 0) return { ok: true };
   const anchorRow = orders.rowIds.indexOf(anchor.rowId);
@@ -70,10 +61,6 @@ export function pasteTsv<TData>(deps: {
       : { ok: true };
   }
   // Validate every pasted value before any write: all-or-nothing policy.
-  const coreColumns = columns.map((column) => ({
-    id: column.id,
-    accessorKey: column.accessorKey,
-  }));
   const originals = new Map(displayedRows.map((row) => [row.id, row.original]));
   for (const edit of edits) {
     const column = columns.find((entry) => entry.id === edit.columnId);
@@ -95,23 +82,5 @@ export function pasteTsv<TData>(deps: {
     }
     edit.value = parsed;
   }
-  const wrapperRows = displayedRows.map((row) => ({
-    id: row.id,
-    data: row.original as unknown,
-  }));
-  const originalIndex = new Map<unknown, number>();
-  data.forEach((row, index) => originalIndex.set(row as unknown, index));
-  const wrapperIndex = wrapperRows.map((wrapper) => originalIndex.get(wrapper.data));
-  const result = applyBatch(wrapperRows as never, edits as never, coreColumns as never);
-  if (result.status !== "applied") {
-    return { ok: false, error: "Paste rejected: target cells not writable" };
-  }
-  const next = [...data];
-  result.rows.forEach((updated, index) => {
-    const target = wrapperIndex[index];
-    if (target === undefined) return;
-    next[target] = updated.data as TData;
-  });
-  onDataChange?.(next);
-  return { ok: true, transaction: result.transaction as PasteResult["transaction"] };
+  return write(edits) ? { ok: true } : { ok: false, error: "Paste rejected: the data has changed" };
 }

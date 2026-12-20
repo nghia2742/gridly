@@ -85,6 +85,10 @@ export default function EditingDocsPage() {
             After a commit or Escape, focus returns to the cell, so the arrow keys keep working.
           </li>
           <li>
+            <strong>Ctrl/Cmd+Z</strong> undoes a committed edit and{" "}
+            <strong>Ctrl/Cmd+Shift+Z</strong> redoes it, through the same <code>onDataChange</code>.
+          </li>
+          <li>
             Typing again clears the validation message. The editor stays mounted until a valid
             commit or cancel.
           </li>

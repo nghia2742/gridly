@@ -1,7 +1,7 @@
 import type { CellAddress } from "../types/identity.js";
 import type { GridColumn } from "../types/column.js";
 import type { GridRow } from "../types/row.js";
-import { updateCell } from "./update.js";
+import { updateCells } from "./update.js";
 import type { UpdateResult } from "./update.js";
 
 /**
@@ -53,13 +53,12 @@ export function applyTransaction<TData>(
   transaction: Transaction,
   columns: GridColumn[],
 ): UpdateResult<TData> {
-  let current = rows;
-  for (const change of transaction.changes) {
-    const result = updateCell(current, change.address, change.next, columns);
-    if (result.status !== "updated") {
-      return result;
-    }
-    current = result.rows;
-  }
-  return { status: "updated", rows: current };
+  const result = updateCells(
+    rows,
+    transaction.changes.map((change) => ({ address: change.address, value: change.next })),
+    columns,
+  );
+  return result.status === "updated"
+    ? { status: "updated", rows: result.rows }
+    : { status: "rejected", reason: result.reason };
 }
