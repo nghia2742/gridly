@@ -22,7 +22,7 @@ import {
   type Range,
 } from "@tanstack/react-virtual";
 import type { CSSProperties, FocusEvent, MouseEvent, ReactNode } from "react";
-import { Fragment, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   rangeBounds,
   replayHistory,
@@ -44,7 +44,7 @@ import type {
   GridSortingState,
 } from "./types.js";
 import { EditorCell } from "./EditorCell.js";
-import { EDITOR_STYLE, EditorError } from "./EditorError.js";
+import { CellError, EDITOR_STYLE, EditorError } from "./EditorError.js";
 import { cellKind } from "./columnValidate.js";
 import { prepareCellValue, STRICT_POLICY, type EditPolicy } from "../editing/cellValue.js";
 import { readFormBinding, type GridFormBinding } from "../form/binding.js";
@@ -252,6 +252,7 @@ export function Grid<TData extends RowData>({
   form?: GridFormBinding;
 }): ReactNode {
   const formState = readFormBinding(form);
+  const errorIdPrefix = useId();
   const policy: EditPolicy =
     formState === undefined
       ? STRICT_POLICY
@@ -1316,9 +1317,17 @@ export function Grid<TData extends RowData>({
                       </td>
                     );
                   }
+                  const changed = formState?.isChanged(row.id, cell.column.id) === true;
+                  const cellError = formState?.errorOf(row.id, cell.column.id);
+                  const errorId =
+                    cellError !== undefined && isActive
+                      ? `${errorIdPrefix}-error-${virtualItem.index}-${columnIndex}`
+                      : undefined;
                   const classes = [
                     "gridly-cell",
                     pinned ? "gridly-cell-pinned" : undefined,
+                    changed ? "gridly-cell-changed" : undefined,
+                    cellError !== undefined ? "gridly-cell-invalid" : undefined,
                     isActive ? "gridly-cell-active" : undefined,
                     isSelected ? "gridly-cell-selected" : undefined,
                     inBounds(fillDrag.target, virtualItem.index, columnIndex)
@@ -1352,13 +1361,19 @@ export function Grid<TData extends RowData>({
                       {...pinProps}
                       style={{
                         ...CELL_STYLE,
-                        // The fill handle is positioned against its cell.
-                        ...(hasFillHandle ? { position: "relative" } : {}),
+                        // The fill handle and the error message are positioned against their cell.
+                        ...(hasFillHandle || errorId !== undefined ? { position: "relative" } : {}),
+                        // Above the next rows, so the error message stays readable.
+                        ...(errorId !== undefined
+                          ? { overflow: "visible", zIndex: pinned ? 2 : 1 }
+                          : {}),
                         ...pinStyle(cellLayout),
                       }}
                       tabIndex={sameCell(tabStop, address) ? 0 : -1}
                       aria-current={isActive ? "true" : undefined}
                       aria-selected={isSelected}
+                      aria-invalid={cellError !== undefined ? true : undefined}
+                      aria-describedby={errorId}
                       onFocus={(event) => activateFromFocus(event, address)}
                       onMouseDown={(event) => {
                         revealSelectionEdge.current = false;
@@ -1371,6 +1386,9 @@ export function Grid<TData extends RowData>({
                       onDoubleClick={() => openEditor(address)}
                     >
                       {content}
+                      {errorId !== undefined ? (
+                        <CellError id={errorId} message={cellError ?? ""} />
+                      ) : null}
                       {hasFillHandle ? (
                         <span
                           className="gridly-fill-handle"

@@ -5,7 +5,7 @@ import { useCallback, useMemo, useState } from "react";
 import type { GridColumnDef } from "../components/types.js";
 import { toCoreColumns } from "../data/writeCells.js";
 import { prepareCellValue } from "../editing/cellValue.js";
-import { createFormBinding, type GridFormBinding } from "./binding.js";
+import { cellKey, createFormBinding, type GridFormBinding } from "./binding.js";
 import { cellKind } from "../components/columnValidate.js";
 
 /** One cell whose draft value differs from the original data. */
@@ -101,18 +101,6 @@ export function useGridForm<TData>({
     );
   }, [base, data, columns, getRowId]);
 
-  const binding = useMemo(() => {
-    const rows = new Map(base.map((row, index) => [getRowId(row, index), row]));
-    const fields = new Map(columns.map((column) => [column.id, column.accessorKey ?? column.id]));
-    return createFormBinding({
-      originalValue: (rowId, columnId) => {
-        const field = fields.get(columnId);
-        const row = rows.get(rowId) as Record<string, unknown> | undefined;
-        return field === undefined ? undefined : row?.[field];
-      },
-    });
-  }, [base, columns, getRowId]);
-
   const errors = useMemo(() => {
     const byId = new Map(columns.map((column) => [column.id, column]));
     const found: GridCellError[] = [];
@@ -131,6 +119,24 @@ export function useGridForm<TData>({
     }
     return found;
   }, [changes, columns]);
+
+  const binding = useMemo(() => {
+    const rows = new Map(base.map((row, index) => [getRowId(row, index), row]));
+    const fields = new Map(columns.map((column) => [column.id, column.accessorKey ?? column.id]));
+    const changed = new Set(changes.map((change) => cellKey(change.rowId, change.columnId)));
+    const messages = new Map(
+      errors.map((error) => [cellKey(error.rowId, error.columnId), error.message]),
+    );
+    return createFormBinding({
+      originalValue: (rowId, columnId) => {
+        const field = fields.get(columnId);
+        const row = rows.get(rowId) as Record<string, unknown> | undefined;
+        return field === undefined ? undefined : row?.[field];
+      },
+      isChanged: (rowId, columnId) => changed.has(cellKey(rowId, columnId)),
+      errorOf: (rowId, columnId) => messages.get(cellKey(rowId, columnId)),
+    });
+  }, [base, columns, getRowId, changes, errors]);
 
   return {
     data,

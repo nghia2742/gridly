@@ -11,6 +11,47 @@ export const EDITOR_STYLE: CSSProperties = { position: "absolute", inset: 0 };
  * never changes the size of the row, and flips to stay inside the grid.
  */
 export function EditorError({ message }: { message: string }) {
+  const ref = useFloatingMessage(message);
+  return (
+    <span
+      ref={ref}
+      role="alert"
+      aria-live="polite"
+      className="gridly-editor-error"
+      style={{ position: "absolute", top: "100%", left: 0, zIndex: 1, width: "max-content" }}
+    >
+      {message}
+    </span>
+  );
+}
+
+/**
+ * Error of the active cell in a form. The cell refers to it with
+ * `aria-describedby`, so it is read with the cell instead of announced.
+ */
+export function CellError({ id, message }: { id: string; message: string }) {
+  const ref = useFloatingMessage(message);
+  return (
+    <span
+      ref={ref}
+      id={id}
+      className="gridly-cell-error"
+      style={{
+        position: "absolute",
+        top: "100%",
+        left: 0,
+        zIndex: 1,
+        width: "max-content",
+        pointerEvents: "none",
+      }}
+    >
+      {message}
+    </span>
+  );
+}
+
+/** Keeps a message below or above its cell, whichever stays inside the grid. */
+function useFloatingMessage(message: string) {
   const ref = useRef<HTMLSpanElement>(null);
 
   useLayoutEffect(() => {
@@ -28,15 +69,5 @@ export function EditorError({ message }: { message: string }) {
     }
   }, [message]);
 
-  return (
-    <span
-      ref={ref}
-      role="alert"
-      aria-live="polite"
-      className="gridly-editor-error"
-      style={{ position: "absolute", top: "100%", left: 0, zIndex: 1, width: "max-content" }}
-    >
-      {message}
-    </span>
-  );
+  return ref;
 }

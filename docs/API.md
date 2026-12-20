@@ -308,6 +308,9 @@ Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exp
 | `gridly-cell-active` | Active/focused cell modifier (GRID-012) |
 | `gridly-cell-selected` | Selected cell modifier (GRID-013) |
 | `gridly-cell-fill-target` | Cell that a fill in progress would overwrite (#57) |
+| `gridly-cell-changed` | Cell whose value differs from the original data in a form (section 32) |
+| `gridly-cell-invalid` | Changed cell whose value is invalid in a form (section 32) |
+| `gridly-cell-error` | Error message of the active cell in a form (section 32) |
 | `gridly-fill-handle` | Fill handle in the bottom-right cell of the selection (#57) |
 | `gridly-cell-editing` | Editing cell `<td>` modifier (GRID-015) |
 | `gridly-editor-form` | Active editor wrapper inside the editing cell (`<form>` for the default editor, wrapper `<div>` for a custom editor) |
@@ -341,6 +344,8 @@ Defaults live in `@gridly/themes/styles.css` and can be overridden on `:root`, o
 | Colors | `--gridly-color-control-border` | `#d1d5db` |
 | Colors | `--gridly-color-error` | `#b91c1c` |
 | Colors | `--gridly-color-pin-shadow` | `rgb(15 23 42 / 18%)` |
+| Colors | `--gridly-color-changed-marker` | `#d97706` |
+| Colors | `--gridly-color-invalid-bg` | `#fef2f2` |
 | Spacing | `--gridly-spacing-cell-x` | `0.625rem` |
 | Spacing | `--gridly-spacing-cell-y` | `0.375rem` |
 | Spacing | `--gridly-spacing-header-gap` | `0.25rem` |
@@ -592,3 +597,12 @@ Outside a form, one invalid value rejects a whole paste, fill or cut (sections 2
 - **Built-in editor:** a number cell opens a text input with a decimal keyboard, so it shows invalid text as it is. Enter on an invalid value still shows the message and keeps the editor open. Leaving the editor saves the typed value, valid or not, so pressing a submit button never loses it; outside a form, leaving still cancels. Escape cancels in both.
 - **Custom editors** validate in `commit` as before (section 25). A custom editor that is still open has not saved its value.
 - **The draft can hold values that do not match `TData`,** such as text in a number field, while the user fixes them. Read `form.errors` before using `form.data`.
+
+## 32. Changed and invalid cells (GRID-034)
+
+In a grid that gets `gridProps` from `useGridForm`:
+
+- **Changed cells** get `gridly-cell-changed`. The stylesheet draws a mark in the top-right corner (`--gridly-color-changed-marker`), which stays visible when the cell is active, selected or pinned.
+- **Invalid cells** get `gridly-cell-invalid` and `aria-invalid="true"`. The stylesheet gives them a wavy underline in `--gridly-color-error` and the background `--gridly-color-invalid-bg`, so they are told apart by more than color. A selected range keeps its own background, and the underline still shows.
+- **Message:** the active invalid cell shows its message in a `gridly-cell-error` element next to the cell, without changing the row height, and refers to it with `aria-describedby`, so a screen reader reads the message with the cell.
+- The markers follow row and column IDs, so they stay on the right cells through sorting, filtering, pinning and virtualized scrolling.
