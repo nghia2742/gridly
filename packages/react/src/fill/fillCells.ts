@@ -1,5 +1,6 @@
 import { fillSourceCell, type BatchCellEdit, type RangeBounds } from "@gridly/core";
-import { cellKind, defaultColumnValidate } from "../components/columnValidate.js";
+import { cellKind } from "../components/columnValidate.js";
+import { prepareCellValue } from "../editing/cellValue.js";
 import type { GridColumnMeta } from "../components/types.js";
 import type { SourceRow, WriteEdits } from "../data/writeCells.js";
 
@@ -45,12 +46,11 @@ export function fillCells<TData>(deps: {
       const from = fillSourceCell(source, { rowIndex, columnIndex });
       const value = valueAt(from.rowIndex, from.columnIndex);
       // An empty target says nothing about the kind; the value itself does.
-      const kind = cellKind(column, valueAt(rowIndex, columnIndex) ?? value);
-      const key = `${from.rowIndex}:${from.columnIndex}:${columnIndex}:${kind}`;
+      const kindValue = valueAt(rowIndex, columnIndex) ?? value;
+      const key = `${from.rowIndex}:${from.columnIndex}:${columnIndex}:${cellKind(column, kindValue)}`;
       if (!valid.has(key)) {
-        const validate = column.validate ?? defaultColumnValidate(kind, column.schema);
-        const message = validate(value);
-        if (message !== null) return { ok: false, error: `Fill rejected: ${message}` };
+        const prepared = prepareCellValue(column, kindValue, value);
+        if (!prepared.ok) return { ok: false, error: `Fill rejected: ${prepared.message}` };
         valid.add(key);
       }
       edits.push({ rowId: row.id, columnId: column.id, value });

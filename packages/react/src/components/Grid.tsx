@@ -38,7 +38,6 @@ import type {
   GridCellSelectionState,
   GridColumnDef,
   GridColumnFiltersState,
-  GridColumnMeta,
   GridColumnOrderState,
   GridColumnPinningState,
   GridColumnSizingState,
@@ -46,7 +45,8 @@ import type {
 } from "./types.js";
 import { EditorCell } from "./EditorCell.js";
 import { EDITOR_STYLE, EditorError } from "./EditorError.js";
-import { cellKind, defaultColumnValidate } from "./columnValidate.js";
+import { cellKind } from "./columnValidate.js";
+import { prepareCellValue } from "../editing/cellValue.js";
 import { copySelection, cutSelection, type ClipboardTable } from "../clipboard/clipboard.js";
 import { pasteTsv } from "../clipboard/paste.js";
 import { ColumnMenu } from "../columns/ColumnMenu.js";
@@ -840,16 +840,6 @@ export function Grid<TData extends RowData>({
     writeEdits([{ ...address, value }]);
   };
 
-  const validateEditorValue = (
-    column: GridColumnMeta,
-    initialValue: unknown,
-    value: unknown,
-  ): string | null => {
-    const kind = cellKind(column, initialValue);
-    const validate = column.validate ?? defaultColumnValidate(kind, column.schema);
-    return validate(value);
-  };
-
   const commitCustomEditor = (address: { rowId: string; columnId: string }, value: unknown) => {
     const column = columns.find((entry) => entry.id === address.columnId);
     if (!column) return;
@@ -857,9 +847,9 @@ export function Grid<TData extends RowData>({
     if (!row) return;
     const field = column.accessorKey ?? column.id;
     const initialValue = (row.original as Record<string, unknown>)[field];
-    const message = validateEditorValue(column, initialValue, value);
-    if (message !== null) {
-      setEditorError(message);
+    const prepared = prepareCellValue(column, initialValue, value);
+    if (!prepared.ok) {
+      setEditorError(prepared.message);
       return;
     }
     commitEditor(address, value);
@@ -1291,15 +1281,12 @@ export function Grid<TData extends RowData>({
                         </td>
                       );
                     }
-                    const kind = cellKind(column, initial);
-                    const columnValidate =
-                      column?.validate ?? defaultColumnValidate(kind, column?.schema);
                     return (
                       <td key={cell.id} {...editingProps}>
                         <EditorCell
                           initial={initial}
-                          kind={kind}
-                          validate={columnValidate}
+                          kind={cellKind(column, initial)}
+                          prepare={(raw) => prepareCellValue(column, initial, raw, "editor")}
                           onCommit={(value) =>
                             commitEditor({ rowId: row.id, columnId: cell.column.id }, value)
                           }
