@@ -88,6 +88,27 @@ export function pinStyle(column: ColumnLayout | undefined): CSSProperties {
   return { position: "sticky", [column.pinned]: column.offset, zIndex: 1 };
 }
 
+/** Moves a column to the place of another one; the columns in between shift over. */
+export function moveColumn(
+  columnIds: readonly string[],
+  columnId: string,
+  targetId: string,
+): string[] {
+  const target = columnIds.indexOf(targetId);
+  if (target === -1 || !columnIds.includes(columnId)) return [...columnIds];
+  const next = columnIds.filter((id) => id !== columnId);
+  next.splice(target, 0, columnId);
+  return next;
+}
+
+/** The whole column order: columns missing from `order` follow in their own order. */
+export function fullColumnOrder(
+  order: readonly string[],
+  columns: readonly { id: string }[],
+): string[] {
+  return [...new Set([...order, ...columns.map((column) => column.id)])];
+}
+
 /** Moves a column to the inner end of a pinned side, or back between the pinned ones. */
 export function pinColumn(
   pinning: GridColumnPinningState,

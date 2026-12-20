@@ -19,6 +19,8 @@ export interface ColumnMenuProps {
   filter?: { value: string; onChange: (value: string) => void };
   /** Absent when the column cannot be pinned. */
   pin?: { value: PinSide | null; onChange: (value: PinSide | null) => void };
+  /** Absent when the column cannot be moved. `index` counts from 0 among `count` columns. */
+  move?: { index: number; count: number; onMove: (step: -1 | 1) => void };
   /** Absent when the column cannot be resized. */
   width?: { value: number; onChange: (value: number) => void; onReset: () => void };
 }
@@ -37,11 +39,13 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function Item({
   icon,
   pressed,
+  disabled = false,
   onClick,
   children,
 }: {
   icon: IconName;
   pressed?: boolean;
+  disabled?: boolean;
   onClick: () => void;
   children: ReactNode;
 }) {
@@ -50,7 +54,9 @@ function Item({
       type="button"
       className="gridly-column-menu-item"
       aria-pressed={pressed}
-      onClick={onClick}
+      // Not `disabled`: that would drop the focus when the last step is taken.
+      aria-disabled={disabled || undefined}
+      onClick={disabled ? undefined : onClick}
     >
       <Icon name={icon} />
       {children}
@@ -89,7 +95,7 @@ function WidthInput({
   );
 }
 
-/** Non-modal panel with the sort, filter, pin and width settings of one column. */
+/** Non-modal panel with the sort, filter, pin, order and width settings of one column. */
 export function ColumnMenu({
   name,
   getAnchor,
@@ -97,6 +103,7 @@ export function ColumnMenu({
   sort,
   filter,
   pin,
+  move,
   width,
 }: ColumnMenuProps) {
   const panelRef = useRef<HTMLDivElement>(null);
@@ -243,6 +250,24 @@ export function ColumnMenu({
               Unpin
             </Item>
           ) : null}
+        </Section>
+      ) : null}
+      {move ? (
+        // Stays open, so a column can be moved several places.
+        <Section title="Order">
+          <Item icon="moveLeft" disabled={move.index === 0} onClick={() => move.onMove(-1)}>
+            Move left
+          </Item>
+          <Item
+            icon="moveRight"
+            disabled={move.index === move.count - 1}
+            onClick={() => move.onMove(1)}
+          >
+            Move right
+          </Item>
+          <span role="status" className="gridly-column-menu-title">
+            {`Position ${move.index + 1} of ${move.count}`}
+          </span>
         </Section>
       ) : null}
       {width ? (

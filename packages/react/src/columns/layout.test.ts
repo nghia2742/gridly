@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampWidth, columnLayout, pinColumn } from "./layout.js";
+import { clampWidth, columnLayout, fullColumnOrder, moveColumn, pinColumn } from "./layout.js";
 
 const columns = [
   { id: "a", width: 100 },
@@ -42,6 +42,29 @@ describe("clampWidth", () => {
     expect(clampWidth(100.6, undefined)).toBe(101);
     expect(clampWidth(5, undefined)).toBe(60);
     expect(clampWidth(500, { maxWidth: 300 })).toBe(300);
+  });
+});
+
+describe("moveColumn", () => {
+  it("takes the place of the target in both directions", () => {
+    expect(moveColumn(["a", "b", "c", "d"], "a", "c")).toEqual(["b", "c", "a", "d"]);
+    expect(moveColumn(["a", "b", "c", "d"], "d", "b")).toEqual(["a", "d", "b", "c"]);
+  });
+
+  it("changes nothing for the same or an unknown column", () => {
+    for (const [column, target] of [
+      ["a", "a"],
+      ["a", "x"],
+      ["x", "a"],
+    ] as const) {
+      expect(moveColumn(["a", "b"], column, target)).toEqual(["a", "b"]);
+    }
+  });
+});
+
+describe("fullColumnOrder", () => {
+  it("adds missing columns at the end and drops repeated ones", () => {
+    expect(fullColumnOrder(["c", "a", "c"], columns)).toEqual(["c", "a", "b", "d"]);
   });
 });
 

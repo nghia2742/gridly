@@ -3,6 +3,7 @@
 import {
   cellSelectionFeature,
   columnFilteringFeature,
+  columnOrderingFeature,
   columnPinningFeature,
   createFilteredRowModel,
   createSortedRowModel,
@@ -38,6 +39,7 @@ import type {
   GridColumnDef,
   GridColumnFiltersState,
   GridColumnMeta,
+  GridColumnOrderState,
   GridColumnPinningState,
   GridColumnSizingState,
   GridSortingState,
@@ -49,7 +51,15 @@ import { copySelection, cutSelection, type ClipboardTable } from "../clipboard/c
 import { pasteTsv } from "../clipboard/paste.js";
 import { ColumnMenu } from "../columns/ColumnMenu.js";
 import { columnName, HeaderCell } from "../columns/HeaderCell.js";
-import { clampWidth, columnLayout, pinColumn, pinStyle } from "../columns/layout.js";
+import {
+  clampWidth,
+  columnLayout,
+  fullColumnOrder,
+  moveColumn,
+  pinColumn,
+  pinStyle,
+} from "../columns/layout.js";
+import { useColumnDrag } from "../columns/useColumnDrag.js";
 import { useColumnResize } from "../columns/useColumnResize.js";
 import { toCoreColumns, toCoreRows, writeCells, type SourceRow } from "../data/writeCells.js";
 import { useSelectionScroll } from "../drag/useSelectionScroll.js";
@@ -61,6 +71,7 @@ import {
   isFocusTarget,
   isInteractiveTarget,
   scrollCellIntoView,
+  scrollColumnIntoView,
 } from "../focus/domFocus.js";
 import { useActiveCell } from "../focus/useActiveCell.js";
 import { useControllableState } from "../state/useControllableState.js";
@@ -69,6 +80,7 @@ const features = tableFeatures({
   cellSelectionFeature,
   rowSortingFeature,
   columnFilteringFeature,
+  columnOrderingFeature,
   columnPinningFeature,
   sortedRowModel: createSortedRowModel(),
   filteredRowModel: createFilteredRowModel(),
@@ -112,6 +124,8 @@ const FILL_HANDLE_STYLE: CSSProperties = {
 };
 
 const NO_PINNING: GridColumnPinningState = { left: [], right: [] };
+
+const NO_ORDER: GridColumnOrderState = [];
 
 const NO_SIZES: GridColumnSizingState = {};
 
@@ -176,6 +190,9 @@ export function Grid<TData extends RowData>({
   columnPinning: columnPinningProp,
   defaultColumnPinning,
   onColumnPinningChange,
+  columnOrder: columnOrderProp,
+  defaultColumnOrder,
+  onColumnOrderChange,
 }: {
   data: TData[];
   columns: GridColumnDef<TData>[];
@@ -223,6 +240,12 @@ export function Grid<TData extends RowData>({
   defaultColumnPinning?: GridColumnPinningState;
   /** Called with the proposed next pinned columns (also reports uncontrolled changes). */
   onColumnPinningChange?: (next: GridColumnPinningState) => void;
+  /** Controlled column order; when provided, the consumer's value is authoritative. */
+  columnOrder?: GridColumnOrderState;
+  /** Initial column order when uncontrolled. Default empty: the order of `columns`. */
+  defaultColumnOrder?: GridColumnOrderState;
+  /** Called with the proposed next order of all columns (also reports uncontrolled changes). */
+  onColumnOrderChange?: (next: GridColumnOrderState) => void;
 }): ReactNode {
   const scrollRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLTableSectionElement>(null);
@@ -264,6 +287,11 @@ export function Grid<TData extends RowData>({
     defaultValue: defaultColumnPinning ?? NO_PINNING,
     onChange: onColumnPinningChange,
   });
+  const [columnOrder, setColumnOrder] = useControllableState<GridColumnOrderState>({
+    value: columnOrderProp,
+    defaultValue: defaultColumnOrder ?? NO_ORDER,
+    onChange: onColumnOrderChange,
+  });
   const tablePinning = useMemo(
     () => ({ start: columnPinning.left, end: columnPinning.right }),
     [columnPinning],
@@ -292,7 +320,7 @@ export function Grid<TData extends RowData>({
     features,
     columns: tableColumns as ColumnDef<typeof features, RowData, unknown>[],
     data,
-    state: { sorting, columnFilters, cellSelection, columnPinning: tablePinning },
+    state: { sorting, columnFilters, cellSelection, columnPinning: tablePinning, columnOrder },
     autoResetCellSelection: !filledData.has(data),
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
@@ -853,9 +881,11 @@ export function Grid<TData extends RowData>({
     scrollRef.current !== null && bodyRef.current !== null
       ? { container: scrollRef.current, header: headerRef.current, body: bodyRef.current }
       : null;
-  const dragCancelledBy = [data, sorting, columnFilters, columnPinning];
+  const columnKey = JSON.stringify(columnIds);
+  const dragCancelledBy = [data, sorting, columnFilters, columnPinning, columnKey];
   const fillDrag = useFillDrag(dragElements, dragCancelledBy);
   const startSelectionScroll = useSelectionScroll(dragElements, dragCancelledBy);
+  const columnDrag = useColumnDrag(dragElements, dragCancelledBy);
   const startResize = useColumnResize();
   const [resizingColumnId, setResizingColumnId] = useState<string | null>(null);
 
@@ -948,6 +978,40 @@ export function Grid<TData extends RowData>({
     setColumnSizing((sizes) => ({ ...sizes, [columnId]: clampWidth(width, column) }));
   };
 
+  const headerCell = (columnId: string): HTMLElement | null =>
+    Array.from(headerRef.current?.querySelectorAll<HTMLElement>("th[data-column-id]") ?? []).find(
+      (cell) => cell.dataset.columnId === columnId,
+    ) ?? null;
+
+  /** Columns on the same side as this one. A move never pins or unpins a column. */
+  const columnGroup = (columnId: string): string[] => {
+    const pinned = layout.columns.find((entry) => entry.id === columnId)?.pinned ?? null;
+    return layout.columns.filter((entry) => entry.pinned === pinned).map((entry) => entry.id);
+  };
+
+  /** Gives a column the place of another one in its group. */
+  const placeColumn = (columnId: string, targetId: string) => {
+    const side = layout.columns.find((entry) => entry.id === columnId)?.pinned ?? null;
+    if (side === null) {
+      setColumnOrder((order) => moveColumn(fullColumnOrder(order, columns), columnId, targetId));
+      return;
+    }
+    setColumnPinning((pinning) => ({
+      ...pinning,
+      [side]: moveColumn(pinning[side], columnId, targetId),
+    }));
+  };
+
+  /** Column moved from its menu, which has to stay in view. */
+  const revealColumn = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    const columnId = revealColumn.current;
+    revealColumn.current = null;
+    const cell = columnId === null ? null : headerCell(columnId);
+    if (cell === null || scrollRef.current === null) return;
+    scrollColumnIntoView(scrollRef.current, cell, layout.pinnedWidth);
+  }, [columnKey]);
+
   const menuButton = (columnId: string): HTMLElement | null =>
     Array.from(headerRef.current?.querySelectorAll<HTMLElement>("[data-column-menu]") ?? []).find(
       (button) => button.dataset.columnMenu === columnId,
@@ -967,6 +1031,8 @@ export function Grid<TData extends RowData>({
     const tableColumn = table.getColumn(columnId);
     const menuLayout = layout.columns.find((entry) => entry.id === columnId);
     if (!column || !tableColumn || !menuLayout) return null;
+    const group = columnGroup(columnId);
+    const groupIndex = group.indexOf(columnId);
     const filterValue = columnFilters.find(({ id }) => id === columnId)?.value;
     return (
       <ColumnMenu
@@ -996,6 +1062,19 @@ export function Grid<TData extends RowData>({
             onChange: (side) => setColumnPinning((pinning) => pinColumn(pinning, columnId, side)),
           },
         })}
+        {...(column.reorderable !== false && {
+          move: {
+            index: groupIndex,
+            count: group.length,
+            onMove: (step) => {
+              const targetId = group[groupIndex + step];
+              if (targetId === undefined) return;
+              // A pinned column is always in view.
+              if (menuLayout.pinned === null) revealColumn.current = columnId;
+              placeColumn(columnId, targetId);
+            },
+          },
+        })}
         {...(column.resizable !== false && {
           width: {
             value: menuLayout.width,
@@ -1016,7 +1095,12 @@ export function Grid<TData extends RowData>({
     <div
       ref={scrollRef}
       className={rootClasses}
-      style={{ height: `${DEFAULT_HEIGHT}px`, overflow: "auto" }}
+      style={{
+        height: `${DEFAULT_HEIGHT}px`,
+        overflow: "auto",
+        // The container has the pointer during a column drag, and so sets the cursor.
+        ...(columnDrag.drag ? { cursor: "grabbing" } : {}),
+      }}
       onKeyDown={handleKeyDown}
       onBlur={handleBlur}
     >
@@ -1045,8 +1129,13 @@ export function Grid<TData extends RowData>({
                 const column = columns.find((entry) => entry.id === columnId);
                 const sortable = column?.sortable !== false;
                 const resizable = column?.resizable !== false;
+                const reorderable = column?.reorderable !== false;
                 const hasMenu =
-                  sortable || resizable || column?.pinnable !== false || column?.filterable;
+                  sortable ||
+                  resizable ||
+                  reorderable ||
+                  column?.pinnable !== false ||
+                  column?.filterable;
                 const headerLayout = layout.columns.find((entry) => entry.id === columnId);
                 return (
                   <HeaderCell
@@ -1067,6 +1156,22 @@ export function Grid<TData extends RowData>({
                     viewHeight={viewHeight}
                     pinShadow={hasScrollingColumn && headerLayout?.pinEdge === true}
                     resizing={resizingColumnId === columnId}
+                    dragging={columnDrag.drag?.columnId === columnId}
+                    dropSide={
+                      columnDrag.drag?.targetId === columnId ? columnDrag.drag.side : undefined
+                    }
+                    onDragStart={
+                      reorderable
+                        ? (event) =>
+                            columnDrag.start(event, {
+                              columnId,
+                              group: columnGroup(columnId),
+                              getCell: headerCell,
+                              pinnedWidth: headerLayout?.pinned ? null : layout.pinnedWidth,
+                              onDrop: (targetId) => placeColumn(columnId, targetId),
+                            })
+                        : undefined
+                    }
                     onResizeStart={
                       resizable
                         ? (event, cell) => {
