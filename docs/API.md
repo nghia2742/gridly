@@ -193,7 +193,7 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 - Enter on a focused button or link (sort control, cell renderer content) is left to that control.
 - Enter moves focus down one row (spreadsheet-style); Escape clears focus and resets cell selection (`table.resetCellSelection(true)`); Tab/Shift+Tab pass through to browser focus by default.
 - Shift+Arrow extends selection (GRID-013 contract) and takes precedence over focus movement.
-- With nothing selected, Shift+Arrow starts the range at the active cell. It does not scroll the extended edge into view yet.
+- With nothing selected, Shift+Arrow starts the range at the active cell. The grid scrolls to show the extended edge (#62); the active cell stays where it is.
 - Guards: all grid shortcuts skip when an IME composition is active (`nativeEvent.isComposing`) or when the event target is a text input (`INPUT`/`TEXTAREA`/`SELECT`/contenteditable), so editors are never hijacked.
 - First/last row/column: movement stops at the edge; no wrap-around.
 
@@ -246,6 +246,7 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 Selection's single authoritative owner is TanStack Table V9 `cellSelectionFeature` (registered in Grid; coverage in `docs/TECH_STACK.md`); Gridly adds no duplicate selection state.
 
 - Click (mouseDown) a cell selects it (`class="gridly-cell-selected"`); dragging across cells extends the range; Shift-click keeps the anchor fixed; Ctrl/Cmd multi-range include/exclude follow V9 defaults (`enableCellRangeSelection`/`enableMultiCellRangeSelection` left at spreadsheet defaults).
+- **Dragging past the visible cells (#62):** while the button is held near or beyond an edge, the grid scrolls in that direction, faster further out, and the range follows. The anchor may leave the DOM. Inside the grid only a move of at least 12 px towards the edge counts, so selecting sideways along the last visible row does not scroll. Releasing the button, the window losing focus, or a new `data`, `sorting` or `columnFilters` value stops it.
 - Keyboard extend: Shift+Arrow extends the active range's focus corner keeping its anchor (`table.extendCellSelection`), guarded against IME composition and scoped to the grid root so inputs elsewhere are not hijacked.
 - Selection and focus remain distinct owners: V9 owns selection; the Gridly interaction layer owns the active cell. Mouse presses, arrow keys and Enter update both; a range selection, Shift+Arrow or a controlled value can still make them differ.
 - **Semantics (GRID-024):** the `<table>` has `role="grid"`, `aria-multiselectable` and `aria-rowcount` (header plus displayed rows); rows have `role="row"` and `aria-rowindex`; cells have `role="gridcell"` and `aria-selected`. Known limitation: there is no prop for the grid's accessible name yet.

@@ -4,42 +4,11 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createElement, useState, type ComponentProps } from "react";
 import { z } from "zod";
+import { COLUMN, HEIGHT, ROW, stubGridLayout } from "../testing/gridLayout.js";
 import { Grid } from "./Grid.js";
 import type { GridCellSelectionState, GridColumnDef } from "./types.js";
 
-const ROW = 35;
-const COLUMN = 100;
-const HEIGHT = 400;
-
-// A simple layout: a header row, then rows of equal height, columns of equal width.
-beforeAll(() => {
-  for (const [name, value] of [
-    ["clientHeight", HEIGHT],
-    ["clientWidth", 800],
-  ] as const) {
-    Object.defineProperty(HTMLElement.prototype, name, { get: () => value, configurable: true });
-  }
-  const scrollTops = new WeakMap<Element, number>();
-  Object.defineProperty(HTMLElement.prototype, "scrollTop", {
-    configurable: true,
-    get(this: HTMLElement) {
-      return scrollTops.get(this) ?? 0;
-    },
-    set(this: HTMLElement, value: number) {
-      scrollTops.set(this, Math.max(0, value));
-      this.dispatchEvent(new Event("scroll"));
-    },
-  });
-  HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
-    const row = this.closest("tr");
-    if (row?.dataset.index === undefined) return new DOMRect(0, 0, 800, HEIGHT);
-    const scrolled = (this.closest(".gridly-grid") as HTMLElement).scrollTop;
-    const top = ROW + Number(row.dataset.index) * ROW - scrolled;
-    return this instanceof HTMLTableCellElement
-      ? new DOMRect(this.cellIndex * COLUMN, top, COLUMN, ROW)
-      : new DOMRect(0, top, 800, ROW);
-  };
-});
+beforeAll(stubGridLayout);
 afterEach(cleanup);
 
 type Row = { id: string; name: string; qty: number | undefined; note: string; code: string };

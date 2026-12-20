@@ -3,6 +3,9 @@ import type { CellPosition } from "@gridly/core";
 /** Distance from the edge of the visible cells where a drag starts scrolling. */
 const EDGE = 24;
 
+/** Pointer travel towards an edge that shows the user wants to go there, in pixels. */
+const INTENT = 12;
+
 /** Fastest scroll step per 1/60 s, in pixels. */
 const MAX_STEP = 120;
 
@@ -77,9 +80,12 @@ export function cellAtPoint(elements: GridElements, point: Point): CellPosition 
   return { rowIndex: Number(row.dataset.index), columnIndex: cell.cellIndex };
 }
 
-function step(value: number, start: number, end: number): number {
-  const before = start + EDGE - value;
-  const after = value - (end - EDGE);
+/** Scroll step along one axis; `moved` is the pointer travel since the drag began. */
+function step(value: number, moved: number, start: number, end: number): number {
+  // Inside the grid only a real move towards the edge counts, so dragging
+  // sideways along the last visible row does not scroll down.
+  const before = value < start || moved <= -INTENT ? start + EDGE - value : 0;
+  const after = value > end || moved >= INTENT ? value - (end - EDGE) : 0;
   const depth = Math.max(before, after);
   if (depth <= 0) return 0;
   const size = Math.min(MAX_STEP, Math.ceil(2 + (depth * depth) / 200));
@@ -87,7 +93,47 @@ function step(value: number, start: number, end: number): number {
 }
 
 /** How far to scroll per 1/60 s; grows the further the pointer is past the edge. */
-export function edgeScroll(elements: GridElements, point: Point): Point {
+export function edgeScroll(elements: GridElements, origin: Point, point: Point): Point {
   const area = visibleArea(elements);
-  return { x: step(point.x, area.left, area.right), y: step(point.y, area.top, area.bottom) };
+  return {
+    x: step(point.x, point.x - origin.x, area.left, area.right),
+    y: step(point.y, point.y - origin.y, area.top, area.bottom),
+  };
+}
+
+/** Duration of the frame that scroll steps are defined for, in milliseconds. */
+const FRAME = 1000 / 60;
+
+/** Longest time between two frames that still counts towards scrolling. */
+const MAX_PAUSE = 50;
+
+/**
+ * Scrolls the grid on every animation frame while the pointer is near or
+ * beyond its edge. `getPoint` returns null while the drag has not started.
+ * `onFrame` runs after each step and says whether the pointer is at an edge.
+ * Returns the function that stops it.
+ */
+export function startEdgeScroll(
+  elements: GridElements,
+  view: Window,
+  origin: Point,
+  getPoint: () => Point | null,
+  onFrame: (atEdge: boolean) => void,
+): () => void {
+  let frame = 0;
+  let lastTick = view.performance.now();
+  const tick = (now: number) => {
+    frame = view.requestAnimationFrame(tick);
+    // Same speed on every display; a long pause must not cause a jump.
+    const frames = Math.min(now - lastTick, MAX_PAUSE) / FRAME;
+    lastTick = now;
+    const point = getPoint();
+    if (point === null) return;
+    const scroll = edgeScroll(elements, origin, point);
+    if (scroll.y !== 0) elements.container.scrollTop += scroll.y * frames;
+    if (scroll.x !== 0) elements.container.scrollLeft += scroll.x * frames;
+    onFrame(scroll.x !== 0 || scroll.y !== 0);
+  };
+  frame = view.requestAnimationFrame(tick);
+  return () => view.cancelAnimationFrame(frame);
 }

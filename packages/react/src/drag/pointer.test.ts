@@ -1,0 +1,40 @@
+// @vitest-environment jsdom
+
+import { describe, expect, it } from "vitest";
+import { edgeScroll, type GridElements } from "./pointer.js";
+
+/** A 200 × 300 grid at (100, 50) without borders or header. */
+function grid(): GridElements {
+  const container = document.createElement("div");
+  Object.defineProperty(container, "clientWidth", { value: 200 });
+  Object.defineProperty(container, "clientHeight", { value: 300 });
+  container.getBoundingClientRect = () => new DOMRect(100, 50, 200, 300);
+  return { container, header: null, body: document.createElement("tbody") };
+}
+const middle = { x: 200, y: 200 };
+
+describe("edgeScroll", () => {
+  it("does not scroll away from the edges", () => {
+    expect(edgeScroll(grid(), middle, { x: 190, y: 260 })).toEqual({ x: 0, y: 0 });
+  });
+
+  it("scrolls towards the edge the pointer is near or past, faster further out", () => {
+    const near = edgeScroll(grid(), middle, { x: 200, y: 345 });
+    const past = edgeScroll(grid(), middle, { x: 200, y: 450 });
+    expect(near.x).toBe(0);
+    expect(near.y).toBeGreaterThan(0);
+    expect(past.y).toBeGreaterThan(near.y);
+    expect(edgeScroll(grid(), middle, { x: 200, y: 5000 }).y).toBe(120);
+    expect(edgeScroll(grid(), middle, { x: 90, y: 30 })).toEqual({
+      x: expect.any(Number),
+      y: expect.any(Number),
+    });
+    expect(edgeScroll(grid(), middle, { x: 90, y: 30 }).x).toBeLessThan(0);
+    expect(edgeScroll(grid(), middle, { x: 90, y: 30 }).y).toBeLessThan(0);
+  });
+
+  it("ignores a sideways drag along an edge row", () => {
+    const onLastRow = { x: 120, y: 340 };
+    expect(edgeScroll(grid(), onLastRow, { x: 220, y: 343 })).toEqual({ x: 0, y: 0 });
+  });
+});

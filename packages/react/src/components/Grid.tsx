@@ -28,6 +28,7 @@ import {
   TransactionHistory,
   type BatchCellEdit,
   type CellAddress,
+  type CellPosition,
   type HistoryDirection,
   type RangeBounds,
 } from "@gridly/core";
@@ -43,6 +44,7 @@ import { cellKind, defaultColumnValidate } from "./columnValidate.js";
 import { copySelection, cutSelection, type ClipboardTable } from "../clipboard/clipboard.js";
 import { pasteTsv } from "../clipboard/paste.js";
 import { toCoreColumns, toCoreRows, writeCells, type SourceRow } from "../data/writeCells.js";
+import { useSelectionScroll } from "../drag/useSelectionScroll.js";
 import { fillCells } from "../fill/fillCells.js";
 import { useFillDrag } from "../fill/useFillDrag.js";
 import { focusIsVisible, moveFocus, type FocusDirection } from "../focus/activeCell.js";
@@ -224,6 +226,11 @@ export function Grid<TData extends RowData>({
     defaultValue: defaultCellSelection ?? [],
     onChange: onCellSelectionChange,
   });
+  // A drag spans many renders, so its handlers need the selection of the last one.
+  const latestSelection = useRef(cellSelection);
+  latestSelection.current = cellSelection;
+  /** Set by Shift+Arrow: the extended edge of the selection has to become visible. */
+  const revealSelectionEdge = useRef(false);
   const tableColumns = columns.map(
     (column) =>
       ({
@@ -422,6 +429,20 @@ export function Grid<TData extends RowData>({
     revealCell(cell);
     focusCell(cell);
   }, [editingKey]);
+
+  useLayoutEffect(() => {
+    const range = cellSelection.at(-1);
+    if (!revealSelectionEdge.current || range === undefined) return;
+    revealSelectionEdge.current = false;
+    const cell = cellElement({ rowId: range.focusRowId, columnId: range.focusColumnId });
+    if (cell !== null) {
+      revealCell(cell);
+      return;
+    }
+    // The user scrolled away from the edge. Centering keeps it clear of the sticky header.
+    const index = focusOrders.rowIds.indexOf(range.focusRowId);
+    if (index !== -1) rowVirtualizer.scrollToIndex(index, { align: "center" });
+  }, [cellSelection]);
 
   const selectOnly = (address: CellAddress) => {
     const current = cellSelection[0];
@@ -670,6 +691,7 @@ export function Grid<TData extends RowData>({
     if (event.shiftKey) {
       if (direction === undefined) return;
       event.preventDefault();
+      revealSelectionEdge.current = true;
       const focus =
         visibleActiveCell !== null && cellSelection.length === 0
           ? moveFocus(visibleActiveCell, direction, focusOrders)
@@ -775,13 +797,22 @@ export function Grid<TData extends RowData>({
     },
   };
 
-  const fillDrag = useFillDrag(
-    () =>
-      scrollRef.current !== null && bodyRef.current !== null
-        ? { container: scrollRef.current, header: headerRef.current, body: bodyRef.current }
-        : null,
-    [data, sorting, columnFilters],
-  );
+  const dragElements = () =>
+    scrollRef.current !== null && bodyRef.current !== null
+      ? { container: scrollRef.current, header: headerRef.current, body: bodyRef.current }
+      : null;
+  const fillDrag = useFillDrag(dragElements, [data, sorting, columnFilters]);
+  const startSelectionScroll = useSelectionScroll(dragElements, [data, sorting, columnFilters]);
+
+  /** Moves the free corner of the range being dragged; its anchor may be unmounted by now. */
+  const extendSelectionTo = ({ rowIndex, columnIndex }: CellPosition) => {
+    const focusRowId = focusOrders.rowIds[rowIndex];
+    const focusColumnId = focusOrders.columnIds[columnIndex];
+    const range = latestSelection.current.at(-1);
+    if (focusRowId === undefined || focusColumnId === undefined || range === undefined) return;
+    if (range.focusRowId === focusRowId && range.focusColumnId === focusColumnId) return;
+    setCellSelection((ranges) => [...ranges.slice(0, -1), { ...range, focusRowId, focusColumnId }]);
+  };
 
   /** The range the fill handle belongs to; null when there is nothing to fill from. */
   const fillSource = ((): RangeBounds | null => {
@@ -1046,7 +1077,9 @@ export function Grid<TData extends RowData>({
                       aria-selected={isSelected}
                       onFocus={(event) => activateFromFocus(event, address)}
                       onMouseDown={(event) => {
+                        revealSelectionEdge.current = false;
                         startSelection(event);
+                        startSelectionScroll(event, extendSelectionTo);
                         activateFromPointer(event, address);
                       }}
                       onMouseEnter={cell.getSelectionExtendHandler()}

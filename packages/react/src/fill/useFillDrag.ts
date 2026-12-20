@@ -1,15 +1,9 @@
 import { useEffect, useRef, useState, type DependencyList, type PointerEvent } from "react";
 import { fillTarget, type RangeBounds } from "@gridly/core";
-import { cellAtPoint, edgeScroll, type GridElements, type Point } from "./pointer.js";
+import { cellAtPoint, startEdgeScroll, type GridElements, type Point } from "../drag/pointer.js";
 
 /** Pointer travel before a press on the handle counts as a drag, in pixels. */
 const DRAG_THRESHOLD = 3;
-
-/** Duration of the frame that scroll steps are defined for, in milliseconds. */
-const FRAME = 1000 / 60;
-
-/** Longest time between two frames that still counts towards scrolling. */
-const MAX_PAUSE = 50;
 
 function sameBounds(a: RangeBounds | null, b: RangeBounds | null): boolean {
   if (a === null || b === null) return a === b;
@@ -47,8 +41,6 @@ export function useFillDrag(getElements: () => GridElements | null, cancelOn: De
     let point = origin;
     let dragging = false;
     let current: RangeBounds | null = null;
-    let frame = 0;
-    let lastTick = view.performance.now();
 
     const update = () => {
       const cell = cellAtPoint(elements, point);
@@ -63,23 +55,10 @@ export function useFillDrag(getElements: () => GridElements | null, cancelOn: De
       dragging ||= Math.hypot(point.x - origin.x, point.y - origin.y) >= DRAG_THRESHOLD;
       if (dragging) update();
     };
-    // Runs every frame: rows scrolled into place are mounted a moment later,
-    // and the wheel can move cells under a pointer that stands still.
-    const tick = (now: number) => {
-      frame = view.requestAnimationFrame(tick);
-      // Same speed on every display; a long pause must not cause a jump.
-      const frames = Math.min(now - lastTick, MAX_PAUSE) / FRAME;
-      lastTick = now;
-      if (!dragging) return;
-      const scroll = edgeScroll(elements, point);
-      if (scroll.y !== 0) container.scrollTop += scroll.y * frames;
-      if (scroll.x !== 0) container.scrollLeft += scroll.x * frames;
-      update();
-    };
     const listeners = new AbortController();
     const finish = () => {
       listeners.abort();
-      view.cancelAnimationFrame(frame);
+      stopScroll();
       cancel.current = null;
       setTarget(null);
     };
@@ -108,7 +87,15 @@ export function useFillDrag(getElements: () => GridElements | null, cancelOn: De
     view.addEventListener("keydown", keyDown, { signal, capture: true });
     container.setPointerCapture?.(pointerId);
     cancel.current = finish;
-    frame = view.requestAnimationFrame(tick);
+    // Updates on every frame: rows scrolled into place are mounted a moment
+    // later, and the wheel can move cells under a pointer that stands still.
+    const stopScroll = startEdgeScroll(
+      elements,
+      view,
+      origin,
+      () => (dragging ? point : null),
+      update,
+    );
   };
 
   useEffect(() => () => cancel.current?.(), cancelOn);

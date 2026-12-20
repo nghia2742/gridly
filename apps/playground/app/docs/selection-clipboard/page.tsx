@@ -43,7 +43,7 @@ const shortcuts = [
   ["Enter", "Move down one row; activates the first cell when no cell is active."],
   ["F2", "Open the editor of the active cell when its column is editable."],
   ["Escape", "Clear active-cell focus and reset cell selection."],
-  ["Shift + Arrow", "Extend the current selection range while keeping its anchor fixed."],
+  ["Shift + Arrow", "Extend the current selection range, keeping its anchor fixed, and scroll to its moving edge."],
   ["Tab / Shift + Tab", "Enter or leave the cells: the active cell, or else the first cell, is the tab stop."],
   ["Ctrl/Cmd + C", "Copy the selected cells as TSV."],
   ["Ctrl/Cmd + X", "Copy, then clear the selected editable cells in one onDataChange commit."],
@@ -62,7 +62,7 @@ export default function SelectionClipboardDocsPage() {
         <p>
           A cell becomes active and takes DOM focus when pressed: it receives <code>gridly-cell-active</code>,{" "}
           <code>tabIndex=0</code> and <code>aria-current=&quot;true&quot;</code>. Mouse down selects
-          a cell and dragging extends the range; Shift+Arrow extends the current range from its anchor.
+          a cell and dragging extends the range, scrolling the grid when you reach its edge; Shift+Arrow extends the current range from its anchor.
           A range has one active cell, so a selected cell is not necessarily active. Changing{" "}
           <code>activeCell</code> from your app scrolls it into view but never takes focus from
           another element.
