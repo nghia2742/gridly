@@ -26,31 +26,49 @@ Approved 2026-12-20. Delivery order is in `docs/ROADMAP.md`.
 
 These are directions, not a description of current behavior. `docs/API.md` describes what exists today.
 
-## Scope
+## MVP scope
 
-Existing MVP scope, still required:
+The MVP is the public npm beta. It is complete when a developer can build a bulk-edit table from the published docs: load rows, edit or paste, fix errors, and submit once.
+
+**Grid foundation**
 
 - One grid instance / one dataset per view.
-- Target dataset: 10,000 rows.
-- Cell-based editing.
+- Target dataset: 10,000 rows, with row virtualization.
+- Stable row and column IDs.
+- Sorting and filtering.
+
+**Editing and interaction**
+
+- Cell-based editing with built-in text and number editors.
 - Keyboard navigation and focus management.
 - Cell/range selection.
-- Copy, cut, and paste using TSV.
-- Sorting and filtering.
-- Row virtualization.
-- Validation for editable cells.
-- Undo/redo with transaction-based history.
+- Copy, cut, and paste using TSV, compatible with pasting from Excel.
+- Drag to fill: copy one cell, or repeat a selected pattern, into adjacent cells.
+- Undo/redo with transaction-based history; a multi-cell paste or fill is one step.
+
+**Table as a form**
+
+- Sync and async validation per column.
+- Tracking of changed cells until submit.
+- A grid-wide error list that stays attached to the right rows through sorting and filtering.
+- Submitting all changes once.
+
+**Default UI**
+
+- Default theme based on shadcn tokens, including dark mode.
+- Select, date picker and checkbox editors through a shadcn registry.
 - Accessible interactions and documented limitations.
 
-Added by the product goal:
+**Release**
 
-- Tracking of changed cells, a grid-wide error list, and submit.
-- Sync and async validation per column.
-- Default theme based on shadcn tokens, including dark mode.
-- shadcn registry editors.
-- Public npm beta.
+- Installable npm beta, tested in a clean consumer project.
+- Documentation, live playground and a 10,000-row performance report.
 
-After the beta, guided by user feedback: drag to fill, column pinning, other additions.
+### After the MVP
+
+Prioritized by user feedback: column pinning, column resizing, column reordering and other editor types.
+
+CSV import/export and custom cell renderers/editors already exist. Keep them working, but do not extend them for the MVP beyond what the registry editors need.
 
 ## Explicitly out of scope
 

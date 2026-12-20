@@ -1,0 +1,62 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+@AGENTS.md
+
+AGENTS.md above holds the workflow rules and the map of topic-specific rule files in `docs/agents/`. This file covers commands and how the code fits together.
+
+## Commands
+
+Node >= 22, pnpm 10.34.10 (`corepack enable pnpm` if it is missing). Run everything from the repo root; some tests resolve files from `process.cwd()`.
+
+```bash
+pnpm install
+pnpm lint
+pnpm typecheck                      # builds packages first
+pnpm test                           # builds packages first, then vitest run
+pnpm build
+pnpm format:check                   # not run by CI; skips docs/, backlogs/ and AGENTS.md
+pnpm --filter playground dev        # Next.js playground
+
+# Single test file / single test
+pnpm vitest run packages/react/src/components/Grid.sort.test.tsx
+pnpm vitest run packages/react/src/components/Grid.sort.test.tsx -t "part of test name"
+
+# Rebuild the libraries only
+pnpm --filter "./packages/*" run build
+```
+
+**Packages resolve each other through `dist/`, not `src/`.** Running `vitest` directly skips the build, so after changing `packages/core`, rebuild before running `packages/react` tests; after changing either, rebuild before running playground tests or checking the change in the dev server. The exception is `@gridly/themes/styles.css`, which is served from `src/`.
+
+## Architecture
+
+Dependency direction: `apps/playground` → `@gridly/react` → `@gridly/core`. `@gridly/themes` is standalone CSS. All packages are private and unpublished.
+
+### Edits and data flow
+
+`data` is always consumer-owned. `Grid` keeps no writable copy: every edit builds a new array and calls `onDataChange(nextData)`. Without that callback, edits are silently dropped. There are three separate write paths, so a change to commit behavior usually has to cover all of them:
+
+- Editor commit: `commitEditor` in `packages/react/src/components/Grid.tsx`. Custom editors (`renderEditor`) validate in `commitCustomEditor` first; the built-in `EditorCell` validates itself.
+- Cut: `clearSelectedCells` in `packages/react/src/clipboard/clipboard.ts`. It runs no validation.
+- Paste: `pasteTsv` in `packages/react/src/clipboard/paste.ts`. It validates every value first, then goes through core's `applyBatch`, all-or-nothing.
+
+Only paste uses the core transaction layer. Core implements `TransactionHistory` (undo/redo), but `Grid` is not wired to it: the transaction `pasteTsv` returns is discarded, and there are no undo/redo shortcuts. `docs/ARCHITECTURE.md` describes the intended flow, not the current one.
+
+A column's data field is always `accessorKey ?? id`. Validation precedence is `validate`, then `schema` (Zod), then the default for the editor kind.
+
+### Grid state
+
+- Sorting, column filters, cell selection and active cell all go through `useControllableState` (`packages/react/src/state/`), which gives each a single owner: the consumer's prop when defined, otherwise internal state. Use it for any new controllable state.
+- Sorting, filtering and selection are fed into TanStack Table V9 as controlled state. Active cell is Gridly's own (`packages/react/src/focus/`). The open editor is local state in `Grid`. Active cell, selection and editing are deliberately independent.
+- TanStack Virtual renders from the final sorted and filtered row model, with spacer rows above and below.
+- TanStack types stay internal; consumers see the `Grid*` types in `packages/react/src/components/types.ts`.
+- Grid shortcuts ignore IME composition, text inputs and anything inside `[data-gridly-editor]`. Keep those guards when adding shortcuts.
+
+## Testing
+
+- Vitest defaults to the `node` environment. Component tests need `// @vitest-environment jsdom` as the first line.
+- jsdom has no layout, so most tests rendering `Grid` stub `clientHeight`/`clientWidth` on `HTMLElement.prototype` to make the virtualizer render rows.
+- `tests/themes-contract.test.ts` requires every `--gridly-*` token to have a default in the `:where(:root)` block of `packages/themes/src/styles.css` and to be documented in `docs/API.md`. It also checks a hard-coded list of semantic classes; add new classes there.
+- `tests/ci-contract.test.ts` asserts on the contents of `.github/workflows/ci.yml`.
+- Playwright is named in the docs but not set up yet (GRID-026).
