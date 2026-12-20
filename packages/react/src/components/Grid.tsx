@@ -22,12 +22,14 @@ import {
 import type { CSSProperties, FocusEvent, MouseEvent, ReactNode } from "react";
 import { Fragment, useCallback, useLayoutEffect, useRef, useState } from "react";
 import {
+  rangeBounds,
   replayHistory,
   resolveRowId,
   TransactionHistory,
   type BatchCellEdit,
   type CellAddress,
   type HistoryDirection,
+  type RangeBounds,
 } from "@gridly/core";
 import type {
   GridCellSelectionState,
@@ -41,6 +43,8 @@ import { cellKind, defaultColumnValidate } from "./columnValidate.js";
 import { copySelection, cutSelection, type ClipboardTable } from "../clipboard/clipboard.js";
 import { pasteTsv } from "../clipboard/paste.js";
 import { toCoreColumns, toCoreRows, writeCells, type SourceRow } from "../data/writeCells.js";
+import { fillCells } from "../fill/fillCells.js";
+import { useFillDrag } from "../fill/useFillDrag.js";
 import { focusIsVisible, moveFocus, type FocusDirection } from "../focus/activeCell.js";
 import {
   focusWithin,
@@ -82,6 +86,34 @@ const EMPTY_MESSAGE = "No matching rows";
  * editing cells never get it.
  */
 const CELL_STYLE: CSSProperties = { userSelect: "none", WebkitUserSelect: "none" };
+
+/** Inline so the handle also works without the stylesheet; its color is a theme token. */
+const FILL_HANDLE_STYLE: CSSProperties = {
+  position: "absolute",
+  right: 0,
+  bottom: 0,
+  width: 8,
+  height: 8,
+  cursor: "crosshair",
+  // Dragging the handle by touch must not pan the grid.
+  touchAction: "none",
+  background: "var(--gridly-color-fill-handle, #2563eb)",
+};
+
+/** Cell that holds the fill handle, which is positioned against it. */
+const FILL_CORNER_STYLE: CSSProperties = { ...CELL_STYLE, position: "relative" };
+
+const stopEvent = (event: MouseEvent) => event.stopPropagation();
+
+function inBounds(bounds: RangeBounds | null, rowIndex: number, columnIndex: number): boolean {
+  return (
+    bounds !== null &&
+    rowIndex >= bounds.minRowIndex &&
+    rowIndex <= bounds.maxRowIndex &&
+    columnIndex >= bounds.minColumnIndex &&
+    columnIndex <= bounds.maxColumnIndex
+  );
+}
 
 function sameCell(a: CellAddress | null, b: CellAddress | null): boolean {
   return a !== null && b !== null && a.rowId === b.rowId && a.columnId === b.columnId;
@@ -200,11 +232,14 @@ export function Grid<TData extends RowData>({
         header: column.header,
       }) as ColumnDef<typeof features, RowData, unknown>,
   );
+  /** Next data made by a fill: its new selection must survive the reset on data changes. */
+  const [filledData] = useState(() => new WeakSet<object>());
   const table = useTable({
     features,
     columns: tableColumns as ColumnDef<typeof features, RowData, unknown>[],
     data,
     state: { sorting, columnFilters, cellSelection },
+    autoResetCellSelection: !filledData.has(data),
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     onCellSelectionChange: setCellSelection,
@@ -263,12 +298,13 @@ export function Grid<TData extends RowData>({
   };
 
   /** Every edit made in the grid goes through here and becomes one undo step. */
-  const writeEdits = (edits: BatchCellEdit[]): boolean => {
+  const writeEdits = (edits: BatchCellEdit[], keepSelection = false): boolean => {
     const rows = sourceRows();
     const result = writeCells(rows, columns, edits);
     if (result === null) return false;
     if (onDataChange === undefined) return true;
     if (result.transaction.changes.length > 0) history.commit(result.transaction);
+    if (keepSelection) filledData.add(result.nextData);
     proposeData(rows, result.nextData);
     return true;
   };
@@ -517,7 +553,11 @@ export function Grid<TData extends RowData>({
   /** A cut or paste resets the selection; the next paste must start at the same cell. */
   const finishClipboardEdit = (origin: CellAddress | null) => {
     table.resetCellSelection(true);
-    if (origin !== null && !sameCell(origin, activeCell)) activate(origin);
+    if (origin === null || sameCell(origin, activeCell)) return;
+    // The focused cell can unmount as soon as it is no longer the tab stop, so
+    // whether focus should follow has to be decided now.
+    if (bodyRef.current !== null && focusWithin(bodyRef.current)) pendingFocus.current = origin;
+    activate(origin);
   };
 
   /** Undo or redo one step, then go to the top-left visible cell it changed. */
@@ -735,6 +775,70 @@ export function Grid<TData extends RowData>({
     },
   };
 
+  const fillDrag = useFillDrag(
+    () =>
+      scrollRef.current !== null && bodyRef.current !== null
+        ? { container: scrollRef.current, header: headerRef.current, body: bodyRef.current }
+        : null,
+    [data, sorting, columnFilters],
+  );
+
+  /** The range the fill handle belongs to; null when there is nothing to fill from. */
+  const fillSource = ((): RangeBounds | null => {
+    const range = cellSelection[0];
+    if (onDataChange === undefined || editingCell !== null) return null;
+    if (range === undefined || cellSelection.length > 1 || range.operation === "exclude") {
+      return null;
+    }
+    const bounds = rangeBounds(
+      { rowId: range.anchorRowId, columnId: range.anchorColumnId },
+      { rowId: range.focusRowId, columnId: range.focusColumnId },
+      focusOrders.rowIds,
+      focusOrders.columnIds,
+    );
+    if (bounds === undefined) return null;
+    const editable = columnIds
+      .slice(bounds.minColumnIndex, bounds.maxColumnIndex + 1)
+      .some((id) => columns.find((column) => column.id === id)?.editable === true);
+    return editable ? bounds : null;
+  })();
+
+  const fillRange = (source: RangeBounds, target: RangeBounds) => {
+    const filledColumns = columnIds.slice(target.minColumnIndex, target.maxColumnIndex + 1);
+    // New values in a sorted or filtered column can move rows, and the range
+    // between the old corners would then cover other cells.
+    const rowsMayMove = [...sorting, ...columnFilters].some(({ id }) => filledColumns.includes(id));
+    const result = fillCells({
+      source,
+      target,
+      columnIds,
+      columns,
+      displayedRows: displayedRows.map((row) => ({ id: row.id, original: row.original as TData })),
+      write: (edits) => writeEdits(edits, !rowsMayMove),
+    });
+    if (!result.ok) {
+      reportError(result.error ?? "Fill failed");
+      return;
+    }
+    if (rowsMayMove) {
+      table.resetCellSelection(true);
+      return;
+    }
+    const firstRow = focusOrders.rowIds[Math.min(source.minRowIndex, target.minRowIndex)];
+    const lastRow = focusOrders.rowIds[Math.max(source.maxRowIndex, target.maxRowIndex)];
+    const firstColumn = columnIds[Math.min(source.minColumnIndex, target.minColumnIndex)];
+    const lastColumn = columnIds[Math.max(source.maxColumnIndex, target.maxColumnIndex)];
+    if (!firstRow || !lastRow || !firstColumn || !lastColumn) return;
+    setCellSelection([
+      {
+        anchorRowId: firstRow,
+        anchorColumnId: firstColumn,
+        focusRowId: lastRow,
+        focusColumnId: lastColumn,
+      },
+    ]);
+  };
+
   const headerRowCount = table.getHeaderGroups().length;
   const showEmptyRow = data.length > 0 && displayedRows.length === 0;
 
@@ -831,7 +935,7 @@ export function Grid<TData extends RowData>({
                 aria-rowindex={headerRowCount + virtualItem.index + 1}
                 className="gridly-row"
               >
-                {row.getAllCells().map((cell) => {
+                {row.getAllCells().map((cell, columnIndex) => {
                   const column = columns.find((entry) => entry.id === cell.column.id);
                   const rowData = row.original as TData;
                   const isActive =
@@ -908,6 +1012,9 @@ export function Grid<TData extends RowData>({
                     "gridly-cell",
                     isActive ? "gridly-cell-active" : undefined,
                     isSelected ? "gridly-cell-selected" : undefined,
+                    inBounds(fillDrag.target, virtualItem.index, columnIndex)
+                      ? "gridly-cell-fill-target"
+                      : undefined,
                   ]
                     .filter(Boolean)
                     .join(" ");
@@ -923,13 +1030,17 @@ export function Grid<TData extends RowData>({
                       })
                     : (cell.getValue() as ReactNode);
                   const address = { rowId: row.id, columnId: cell.column.id };
+                  const hasFillHandle =
+                    fillSource !== null &&
+                    fillSource.maxRowIndex === virtualItem.index &&
+                    fillSource.maxColumnIndex === columnIndex;
                   const startSelection = cell.getSelectionStartHandler();
                   return (
                     <td
                       key={cell.id}
                       role="gridcell"
                       className={classes}
-                      style={CELL_STYLE}
+                      style={hasFillHandle ? FILL_CORNER_STYLE : CELL_STYLE}
                       tabIndex={sameCell(tabStop, address) ? 0 : -1}
                       aria-current={isActive ? "true" : undefined}
                       aria-selected={isSelected}
@@ -943,6 +1054,25 @@ export function Grid<TData extends RowData>({
                       onDoubleClick={() => openEditor(address)}
                     >
                       {content}
+                      {hasFillHandle ? (
+                        <span
+                          className="gridly-fill-handle"
+                          style={FILL_HANDLE_STYLE}
+                          aria-hidden="true"
+                          onPointerDown={(event) =>
+                            fillDrag.start(event, fillSource, (target) =>
+                              fillRange(fillSource, target),
+                            )
+                          }
+                          // Keeps DOM focus where it is, and the press from selecting this cell.
+                          onMouseDown={(event) => {
+                            event.preventDefault();
+                            event.stopPropagation();
+                          }}
+                          onClick={stopEvent}
+                          onDoubleClick={stopEvent}
+                        />
+                      ) : null}
                     </td>
                   );
                 })}

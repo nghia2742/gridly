@@ -22,6 +22,9 @@
   --gridly-color-selection-bg: #dbeafe;
   --gridly-color-active-bg: #eff6ff;
   --gridly-color-active-ring: #2563eb;
+  --gridly-color-fill-target-bg: #f0f9ff;
+  --gridly-color-fill-target-border: #2563eb;
+  --gridly-color-fill-handle: #2563eb;
   --gridly-color-control-bg: #ffffff;
   --gridly-color-control-border: #d1d5db;
   --gridly-color-error: #b91c1c;
@@ -152,7 +155,9 @@
 }
 
 .gridly-row:hover
-  .gridly-cell:not(.gridly-cell-active):not(.gridly-cell-selected):not(.gridly-cell-editing) {
+  .gridly-cell:not(.gridly-cell-active):not(.gridly-cell-selected):not(.gridly-cell-editing):not(
+    .gridly-cell-fill-target
+  ) {
   background-color: var(--gridly-color-row-hover-bg);
 }
 
@@ -191,6 +196,25 @@
 .gridly-cell-selected,
 .gridly-cell-active.gridly-cell-selected {
   background-color: var(--gridly-color-selection-bg);
+}
+
+.gridly-cell-fill-target {
+  background-color: var(--gridly-color-fill-target-bg);
+  outline: 1px dashed var(--gridly-color-fill-target-border);
+  outline-offset: -1px;
+}
+
+/* Larger area to grab than the visible square. */
+.gridly-fill-handle::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+}
+
+@media (pointer: coarse) {
+  .gridly-fill-handle::after {
+    inset: -12px;
+  }
 }
 
 .gridly-cell-editing {
