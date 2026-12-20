@@ -39,14 +39,15 @@ export function MembersGrid({ rows }: { rows: Member[] }) {
 }`;
 
 const shortcuts = [
-  ["Arrow keys", "Move the active cell by visible row and column, clamping at the grid edges."],
-  ["Enter", "Move focus down one row; focuses the first cell when no cell is active."],
+  ["Arrow keys", "Move the active cell and the selection by visible row and column, clamping at the grid edges."],
+  ["Enter", "Move down one row; activates the first cell when no cell is active."],
+  ["F2", "Open the editor of the active cell when its column is editable."],
   ["Escape", "Clear active-cell focus and reset cell selection."],
   ["Shift + Arrow", "Extend the current selection range while keeping its anchor fixed."],
-  ["Tab / Shift + Tab", "Follow the browser's default focus order; Gridly does not intercept Tab."],
+  ["Tab / Shift + Tab", "Enter or leave the cells: the active cell, or else the first cell, is the tab stop."],
   ["Ctrl/Cmd + C", "Copy the selected cells as TSV."],
-  ["Ctrl/Cmd + X", "Copy, then clear the selected cells in one onDataChange commit."],
-  ["Ctrl/Cmd + V", "Validate and paste a TSV matrix as one atomic change."],
+  ["Ctrl/Cmd + X", "Copy, then clear the selected editable cells in one onDataChange commit."],
+  ["Ctrl/Cmd + V", "Validate and paste a TSV matrix from the top-left selected cell as one atomic change."],
 ];
 
 export default function SelectionClipboardDocsPage() {
@@ -57,11 +58,12 @@ export default function SelectionClipboardDocsPage() {
     >
       <DocsSection title="Focus and selection">
         <p>
-          A cell becomes active when clicked: it receives <code>gridly-cell-active</code>,{" "}
+          A cell becomes active and takes DOM focus when pressed: it receives <code>gridly-cell-active</code>,{" "}
           <code>tabIndex=0</code> and <code>aria-current=&quot;true&quot;</code>. Mouse down selects
           a cell and dragging extends the range; Shift+Arrow extends the current range from its anchor.
-          A focused cell is not necessarily selected, and a selected cell is not necessarily
-          focused.
+          A range has one active cell, so a selected cell is not necessarily active. Changing{" "}
+          <code>activeCell</code> from your app scrolls it into view but never takes focus from
+          another element.
         </p>
         <p>
           Both domains support controlled and uncontrolled ownership. Pass the controlled prop to
@@ -98,8 +100,9 @@ export default function SelectionClipboardDocsPage() {
           <code>document.execCommand(&quot;copy&quot;)</code> only where the Clipboard API is missing; failures surface an
           accessible <code>role=&quot;alert&quot;</code> message instead of throwing. Paste
           validates every cell first and rejects all-or-nothing, so no partial changes are applied.
-          Cut clears cells to an empty string without running validators, and neither cut nor paste checks{" "}
-          <code>editable</code>.
+          Cut clears cells to an empty string, and is rejected as a whole if any cleared cell fails
+          its column&apos;s validation, so number columns usually cannot be cut. Cut and paste skip
+          columns without <code>editable: true</code>, and report an error when no cell can change.
           Grid shortcuts skip IME composition, text inputs and keys originating inside a custom
           editor, including portals.
         </p>
@@ -108,7 +111,8 @@ export default function SelectionClipboardDocsPage() {
       <DocsSection title="Working example">
         <DemoCaption>
           Click or drag across cells, press Shift+Arrow to extend, and try Ctrl/Cmd+C, X and V from
-          a cell. Double-click any editable cell to edit; cut clears the selected cells in a single immutable commit.
+          a cell. Double-click a cell or press F2 to edit it. To try cut, select Team cells: the other
+          columns reject an empty value.
         </DemoCaption>
         <DirectoryGridDemo showThemeToggle />
       </DocsSection>

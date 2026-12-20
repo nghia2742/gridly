@@ -70,8 +70,6 @@ body {
   --gridly-color-active-bg: #ccfbf1;
   --gridly-color-active-ring: #0f766e;
   --gridly-focus-ring-color: #0f766e;
-  /* Undocumented name the theme still reads for the editor border; drop once the theme is fixed. */
-  --gridly-color-focus-ring-color: #0f766e;
   --gridly-spacing-cell-x: 1rem;
   --gridly-spacing-cell-y: 0.5rem;
   --gridly-border-radius: 8px;

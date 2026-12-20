@@ -50,15 +50,16 @@ export default function SortingFilteringDocsPage() {
     >
       <DocsSection title="Enable sorting and filtering">
         <p>
-          Every column header renders a button-like control. Clicking it — or pressing Enter or
+          Every column header renders a button with a sort indicator. Clicking it — or pressing Enter or
           Space while focused — toggles ascending, descending and unsorted states, and{" "}
-          <code>aria-sort</code> reflects the current direction. Set <code>filterable: true</code>{" "}
+          <code>aria-sort</code> on the header cell reflects the current direction. Set <code>filterable: true</code>{" "}
           on a column to render a header filter input wired to that column&apos;s filter value.
         </p>
         <CodeBlock title="sortable and filterable columns" code={code} />
         <p>
           Rows are reordered or filtered by stable row IDs and column IDs. The active cell stays
-          pinned to its identity when rows reorder; if its row is filtered out, focus clears. Cell
+          pinned to its identity when rows reorder; if its row is filtered out, focus clears. When no row
+          matches, the grid shows &quot;No matching rows&quot;. Cell
           selection corners stay pinned by stable IDs across sorts and return when a filtered corner
           is shown again.
         </p>

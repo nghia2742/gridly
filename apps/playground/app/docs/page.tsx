@@ -80,7 +80,7 @@ export default function DocsGettingStartedPage() {
         <CodeBlock title="members-grid.tsx" code={quickStartCode} />
         <p>
           <code>columns</code> accepts plain object-key accessors through <code>accessorKey</code>.
-          Set <code>editable: true</code> to allow double-click editing and{" "}
+          Set <code>editable: true</code> to allow editing (double-click or F2) and{" "}
           <code>filterable: true</code> to add a header filter input. Committed edits build an
           immutable <code>next</code> array and hand it to <code>onDataChange</code>; Gridly never
           mutates the rows you pass in.

@@ -120,7 +120,8 @@ export default function CustomCellsDocsPage() {
           </li>
           <li>
             <code>cancel()</code> closes without committing. The custom editor owns Enter, Escape,
-            Tab, blur and focus behavior inside its control.
+            Tab, blur and focus behavior inside its control. If it does not take focus itself, Gridly
+            focuses its first control, and returns focus to the cell when it closes.
           </li>
           <li>
             Grid shortcuts ignore keydown events from inside a custom editor, including React

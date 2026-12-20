@@ -25,7 +25,7 @@ const featureTiles = [
   },
   {
     title: "Selection & keyboard",
-    copy: "Focus and selection stay separate. Arrow keys move between visible cells, Shift+Arrow extends a range, and Escape clears both focus and selection.",
+    copy: "Arrow keys move between visible cells, Shift+Arrow extends a range, F2 edits, and Escape clears the active cell and selection.",
     reverse: true,
     fragment: (
       <div data-ui className="rounded-lg bg-background p-3 text-foreground">

@@ -29,8 +29,8 @@ const users: User[] = [
 ];
 
 const columns: GridColumnDef[] = [
-  { id: "name", accessorKey: "name", header: "Name" },
-  { id: "age", accessorKey: "age", header: "Age" },
+  { id: "name", accessorKey: "name", header: "Name", editable: true },
+  { id: "age", accessorKey: "age", header: "Age", editable: true, validate: () => null },
 ];
 
 function tdOf(text: string): HTMLElement {

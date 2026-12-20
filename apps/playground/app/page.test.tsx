@@ -32,7 +32,7 @@ describe("playground landing page", () => {
         screen.getByRole("link", { name: "Try the interactive playground" }).getAttribute("href"),
       ).toBe("/playground");
       expect(container.querySelector(".gridly-grid")).not.toBeNull();
-      expect(screen.getByRole("cell", { name: "Maya Chen" })).not.toBeNull();
+      expect(screen.getByRole("gridcell", { name: "Maya Chen" })).not.toBeNull();
 
       const toggle = screen.getByRole("button", { name: "Use custom theme" });
       expect(toggle.getAttribute("aria-pressed")).toBe("false");

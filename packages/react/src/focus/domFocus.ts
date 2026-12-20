@@ -1,0 +1,61 @@
+/** DOM helpers for moving focus and scroll position with the active cell. */
+
+const INTERACTIVE =
+  'a[href], button, input, select, textarea, summary, [contenteditable]:not([contenteditable="false"]), [tabindex]';
+
+/** Whether the element, or something inside it, has DOM focus. */
+export function focusWithin(element: Element): boolean {
+  return element.contains(element.ownerDocument.activeElement);
+}
+
+/**
+ * Whether the event target is (or sits in) a control of its own, such as a
+ * button returned by a cell renderer, rather than plain cell content.
+ */
+export function isInteractiveTarget(target: Element, cell?: Element): boolean {
+  const control = target.closest(INTERACTIVE);
+  return control !== null && control !== cell && !control.matches('[role="gridcell"]');
+}
+
+/** Whether keyboard focus can land on this element. */
+export function isFocusTarget(element: HTMLElement): boolean {
+  return (
+    element.matches(INTERACTIVE) &&
+    !element.matches(':disabled, input[type="hidden"], [tabindex="-1"]')
+  );
+}
+
+/**
+ * Scrolls only the grid's own container, by the smallest amount that shows the
+ * whole cell. A sticky header covers the top of the container, so the visible
+ * area starts below it. The page itself never scrolls. Distances round up,
+ * because browsers may drop the fraction and leave the cell partly clipped.
+ */
+export function scrollCellIntoView(
+  container: HTMLElement,
+  header: HTMLElement | null,
+  cell: HTMLElement,
+): void {
+  const containerRect = container.getBoundingClientRect();
+  const cellRect = cell.getBoundingClientRect();
+  const headerIsSticky = header !== null && getComputedStyle(header).position === "sticky";
+  const headerHeight = headerIsSticky ? header.getBoundingClientRect().height : 0;
+
+  const viewTop = containerRect.top + container.clientTop;
+  const top = viewTop + headerHeight;
+  const bottom = viewTop + container.clientHeight;
+  if (cellRect.top < top) {
+    container.scrollTop -= Math.ceil(top - cellRect.top);
+  } else if (cellRect.bottom > bottom) {
+    // A cell taller than the view keeps its top edge visible.
+    container.scrollTop += Math.ceil(Math.min(cellRect.bottom - bottom, cellRect.top - top));
+  }
+
+  const left = containerRect.left + container.clientLeft;
+  const right = left + container.clientWidth;
+  if (cellRect.left < left) {
+    container.scrollLeft -= Math.ceil(left - cellRect.left);
+  } else if (cellRect.right > right) {
+    container.scrollLeft += Math.ceil(Math.min(cellRect.right - right, cellRect.left - left));
+  }
+}

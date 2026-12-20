@@ -38,11 +38,11 @@ function tdOf(text: string): HTMLElement {
 }
 
 describe("cell selection integration", () => {
-  it("selects a clicked cell without focusing it (distinct states)", () => {
+  it("selects and activates a cell as soon as it is pressed", () => {
     render(createElement(Grid<User>, { data: users, columns, getRowId: (row) => row.id }));
     fireEvent.mouseDown(tdOf("Alpha"));
     expect(tdOf("Alpha").className).toContain("gridly-cell-selected");
-    expect(tdOf("Alpha").className).not.toContain("gridly-cell-active");
+    expect(tdOf("Alpha").className).toContain("gridly-cell-active");
     expect(tdOf("Beta").className).not.toContain("gridly-cell-selected");
     cleanup();
   });

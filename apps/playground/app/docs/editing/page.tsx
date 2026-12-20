@@ -51,7 +51,7 @@ export default function EditingDocsPage() {
       <DocsSection title="Column editors">
         <p>
           Editing is opt-in per column with <code>editable: true</code>. Double-clicking an editable
-          cell mounts one editor inside that cell only; every other cell stays a plain read-only
+          cell, or pressing F2 on it, mounts one editor inside that cell only; every other cell stays a plain read-only
           cell. The editor kind defaults to <code>number</code> when the current value is a number,
           and <code>text</code> otherwise. Set <code>editor</code> explicitly when the initial value
           is not enough.
@@ -82,6 +82,9 @@ export default function EditingDocsPage() {
             cancel without calling <code>onDataChange</code>.
           </li>
           <li>
+            After a commit or Escape, focus returns to the cell, so the arrow keys keep working.
+          </li>
+          <li>
             Typing again clears the validation message. The editor stays mounted until a valid
             commit or cancel.
           </li>
@@ -100,7 +103,7 @@ export default function EditingDocsPage() {
 
       <DocsSection title="Working example">
         <DemoCaption>
-          Double-click a name, score or status cell. Name validation rejects values shorter than
+          Double-click a name, score or status cell, or press F2 on it. Name validation rejects values shorter than
           two characters; the status column uses a custom shadcn Select editor rendered through{" "}
           <code>renderEditor</code>.
         </DemoCaption>

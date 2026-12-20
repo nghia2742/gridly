@@ -1,4 +1,6 @@
 import { serializeTsv } from "@gridly/core";
+import { cellKind, defaultColumnValidate } from "../components/columnValidate.js";
+import type { GridColumnMeta } from "../components/types.js";
 
 /**
  * Browser clipboard interactions for the Grid (GRID-017).
@@ -50,54 +52,54 @@ export async function copySelection(table: ClipboardTable): Promise<boolean> {
   return legacyCopy(tsv);
 }
 
-/** Clears every selected cell to an empty string in one immutable next-data commit. */
-export function clearSelectedCells<TData>(
-  table: ClipboardTable<TData>,
-  data: TData[],
-  columns: Array<{ id: string; accessorKey?: string }>,
-  onDataChange?: (nextData: TData[]) => void,
-): boolean {
-  const rows = table.getRowModel().rows;
-  const fieldsByRow = new Map<TData, Set<string>>();
-  let touched = false;
-  for (const row of rows) {
-    for (const cell of row.getAllCells()) {
-      if (!cell.getIsSelected()) continue;
-      const column = columns.find((entry) => entry.id === cell.column.id);
-      const field = column?.accessorKey ?? cell.column.id;
-      const original = cell.row.original;
-      let fields = fieldsByRow.get(original);
-      if (fields === undefined) {
-        fields = new Set<string>();
-        fieldsByRow.set(original, fields);
-      }
-      fields.add(field);
-      touched = true;
-    }
-  }
-  if (!touched) return false;
-  const next: TData[] = data.map((entry) => {
-    const fields = fieldsByRow.get(entry);
-    if (fields === undefined || fields.size === 0) return entry;
-    const clone = { ...(entry as object) } as Record<string, unknown>;
-    for (const field of fields) clone[field] = "";
-    return clone as TData;
-  });
-  if (!touched) return false;
-  onDataChange?.(next);
-  return true;
+export interface CutResult {
+  ok: boolean;
+  error?: string;
 }
 
-/** Cut semantics: copy the selection, then clear the selected cells. */
+/**
+ * Cut semantics: copy the selection, then clear its editable cells to an empty
+ * string in one immutable next-data commit. Cells in read-only columns are
+ * copied but kept. Every clear is validated before anything happens
+ * (all-or-nothing), so a rejected cut leaves both data and clipboard alone.
+ */
 export async function cutSelection<TData>(
   table: ClipboardTable<TData>,
   data: TData[],
-  columns: Array<{ id: string; accessorKey?: string }>,
+  columns: readonly GridColumnMeta[],
   onDataChange?: (nextData: TData[]) => void,
-): Promise<boolean> {
-  const copied = await copySelection(table);
-  if (!copied) return false;
-  return clearSelectedCells(table, data, columns, onDataChange);
+): Promise<CutResult> {
+  const fieldsByRow = new Map<TData, Set<string>>();
+  for (const row of table.getRowModel().rows) {
+    for (const cell of row.getAllCells()) {
+      if (!cell.getIsSelected()) continue;
+      const column = columns.find((entry) => entry.id === cell.column.id);
+      if (column?.editable !== true) continue;
+      const field = column.accessorKey ?? column.id;
+      const original = cell.row.original;
+      const kind = cellKind(column, (original as Record<string, unknown>)[field]);
+      const validate = column.validate ?? defaultColumnValidate(kind, column.schema);
+      const message = validate("");
+      if (message !== null) return { ok: false, error: `Cut rejected: ${message}` };
+      const fields = fieldsByRow.get(original) ?? new Set<string>();
+      fields.add(field);
+      fieldsByRow.set(original, fields);
+    }
+  }
+  if (fieldsByRow.size === 0) {
+    return { ok: false, error: "Cut rejected: the selected cells are read-only" };
+  }
+  if (!(await copySelection(table))) return { ok: false, error: "Clipboard cut failed" };
+  onDataChange?.(
+    data.map((entry) => {
+      const fields = fieldsByRow.get(entry);
+      if (fields === undefined) return entry;
+      const clone = { ...(entry as object) } as Record<string, unknown>;
+      for (const field of fields) clone[field] = "";
+      return clone as TData;
+    }),
+  );
+  return { ok: true };
 }
 
 /** Legacy document.execCommand fallback; returns false when unavailable or denied. */

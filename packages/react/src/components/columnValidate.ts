@@ -3,6 +3,17 @@ import { z } from "zod";
 export type EditorValidate = (value: unknown) => string | null;
 
 /**
+ * Value kind of a cell: the column's `editor`, or else inferred from the
+ * cell's current value. Editing, cut and paste share it so they agree.
+ */
+export function cellKind(
+  column: { editor?: "text" | "number" | undefined } | undefined,
+  currentValue: unknown,
+): "text" | "number" {
+  return column?.editor ?? (typeof currentValue === "number" ? "number" : "text");
+}
+
+/**
  * Default Zod-backed column validation for supported editors (GRID-016).
  *
  * Text editors accept strings; number editors accept numbers. A column can

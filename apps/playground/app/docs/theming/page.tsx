@@ -91,9 +91,10 @@ export default function ThemingDocsPage() {
           </table>
         </div>
         <p>
-          The Grid height is driven by an inline 400px scroll container; override{" "}
-          <code>--gridly-spacing-*</code> tokens or <code>rowHeight</code> together when you change
-          row density so virtualization spacer offsets stay aligned.
+          The Grid height is driven by an inline 400px scroll container; the
+          header stays visible while it scrolls. Rendered rows are measured, so changing{" "}
+          <code>--gridly-spacing-*</code> tokens is safe; a <code>rowHeight</code> close to the real
+          height keeps the scrollbar steadier.
         </p>
       </DocsSection>
 
