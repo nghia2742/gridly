@@ -4,6 +4,9 @@ import { diffRows } from "@gridly/core";
 import { useCallback, useMemo, useState } from "react";
 import type { GridColumnDef } from "../components/types.js";
 import { toCoreColumns } from "../data/writeCells.js";
+import { prepareCellValue } from "../editing/cellValue.js";
+import { createFormBinding, type GridFormBinding } from "./binding.js";
+import { cellKind } from "../components/columnValidate.js";
 
 /** One cell whose draft value differs from the original data. */
 export interface GridCellChange {
@@ -26,12 +29,21 @@ export interface UseGridFormOptions<TData> {
   getRowId: (row: TData, index: number) => string;
 }
 
+/** A changed cell whose draft value is not valid. */
+export interface GridCellError {
+  rowId: string;
+  columnId: string;
+  message: string;
+}
+
 /** Props to spread on `Grid`. */
 export interface GridFormGridProps<TData> {
   data: TData[];
   columns: GridColumnDef<TData>[];
   getRowId: (row: TData, index: number) => string;
   onDataChange: (nextData: TData[]) => void;
+  /** Makes the grid keep invalid edits and report them as errors. */
+  form: GridFormBinding;
 }
 
 export interface GridForm<TData> {
@@ -42,6 +54,8 @@ export interface GridForm<TData> {
   changes: GridCellChange[];
   /** Whether any cell differs from the original data. */
   isDirty: boolean;
+  /** Changed cells whose value fails validation, in the order of `changes`. */
+  errors: GridCellError[];
   /** Drops the draft. With `nextData`, also makes those rows the new original data. */
   reset: (nextData?: TData[]) => void;
 }
@@ -87,11 +101,47 @@ export function useGridForm<TData>({
     );
   }, [base, data, columns, getRowId]);
 
+  const binding = useMemo(() => {
+    const rows = new Map(base.map((row, index) => [getRowId(row, index), row]));
+    const fields = new Map(columns.map((column) => [column.id, column.accessorKey ?? column.id]));
+    return createFormBinding({
+      originalValue: (rowId, columnId) => {
+        const field = fields.get(columnId);
+        const row = rows.get(rowId) as Record<string, unknown> | undefined;
+        return field === undefined ? undefined : row?.[field];
+      },
+    });
+  }, [base, columns, getRowId]);
+
+  const errors = useMemo(() => {
+    const byId = new Map(columns.map((column) => [column.id, column]));
+    const found: GridCellError[] = [];
+    for (const change of changes) {
+      const column = byId.get(change.columnId);
+      // Text left in a number cell is reported as the number it failed to be.
+      const asText =
+        typeof change.next === "string" && cellKind(column, change.previous) === "number";
+      const prepared = prepareCellValue(
+        column,
+        change.previous,
+        change.next,
+        asText ? "paste" : undefined,
+      );
+      if (!prepared.ok) found.push({ ...cellOf(change), message: prepared.message });
+    }
+    return found;
+  }, [changes, columns]);
+
   return {
     data,
-    gridProps: { data, columns, getRowId, onDataChange },
+    gridProps: { data, columns, getRowId, onDataChange, form: binding },
     changes,
     isDirty: changes.length > 0,
+    errors,
     reset,
   };
+}
+
+function cellOf({ rowId, columnId }: GridCellChange): { rowId: string; columnId: string } {
+  return { rowId, columnId };
 }

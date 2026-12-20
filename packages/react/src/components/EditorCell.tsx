@@ -14,6 +14,8 @@ export interface EditorCellProps {
   prepare: (raw: string) => PreparedValue;
   onCommit: (value: unknown) => void;
   onCancel: () => void;
+  /** Leaving the editor saves the typed value, valid or not, instead of cancelling. */
+  commitOnBlur?: boolean;
 }
 
 /**
@@ -21,10 +23,18 @@ export interface EditorCellProps {
  *
  * One React Hook Form instance per active editor session; no form instance is
  * created for any other cell. Enter commits, Escape cancels, Tab commits and
- * closes, blur cancels (restores the original value).
+ * closes, blur cancels (restores the original value) unless `commitOnBlur`
+ * saves the value as it is.
  */
-export function EditorCell({ initial, kind, prepare, onCommit, onCancel }: EditorCellProps) {
-  const { register, handleSubmit } = useForm<{ value: string }>({
+export function EditorCell({
+  initial,
+  kind,
+  prepare,
+  onCommit,
+  onCancel,
+  commitOnBlur = false,
+}: EditorCellProps) {
+  const { register, handleSubmit, getValues } = useForm<{ value: string }>({
     defaultValues: { value: initial == null ? "" : String(initial) },
   });
 
@@ -60,7 +70,17 @@ export function EditorCell({ initial, kind, prepare, onCommit, onCancel }: Edito
   const handleBlur = () => {
     if (committed.current) return;
     committed.current = true;
-    onCancel();
+    if (!commitOnBlur) {
+      onCancel();
+      return;
+    }
+    const raw = getValues("value");
+    if (raw === (initial == null ? "" : String(initial))) {
+      onCancel();
+      return;
+    }
+    const prepared = prepare(raw);
+    onCommit(prepared.value);
   };
 
   return (
@@ -74,7 +94,14 @@ export function EditorCell({ initial, kind, prepare, onCommit, onCancel }: Edito
       <input
         {...register("value", { onChange: () => setError(null) })}
         className="gridly-editor-input"
-        type={kind === "number" ? "number" : "text"}
+        // In a form a number cell can hold invalid text, which type="number" would
+        // hide; it would also drop invalid text the user is typing.
+        type={
+          kind === "number" && !commitOnBlur && (initial == null || typeof initial === "number")
+            ? "number"
+            : "text"
+        }
+        inputMode={kind === "number" ? "decimal" : undefined}
         autoFocus
         onKeyDown={handleKeyDown}
         onBlur={handleBlur}

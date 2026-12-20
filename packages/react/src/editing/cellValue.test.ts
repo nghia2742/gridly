@@ -10,6 +10,7 @@ describe("prepareCellValue", () => {
       ok: false,
       reason: "validate",
       message: "from validate",
+      value: "x",
     });
     expect(prepareCellValue({ id: "a", schema }, "", "x")).toMatchObject({
       message: "from schema",
@@ -36,6 +37,7 @@ describe("prepareCellValue", () => {
       ok: false,
       reason: "parse",
       message: "Invalid number",
+      value: "abc",
     });
   });
 

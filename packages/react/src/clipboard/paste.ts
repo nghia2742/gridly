@@ -1,7 +1,7 @@
 import { parseTsv, type BatchCellEdit } from "@gridly/core";
 import type { GridColumnMeta } from "../components/types.js";
 import type { WriteEdits } from "../data/writeCells.js";
-import { prepareCellValue } from "../editing/cellValue.js";
+import { prepareCellValue, STRICT_POLICY, type EditPolicy } from "../editing/cellValue.js";
 
 export interface PasteOrders {
   rowIds: string[];
@@ -16,7 +16,8 @@ export interface PasteResult {
 /**
  * Multi-cell paste (GRID-018): maps a parsed TSV matrix onto target cells
  * starting at the anchor, skips cells in read-only columns, validates every pasted value first (all-or-nothing),
- * clips at grid edges without wrapping or extending, and records the whole
+ * clips at grid edges without wrapping or extending (a form's policy keeps
+ * invalid values instead of rejecting), and records the whole
  * paste with one `write` call, so it is one undo step.
  */
 export function pasteTsv<TData>(deps: {
@@ -26,8 +27,10 @@ export function pasteTsv<TData>(deps: {
   columns: readonly GridColumnMeta[];
   displayedRows: Array<{ id: string; original: TData }>;
   write: WriteEdits;
+  /** Default: reject the whole paste on one invalid value. */
+  policy?: EditPolicy;
 }): PasteResult {
-  const { tsv, anchor, orders, columns, displayedRows, write } = deps;
+  const { tsv, anchor, orders, columns, displayedRows, write, policy = STRICT_POLICY } = deps;
   const matrix = parseTsv(tsv);
   if (matrix.length === 0) return { ok: true };
   const anchorRow = orders.rowIds.indexOf(anchor.rowId);
@@ -66,7 +69,12 @@ export function pasteTsv<TData>(deps: {
     const column = columns.find((entry) => entry.id === edit.columnId);
     const original = originals.get(edit.rowId) as Record<string, unknown> | undefined;
     const current = original?.[column?.accessorKey ?? edit.columnId];
-    const prepared = prepareCellValue(column, current, edit.value, "paste");
+    const kindValue = policy.kindValue(edit.rowId, edit.columnId, current);
+    const prepared = prepareCellValue(column, kindValue, edit.value, "paste");
+    if (!prepared.ok && policy.keepInvalid) {
+      edit.value = prepared.value;
+      continue;
+    }
     if (!prepared.ok) {
       return {
         ok: false,

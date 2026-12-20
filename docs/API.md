@@ -576,6 +576,19 @@ function ProductsForm({ products }: { products: Product[] }) {
 - **`data`** is the draft: the original rows with every edit applied.
 - **`changes`** lists `{ rowId, columnId, previous, next }` for every cell whose draft value differs from the original value (`Object.is`), in row order, then column order. It is worked out by comparing, so editing, pasting, filling and cutting all show up, and a cell that is undone or typed back to its original value is no longer a change. Sorting and filtering do not change it. Rows whose object did not change are skipped, so comparing 10,000 rows is cheap.
 - **`isDirty`** is `changes.length > 0`.
+- **`errors`** lists `{ rowId, columnId, message }` for changed cells whose value is invalid; see section 31.
+- **`gridProps.form`** connects the grid to the form (section 31). Its contents are not public API.
 - **`reset()`** drops the draft. `reset(nextData)` also makes `nextData` the new original data. Undo history in the grid is not cleared; a step that no longer fits the data is skipped as in section 27.
 - **Limits:** rows cannot be added or removed through the form, and the draft is not kept across page reloads.
 - **Core:** `diffRows(base, current, columns)` in `@gridly/core` does the comparison and returns `CellChange` entries.
+
+## 31. Invalid values in a form (GRID-033)
+
+Outside a form, one invalid value rejects a whole paste, fill or cut (sections 20, 21 and 28). In a grid that gets `gridProps` from `useGridForm`, invalid values are written to the draft instead and reported in `form.errors`, so a pasted block can be fixed cell by cell.
+
+- **Paste, fill, cut:** every editable target is written, valid or not, as one undo step. Read-only columns are still skipped. Text that is not a number is kept as text, and the cell reports "Invalid number".
+- **Errors:** `form.errors` lists `{ rowId, columnId, message }` for every changed cell whose value fails validation (`validate`, then `schema`, then the default of the editor kind). They are worked out from the current values, so they stay on the same cells through sorting and filtering, and follow undo and redo. Cells the user did not change are not checked.
+- **Cell kind:** a column without `editor` takes its kind from the value in the original data, not the current one, so "abc" pasted into a number cell stays an error. Set `editor` on columns whose original values can be empty.
+- **Built-in editor:** a number cell opens a text input with a decimal keyboard, so it shows invalid text as it is. Enter on an invalid value still shows the message and keeps the editor open. Leaving the editor saves the typed value, valid or not, so pressing a submit button never loses it; outside a form, leaving still cancels. Escape cancels in both.
+- **Custom editors** validate in `commit` as before (section 25). A custom editor that is still open has not saved its value.
+- **The draft can hold values that do not match `TData`,** such as text in a number field, while the user fixes them. Read `form.errors` before using `form.data`.
