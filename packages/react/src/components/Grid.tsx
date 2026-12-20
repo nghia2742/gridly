@@ -1368,6 +1368,7 @@ export function Grid<TData extends RowData>({
                   }
                   const changed = formState?.isChanged(row.id, cell.column.id) === true;
                   const cellError = formState?.errorOf(row.id, cell.column.id);
+                  const pending = formState?.isPending(row.id, cell.column.id) === true;
                   const errorId =
                     cellError !== undefined && isActive
                       ? `${errorIdPrefix}-error-${virtualItem.index}-${columnIndex}`
@@ -1377,6 +1378,7 @@ export function Grid<TData extends RowData>({
                     pinned ? "gridly-cell-pinned" : undefined,
                     changed ? "gridly-cell-changed" : undefined,
                     cellError !== undefined ? "gridly-cell-invalid" : undefined,
+                    pending ? "gridly-cell-pending" : undefined,
                     isActive ? "gridly-cell-active" : undefined,
                     isSelected ? "gridly-cell-selected" : undefined,
                     inBounds(fillDrag.target, virtualItem.index, columnIndex)
@@ -1423,6 +1425,7 @@ export function Grid<TData extends RowData>({
                       aria-selected={isSelected}
                       aria-invalid={cellError !== undefined ? true : undefined}
                       aria-describedby={errorId}
+                      aria-busy={pending ? true : undefined}
                       onFocus={(event) => activateFromFocus(event, address)}
                       onMouseDown={(event) => {
                         revealSelectionEdge.current = false;

@@ -311,6 +311,7 @@ Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exp
 | `gridly-cell-changed` | Cell whose value differs from the original data in a form (section 32) |
 | `gridly-cell-invalid` | Changed cell whose value is invalid in a form (section 32) |
 | `gridly-cell-error` | Error message of the active cell in a form (section 32) |
+| `gridly-cell-pending` | Cell whose value `validateAsync` is checking (section 35) |
 | `gridly-error-list` | Root of `GridErrorList` (section 33) |
 | `gridly-error-list-summary` | Number of errors in `GridErrorList` |
 | `gridly-error-list-items` | List of errors in `GridErrorList` |
@@ -580,13 +581,13 @@ function ProductsForm({ products }: { products: Product[] }) {
 }
 ```
 
-- **Options:** `initialData`, `columns` and `getRowId`, which is required: changes are matched to rows by these IDs.
+- **Options:** `initialData`, `columns` and `getRowId`, which is required: changes are matched to rows by these IDs. Pass a stable `columns` array and `getRowId` (defined outside the component or memoized), or changes are worked out again on every render.
 - **`initialData`** is read on the first render only. Later values are ignored until `reset(nextData)`, so a refetch does not throw away the draft.
 - **`gridProps`** holds `data`, `columns`, `getRowId` and `onDataChange`. Spread it on `Grid`; other `Grid` props can be added next to it.
 - **`data`** is the draft: the original rows with every edit applied.
 - **`changes`** lists `{ rowId, columnId, previous, next }` for every cell whose draft value differs from the original value (`Object.is`), in row order, then column order. It is worked out by comparing, so editing, pasting, filling and cutting all show up, and a cell that is undone or typed back to its original value is no longer a change. Sorting and filtering do not change it. Rows whose object did not change are skipped, so comparing 10,000 rows is cheap.
 - **`isDirty`** is `changes.length > 0`.
-- **`errors`** lists `{ rowId, columnId, message, source }` for cells whose value is invalid (section 31) and cells `onSubmit` rejected (section 34).
+- **`errors`** lists `{ rowId, columnId, message, source }` for cells whose value is invalid (section 31) cells `validateAsync` rejected (section 35) and cells `onSubmit` rejected (section 34).
 - **`gridProps.form`** connects the grid to the form (section 31). Its contents are not public API.
 - **`reset()`** drops the draft. `reset(nextData)` also makes `nextData` the new original data. Undo history in the grid is not cleared; a step that no longer fits the data is skipped as in section 27.
 - **Limits:** rows cannot be added or removed through the form, and the draft is not kept across page reloads.
@@ -647,3 +648,26 @@ const form = useGridForm({
 - **Server errors:** return or resolve `{ errors: [{ rowId, columnId, message }] }` to reject cells. They are added to `form.errors` with `source: "server"`, show in the grid and the error list like validation errors, and go away once the cell's value changes. Any server error leaves the whole draft unsaved; there is no partial success. The next submit, or `reset`, clears them.
 - **Failure:** when `onSubmit` throws or rejects, the draft and its changes stay, and `submit` can be called again.
 - Gridly sends no requests and stores nothing itself.
+
+## 35. Async validation (GRID-037)
+
+```tsx
+const columns: GridColumnDef<Product>[] = [
+  {
+    id: "sku",
+    editable: true,
+    validateAsync: async (cells, { signal }) => {
+      const taken = await checkSkus(cells.map((cell) => cell.value), { signal });
+      return cells.map((cell, index) => (taken[index] ? "SKU already exists" : null));
+    },
+  },
+];
+```
+
+- **`validateAsync(cells, { signal })`** on a column runs in a `useGridForm` form only. It receives every changed cell of the column that passes the other validation, as `{ rowId, row, value }`, in one call, so pasting 5,000 cells makes one request per column. It returns a promise of one message, or `null` for a valid value, per cell, in the same order.
+- **When it runs:** after a change, for cells whose current value has no result yet. A result belongs to the value it was made for; a cell that changes again gets a new check, the running call is aborted through `signal`, and a late result for an old value is never used.
+- **Pending:** `form.pendingCells` lists the cells being checked and `form.isValidating` says whether any are. Those cells get `gridly-cell-pending` and `aria-busy="true"`.
+- **Errors** join `form.errors` with `source: "async"` and show like other errors.
+- **Failures:** a call that throws or rejects, or returns something other than one string or `null` per cell, gives each of its cells the error "Couldn't check this value". The value is never treated as valid. The next `submit` checks those cells again.
+- **Submit** waits for running checks, and is blocked by their errors. `isSubmitting` is true while it waits.
+- Unmounting the form aborts running checks. Results are not shared between cells with the same value.

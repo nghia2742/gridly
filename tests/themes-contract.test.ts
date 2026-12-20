@@ -119,6 +119,7 @@ describe("themes styling contract", () => {
       "gridly-cell-changed",
       "gridly-cell-invalid",
       "gridly-cell-error",
+      "gridly-cell-pending",
       "gridly-error-list",
       "gridly-error-list-summary",
       "gridly-error-list-items",

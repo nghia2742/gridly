@@ -39,3 +39,4 @@ export type {
   GridFormGridProps,
   UseGridFormOptions,
 } from "./form/useGridForm.js";
+export type { GridAsyncCell, GridAsyncValidate } from "./form/asyncChecks.js";

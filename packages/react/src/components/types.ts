@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { ZodTypeAny } from "zod";
+import type { GridAsyncValidate } from "../form/asyncChecks.js";
 
 /** One column sort entry in the controlled/uncontrolled sorting state. */
 export interface GridSort {
@@ -163,4 +164,10 @@ export interface GridColumnDef<TData = unknown> extends GridColumnMeta {
   cell?: GridCellRenderer<TData>;
   /** Optional custom editor renderer; takes precedence over the built-in editor. */
   renderEditor?: GridEditorRenderer<TData>;
+  /**
+   * Checks changed values asynchronously in a `useGridForm` form, such as on a
+   * server. Receives every changed cell of the column that passes the other
+   * validation at once, and returns one message, or null, per cell.
+   */
+  validateAsync?: GridAsyncValidate<TData>;
 }
