@@ -1,0 +1,150 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { CodeBlock } from "@/components/docs/code-block";
+import { DemoCaption, DocsPage, DocsSection } from "@/components/docs/docs-page";
+import { DirectoryGridDemo } from "@/components/demos/directory-grid";
+
+export const metadata: Metadata = {
+  title: "Custom cells and editors",
+  description: "Typed Gridly cell renderers and renderEditor custom editors.",
+};
+
+const cellCode = `import type { GridColumnDef } from "@gridly/react";
+
+type Member = { id: string; status: "active" | "pending" | "paused" };
+
+const statuses = ["active", "pending", "paused"] as const;
+
+const columns: GridColumnDef<Member>[] = [
+  {
+    id: "status",
+    accessorKey: "status",
+    header: "Status",
+    editable: true,
+    validate: (value) =>
+      statuses.includes(value as (typeof statuses)[number]) ? null : "Choose a status",
+    cell: ({ value, rowId, isActive, isSelected }) => (
+      <StatusBadge
+        value={String(value)}
+        rowId={rowId}
+        active={isActive}
+        selected={isSelected}
+      />
+    ),
+    renderEditor: ({ value, row, error, commit, cancel }) => (
+      <StatusEditor
+        value={String(value)}
+        row={row}
+        error={error}
+        onCommit={commit}
+        onCancel={cancel}
+      />
+    ),
+  },
+];`;
+
+const contextTable = [
+  ["value", "unknown", "Raw value from the row data."],
+  ["row", "TData", "Typed row data for the current row."],
+  ["rowId", "string", "Stable row ID resolved by getRowId or the default."],
+  ["columnId", "string", "Stable column ID."],
+  ["column", "GridColumnMeta", "Non-renderer column metadata."],
+];
+
+export default function CustomCellsDocsPage() {
+  return (
+    <DocsPage
+      title="Custom cells and editors"
+      lead="Replace cell content with cell and the editing control with renderEditor while Gridly keeps the td semantics, focus, selection, keyboard handling, validation and immutable data boundary."
+    >
+      <DocsSection title="Cell rendering">
+        <p>
+          A column&apos;s <code>cell</code> render function receives plain data and state flags; no
+          internal stores or table instances are exposed. Returned nodes render inside Gridly&apos;s{" "}
+          <code>&lt;td&gt;</code>, so selection and focus handlers stay on the cell. Return a
+          component element from the render function when you need hooks.
+        </p>
+        <div className="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Cell context</th>
+                <th>Type</th>
+                <th>Meaning</th>
+              </tr>
+            </thead>
+            <tbody>
+              {contextTable.map(([name, type, meaning]) => (
+                <tr key={name}>
+                  <td>
+                    <code>{name}</code>
+                  </td>
+                  <td>
+                    <code>{type}</code>
+                  </td>
+                  <td>{meaning}</td>
+                </tr>
+              ))}
+              <tr>
+                <td>
+                  <code>isActive</code> / <code>isSelected</code>
+                </td>
+                <td>
+                  <code>boolean</code>
+                </td>
+                <td>Current focus and selection flags for the cell.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </DocsSection>
+
+      <DocsSection title="Custom editor lifecycle">
+        <p>
+          <code>renderEditor</code> mounts only for columns with <code>editable: true</code> when
+          the cell is double-clicked, and takes precedence over the built-in editor kind. The
+          editor receives an initial <code>value</code>, typed <code>row</code>, stable IDs,{" "}
+          <code>column</code>, current validation <code>error</code>, and explicit{" "}
+          <code>commit(value)</code> / <code>cancel()</code> callbacks.
+        </p>
+        <ul>
+          <li>
+            <code>commit(value)</code> validates through <code>validate</code>,{" "}
+            <code>schema</code>, then the default; a valid value builds immutable next data, calls{" "}
+            <code>onDataChange</code>, and closes the editor.
+          </li>
+          <li>
+            An invalid commit keeps the editor open, exposes the message through{" "}
+            <code>error</code>, and renders an accessible <code>role=&quot;alert&quot;</code>{" "}
+            message. <code>onDataChange</code> is not called.
+          </li>
+          <li>
+            <code>cancel()</code> closes without committing. The custom editor owns Enter, Escape,
+            Tab, blur and focus behavior inside its control.
+          </li>
+          <li>
+            Grid shortcuts ignore keydown events from inside a custom editor, including React
+            portals such as a shadcn Select menu.
+          </li>
+        </ul>
+        <CodeBlock title="typed cell and editor renderers" code={cellCode} />
+      </DocsSection>
+
+      <DocsSection title="Working example">
+        <DemoCaption>
+          The Status column below uses a shadcn Badge cell renderer and a shadcn Select custom
+          editor. Those UI components live in the playground only; Gridly has no Tailwind or
+          shadcn dependency.
+        </DemoCaption>
+        <DirectoryGridDemo showThemeToggle />
+      </DocsSection>
+
+      <DocsSection title="Related guides">
+        <p>
+          See <Link href="/docs/editing">Editing &amp; validation</Link> for the built-in editors
+          and <Link href="/docs/api">API reference</Link> for the complete type list.
+        </p>
+      </DocsSection>
+    </DocsPage>
+  );
+}

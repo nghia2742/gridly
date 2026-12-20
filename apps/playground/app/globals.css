@@ -4,34 +4,225 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Playground-only styles. The grid itself is styled by @gridly/themes/styles.css. */
+/* Playground and docs shell styles. Gridly itself is styled by @gridly/themes/styles.css. */
+
+:root {
+  --tile-radius: 8px;
+  --tile-gap: 8px;
+}
+
+html {
+  scroll-behavior: smooth;
+}
 
 body {
-  padding: 2rem;
+  margin: 0;
+  background: var(--background);
   line-height: 1.5;
 }
 
-.playground-grid,
-.demo-grid {
-  margin-block: 1rem;
+::selection {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 100;
+  transform: translateY(-160%);
+  border-radius: var(--tile-radius);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  transition: transform 150ms ease;
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
 }
 
 /* Theme override demo: only CSS custom properties and semantic class hooks. */
-.playground-grid--custom,
+.demo-grid {
+  width: 100%;
+}
+
 .demo-grid--custom {
-  --gridly-color-bg: #fffaf0;
-  --gridly-color-text: #3b1d0f;
-  --gridly-color-border: #c2410c;
-  --gridly-color-header-bg: #1e293b;
-  --gridly-color-header-text: #f8fafc;
-  --gridly-color-row-hover-bg: #fff7ed;
-  --gridly-color-selection-bg: #fed7aa;
-  --gridly-color-active-bg: #ffedd5;
-  --gridly-color-active-ring: #ea580c;
-  --gridly-color-focus-ring-color: #ea580c;
+  --gridly-color-bg: #f3fbf7;
+  --gridly-color-text: #0f2a22;
+  --gridly-color-border: #0f766e;
+  --gridly-color-header-bg: #0f2a22;
+  --gridly-color-header-text: #f0fdf9;
+  --gridly-color-row-hover-bg: #ecfdf5;
+  --gridly-color-selection-bg: #99f6e4;
+  --gridly-color-active-bg: #ccfbf1;
+  --gridly-color-active-ring: #0f766e;
+  --gridly-color-focus-ring-color: #0f766e;
   --gridly-spacing-cell-x: 1rem;
   --gridly-spacing-cell-y: 0.5rem;
   --gridly-border-radius: 8px;
+}
+
+/* Real product fragment: the grid keeps its own borders and cells. */
+.site-ui-fragment {
+  overflow: hidden;
+  border-radius: var(--tile-radius);
+}
+
+.site-ui-fragment .gridly-grid {
+  border: 0;
+}
+
+.docs-prose {
+  max-width: 860px;
+}
+
+/*
+ * Docs typography uses child selectors on purpose: live Grid demos render inside
+ * the same article, and descendant rules would override Gridly's own styles.
+ */
+.docs-prose > header > p,
+.docs-prose > section > p {
+  font-size: 1.0625rem;
+  line-height: 1.65;
+}
+
+.docs-prose > section > p,
+.docs-prose > section > ul {
+  max-width: 72ch;
+}
+
+.docs-prose > section > .docs-caption {
+  font-size: 0.8125rem;
+}
+
+.docs-prose > section > p + p {
+  margin-top: 0.85rem;
+}
+
+.docs-prose > section > ul {
+  list-style: disc;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-left: 1.25rem;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
+.docs-prose a {
+  color: var(--primary);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.docs-prose :not(pre) > code {
+  border-radius: 4px;
+  background: var(--secondary);
+  padding: 1px 5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.88em;
+}
+
+.docs-prose .table-scroll table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.docs-prose .table-scroll th,
+.docs-prose .table-scroll td {
+  padding: 10px 12px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.docs-prose .table-scroll th {
+  background: var(--secondary);
+  font-weight: 600;
+}
+
+.docs-prose .table-scroll tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--secondary) 45%, transparent);
+}
+
+.docs-prose .table-scroll {
+  overflow-x: auto;
+  border-radius: var(--tile-radius);
+}
+
+.site-enter {
+  animation: site-enter 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.site-enter-delay-1 {
+  animation-delay: 80ms;
+}
+
+.site-enter-delay-2 {
+  animation-delay: 160ms;
+}
+
+.site-enter-delay-3 {
+  animation-delay: 240ms;
+}
+
+@supports (animation-timeline: view()) {
+  .site-scroll-enter {
+    animation: site-enter 520ms linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 30%;
+  }
+}
+
+.site-card-lift {
+  transition:
+    transform 160ms ease,
+    background-color 160ms ease;
+}
+
+.site-card-lift:hover {
+  transform: translateY(-4px);
+}
+
+@keyframes site-enter {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .site-enter,
+  .site-enter-delay-1,
+  .site-enter-delay-2,
+  .site-enter-delay-3,
+  .site-scroll-enter {
+    animation: none;
+  }
+
+  .site-card-lift {
+    transition: none;
+  }
+
+  .site-card-lift:hover {
+    transform: none;
+  }
 }
 
 @theme inline {
@@ -78,38 +269,38 @@ body {
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --background: #eef0f3;
+  --foreground: #0b0c0e;
+  --card: #f7f8fa;
+  --card-foreground: #0b0c0e;
+  --popover: #ffffff;
+  --popover-foreground: #0b0c0e;
+  --primary: #1f2de6;
+  --primary-foreground: #ffffff;
+  --secondary: #e2e5ea;
+  --secondary-foreground: #0b0c0e;
+  --muted: #e2e5ea;
+  --muted-foreground: #464d58;
+  --accent: #e2e5ea;
+  --accent-foreground: #0b0c0e;
+  --destructive: #b42318;
+  --border: #cbd0d8;
+  --input: #cbd0d8;
+  --ring: #1f2de6;
+  --chart-1: #1f2de6;
+  --chart-2: #5d6470;
+  --chart-3: #0b0c0e;
+  --chart-4: #8993a2;
+  --chart-5: #cbd0d8;
+  --radius: 0.5rem;
+  --sidebar: #e2e5ea;
+  --sidebar-foreground: #0b0c0e;
+  --sidebar-primary: #1f2de6;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #d7dbe2;
+  --sidebar-accent-foreground: #0b0c0e;
+  --sidebar-border: #cbd0d8;
+  --sidebar-ring: #1f2de6;
 }
 
 .dark {

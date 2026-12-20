@@ -52,13 +52,18 @@ pnpm --filter playground dev
 ```
 
 The playground imports the library through workspace package exports, matching how a real consumer
-uses the published package.
+uses the published package. It now includes a documentation site and interactive lab:
 
-The `/demo` route renders a 10,000-row virtualized dataset inside a shadcn/ui `Card`, with a status
-column using a shadcn `Badge` cell renderer and a shadcn `Select` editor, plus `Button` and
-`Separator` around the grid: only visible rows plus overscan are in the DOM. The playground uses
-shadcn/ui (Base UI preset) and Tailwind CSS for its own UI only; Gridly has no shadcn/Tailwind
-dependency.
+- `/` — landing page with a live Gridly board, feature overview and links into the docs.
+- `/docs` — getting started, installation and guides for editing, selection and clipboard, sorting
+  and filtering, custom cells and editors, controlled state, CSV and theming, plus the API
+  reference at `/docs/api`.
+- `/playground` — interactive grid with controlled-state inspector, theme toggle and CSV tools.
+- `/demo` — 10,000-row virtualized dataset with a status column using a shadcn `Badge` cell
+  renderer and a shadcn `Select` editor; only visible rows plus overscan are in the DOM.
+
+The playground uses shadcn/ui (Base UI preset) and Tailwind CSS for its own UI only; Gridly has no
+shadcn/Tailwind dependency.
 
 ## Styling
 
@@ -72,8 +77,8 @@ import "@gridly/themes/styles.css";
 ```
 
 The playground imports the stylesheet in `apps/playground/app/layout.tsx` and includes custom-theme
-toggles on the home page and `/demo` route. See `docs/API.md` section 24 for semantic class names
-and `--gridly-*` theme tokens.
+toggles on the landing page, playground, theming docs page and `/demo` route. See `docs/API.md`
+section 24 for semantic class names and `--gridly-*` theme tokens.
 
 ## Custom cells and editors
 

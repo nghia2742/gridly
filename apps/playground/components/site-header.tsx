@@ -1,0 +1,57 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { cn } from "@/lib/utils";
+
+const links = [
+  { href: "/", label: "Overview" },
+  { href: "/docs", label: "Docs" },
+  { href: "/docs/api", label: "API" },
+  { href: "/demo", label: "10k demo" },
+];
+
+export function SiteHeader() {
+  const pathname = usePathname();
+  // /docs/api matches both Docs and API; only the most specific link is current.
+  const activeHref = links
+    .filter(({ href }) => pathname === href || (href !== "/" && pathname.startsWith(`${href}/`)))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
+
+  return (
+    <header className="mx-auto flex w-full max-w-[1400px] flex-wrap items-center justify-between gap-3 px-2 py-3 sm:px-3 sm:py-4">
+      <Link
+        href="/"
+        className="text-[1.75rem] leading-none font-bold tracking-[-0.05em] text-foreground"
+      >
+        Gridly
+      </Link>
+      <nav aria-label="Primary" className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+        {links.map((link) => {
+          const active = link.href === activeHref;
+          return (
+            <Link
+              key={link.href}
+              href={link.href}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "rounded-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring",
+                active
+                  ? "text-foreground underline underline-offset-4"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {link.label}
+            </Link>
+          );
+        })}
+      </nav>
+      <Link
+        href="/playground"
+        className="inline-flex h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-px"
+      >
+        Open playground
+      </Link>
+    </header>
+  );
+}
