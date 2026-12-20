@@ -1,0 +1,318 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { CodeBlock } from "@/components/docs/code-block";
+import { DocsPage, DocsSection } from "@/components/docs/docs-page";
+
+export const metadata: Metadata = {
+  title: "API reference",
+  description: "Gridly public component props, column definitions, state types, CSV helpers and styling hooks.",
+};
+
+const gridProps = [
+  ["data", "TData[]", "Consumer-owned rows; Gridly never mutates them."],
+  ["columns", "GridColumnDef<TData>[]", "Typed column definitions (required)."],
+  ["getRowId", "(row, index) => string", "Stable row ID. Default: gridly-row-<ingestIndex>."],
+  ["className", "string", "Appended after the semantic gridly-grid root class."],
+  ["overscan", "number", "Rows rendered above and below the visible window. Default 5."],
+  ["rowHeight", "number", "Estimated row height in px before measurement. Default 35."],
+  ["onDataChange", "(nextData: TData[]) => void", "Receives immutable next data when an edit commits."],
+  ["activeCell / defaultActiveCell", "CellAddress | null", "Controlled active cell or initial uncontrolled value."],
+  ["onActiveCellChange", "(next: CellAddress | null) => void", "Proposed next active cell."],
+  ["cellSelection / defaultCellSelection", "GridCellSelectionState", "Controlled selection ranges or initial uncontrolled value."],
+  ["onCellSelectionChange", "(next: GridCellSelectionState) => void", "Proposed next selection state."],
+  ["sorting / defaultSorting", "GridSortingState", "Controlled sorting or initial uncontrolled value."],
+  ["onSortingChange", "(next: GridSortingState) => void", "Proposed next sorting state."],
+  ["columnFilters / defaultColumnFilters", "GridColumnFiltersState", "Controlled filters or initial uncontrolled value."],
+  ["onColumnFiltersChange", "(next: GridColumnFiltersState) => void", "Proposed next column filters."],
+];
+
+const columnProps = [
+  ["id", "string", "Stable column identifier (required)."],
+  ["accessorKey", "string", "Object-key accessor; falls back to id."],
+  ["header", "ReactNode", "Header content rendered in the header cell."],
+  ["editable", "boolean", "Allow double-click editing. Default false."],
+  ["filterable", "boolean", "Render a header filter input. Default false."],
+  ["editor", '"text" | "number"', "Built-in editor kind; inferred from value when omitted."],
+  ["schema", "ZodTypeAny", "Zod schema overriding default validation."],
+  ["validate", "(value: unknown) => string | null", "Plain validator; takes precedence over schema."],
+  ["cell", "(context: GridCellContext<TData>) => ReactNode", "Custom cell content inside Gridly's td."],
+  ["renderEditor", "(context: GridEditorContext<TData>) => ReactNode", "Custom editor for editable cells."],
+];
+
+const stateTypesCode = `type CellAddress = { rowId: string; columnId: string };
+
+type GridSort = { id: string; desc: boolean };
+type GridSortingState = GridSort[];
+
+type GridColumnFilter = { id: string; value: unknown };
+type GridColumnFiltersState = GridColumnFilter[];
+
+type GridCellSelectionRange = {
+  anchorRowId: string;
+  anchorColumnId: string;
+  focusRowId: string;
+  focusColumnId: string;
+  operation?: "include" | "exclude";
+};
+type GridCellSelectionState = GridCellSelectionRange[];`;
+
+const contextCode = `interface GridCellContext<TData> {
+  value: unknown;
+  row: TData;
+  rowId: string;
+  columnId: string;
+  column: GridColumnMeta;
+  isActive: boolean;
+  isSelected: boolean;
+}
+
+interface GridEditorContext<TData> {
+  value: unknown;
+  row: TData;
+  rowId: string;
+  columnId: string;
+  column: GridColumnMeta;
+  error: string | null;
+  commit: (value: unknown) => void;
+  cancel: () => void;
+}`;
+
+const csvCode = `exportCsv(rows, columns, { includeHeader?: boolean }) : string
+
+importCsv(text, columns, { hasHeaderRow?: boolean }) : {
+  ok: boolean;
+  errors: Array<{ row: number | null; message: string }>;
+  rows: Array<Record<string, string>> | null;
+  header: string[] | null;
+}`;
+
+const exportedTypes = [
+  "CellAddress",
+  "GridCellContext",
+  "GridCellRenderer",
+  "GridCellSelectionRange",
+  "GridCellSelectionState",
+  "GridColumnDef",
+  "GridColumnFilter",
+  "GridColumnFiltersState",
+  "GridColumnMeta",
+  "GridEditorContext",
+  "GridEditorRenderer",
+  "GridSort",
+  "GridSortingState",
+  "CsvExportOptions",
+  "CsvImportError",
+  "CsvImportOptions",
+  "CsvImportResult",
+];
+
+const classes = [
+  ["gridly-grid", "Root scroll container (consumer className appended)"],
+  ["gridly-table", "Table element"],
+  ["gridly-header", "Table head"],
+  ["gridly-header-row", "Header row"],
+  ["gridly-header-cell", "Header cell"],
+  ["gridly-header-sort", "Sortable header control"],
+  ["gridly-filter-input", "Header filter input"],
+  ["gridly-row", "Visible data row"],
+  ["gridly-cell", "Data cell"],
+  ["gridly-cell-active", "Active/focused cell modifier"],
+  ["gridly-cell-selected", "Selected cell modifier"],
+  ["gridly-cell-editing", "Editing cell modifier"],
+  ["gridly-editor-form", "Active editor wrapper"],
+  ["gridly-editor-input", "Default editor input"],
+  ["gridly-editor-error", "Validation error inside editing cell"],
+  ["gridly-clipboard-error", "Clipboard failure alert"],
+  ["gridly-spacer", "Virtualizer spacer row"],
+];
+
+const tokens = [
+  ["--gridly-color-bg", "#ffffff"],
+  ["--gridly-color-text", "#1f2937"],
+  ["--gridly-color-muted", "#6b7280"],
+  ["--gridly-color-border", "#d1d5db"],
+  ["--gridly-color-header-bg", "#f3f4f6"],
+  ["--gridly-color-header-text", "#111827"],
+  ["--gridly-color-row-hover-bg", "#f9fafb"],
+  ["--gridly-color-selection-bg", "#dbeafe"],
+  ["--gridly-color-active-bg", "#eff6ff"],
+  ["--gridly-color-active-ring", "#2563eb"],
+  ["--gridly-color-control-bg", "#ffffff"],
+  ["--gridly-color-control-border", "#d1d5db"],
+  ["--gridly-color-error", "#b91c1c"],
+  ["--gridly-spacing-cell-x", "0.625rem"],
+  ["--gridly-spacing-cell-y", "0.375rem"],
+  ["--gridly-spacing-header-gap", "0.25rem"],
+  ["--gridly-border-width", "1px"],
+  ["--gridly-border-style", "solid"],
+  ["--gridly-border-radius", "4px"],
+  ["--gridly-font-family", 'system-ui, -apple-system, "Segoe UI", sans-serif'],
+  ["--gridly-font-size", "0.875rem"],
+  ["--gridly-line-height", "1.4"],
+  ["--gridly-focus-ring-color", "#2563eb"],
+  ["--gridly-focus-ring-width", "2px"],
+  ["--gridly-focus-ring-offset", "-2px"],
+  ["--gridly-focus-ring-style", "solid"],
+];
+
+export default function ApiReferencePage() {
+  return (
+    <DocsPage
+      title="API reference"
+      lead="The public surface exported from @gridly/react: the Grid component, column definitions, renderer contexts, controlled state types, CSV helpers and styling hooks."
+    >
+      <DocsSection title="Grid props" id="props">
+        <div className="table-scroll table-stack">
+          <table>
+            <thead>
+              <tr>
+                <th>Prop</th>
+                <th>Type</th>
+                <th>Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              {gridProps.map(([name, type, description]) => (
+                <tr key={name}>
+                  <td>
+                    <code>{name}</code>
+                  </td>
+                  <td>
+                    <code>{type}</code>
+                  </td>
+                  <td>{description}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Rows are virtualized: only visible rows plus overscan mount in the DOM. The scroll
+          container keeps its 400px height and accepts a consumer class hook. Controlled and
+          uncontrolled ownership is documented in{" "}
+          <Link href="/docs/controlled-state">Controlled state</Link>.
+        </p>
+      </DocsSection>
+
+      <DocsSection title="Column definition" id="columns">
+        <div className="table-scroll table-stack">
+          <table>
+            <thead>
+              <tr>
+                <th>Field</th>
+                <th>Type</th>
+                <th>Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              {columnProps.map(([name, type, description]) => (
+                <tr key={name}>
+                  <td>
+                    <code>{name}</code>
+                  </td>
+                  <td>
+                    <code>{type}</code>
+                  </td>
+                  <td>{description}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p>
+          <code>GridColumnDef&lt;TData = unknown&gt;</code> extends{" "}
+          <code>GridColumnMeta</code> with <code>cell</code> and <code>renderEditor</code>. Typing
+          columns as <code>GridColumnDef&lt;Member&gt;[]</code> gives renderer and editor contexts
+          a typed <code>row: Member</code>.
+        </p>
+      </DocsSection>
+
+      <DocsSection title="Renderer and editor contexts" id="contexts">
+        <CodeBlock title="context types" code={contextCode} />
+        <p>
+          Contexts expose only plain data and callbacks; no internal stores or private table
+          instances. See <Link href="/docs/custom-cells">Custom cells &amp; editors</Link> for the
+          lifecycle and an example.
+        </p>
+      </DocsSection>
+
+      <DocsSection title="State types" id="state-types">
+        <CodeBlock title="public state shapes" code={stateTypesCode} />
+      </DocsSection>
+
+      <DocsSection title="CSV helpers" id="csv">
+        <CodeBlock title="exportCsv / importCsv" code={csvCode} />
+        <p>
+          Imported rows stay strings keyed by column field; validation is all-or-nothing and
+          row-indexed. See <Link href="/docs/csv">CSV import &amp; export</Link> for the dialect and
+          examples.
+        </p>
+      </DocsSection>
+
+      <DocsSection title="Exported types" id="exports">
+        <p>The package exports these TypeScript types alongside the Grid and CSV helpers:</p>
+        <p>
+          {exportedTypes.map((name, index) => (
+            <span key={name}>
+              <code>{name}</code>
+              {index < exportedTypes.length - 1 ? ", " : "."}
+            </span>
+          ))}
+        </p>
+      </DocsSection>
+
+      <DocsSection title="Styling" id="styling">
+        <p>
+          Import <code>@gridly/themes/styles.css</code> once, then override semantic classes or CSS
+          custom properties. Tailwind and shadcn/ui are never required.
+        </p>
+        <div className="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Class</th>
+                <th>Applied to</th>
+              </tr>
+            </thead>
+            <tbody>
+              {classes.map(([name, purpose]) => (
+                <tr key={name}>
+                  <td>
+                    <code>{name}</code>
+                  </td>
+                  <td>{purpose}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Token</th>
+                <th>Default</th>
+              </tr>
+            </thead>
+            <tbody>
+              {tokens.map(([name, value]) => (
+                <tr key={name}>
+                  <td>
+                    <code>{name}</code>
+                  </td>
+                  <td>
+                    <code>{value}</code>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p>
+          See <Link href="/docs/theming">Theming</Link> for an override example. These tokens are
+          defined in <code>@gridly/themes/styles.css</code> under <code>:where(:root)</code>.
+        </p>
+      </DocsSection>
+    </DocsPage>
+  );
+}

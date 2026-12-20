@@ -1,0 +1,125 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { CodeBlock } from "@/components/docs/code-block";
+import { DemoCaption, DocsPage, DocsSection } from "@/components/docs/docs-page";
+import { DirectoryGridDemo } from "@/components/demos/directory-grid";
+
+export const metadata: Metadata = {
+  title: "Selection and clipboard",
+  description: "Gridly focus, range selection, keyboard navigation and TSV clipboard behavior.",
+};
+
+const stateCode = `import { useState } from "react";
+import {
+  Grid,
+  type CellAddress,
+  type GridCellSelectionState,
+  type GridColumnDef,
+} from "@gridly/react";
+
+type Member = { id: string; name: string };
+
+const columns: GridColumnDef<Member>[] = [{ id: "name", accessorKey: "name", header: "Name" }];
+
+export function MembersGrid({ rows }: { rows: Member[] }) {
+  const [activeCell, setActiveCell] = useState<CellAddress | null>(null);
+  const [cellSelection, setCellSelection] = useState<GridCellSelectionState>([]);
+
+  return (
+    <Grid
+      data={rows}
+      columns={columns}
+      getRowId={(row) => row.id}
+      activeCell={activeCell}
+      onActiveCellChange={setActiveCell}
+      cellSelection={cellSelection}
+      onCellSelectionChange={setCellSelection}
+    />
+  );
+}`;
+
+const shortcuts = [
+  ["Arrow keys", "Move the active cell by visible row and column, clamping at the grid edges."],
+  ["Enter", "Move focus down one row; focuses the first cell when no cell is active."],
+  ["Escape", "Clear active-cell focus and reset cell selection."],
+  ["Shift + Arrow", "Extend the current selection range while keeping its anchor fixed."],
+  ["Tab / Shift + Tab", "Follow the browser's default focus order; Gridly does not intercept Tab."],
+  ["Ctrl/Cmd + C", "Copy the selected cells as TSV."],
+  ["Ctrl/Cmd + X", "Copy, then clear the selected cells in one onDataChange commit."],
+  ["Ctrl/Cmd + V", "Validate and paste a TSV matrix as one atomic change."],
+];
+
+export default function SelectionClipboardDocsPage() {
+  return (
+    <DocsPage
+      title="Selection, keyboard and clipboard"
+      lead="Focus, selection and editing are separate owners by design. Gridly keeps stable row and column identity through sorting and filtering, and exposes keyboard and clipboard interactions through the same typed grid."
+    >
+      <DocsSection title="Focus and selection">
+        <p>
+          A cell becomes active when clicked: it receives <code>gridly-cell-active</code>,{" "}
+          <code>tabIndex=0</code> and <code>aria-current=&quot;true&quot;</code>. Mouse down selects
+          a cell and dragging extends the range; Shift+Arrow extends the current range from its anchor.
+          A focused cell is not necessarily selected, and a selected cell is not necessarily
+          focused.
+        </p>
+        <p>
+          Both domains support controlled and uncontrolled ownership. Pass the controlled prop to
+          keep state in your app; omit it and pass a <code>default*</code> prop to let Gridly own
+          the state. Callbacks always receive the complete next value.
+        </p>
+        <CodeBlock title="controlled focus and selection" code={stateCode} />
+      </DocsSection>
+
+      <DocsSection title="Keyboard and clipboard">
+        <div className="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Interaction</th>
+                <th>Behavior</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shortcuts.map(([key, behavior]) => (
+                <tr key={key}>
+                  <td>
+                    <code>{key}</code>
+                  </td>
+                  <td>{behavior}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Clipboard operations use TSV with quoting for tabs, newlines, quotes and leading or
+          trailing whitespace. Copy uses <code>navigator.clipboard.writeText</code> and falls back to{" "}
+          <code>document.execCommand(&quot;copy&quot;)</code> only where the Clipboard API is missing; failures surface an
+          accessible <code>role=&quot;alert&quot;</code> message instead of throwing. Paste
+          validates every cell first and rejects all-or-nothing, so no partial changes are applied.
+          Cut clears cells to an empty string without running validators, and neither cut nor paste checks{" "}
+          <code>editable</code>.
+          Grid shortcuts skip IME composition, text inputs and keys originating inside a custom
+          editor, including portals.
+        </p>
+      </DocsSection>
+
+      <DocsSection title="Working example">
+        <DemoCaption>
+          Click or drag across cells, press Shift+Arrow to extend, and try Ctrl/Cmd+C, X and V from
+          a cell. Double-click any editable cell to edit; cut clears the selected cells in a single immutable commit.
+        </DemoCaption>
+        <DirectoryGridDemo showThemeToggle />
+      </DocsSection>
+
+      <DocsSection title="Related guides">
+        <p>
+          See <Link href="/docs/controlled-state">Controlled state</Link> for the full value/onChange
+          contract and <Link href="/docs/csv">CSV import &amp; export</Link> for file-based
+          serialization.
+        </p>
+      </DocsSection>
+    </DocsPage>
+  );
+}
