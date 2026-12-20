@@ -101,16 +101,16 @@ Keep each state domain under one authoritative owner.
 
 | State domain | Owner |
 |---|---|
-| Source data | Consumer in controlled mode; Gridly data layer in uncontrolled mode |
+| Source data | Consumer via `data` + `onDataChange` (controlled-only initially; no internal writable copy) |
 | Table row/column model | TanStack Table integration |
 | Sorting/filtering | Table state, controlled or uncontrolled |
-| Selection | TanStack feature if it meets requirements; otherwise Gridly selection module |
-| Active cell / focus | Gridly React interaction layer |
+| Selection | TanStack feature; controlled or uncontrolled |
+| Active cell / focus | Gridly React interaction layer; controlled or uncontrolled |
 | Editing session | React integration; RHF for active editor only |
 | History | Gridly core transaction/history layer |
 | Virtual range | TanStack Virtual integration |
 
-Do not create duplicate writable state for the same concept. In particular, selection and active focus are related but not interchangeable.
+Do not create duplicate writable state for the same concept. In particular, selection and active focus are related but not interchangeable. GRID-023 implements single-owner controlled/uncontrolled modes for active cell, cell selection, sorting and column filters; see `docs/API.md` section 26.
 
 ## 5. Core interaction concepts
 

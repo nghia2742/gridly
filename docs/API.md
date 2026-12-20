@@ -63,18 +63,18 @@ Potential options:
 
 Only add an option when its behavior, default, and controlled/uncontrolled semantics are documented.
 
-## 4. Controlled and uncontrolled behavior
+## 4. Controlled and uncontrolled behavior (GRID-023)
 
-For every controllable state:
-- Define the controlled prop.
-- Define its corresponding change callback.
-- Define the uncontrolled default.
-- Specify which value is authoritative.
-- Specify how invalid or rejected changes are handled.
+Implemented in GRID-023 (full prop/type contract in section 26). Initial controllable state domains are `activeCell`, `cellSelection`, `sorting`, and `columnFilters`:
+- **Controlled:** pass `activeCell` / `cellSelection` / `sorting` / `columnFilters` (any defined value, including `null` or `[]`). The consumer's prop is authoritative; Gridly never writes an internal copy and only proposes the next complete value through the matching `on<Domain>Change` callback. If the consumer rejects or delays the update, the UI remains on the controlled prop value.
+- **Uncontrolled:** omit the controlled prop; Gridly owns internal state seeded from `defaultActiveCell` / `defaultCellSelection` / `defaultSorting` / `defaultColumnFilters`. Interactions update the UI and still call the matching `on<Domain>Change` callback to report the new value.
+- **No dual ownership:** when a controlled prop is provided, its `default*` counterpart is ignored. Switching a domain from uncontrolled to controlled (or back) mid-session is not supported; remount the Grid when changing mode.
+- **Callbacks:** receive the resolved next immutable value (never an updater function). Gridly resolves TanStack V9 per-slice updaters internally; arrays passed by the consumer are never mutated.
+- **Invalid/rejected updates:** Gridly never throws or mutates consumer-owned props on rejection. A controlled `activeCell` that is not visible renders no active cell and is not auto-corrected; uncontrolled focus loss resets internal state to `null` and reports it. V9 data-change selection resets are proposed through `onCellSelectionChange` so a controlled consumer decides whether to accept them.
+- **Source data** remains consumer-authoritative via `data` + `onDataChange` (no internal writable copy and no uncontrolled data mode initially). Committed edits propose immutable `nextData`; if the consumer does not update `data`, the Grid keeps rendering the previous rows.
+- **Editing session** (open editor/error) stays Gridly-internal and is not a controllable domain in this initial contract.
 
-Do not mix controlled and uncontrolled ownership ambiguously. Prefer a small number of predictable state controls over exposing every internal state field.
-
-Compatibility note (TanStack Table V9): the single global `onStateChange` option does not exist in V9. Per-slice `on<Slice>Change` paired with `state.<slice>`, or external atoms via `atoms`, are the supported mechanisms. Gridly's callbacks must map onto one of these; do not promise a single global change callback at the TanStack layer.
+Compatibility note (TanStack Table V9): the single global `onStateChange` option does not exist in V9. Gridly maps the public callbacks onto per-slice `on<Slice>Change` paired with `state.<slice>`; consumer-facing callbacks always receive the next value rather than TanStack updaters.
 
 ## 5. Custom cell rendering and editing
 
@@ -157,7 +157,7 @@ TanStack Table V9 `cellSelectionFeature` is the authoritative selection owner (c
 
 The public `Grid<TData extends RowData>` component from `@gridly/react` (client boundary; `"use client"` directive preserved in the build) renders headers and rows through TanStack Table V9 core features.
 
-Initial props (only these are implemented; editing, selection, sorting, clipboard options from section 3 are added by their own issues):
+Initial props (editing, selection, sorting, clipboard and controlled-state props are documented by their own sections):
 
 - `data: TData[]` — consumer-owned rows; never mutated.
 - `columns: GridColumnDef<TData>[]` — typed adapter `{ id (required), accessorKey?, header?, cell?, renderEditor?, ... }`; `accessorKey` falls back to the column ID as the object-key accessor; `header` renders in `<th scope="col">`.
@@ -174,7 +174,7 @@ Focus is owned by the Gridly React interaction layer, tracked by stable `{ rowId
 
 - Clicking a cell activates it: the `<td>` gains `class="gridly-cell-active"`, `tabindex="0"` (DOM-focusable) and `aria-current="true"`; clicking another cell moves the indicator.
 - Movement (`up`/`down`/`left`/`right`) translates visible positions back to stable IDs and clamps at grid edges without wrapping; it returns null when the active cell is not visible.
-- Sorting that reorders visible rows keeps focus pinned to its identity; removing or filtering the focused row, or hiding its column, loses focus (resets to null).
+- Sorting that reorders visible rows keeps focus pinned to its identity; removing or filtering the focused row, or hiding its column, loses focus (resets to null). Controlled/uncontrolled ownership is documented in section 26.
 
 ## 17. Keyboard navigation contract (GRID-014)
 
@@ -229,7 +229,7 @@ Selection's single authoritative owner is TanStack Table V9 `cellSelectionFeatur
 - Click (mouseDown) a cell selects it (`class="gridly-cell-selected"`); dragging across cells extends the range; Shift-click keeps the anchor fixed; Ctrl/Cmd multi-range include/exclude follow V9 defaults (`enableCellRangeSelection`/`enableMultiCellRangeSelection` left at spreadsheet defaults).
 - Keyboard extend: Shift+Arrow extends the active range's focus corner keeping its anchor (`table.extendCellSelection`), guarded against IME composition and scoped to the grid root so inputs elsewhere are not hijacked.
 - Selection and focus remain distinct owners: V9 owns selection; the Gridly interaction layer owns active-cell focus (`gridly-cell-active`/`tabindex 0`/`aria-current`). A selected cell is not necessarily focused and vice versa; `aria-selected` is not used until gridcell roles land (GRID-024).
-- Sorting/filtering/column reorder keep corners pinned by stable ids and recompute what sits between (V9); hiding a corner column makes the range inert until reshown. Consumer `data` changes reset selection by V9 default (`autoResetCellSelection: true`) — pass `autoResetCellSelection: false` to keep ranges across data changes.
+- Sorting/filtering/column reorder keep corners pinned by stable ids and recompute what sits between (V9); hiding a corner column makes the range inert until reshown. Consumer `data` changes reset selection by V9 default (`autoResetCellSelection: true`) — pass `autoResetCellSelection: false` to keep ranges across data changes. Controlled/uncontrolled ownership is documented in section 26.
 
 Row IDs stable; sorting/filtering later issues reorder without changing identity. Playground homepage imports `Grid` through package exports (`@gridly/react` ".") and renders sample data SSR (verified: Name/Age headers plus Alpha/Beta/Gamma rows in prerendered HTML).
 
@@ -388,3 +388,79 @@ const columns: GridColumnDef<Row>[] = [
 ```
 
 The playground `/demo` route uses shadcn `Badge` for the status cell and shadcn `Select` for the status editor; shadcn/Tailwind remain playground-only. Structural primitive overrides (swapping `<table>`/`<tr>`/`<td>` themselves, e.g. using shadcn `TableCell` as the `<td>`) are not part of this contract.
+
+## 26. Controlled and uncontrolled state contract (GRID-023)
+
+Gridly supports predictable single-owner control for four initial state domains. Each domain follows the same rule: passing the controlled prop makes the consumer authoritative; omitting it lets Gridly own internal state seeded from the matching `default*` prop. When a controlled prop is provided, its `default*` prop is ignored.
+
+| Domain | Controlled prop | Uncontrolled initial prop | Change callback | Uncontrolled default |
+| --- | --- | --- | --- | --- |
+| Active cell / focus | `activeCell?: CellAddress \| null` | `defaultActiveCell?: CellAddress \| null` | `onActiveCellChange?: (next: CellAddress \| null) => void` | `null` |
+| Cell selection | `cellSelection?: GridCellSelectionState` | `defaultCellSelection?: GridCellSelectionState` | `onCellSelectionChange?: (next: GridCellSelectionState) => void` | `[]` |
+| Sorting | `sorting?: GridSortingState` | `defaultSorting?: GridSortingState` | `onSortingChange?: (next: GridSortingState) => void` | `[]` |
+| Column filtering | `columnFilters?: GridColumnFiltersState` | `defaultColumnFilters?: GridColumnFiltersState` | `onColumnFiltersChange?: (next: GridColumnFiltersState) => void` | `[]` |
+
+Public state types exported from `@gridly/react`:
+
+- `CellAddress = { rowId: string; columnId: string }` (re-exported from `@gridly/core`).
+- `GridSort = { id: string; desc: boolean }`; `GridSortingState = GridSort[]`.
+- `GridColumnFilter = { id: string; value: unknown }`; `GridColumnFiltersState = GridColumnFilter[]`.
+- `GridCellSelectionRange = { anchorRowId: string; anchorColumnId: string; focusRowId: string; focusColumnId: string; operation?: "include" | "exclude" }`; `GridCellSelectionState = GridCellSelectionRange[]`.
+
+### Ownership and update behavior
+
+- **Controlled mode:** Gridly reads the prop as the only writable truth, never writes an internal copy for that domain, and calls the matching callback with the complete proposed next value. If the consumer rejects the proposal (does not change the prop) or delays the update, the rendered UI remains on the controlled prop value.
+- **Uncontrolled mode:** Gridly updates internal state immediately and also calls the matching callback to report the new value. `default*` values seed only the initial render and later prop changes to `default*` are ignored.
+- **Callbacks:** always receive the resolved next immutable value, never an updater function. Gridly resolves TanStack V9 per-slice updaters internally and never mutates consumer-provided arrays, ranges, or rows.
+- **Mode changes:** presence of the controlled prop determines ownership. Switching a domain from controlled to uncontrolled (or back) during the same mount is not supported; remount the Grid when switching modes.
+- **Active cell edge:** uncontrolled focus that becomes invisible (row filtered/removed or column hidden) resets to `null` and reports `onActiveCellChange(null)`. A controlled `activeCell` that is not visible renders no active cell and is not auto-corrected or reported during render; consumer interaction can still propose a new value.
+- **Selection reset edge:** TanStack V9's data-change selection reset becomes an `onCellSelectionChange` proposal; a controlled consumer may accept or reject it.
+- **Source data (controlled-only initially):** `data` + `onDataChange` already form a consumer-authoritative boundary with no internal writable copy and no uncontrolled data mode. Committed edits build immutable `nextData` and call `onDataChange`; the editor closes even when the consumer does not update `data`, and the Grid keeps rendering the previous rows until the prop changes.
+- **Editing session:** the open editor and validation error remain Gridly-internal (uncontrolled) and are not part of the initial controlled domains.
+
+### Controlled example (sorting and filtering)
+
+```tsx
+import { useState } from "react";
+import {
+  Grid,
+  type GridColumnFiltersState,
+  type GridSortingState,
+} from "@gridly/react";
+
+function ControlledGrid({ users, columns }: Props) {
+  const [sorting, setSorting] = useState<GridSortingState>([]);
+  const [columnFilters, setColumnFilters] = useState<GridColumnFiltersState>([]);
+
+  return (
+    <Grid
+      data={users}
+      columns={columns}
+      getRowId={(row) => row.id}
+      sorting={sorting}
+      onSortingChange={(next) => {
+        // Rejecting is simply not calling setSorting; the Grid stays on the old value.
+        setSorting(next);
+      }}
+      columnFilters={columnFilters}
+      onColumnFiltersChange={setColumnFilters}
+    />
+  );
+}
+```
+
+### Uncontrolled example (defaults and reporting)
+
+```tsx
+<Grid
+  data={users}
+  columns={columns}
+  defaultSorting={[{ id: "name", desc: true }]}
+  defaultColumnFilters={[{ id: "name", value: "Al" }]}
+  defaultCellSelection={[
+    { anchorRowId: "u1", anchorColumnId: "name", focusRowId: "u1", focusColumnId: "name" },
+  ]}
+  defaultActiveCell={{ rowId: "u1", columnId: "name" }}
+  onActiveCellChange={(next) => console.log("focus", next)}
+/>
+```

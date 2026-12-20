@@ -1,6 +1,46 @@
 import type { ReactNode } from "react";
 import type { ZodTypeAny } from "zod";
 
+/** One column sort entry in the controlled/uncontrolled sorting state. */
+export interface GridSort {
+  /** Stable column ID. */
+  id: string;
+  /** Whether the column is sorted descending. */
+  desc: boolean;
+}
+
+/** Ordered list of active column sorts. */
+export type GridSortingState = GridSort[];
+
+/** One column filter entry in the controlled/uncontrolled filtering state. */
+export interface GridColumnFilter {
+  /** Stable column ID. */
+  id: string;
+  /** Filter value passed to the column filter function. */
+  value: unknown;
+}
+
+/** Ordered list of active column filters. */
+export type GridColumnFiltersState = GridColumnFilter[];
+
+/**
+ * One rectangular selection range stored by stable cell identity corners.
+ *
+ * `anchor` stays fixed while `focus` moves during shift-extend/drag; an
+ * optional `operation` includes or excludes the range from the final
+ * selection (defaults to `include`).
+ */
+export interface GridCellSelectionRange {
+  anchorRowId: string;
+  anchorColumnId: string;
+  focusRowId: string;
+  focusColumnId: string;
+  operation?: "include" | "exclude";
+}
+
+/** Ordered list of selection range operations. */
+export type GridCellSelectionState = GridCellSelectionRange[];
+
 /**
  * Non-renderer column metadata shared by renderer/editor contexts and the CSV
  * helpers. Keeping this type free of `cell`/`renderEditor` avoids recursive

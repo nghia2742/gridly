@@ -16,13 +16,20 @@ import {
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { ReactNode } from "react";
 import { useState, useRef } from "react";
-import { resolveRowId } from "@gridly/core";
-import type { GridColumnDef, GridColumnMeta } from "./types.js";
+import { resolveRowId, type CellAddress } from "@gridly/core";
+import type {
+  GridCellSelectionState,
+  GridColumnDef,
+  GridColumnFiltersState,
+  GridColumnMeta,
+  GridSortingState,
+} from "./types.js";
 import { EditorCell } from "./EditorCell.js";
 import { defaultColumnValidate } from "./columnValidate.js";
 import { copySelection, cutSelection, type ClipboardTable } from "../clipboard/clipboard.js";
 import { pasteTsv } from "../clipboard/paste.js";
 import { useActiveCell } from "../focus/useActiveCell.js";
+import { useControllableState } from "../state/useControllableState.js";
 
 const features = tableFeatures({
   cellSelectionFeature,
@@ -61,6 +68,18 @@ export function Grid<TData extends RowData>({
   overscan = DEFAULT_OVERSCAN,
   rowHeight = DEFAULT_ROW_HEIGHT,
   onDataChange,
+  activeCell: activeCellProp,
+  defaultActiveCell,
+  onActiveCellChange,
+  cellSelection: cellSelectionProp,
+  defaultCellSelection,
+  onCellSelectionChange,
+  sorting: sortingProp,
+  defaultSorting,
+  onSortingChange,
+  columnFilters: columnFiltersProp,
+  defaultColumnFilters,
+  onColumnFiltersChange,
 }: {
   data: TData[];
   columns: GridColumnDef<TData>[];
@@ -72,11 +91,50 @@ export function Grid<TData extends RowData>({
   rowHeight?: number;
   /** Called with immutable next data when an editor commits; absent means edits are not persisted. */
   onDataChange?: (nextData: TData[]) => void;
+  /** Controlled active cell; when provided, the consumer's value is authoritative. */
+  activeCell?: CellAddress | null;
+  /** Initial active cell when uncontrolled. Default null. */
+  defaultActiveCell?: CellAddress | null;
+  /** Called with the proposed next active cell (also reports uncontrolled changes). */
+  onActiveCellChange?: (next: CellAddress | null) => void;
+  /** Controlled cell selection ranges; when provided, the consumer's value is authoritative. */
+  cellSelection?: GridCellSelectionState;
+  /** Initial cell selection when uncontrolled. Default empty. */
+  defaultCellSelection?: GridCellSelectionState;
+  /** Called with the proposed next cell selection (also reports uncontrolled changes). */
+  onCellSelectionChange?: (next: GridCellSelectionState) => void;
+  /** Controlled sorting state; when provided, the consumer's value is authoritative. */
+  sorting?: GridSortingState;
+  /** Initial sorting state when uncontrolled. Default empty. */
+  defaultSorting?: GridSortingState;
+  /** Called with the proposed next sorting state (also reports uncontrolled changes). */
+  onSortingChange?: (next: GridSortingState) => void;
+  /** Controlled column filters; when provided, the consumer's value is authoritative. */
+  columnFilters?: GridColumnFiltersState;
+  /** Initial column filters when uncontrolled. Default empty. */
+  defaultColumnFilters?: GridColumnFiltersState;
+  /** Called with the proposed next column filters (also reports uncontrolled changes). */
+  onColumnFiltersChange?: (next: GridColumnFiltersState) => void;
 }): ReactNode {
   const scrollRef = useRef<HTMLDivElement>(null);
   // Default row IDs (no consumer getRowId) are captured per row object at first
   // sight so reordering the same rows never changes their identities.
   const rowIdCache = useRef(new WeakMap<object, string>());
+  const [sorting, setSorting] = useControllableState<GridSortingState>({
+    value: sortingProp,
+    defaultValue: defaultSorting ?? [],
+    onChange: onSortingChange,
+  });
+  const [columnFilters, setColumnFilters] = useControllableState<GridColumnFiltersState>({
+    value: columnFiltersProp,
+    defaultValue: defaultColumnFilters ?? [],
+    onChange: onColumnFiltersChange,
+  });
+  const [cellSelection, setCellSelection] = useControllableState<GridCellSelectionState>({
+    value: cellSelectionProp,
+    defaultValue: defaultCellSelection ?? [],
+    onChange: onCellSelectionChange,
+  });
   const tableColumns = columns.map(
     (column) =>
       ({
@@ -89,6 +147,10 @@ export function Grid<TData extends RowData>({
     features,
     columns: tableColumns as ColumnDef<typeof features, RowData, unknown>[],
     data,
+    state: { sorting, columnFilters, cellSelection },
+    onSortingChange: setSorting,
+    onColumnFiltersChange: setColumnFilters,
+    onCellSelectionChange: setCellSelection,
     getRowId: (row: RowData, index: number) => {
       const resolved = resolveRowId(row as TData, index, getRowId);
       if (getRowId === undefined) {
@@ -109,7 +171,11 @@ export function Grid<TData extends RowData>({
     rowIds: displayedRows.map((row) => row.id),
     columnIds,
   };
-  const { activeCell, activate, move, clear } = useActiveCell(focusOrders);
+  const { activeCell, activate, move, clear } = useActiveCell(focusOrders, {
+    activeCell: activeCellProp,
+    defaultActiveCell,
+    onActiveCellChange,
+  });
   const columnFilterInput = (columnId: string): boolean =>
     (columns.find((entry) => entry.id === columnId)?.filterable ?? false) === true;
   const [editingCell, setEditingCell] = useState<{ rowId: string; columnId: string } | null>(null);
