@@ -1,0 +1,150 @@
+// @vitest-environment jsdom
+
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, it, expect } from "vitest";
+
+const stylesPath = join(process.cwd(), "packages", "themes", "src", "styles.css");
+const apiDocsPath = join(process.cwd(), "docs", "API.md");
+
+function tokensIn(text: string): string[] {
+  return [...text.matchAll(/--gridly-[a-z0-9-]+(?=\s*:)/g)].map((match) => match[0]);
+}
+
+describe("themes styling contract", () => {
+  const styles = readFileSync(stylesPath, "utf8");
+  const apiDocs = readFileSync(apiDocsPath, "utf8");
+
+  it("ships an optional plain-CSS stylesheet without Tailwind directives", () => {
+    const cssRules = styles.replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(styles).not.toMatch(/@tailwind\b/);
+    expect(styles).not.toMatch(/@import\s+["']tailwindcss/);
+    expect(styles).toContain(":where(:root)");
+    expect(cssRules).not.toContain("!important");
+  });
+
+  it("defines CSS variables for colors, spacing, borders and focus states", () => {
+    const tokens = new Set(tokensIn(styles));
+    const required = [
+      "--gridly-color-bg",
+      "--gridly-color-text",
+      "--gridly-color-muted",
+      "--gridly-color-border",
+      "--gridly-color-header-bg",
+      "--gridly-color-header-text",
+      "--gridly-color-row-hover-bg",
+      "--gridly-color-selection-bg",
+      "--gridly-color-active-bg",
+      "--gridly-color-active-ring",
+      "--gridly-color-control-bg",
+      "--gridly-color-control-border",
+      "--gridly-color-error",
+      "--gridly-spacing-cell-x",
+      "--gridly-spacing-cell-y",
+      "--gridly-spacing-header-gap",
+      "--gridly-border-width",
+      "--gridly-border-style",
+      "--gridly-border-radius",
+      "--gridly-font-family",
+      "--gridly-font-size",
+      "--gridly-line-height",
+      "--gridly-focus-ring-color",
+      "--gridly-focus-ring-width",
+      "--gridly-focus-ring-offset",
+      "--gridly-focus-ring-style",
+    ];
+    for (const token of required) {
+      expect(tokens.has(token), `missing token ${token}`).toBe(true);
+    }
+  });
+
+  it("keeps every token default in the zero-specificity root block", () => {
+    const defaultBlock = styles.match(/:where\(:root\)\s*\{([\s\S]*?)\}/);
+    expect(defaultBlock).not.toBeNull();
+    const declared = new Set(tokensIn(styles));
+    const defaults = new Set(tokensIn(defaultBlock?.[1] ?? ""));
+    expect(defaults).toEqual(declared);
+  });
+
+  it("styles every documented semantic class with an exact selector boundary", () => {
+    const semanticClasses = [
+      "gridly-grid",
+      "gridly-table",
+      "gridly-header",
+      "gridly-header-row",
+      "gridly-header-cell",
+      "gridly-header-sort",
+      "gridly-filter-input",
+      "gridly-row",
+      "gridly-cell",
+      "gridly-cell-active",
+      "gridly-cell-selected",
+      "gridly-cell-editing",
+      "gridly-editor-form",
+      "gridly-editor-input",
+      "gridly-editor-error",
+      "gridly-clipboard-error",
+      "gridly-spacer",
+    ];
+    for (const className of semanticClasses) {
+      const selector = new RegExp(`\\.${className}(?![\\w-])`);
+      expect(styles, `stylesheet does not target .${className}`).toMatch(selector);
+      expect(apiDocs, `API docs do not document .${className}`).toContain(`\`${className}\``);
+    }
+  });
+
+  it("keeps row hover from overriding active, selected or editing cell backgrounds", () => {
+    const normalized = styles.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ");
+    expect(normalized).not.toMatch(/\.gridly-row:hover \.gridly-cell\s*\{/);
+    expect(normalized).toContain(
+      ".gridly-row:hover .gridly-cell:not(.gridly-cell-active):not(.gridly-cell-selected):not(.gridly-cell-editing)",
+    );
+  });
+
+  it("documents every theme token in the public API reference", () => {
+    const tokens = new Set(tokensIn(styles));
+    expect(tokens.size).toBeGreaterThan(0);
+    for (const token of tokens) {
+      expect(apiDocs, `API docs do not document ${token}`).toContain(token);
+    }
+  });
+
+  it("lets consumer overrides win on the root class and an ancestor wrapper", () => {
+    const style = document.createElement("style");
+    style.textContent = [
+      styles,
+      ".test-theme-wrapper { --gridly-color-bg: rgb(1, 2, 3); --gridly-color-header-bg: rgb(4, 5, 6); }",
+      ".test-theme-root { --gridly-color-bg: rgb(7, 8, 9); }",
+    ].join("\n");
+    document.head.appendChild(style);
+    try {
+      const wrapper = document.createElement("div");
+      wrapper.className = "test-theme-wrapper";
+      wrapper.innerHTML =
+        '<div class="gridly-grid"><div class="gridly-header"><div class="gridly-header-row"><div class="gridly-header-cell">Header</div></div></div><table class="gridly-table"><tbody><tr class="gridly-row"><td class="gridly-cell">Cell</td><td class="gridly-cell gridly-cell-active">Active</td><td class="gridly-cell gridly-cell-editing">Editing</td><td class="gridly-cell gridly-cell-selected">Selected</td></tr></tbody></table></div>';
+      document.body.appendChild(wrapper);
+
+      const grid = wrapper.querySelector(".gridly-grid") as HTMLElement;
+      const header = wrapper.querySelector(".gridly-header") as HTMLElement;
+      expect(getComputedStyle(grid).backgroundColor).toBe("rgb(1, 2, 3)");
+      expect(getComputedStyle(header).backgroundColor).toBe("rgb(4, 5, 6)");
+      expect(getComputedStyle(grid).paddingTop).toBe("0px");
+
+      const rootOverride = document.createElement("div");
+      rootOverride.className = "gridly-grid test-theme-root";
+      document.body.appendChild(rootOverride);
+      expect(getComputedStyle(rootOverride).backgroundColor).toBe("rgb(7, 8, 9)");
+
+      const defaultGrid = document.createElement("div");
+      defaultGrid.className = "gridly-grid";
+      document.body.appendChild(defaultGrid);
+      expect(getComputedStyle(defaultGrid).backgroundColor).toBe("rgb(255, 255, 255)");
+
+      wrapper.remove();
+      rootOverride.remove();
+      defaultGrid.remove();
+    } finally {
+      style.remove();
+    }
+  });
+});

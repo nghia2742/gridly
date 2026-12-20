@@ -35,11 +35,35 @@ describe("Grid SSR smoke", () => {
     expect(markup).toContain("Alpha");
   });
 
-  it("applies the className root hook", () => {
+  it("applies the className root hook alongside the semantic root class", () => {
     const markup = renderToString(
       createElement(Grid<User>, { data: users, columns, className: "demo-grid" }),
     );
-    expect(markup).toContain('class="demo-grid"');
+    expect(markup).toContain('class="gridly-grid demo-grid"');
+  });
+
+  it("renders semantic styling classes across header, rows and cells", () => {
+    const filterableColumns: GridColumnDef[] = [
+      { id: "name", accessorKey: "name", header: "Name", filterable: true },
+      { id: "age", accessorKey: "age", header: "Age" },
+    ];
+    const markup = renderToString(
+      createElement(Grid<User>, {
+        data: users,
+        columns: filterableColumns,
+        getRowId: (row) => row.id,
+      }),
+    );
+    expect(markup).toContain('class="gridly-grid"');
+    expect(markup).toContain('class="gridly-table"');
+    expect(markup).toContain('class="gridly-header"');
+    expect(markup).toContain('class="gridly-header-row"');
+    expect(markup).toContain('class="gridly-header-cell"');
+    expect(markup).toContain('class="gridly-header-sort"');
+    expect(markup).toContain('class="gridly-filter-input"');
+    expect(markup).toContain('class="gridly-row"');
+    expect(markup).toContain('class="gridly-cell"');
+    expect(markup).toContain('class="gridly-spacer"');
   });
 });
 

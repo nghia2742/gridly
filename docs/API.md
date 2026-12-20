@@ -166,7 +166,7 @@ Initial props (only these are implemented; editing, selection, sorting, clipboar
 - `data: TData[]` — consumer-owned rows; never mutated.
 - `columns: GridColumnDef[]` — typed adapter `{ id (required), accessorKey?, header? }`; `accessorKey` falls back to the column ID as the object-key accessor; `header` renders in `<th scope="col">`.
 - `getRowId?: (row, index) => string` — optional; absent uses the documented default `gridly-row-<ingestIndex>` (GRID-004 contract); invalid IDs throw `RowIdContractError` at ingest.
-- `className?: string` — root div class hook; the scroll container is the root div itself (`overflow: auto`, default height 400px) and the table always renders `class="gridly-table"` with semantic `table/thead/tbody/tr/th/td` markup.
+- `className?: string` — root div class hook appended to the semantic `gridly-grid` root class; the scroll container is the root div itself (`overflow: auto`, default height 400px) and the table always renders `class="gridly-table"` with semantic `table/thead/tbody/tr/th/td` markup.
 - `overscan?: number` — rows rendered above and below the visible window; default 5.
 - `rowHeight?: number` — estimated row height in pixels before measurement; default 35.
 
@@ -251,3 +251,85 @@ Dialect (`parseCsv` / `serializeCsv` in `@gridly/core`, mirroring the TSV clipbo
 React helpers exported from `@gridly/react`:
 - `exportCsv(rows, columns, options?)` exports exactly the rows passed, in order — pass the source `data` prop to export source data, or a displayed snapshot to export the currently displayed rows (explicit semantics: the argument is the row set). The header row (column `header` text falling back to the column id; empty-string headers also fall back) is included by default; `includeHeader: false` omits it. Cells serialize null/undefined as empty, plain objects as JSON, everything else as `String(value)`; fields resolve through `accessorKey` falling back to the column id. Limitations: `Date` serializes as its JSON string, `Map`/`Set` as `{}` (unsupported shapes), circular objects serialize as empty.
 - `importCsv(text, columns, options?)` returns a preview instead of throwing: `{ ok, errors, rows, header }`. With `hasHeaderRow: true` the first row is validated against the column count (error at row 1) and excluded from data rows; a header-only document imports zero rows; an empty document imports zero rows unless a header row is required (document-level error, `row: null`). Every data row must have exactly `columns.length` fields; ragged rows are rejected all-or-nothing (`ok: false`, `rows: null`) with row-indexed errors carrying `expected N fields, found M`. Error `row` numbers are 1-based logical CSV rows (header row counted when present); quoted cells containing newlines mean the number is the logical row, not a byte line offset. Cells map positionally to columns in declaration order and stay strings keyed by the column field (`accessorKey` falling back to column id); type conversion is the consumer's responsibility (documented limitation, no type inference). Duplicate column fields collapse last-wins in the mapped records. Quoted commas and escaped quotes survive import.
+
+## 24. Styling and theme tokens contract (GRID-021)
+
+Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exposes semantic class names; the default stylesheet in `@gridly/themes/styles.css` is optional and opt-in.
+
+- **Opt-in default stylesheet**: `import "@gridly/themes/styles.css";` once in the consumer app. Without it, the Grid still renders and scrolls (the scroll container keeps its inline height/overflow), but is otherwise unstyled. The stylesheet is isolated under `.gridly-grid` / Gridly class names and does not style bare global elements; it only declares `--gridly-*` default custom properties on `:where(:root)` and rules scoped to Gridly classes.
+- **Customization hooks**: pass a consumer class through `Grid`'s `className` (appended after `gridly-grid`), or set `--gridly-*` variables on `:root`, any ancestor wrapper, or a consumer class on the Grid root. Token defaults are declared in `:where(:root)` with zero specificity, so consumer overrides win without `!important`. Semantic class rules can also be overridden in consumer CSS.
+- **Row height coupling**: virtualization estimates row height from the `rowHeight` prop (default 35px), not from CSS. If spacing, font, or line-height tokens change effective row height, pass a matching `rowHeight` to keep spacer offsets aligned.
+- **No runtime CSS-in-JS and no new dependency**: styling is plain CSS shipped through the existing `@gridly/themes` package export.
+
+### Semantic class names
+
+| Class | Applied to |
+| --- | --- |
+| `gridly-grid` | Root scroll container (always present; consumer `className` is appended) |
+| `gridly-table` | `<table>` |
+| `gridly-header` | `<thead>` |
+| `gridly-header-row` | Header `<tr>` |
+| `gridly-header-cell` | Header `<th>` |
+| `gridly-header-sort` | Sortable header control wrapping the header text |
+| `gridly-filter-input` | Header filter `<input>` for `filterable` columns |
+| `gridly-row` | Visible data `<tr>` |
+| `gridly-cell` | Every data `<td>` |
+| `gridly-cell-active` | Active/focused cell modifier (GRID-012) |
+| `gridly-cell-selected` | Selected cell modifier (GRID-013) |
+| `gridly-cell-editing` | Editing cell `<td>` modifier (GRID-015) |
+| `gridly-editor-form` | Active editor `<form>` inside the editing cell |
+| `gridly-editor-input` | Active editor `<input>` |
+| `gridly-editor-error` | Validation error message inside the editing cell |
+| `gridly-clipboard-error` | Clipboard failure alert |
+| `gridly-spacer` | `aria-hidden` virtualizer spacer rows |
+
+### CSS variables (theme tokens)
+
+Defaults live in `@gridly/themes/styles.css` and can be overridden on `:root`, on any ancestor wrapper, on the Grid root via a consumer class passed to `className`, or through an override rule targeting `.gridly-grid`.
+
+| Category | Token | Default |
+| --- | --- | --- |
+| Colors | `--gridly-color-bg` | `#ffffff` |
+| Colors | `--gridly-color-text` | `#1f2937` |
+| Colors | `--gridly-color-muted` | `#6b7280` |
+| Colors | `--gridly-color-border` | `#d1d5db` |
+| Colors | `--gridly-color-header-bg` | `#f3f4f6` |
+| Colors | `--gridly-color-header-text` | `#111827` |
+| Colors | `--gridly-color-row-hover-bg` | `#f9fafb` |
+| Colors | `--gridly-color-selection-bg` | `#dbeafe` |
+| Colors | `--gridly-color-active-bg` | `#eff6ff` |
+| Colors | `--gridly-color-active-ring` | `#2563eb` |
+| Colors | `--gridly-color-control-bg` | `#ffffff` |
+| Colors | `--gridly-color-control-border` | `#d1d5db` |
+| Colors | `--gridly-color-error` | `#b91c1c` |
+| Spacing | `--gridly-spacing-cell-x` | `0.625rem` |
+| Spacing | `--gridly-spacing-cell-y` | `0.375rem` |
+| Spacing | `--gridly-spacing-header-gap` | `0.25rem` |
+| Borders | `--gridly-border-width` | `1px` |
+| Borders | `--gridly-border-style` | `solid` |
+| Borders | `--gridly-border-radius` | `4px` |
+| Typography | `--gridly-font-family` | `system-ui, -apple-system, "Segoe UI", sans-serif` |
+| Typography | `--gridly-font-size` | `0.875rem` |
+| Typography | `--gridly-line-height` | `1.4` |
+| Focus | `--gridly-focus-ring-color` | `#2563eb` |
+| Focus | `--gridly-focus-ring-width` | `2px` |
+| Focus | `--gridly-focus-ring-offset` | `-2px` |
+| Focus | `--gridly-focus-ring-style` | `solid` |
+
+Example override (playground demonstrates this pattern with a theme toggle):
+
+```css
+.my-grid {
+  --gridly-color-header-bg: #1e293b;
+  --gridly-color-header-text: #f8fafc;
+  --gridly-color-selection-bg: #fed7aa;
+  --gridly-spacing-cell-x: 1rem;
+}
+```
+
+```tsx
+import "@gridly/themes/styles.css";
+import "./my-grid.css";
+
+<Grid className="my-grid" data={rows} columns={columns} />;
+```

@@ -33,15 +33,15 @@ corepack enable pnpm
 
 Run these from the repository root:
 
-| Script       | Command             | Purpose                                     |
-| ------------ | ------------------- | ------------------------------------------- |
-| Install      | `pnpm install`      | Install and link all workspace packages     |
+| Script       | Command             | Purpose                                                                   |
+| ------------ | ------------------- | ------------------------------------------------------------------------- |
+| Install      | `pnpm install`      | Install and link all workspace packages                                   |
 | Typecheck    | `pnpm typecheck`    | Build workspace packages, then run `typecheck` in every workspace package |
-| Lint         | `pnpm lint`         | Lint the repository with ESLint flat config |
-| Test         | `pnpm test`         | Build workspace packages, then run Vitest unit and integration tests |
-| Build        | `pnpm build`        | Run `build` in every workspace package      |
-| Format       | `pnpm format`       | Format files with Prettier                  |
-| Check format | `pnpm format:check` | Verify formatting without writing           |
+| Lint         | `pnpm lint`         | Lint the repository with ESLint flat config                               |
+| Test         | `pnpm test`         | Build workspace packages, then run Vitest unit and integration tests      |
+| Build        | `pnpm build`        | Run `build` in every workspace package                                    |
+| Format       | `pnpm format`       | Format files with Prettier                                                |
+| Check format | `pnpm format:check` | Verify formatting without writing                                         |
 
 The equivalent recursive forms are `pnpm -r typecheck`, `pnpm -r build`, and so on.
 
@@ -54,8 +54,24 @@ pnpm --filter playground dev
 The playground imports the library through workspace package exports, matching how a real consumer
 uses the published package.
 
-The `/demo` route renders a 10,000-row virtualized dataset: only visible rows plus overscan are in
-the DOM.
+The `/demo` route renders a 10,000-row virtualized dataset inside a shadcn/ui `Card`, using
+`Badge`, `Button` and `Separator` around it: only visible rows plus overscan are in the DOM. The
+playground uses shadcn/ui (Base UI preset) and Tailwind CSS for its own UI shell only.
+
+## Styling
+
+Library styling is optional and does not require Tailwind. Import the default stylesheet once in
+your app and override CSS variables or semantic classes from your own CSS:
+
+```tsx
+import "@gridly/themes/styles.css";
+
+<Grid className="my-grid" data={rows} columns={columns} />;
+```
+
+The playground imports the stylesheet in `apps/playground/app/layout.tsx` and includes custom-theme
+toggles on the home page and `/demo` route. See `docs/API.md` section 24 for semantic class names
+and `--gridly-*` theme tokens.
 
 ## CI
 

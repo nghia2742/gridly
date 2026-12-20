@@ -1,1 +1,216 @@
-/* Reserves the default stylesheet export path. Styles are added in a later issue. */
+/*
+ * Gridly optional default stylesheet (GRID-021).
+ *
+ * Import once in the consumer app:
+ *   import "@gridly/themes/styles.css";
+ *
+ * Everything is scoped under .gridly-grid / the semantic Gridly class names
+ * and driven by --gridly-* custom properties. The token defaults live in
+ * :where(:root) (zero specificity), so a consumer override on :root, an
+ * ancestor wrapper, or the Grid root via className wins without !important.
+ */
+
+:where(:root) {
+  /* Colors */
+  --gridly-color-bg: #ffffff;
+  --gridly-color-text: #1f2937;
+  --gridly-color-muted: #6b7280;
+  --gridly-color-border: #d1d5db;
+  --gridly-color-header-bg: #f3f4f6;
+  --gridly-color-header-text: #111827;
+  --gridly-color-row-hover-bg: #f9fafb;
+  --gridly-color-selection-bg: #dbeafe;
+  --gridly-color-active-bg: #eff6ff;
+  --gridly-color-active-ring: #2563eb;
+  --gridly-color-control-bg: #ffffff;
+  --gridly-color-control-border: #d1d5db;
+  --gridly-color-error: #b91c1c;
+
+  /* Spacing */
+  --gridly-spacing-cell-x: 0.625rem;
+  --gridly-spacing-cell-y: 0.375rem;
+  --gridly-spacing-header-gap: 0.25rem;
+
+  /* Borders */
+  --gridly-border-width: 1px;
+  --gridly-border-style: solid;
+  --gridly-border-radius: 4px;
+
+  /* Typography */
+  --gridly-font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --gridly-font-size: 0.875rem;
+  --gridly-line-height: 1.4;
+
+  /* Focus states */
+  --gridly-focus-ring-color: #2563eb;
+  --gridly-focus-ring-width: 2px;
+  --gridly-focus-ring-offset: -2px;
+  --gridly-focus-ring-style: solid;
+}
+
+.gridly-grid {
+  box-sizing: border-box;
+  color: var(--gridly-color-text);
+  background-color: var(--gridly-color-bg);
+  border: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
+  border-radius: var(--gridly-border-radius);
+  font-family: var(--gridly-font-family);
+  font-size: var(--gridly-font-size);
+  line-height: var(--gridly-line-height);
+}
+
+.gridly-grid *,
+.gridly-grid *::before,
+.gridly-grid *::after {
+  box-sizing: border-box;
+}
+
+.gridly-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.gridly-header {
+  color: var(--gridly-color-header-text);
+  background-color: var(--gridly-color-header-bg);
+}
+
+.gridly-header-row {
+  color: inherit;
+  background-color: transparent;
+}
+
+.gridly-header-cell {
+  padding: var(--gridly-spacing-cell-y) var(--gridly-spacing-cell-x);
+  text-align: left;
+  font-weight: 600;
+  vertical-align: top;
+  border-bottom: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
+  border-right: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
+}
+
+.gridly-header-cell:last-child {
+  border-right: 0;
+}
+
+.gridly-header-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gridly-spacing-header-gap);
+  padding: 2px 4px;
+  margin: -2px -4px;
+  color: inherit;
+  font: inherit;
+  border-radius: var(--gridly-border-radius);
+  cursor: pointer;
+}
+
+.gridly-header-sort:focus-visible {
+  outline: var(--gridly-focus-ring-width) var(--gridly-focus-ring-style)
+    var(--gridly-focus-ring-color);
+  outline-offset: var(--gridly-focus-ring-offset);
+}
+
+.gridly-filter-input {
+  display: block;
+  width: 100%;
+  margin-top: var(--gridly-spacing-header-gap);
+  padding: 4px 6px;
+  color: var(--gridly-color-text);
+  background-color: var(--gridly-color-control-bg);
+  border: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-control-border);
+  border-radius: var(--gridly-border-radius);
+  font: inherit;
+  font-weight: 400;
+}
+
+.gridly-filter-input:focus-visible {
+  outline: var(--gridly-focus-ring-width) var(--gridly-focus-ring-style)
+    var(--gridly-focus-ring-color);
+  outline-offset: var(--gridly-focus-ring-offset);
+}
+
+.gridly-filter-input::placeholder {
+  color: var(--gridly-color-muted);
+}
+
+.gridly-row:hover
+  .gridly-cell:not(.gridly-cell-active):not(.gridly-cell-selected):not(.gridly-cell-editing) {
+  background-color: var(--gridly-color-row-hover-bg);
+}
+
+.gridly-cell {
+  padding: var(--gridly-spacing-cell-y) var(--gridly-spacing-cell-x);
+  vertical-align: top;
+  border-bottom: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
+  border-right: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
+}
+
+.gridly-cell:last-child {
+  border-right: 0;
+}
+
+.gridly-cell-active {
+  background-color: var(--gridly-color-active-bg);
+  box-shadow: inset 0 0 0 var(--gridly-focus-ring-width) var(--gridly-color-active-ring);
+}
+
+.gridly-cell-active:focus-visible {
+  outline: var(--gridly-focus-ring-width) var(--gridly-focus-ring-style)
+    var(--gridly-focus-ring-color);
+  outline-offset: var(--gridly-focus-ring-offset);
+}
+
+.gridly-cell-selected,
+.gridly-cell-active.gridly-cell-selected {
+  background-color: var(--gridly-color-selection-bg);
+}
+
+.gridly-cell-editing {
+  padding: 0;
+  background-color: var(--gridly-color-control-bg);
+}
+
+.gridly-editor-form {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.gridly-editor-input {
+  width: 100%;
+  min-width: 0;
+  padding: var(--gridly-spacing-cell-y) var(--gridly-spacing-cell-x);
+  color: var(--gridly-color-text);
+  background-color: var(--gridly-color-control-bg);
+  border: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-focus-ring-color);
+  border-radius: var(--gridly-border-radius);
+  font: inherit;
+}
+
+.gridly-editor-input:focus-visible {
+  outline: var(--gridly-focus-ring-width) var(--gridly-focus-ring-style)
+    var(--gridly-focus-ring-color);
+  outline-offset: var(--gridly-focus-ring-offset);
+}
+
+.gridly-editor-input[aria-invalid="true"] {
+  border-color: var(--gridly-color-error);
+}
+
+.gridly-editor-error {
+  padding: 2px var(--gridly-spacing-cell-x) var(--gridly-spacing-cell-y);
+  color: var(--gridly-color-error);
+  font-size: 0.75rem;
+}
+
+.gridly-clipboard-error {
+  display: block;
+  padding: var(--gridly-spacing-cell-y) var(--gridly-spacing-cell-x);
+  color: var(--gridly-color-error);
+  font-size: 0.75rem;
+}
+
+.gridly-spacer {
+  border: 0;
+}
