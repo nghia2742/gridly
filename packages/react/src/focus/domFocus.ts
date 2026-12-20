@@ -28,7 +28,8 @@ export function isFocusTarget(element: HTMLElement): boolean {
 /**
  * Scrolls only the grid's own container, by the smallest amount that shows the
  * whole cell. A sticky header covers the top of the container, so the visible
- * area starts below it. The page itself never scrolls.
+ * area starts below it. The page itself never scrolls. Distances round up,
+ * because browsers may drop the fraction and leave the cell partly clipped.
  */
 export function scrollCellIntoView(
   container: HTMLElement,
@@ -44,17 +45,17 @@ export function scrollCellIntoView(
   const top = viewTop + headerHeight;
   const bottom = viewTop + container.clientHeight;
   if (cellRect.top < top) {
-    container.scrollTop -= top - cellRect.top;
+    container.scrollTop -= Math.ceil(top - cellRect.top);
   } else if (cellRect.bottom > bottom) {
     // A cell taller than the view keeps its top edge visible.
-    container.scrollTop += Math.min(cellRect.bottom - bottom, cellRect.top - top);
+    container.scrollTop += Math.ceil(Math.min(cellRect.bottom - bottom, cellRect.top - top));
   }
 
   const left = containerRect.left + container.clientLeft;
   const right = left + container.clientWidth;
   if (cellRect.left < left) {
-    container.scrollLeft -= left - cellRect.left;
+    container.scrollLeft -= Math.ceil(left - cellRect.left);
   } else if (cellRect.right > right) {
-    container.scrollLeft += Math.min(cellRect.right - right, cellRect.left - left);
+    container.scrollLeft += Math.ceil(Math.min(cellRect.right - right, cellRect.left - left));
   }
 }

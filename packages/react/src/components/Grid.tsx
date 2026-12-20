@@ -606,7 +606,9 @@ export function Grid<TData extends RowData>({
   };
 
   const closeEditor = () => {
-    returnFocusTo.current = editorHasFocus.current ? editingCell : null;
+    // A select editor can commit and then cancel as its menu closes; the second
+    // call must not undo the focus return of the first.
+    if (editorHasFocus.current) returnFocusTo.current = editingCell;
     editorHasFocus.current = false;
     setEditorError(null);
     setEditingCell(null);

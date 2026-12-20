@@ -38,6 +38,11 @@ describe("scrollCellIntoView", () => {
     expect(setup(box(200, -20, 30, 100), "sticky")).toEqual([1000, 980]);
   });
 
+  it("rounds fractional distances up", () => {
+    expect(setup(box(470.7, 100, 30, 100), "sticky")).toEqual([1001, 1000]);
+    expect(setup(box(159.4, 100, 30, 100), "sticky")).toEqual([999, 1000]);
+  });
+
   it("keeps the top of a cell taller than the view visible", () => {
     expect(setup(box(200, 100, 900, 100), "sticky")).toEqual([1040, 1000]);
   });

@@ -380,6 +380,32 @@ describe("keyboard entry and editing", () => {
   });
 });
 
+it("returns focus when a custom editor commits and then cancels", () => {
+  const custom: GridColumnDef<User>[] = [
+    {
+      id: "name",
+      header: "Name",
+      editable: true,
+      renderEditor: ({ commit, cancel }) =>
+        createElement(
+          "button",
+          {
+            onClick: () => {
+              commit("Picked");
+              cancel();
+            },
+          },
+          "Pick",
+        ),
+    },
+  ];
+  render(createElement(EditableGrid, { columns: custom }));
+  clickCell("User 1");
+  press("F2");
+  fireEvent.click(screen.getByText("Pick"));
+  expect(document.activeElement).toBe(cell("Picked"));
+});
+
 describe("semantics", () => {
   it("exposes grid roles, row positions and counts", () => {
     render(grid());
