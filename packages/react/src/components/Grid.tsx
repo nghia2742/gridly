@@ -674,6 +674,55 @@ export function Grid<TData extends RowData>({
     activate(origin);
   };
 
+  /** Selects a visible cell, makes it active and focuses it, scrolling it into view. */
+  const goToVisibleCell = (address: CellAddress) => {
+    setDismissedCell(null);
+    skipScrollFor.current = null;
+    selectOnly(address);
+    if (sameCell(address, visibleActiveCell)) {
+      const cell = cellElement(address);
+      if (cell === null) return;
+      revealCell(cell);
+      focusCell(cell);
+      return;
+    }
+    pendingFocus.current = address;
+    activate(address);
+  };
+
+  /** Cell `form.goToCell` asked for while clearing the filters that hid its row. */
+  const pendingGoTo = useRef<CellAddress | null>(null);
+  const isVisible = (address: CellAddress) =>
+    focusOrders.rowIds.includes(address.rowId) && focusOrders.columnIds.includes(address.columnId);
+  const goToCell = (address: CellAddress): boolean => {
+    if (isVisible(address)) {
+      goToVisibleCell(address);
+      return true;
+    }
+    const known =
+      sourceRows().some((row) => row.id === address.rowId) &&
+      focusOrders.columnIds.includes(address.columnId);
+    if (!known || columnFilters.length === 0) return false;
+    pendingGoTo.current = address;
+    setColumnFilters([]);
+    // A controlled owner can keep its filters, and then nothing renders again.
+    setTimeout(() => {
+      if (pendingGoTo.current === address) pendingGoTo.current = null;
+    }, 0);
+    return true;
+  };
+  useLayoutEffect(() => {
+    const address = pendingGoTo.current;
+    if (address === null) return;
+    pendingGoTo.current = null;
+    if (isVisible(address)) goToVisibleCell(address);
+  });
+  useLayoutEffect(() => {
+    if (formState === undefined) return;
+    formState.register({ goToCell });
+    return () => formState.register(null);
+  });
+
   /** Undo or redo one step, then go to the top-left visible cell it changed. */
   const stepHistory = (direction: HistoryDirection) => {
     const rows = sourceRows();

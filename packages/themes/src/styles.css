@@ -503,3 +503,49 @@
 .gridly-spacer {
   border: 0;
 }
+
+.gridly-error-list {
+  color: var(--gridly-color-text);
+  font-family: var(--gridly-font-family);
+  font-size: var(--gridly-font-size);
+  line-height: var(--gridly-line-height);
+}
+
+.gridly-error-list-summary {
+  margin: 0 0 0.25rem;
+  font-weight: 600;
+}
+
+.gridly-error-list-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gridly-error-list-item {
+  display: block;
+  width: 100%;
+  padding: 2px var(--gridly-spacing-cell-x);
+  color: var(--gridly-color-error);
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: var(--gridly-border-radius);
+  font: inherit;
+  cursor: pointer;
+}
+
+.gridly-error-list-item:hover {
+  background-color: var(--gridly-color-invalid-bg);
+}
+
+.gridly-error-list-item:focus-visible {
+  outline: var(--gridly-focus-ring-width) var(--gridly-focus-ring-style)
+    var(--gridly-focus-ring-color);
+  outline-offset: var(--gridly-focus-ring-offset);
+}
+
+.gridly-error-list-more {
+  margin: 0.25rem 0 0;
+  color: var(--gridly-color-muted);
+}

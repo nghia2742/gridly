@@ -311,6 +311,11 @@ Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exp
 | `gridly-cell-changed` | Cell whose value differs from the original data in a form (section 32) |
 | `gridly-cell-invalid` | Changed cell whose value is invalid in a form (section 32) |
 | `gridly-cell-error` | Error message of the active cell in a form (section 32) |
+| `gridly-error-list` | Root of `GridErrorList` (section 33) |
+| `gridly-error-list-summary` | Number of errors in `GridErrorList` |
+| `gridly-error-list-items` | List of errors in `GridErrorList` |
+| `gridly-error-list-item` | Button that goes to the cell of one error |
+| `gridly-error-list-more` | Number of errors past `limit` |
 | `gridly-fill-handle` | Fill handle in the bottom-right cell of the selection (#57) |
 | `gridly-cell-editing` | Editing cell `<td>` modifier (GRID-015) |
 | `gridly-editor-form` | Active editor wrapper inside the editing cell (`<form>` for the default editor, wrapper `<div>` for a custom editor) |
@@ -606,3 +611,15 @@ In a grid that gets `gridProps` from `useGridForm`:
 - **Invalid cells** get `gridly-cell-invalid` and `aria-invalid="true"`. The stylesheet gives them a wavy underline in `--gridly-color-error` and the background `--gridly-color-invalid-bg`, so they are told apart by more than color. A selected range keeps its own background, and the underline still shows.
 - **Message:** the active invalid cell shows its message in a `gridly-cell-error` element next to the cell, without changing the row height, and refers to it with `aria-describedby`, so a screen reader reads the message with the cell.
 - The markers follow row and column IDs, so they stay on the right cells through sorting, filtering, pinning and virtualized scrolling.
+
+## 33. Error list and going to a cell (GRID-035)
+
+```tsx
+<Grid {...form.gridProps} />
+<GridErrorList form={form} />
+```
+
+- **`GridErrorList`** shows the number of errors in a `role="status"` line and a button per error, "Row 4, Qty: Invalid number". Row numbers count from 1 in `form.data` order; column names come from `header` text, else the column ID. Errors are in data order, then column order, and include rows hidden by a filter. Props: `form`, `limit` (default 100: later errors are counted but not listed, so a large paste stays fast) and `className`.
+- **Going to an error:** the button calls `form.goToCell({ rowId, columnId })`. The grid selects the cell, makes it active, focuses it and scrolls it into view, also when its row was outside the rendered rows.
+- **Hidden rows:** when the column filters hide the row, the grid clears them first, through `onColumnFiltersChange` like any other filter change, and then goes to the cell. A controlled owner can keep its filters; nothing then moves and focus stays where it was. The cleared filters are not restored afterwards.
+- **`form.goToCell`** returns false when no grid shows the form, the cell is not in the data, or its row is hidden and there are no column filters to clear. It can also be called from your own error UI.

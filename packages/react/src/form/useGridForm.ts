@@ -1,11 +1,11 @@
 "use client";
 
 import { diffRows } from "@gridly/core";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import type { GridColumnDef } from "../components/types.js";
 import { toCoreColumns } from "../data/writeCells.js";
 import { prepareCellValue } from "../editing/cellValue.js";
-import { cellKey, createFormBinding, type GridFormBinding } from "./binding.js";
+import { cellKey, createFormBinding, type GridFormBinding, type GridNavigator } from "./binding.js";
 import { cellKind } from "../components/columnValidate.js";
 
 /** One cell whose draft value differs from the original data. */
@@ -56,6 +56,12 @@ export interface GridForm<TData> {
   isDirty: boolean;
   /** Changed cells whose value fails validation, in the order of `changes`. */
   errors: GridCellError[];
+  /**
+   * Scrolls to a cell, makes it active and focuses it. Clears the column
+   * filters first when they hide its row. False when no grid shows the form,
+   * the cell is not in the data, or the filters stay.
+   */
+  goToCell: (address: { rowId: string; columnId: string }) => boolean;
   /** Drops the draft. With `nextData`, also makes those rows the new original data. */
   reset: (nextData?: TData[]) => void;
 }
@@ -120,6 +126,15 @@ export function useGridForm<TData>({
     return found;
   }, [changes, columns]);
 
+  const navigator = useRef<GridNavigator | null>(null);
+  const register = useCallback((next: GridNavigator | null) => {
+    navigator.current = next;
+  }, []);
+  const goToCell = useCallback(
+    (address: { rowId: string; columnId: string }) => navigator.current?.goToCell(address) ?? false,
+    [],
+  );
+
   const binding = useMemo(() => {
     const rows = new Map(base.map((row, index) => [getRowId(row, index), row]));
     const fields = new Map(columns.map((column) => [column.id, column.accessorKey ?? column.id]));
@@ -135,8 +150,9 @@ export function useGridForm<TData>({
       },
       isChanged: (rowId, columnId) => changed.has(cellKey(rowId, columnId)),
       errorOf: (rowId, columnId) => messages.get(cellKey(rowId, columnId)),
+      register,
     });
-  }, [base, columns, getRowId, changes, errors]);
+  }, [base, columns, getRowId, changes, errors, register]);
 
   return {
     data,
@@ -144,6 +160,7 @@ export function useGridForm<TData>({
     changes,
     isDirty: changes.length > 0,
     errors,
+    goToCell,
     reset,
   };
 }
