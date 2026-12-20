@@ -111,7 +111,14 @@ describe("column menu", () => {
 
   it("leaves out what a column does not allow", () => {
     const fixed: GridColumnDef<Item>[] = [
-      { id: "name", header: "Name", sortable: false, pinnable: false, resizable: false },
+      {
+        id: "name",
+        header: "Name",
+        sortable: false,
+        pinnable: false,
+        resizable: false,
+        reorderable: false,
+      },
       { id: "team", header: "Team", pinnable: false },
     ];
     render(<Example columns={fixed} />);

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { describe, expect, it } from "vitest";
-import { edgeScroll, type GridElements } from "./pointer.js";
+import { columnEdgeScroll, edgeScroll, type GridElements } from "./pointer.js";
 
 /** A 200 × 300 grid at (100, 50) without borders or header. */
 function grid(): GridElements {
@@ -12,6 +12,17 @@ function grid(): GridElements {
   return { container, header: null, body: document.createElement("tbody") };
 }
 const middle = { x: 200, y: 200 };
+
+describe("columnEdgeScroll", () => {
+  it("scrolls only sideways, from the edge of the pinned columns", () => {
+    const pinned = { left: 50, right: 0 };
+    expect(columnEdgeScroll(grid(), pinned, middle, { x: 190, y: 0 })).toEqual({ x: 0, y: 0 });
+    const overPinned = columnEdgeScroll(grid(), pinned, middle, { x: 140, y: 0 });
+    expect(overPinned.x).toBeLessThan(0);
+    expect(overPinned.y).toBe(0);
+    expect(columnEdgeScroll(grid(), pinned, middle, { x: 310, y: 900 }).x).toBeGreaterThan(0);
+  });
+});
 
 describe("edgeScroll", () => {
   it("does not scroll away from the edges", () => {

@@ -28,6 +28,8 @@ const gridProps = [
   ["onColumnSizingChange", "(next: GridColumnSizingState) => void", "Proposed next widths, also during a drag."],
   ["columnPinning / defaultColumnPinning", "GridColumnPinningState", "Controlled pinned columns or initial uncontrolled value."],
   ["onColumnPinningChange", "(next: GridColumnPinningState) => void", "Proposed next pinned columns."],
+  ["columnOrder / defaultColumnOrder", "GridColumnOrderState", "Controlled column order or initial uncontrolled value."],
+  ["onColumnOrderChange", "(next: GridColumnOrderState) => void", "Proposed next order of all columns."],
 ];
 
 const columnProps = [
@@ -40,6 +42,7 @@ const columnProps = [
   ["sortable", "boolean", "Allow sorting from the header and the column menu. Default true."],
   ["pinnable", "boolean", "Allow pinning from the column menu. Default true."],
   ["resizable", "boolean", "Allow resizing from the header. Default true."],
+  ["reorderable", "boolean", "Allow moving by dragging the header or from the column menu. Default true."],
   ["width", "number", "Initial width in px. Default 160."],
   ["minWidth / maxWidth", "number", "Limits for resizing in px. Default 60 and unlimited."],
   ["editor", '"text" | "number"', "Built-in editor kind; inferred from value when omitted."],
@@ -59,6 +62,7 @@ type GridColumnFiltersState = GridColumnFilter[];
 
 type GridColumnSizingState = Record<string, number>;
 type GridColumnPinningState = { left: string[]; right: string[] };
+type GridColumnOrderState = string[];
 
 type GridCellSelectionRange = {
   anchorRowId: string;
@@ -109,6 +113,7 @@ const exportedTypes = [
   "GridColumnFilter",
   "GridColumnFiltersState",
   "GridColumnMeta",
+  "GridColumnOrderState",
   "GridColumnPinningState",
   "GridColumnSizingState",
   "GridEditorContext",
@@ -138,13 +143,14 @@ const classes = [
   ["gridly-header-state", "Icon that shows a filtered column"],
   ["gridly-column-menu-button", "Button that opens the column menu"],
   ["gridly-column-menu", "Column menu panel"],
-  ["gridly-column-menu-section", "Sort, filter, pin or width group in the menu"],
+  ["gridly-column-menu-section", "Sort, filter, pin, order or width group in the menu"],
   ["gridly-column-menu-title", "Title of a menu group"],
   ["gridly-column-menu-item", "Button in the column menu"],
   ["gridly-resize-handle", "Drag handle on the edge of a header cell"],
   ["gridly-header-icon", "Icon before the header text (icon on the column)"],
   ["gridly-pin-shadow", "Shadow where columns scroll under a pinned one"],
   ["gridly-resize-guide", "Line over the rows while a column is resized"],
+  ["gridly-drop-indicator", "Line over the rows where a dragged column would land"],
   ["gridly-resize-size", "Current width shown while a column is resized"],
   ["gridly-cell-pinned", "Data cell of a pinned column"],
   ["gridly-row", "Visible data row"],

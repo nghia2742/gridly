@@ -26,7 +26,11 @@ export function stubGridLayout(): void {
   });
   HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
     const row = this.closest("tr");
-    if (row?.dataset.index === undefined) return new DOMRect(0, 0, 800, HEIGHT);
+    if (row?.dataset.index === undefined) {
+      return this instanceof HTMLTableCellElement
+        ? new DOMRect(this.cellIndex * COLUMN, 0, COLUMN, ROW)
+        : new DOMRect(0, 0, 800, HEIGHT);
+    }
     const scrolled = (this.closest(".gridly-grid") as HTMLElement).scrollTop;
     const top = ROW + Number(row.dataset.index) * ROW - scrolled;
     return this instanceof HTMLTableCellElement

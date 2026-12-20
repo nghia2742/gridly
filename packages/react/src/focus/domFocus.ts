@@ -53,8 +53,17 @@ export function scrollCellIntoView(
   }
 
   // A pinned column is always in view; the others scroll between the pinned ones.
-  if (cell.dataset.pinned !== undefined) return;
-  const viewLeft = containerRect.left + container.clientLeft;
+  if (cell.dataset.pinned === undefined) scrollColumnIntoView(container, cell, pinnedWidth);
+}
+
+/** The sideways part of `scrollCellIntoView`, for a data or header cell that is not pinned. */
+export function scrollColumnIntoView(
+  container: HTMLElement,
+  cell: HTMLElement,
+  pinnedWidth: { left: number; right: number },
+): void {
+  const cellRect = cell.getBoundingClientRect();
+  const viewLeft = container.getBoundingClientRect().left + container.clientLeft;
   const left = viewLeft + pinnedWidth.left;
   const right = viewLeft + container.clientWidth - pinnedWidth.right;
   if (cellRect.left < left) {

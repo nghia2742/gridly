@@ -199,6 +199,15 @@
   background-color: var(--gridly-color-active-ring);
 }
 
+/* The column being dragged; the indicator shows where it would land. */
+.gridly-header-cell[data-dragging] > .gridly-header-content {
+  opacity: 0.45;
+}
+
+.gridly-drop-indicator {
+  border-radius: 2px;
+}
+
 .gridly-resize-size {
   margin: 6px;
   padding: 1px 6px;
@@ -258,6 +267,12 @@
 
 .gridly-column-menu-item:hover {
   background-color: var(--gridly-color-row-hover-bg);
+}
+
+.gridly-column-menu-item[aria-disabled="true"] {
+  background: none;
+  opacity: 0.45;
+  cursor: default;
 }
 
 .gridly-column-menu-item[aria-pressed="true"] {

@@ -8,6 +8,7 @@ export type {
   GridColumnFilter,
   GridColumnFiltersState,
   GridColumnMeta,
+  GridColumnOrderState,
   GridColumnPinningState,
   GridColumnSizingState,
   GridEditorContext,

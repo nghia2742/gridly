@@ -1,4 +1,5 @@
 import type { PointerEvent, ReactNode } from "react";
+import { isInteractiveTarget } from "../focus/domFocus.js";
 import { Icon } from "./icons.js";
 import { pinStyle, type ColumnLayout } from "./layout.js";
 
@@ -8,6 +9,17 @@ const HANDLE_WIDTH = 8;
 /** The header text, or the column ID when the header is not plain text. */
 export function columnName(header: ReactNode, id: string): string {
   return typeof header === "string" || typeof header === "number" ? String(header) : id;
+}
+
+/**
+ * Whether a press can drag the column: anywhere on the header, the sort button
+ * included, but not on its resize handle, menu button or other controls.
+ */
+function startsColumnDrag(target: EventTarget, cell: HTMLElement): boolean {
+  // React also delivers events from portals rendered inside the header.
+  if (!(target instanceof Element) || !cell.contains(target)) return false;
+  if (target.closest(".gridly-resize-handle") !== null) return false;
+  return target.closest(".gridly-header-sort") !== null || !isInteractiveTarget(target, cell);
 }
 
 export interface HeaderCellProps {
@@ -27,6 +39,12 @@ export interface HeaderCellProps {
   /** Other columns scroll under this pinned column. */
   pinShadow: boolean;
   resizing: boolean;
+  /** This column is being dragged to another place. */
+  dragging: boolean;
+  /** The edge where a dragged column would land. */
+  dropSide: "left" | "right" | undefined;
+  /** Undefined when the column cannot be moved. */
+  onDragStart: ((event: PointerEvent<HTMLElement>) => void) | undefined;
   /** Undefined when the column cannot be resized. */
   onResizeStart: ((event: PointerEvent<HTMLElement>, cell: HTMLElement) => void) | undefined;
   onResetWidth: () => void;
@@ -45,6 +63,9 @@ export function HeaderCell({
   viewHeight,
   pinShadow,
   resizing,
+  dragging,
+  dropSide,
+  onDragStart,
   onResizeStart,
   onResetWidth,
 }: HeaderCellProps) {
@@ -75,7 +96,23 @@ export function HeaderCell({
       role="columnheader"
       className={pinned ? "gridly-header-cell gridly-header-cell-pinned" : "gridly-header-cell"}
       data-pin-edge={layout?.pinEdge ? (pinned ?? undefined) : undefined}
-      style={{ position: "relative", ...pinStyle(layout) }}
+      data-column-id={id}
+      data-dragging={dragging ? "" : undefined}
+      style={{
+        position: "relative",
+        // Keeps a drag from selecting the header text.
+        ...(onDragStart ? { userSelect: "none", WebkitUserSelect: "none" } : {}),
+        ...pinStyle(layout),
+      }}
+      onPointerDown={
+        onDragStart
+          ? (event) => {
+              if (startsColumnDrag(event.target, event.currentTarget)) onDragStart(event);
+            }
+          : undefined
+      }
+      // An image in the header would start the browser's own drag instead.
+      onDragStart={onDragStart ? (event) => event.preventDefault() : undefined}
       aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : undefined}
     >
       <div className="gridly-header-content">
@@ -120,6 +157,22 @@ export function HeaderCell({
             top: 0,
             [pinned === "right" ? "right" : "left"]: "100%",
             height: viewHeight,
+            pointerEvents: "none",
+          }}
+        />
+      ) : null}
+      {dropSide ? (
+        <span
+          className="gridly-drop-indicator"
+          aria-hidden="true"
+          data-edge={dropSide}
+          style={{
+            position: "absolute",
+            top: 0,
+            [dropSide]: 0,
+            width: 3,
+            height: viewHeight,
+            background: "var(--gridly-color-active-ring, #2563eb)",
             pointerEvents: "none",
           }}
         />

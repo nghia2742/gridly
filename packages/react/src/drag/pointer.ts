@@ -105,6 +105,19 @@ export function edgeScroll(elements: GridElements, origin: Point, point: Point):
   };
 }
 
+/** Like `edgeScroll` for a dragged column: only sideways, between the pinned columns. */
+export function columnEdgeScroll(
+  { container }: GridElements,
+  pinnedWidth: { left: number; right: number },
+  origin: Point,
+  point: Point,
+): Point {
+  const left = container.getBoundingClientRect().left + container.clientLeft;
+  const start = left + pinnedWidth.left;
+  const end = left + container.clientWidth - pinnedWidth.right;
+  return { x: step(point.x, point.x - origin.x, start, end), y: 0 };
+}
+
 /** Duration of the frame that scroll steps are defined for, in milliseconds. */
 const FRAME = 1000 / 60;
 
@@ -115,6 +128,7 @@ const MAX_PAUSE = 50;
  * Scrolls the grid on every animation frame while the pointer is near or
  * beyond its edge. `getPoint` returns null while the drag has not started.
  * `onFrame` runs after each step and says whether the pointer is at an edge.
+ * `getScroll` replaces the default scroll in both directions.
  * Returns the function that stops it.
  */
 export function startEdgeScroll(
@@ -123,6 +137,7 @@ export function startEdgeScroll(
   origin: Point,
   getPoint: () => Point | null,
   onFrame: (atEdge: boolean) => void,
+  getScroll = (from: Point, to: Point) => edgeScroll(elements, from, to),
 ): () => void {
   let frame = 0;
   let lastTick = view.performance.now();
@@ -133,7 +148,7 @@ export function startEdgeScroll(
     lastTick = now;
     const point = getPoint();
     if (point === null) return;
-    const scroll = edgeScroll(elements, origin, point);
+    const scroll = getScroll(origin, point);
     if (scroll.y !== 0) elements.container.scrollTop += scroll.y * frames;
     if (scroll.x !== 0) elements.container.scrollLeft += scroll.x * frames;
     onFrame(scroll.x !== 0 || scroll.y !== 0);

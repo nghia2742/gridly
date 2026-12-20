@@ -41,6 +41,12 @@ export interface GridCellSelectionRange {
 /** Widths in pixels set by the user, keyed by column ID. Other columns keep their own width. */
 export type GridColumnSizingState = Record<string, number>;
 
+/**
+ * Column IDs in display order. Columns that are not listed follow in the order
+ * of `columns`. Pinned columns take their order from the pinning state instead.
+ */
+export type GridColumnOrderState = string[];
+
 /** Column IDs pinned to each side, in display order from left to right. */
 export interface GridColumnPinningState {
   left: string[];
@@ -74,6 +80,8 @@ export interface GridColumnMeta {
   pinnable?: boolean;
   /** Column can be resized from its header. Default true. */
   resizable?: boolean;
+  /** Column can be moved by dragging its header or from its menu. Default true. */
+  reorderable?: boolean;
   /** Initial width in pixels. Default 160. */
   width?: number;
   /** Smallest width in pixels. Default 60. */

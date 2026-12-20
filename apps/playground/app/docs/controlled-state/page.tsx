@@ -57,6 +57,7 @@ const domains = [
   ["Column filters", "columnFilters", "defaultColumnFilters", "onColumnFiltersChange", "[]"],
   ["Column widths", "columnSizing", "defaultColumnSizing", "onColumnSizingChange", "{}"],
   ["Pinned columns", "columnPinning", "defaultColumnPinning", "onColumnPinningChange", "{ left: [], right: [] }"],
+  ["Column order", "columnOrder", "defaultColumnOrder", "onColumnOrderChange", "[]"],
 ];
 
 export default function ControlledStateDocsPage() {

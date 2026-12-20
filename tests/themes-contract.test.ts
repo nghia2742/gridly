@@ -104,6 +104,7 @@ describe("themes styling contract", () => {
       "gridly-resize-handle",
       "gridly-header-icon",
       "gridly-resize-guide",
+      "gridly-drop-indicator",
       "gridly-pin-shadow",
       "gridly-resize-size",
       "gridly-cell-pinned",
