@@ -20,14 +20,14 @@ beforeAll(() => {
   });
 });
 
-describe("playground shadcn demo", () => {
-  it("renders Grid inside shadcn components and toggles custom Gridly theme tokens", () => {
+describe("playground 10k demo", () => {
+  it("renders the virtualized dataset inside the shell and toggles custom theme tokens", () => {
     const { container } = render(createElement(DemoPage));
     try {
-      expect(container.querySelector('[data-slot="card"]')).not.toBeNull();
-      expect(container.querySelector('[data-slot="badge"]')?.textContent).toBe(
-        "shadcn/ui + Gridly",
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+        "10,000-row virtualized dataset",
       );
+      expect(container.querySelector('[data-slot="badge"]')?.textContent).toBe("10,000 rows");
       expect(container.querySelector(".gridly-grid")).not.toBeNull();
 
       const toggle = screen.getByRole("button", { name: "Use custom theme" });
@@ -55,14 +55,14 @@ describe("playground shadcn demo", () => {
   it("renders status cells with a shadcn Badge and opens the custom shadcn Select editor", () => {
     const { container } = render(createElement(DemoPage));
     try {
-      const statusBadge = container.querySelector('.gridly-grid [data-slot="badge"]');
+      const statusBadge = container.querySelector(".gridly-grid [data-slot='badge']");
       expect(statusBadge?.textContent).toBe("active");
 
       const statusCell = statusBadge?.closest("td") as HTMLElement;
       fireEvent.doubleClick(statusCell);
 
       expect(statusCell.className).toContain("gridly-cell-editing");
-      expect(statusCell.querySelector('[data-slot="select-trigger"]')).not.toBeNull();
+      expect(statusCell.querySelector("[data-slot='select-trigger']")).not.toBeNull();
     } finally {
       cleanup();
     }
