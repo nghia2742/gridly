@@ -54,8 +54,9 @@ pnpm --filter playground dev
 The playground imports the library through workspace package exports, matching how a real consumer
 uses the published package.
 
-The `/demo` route renders a 10,000-row virtualized dataset: only visible rows plus overscan are in
-the DOM.
+The `/demo` route renders a 10,000-row virtualized dataset inside a shadcn/ui `Card`, using
+`Badge`, `Button` and `Separator` around it: only visible rows plus overscan are in the DOM. The
+playground uses shadcn/ui (Base UI preset) and Tailwind CSS for its own UI shell only.
 
 ## Styling
 
@@ -68,9 +69,9 @@ import "@gridly/themes/styles.css";
 <Grid className="my-grid" data={rows} columns={columns} />;
 ```
 
-The playground imports the stylesheet in `apps/playground/app/layout.tsx` and includes a custom-theme
-toggle on the home page. See `docs/API.md` section 24 for semantic class names and `--gridly-*`
-theme tokens.
+The playground imports the stylesheet in `apps/playground/app/layout.tsx` and includes custom-theme
+toggles on the home page and `/demo` route. See `docs/API.md` section 24 for semantic class names
+and `--gridly-*` theme tokens.
 
 ## CI
 

@@ -139,3 +139,21 @@ gridly/
 - Avoid installing both Zustand and TanStack Store unless separate, justified state domains require them.
 - Prefer native platform APIs over dependencies for small utilities.
 - Pin versions and verify peer dependencies before adding packages.
+
+### Playground UI dependencies (GRID-021)
+
+These packages are used only by `apps/playground`; no published Gridly package depends on them.
+
+| Package | Version | Usage |
+|---|---|---|
+| `shadcn` | 4.24.1 | CLI component generation and `shadcn/tailwind.css` (dev dependency) |
+| `tailwindcss` | 4.3.5 | Playground CSS (dev dependency) |
+| `@tailwindcss/postcss` | 4.3.5 | Tailwind PostCSS integration (dev dependency) |
+| `postcss` | 8.5.35 | CSS pipeline (dev dependency) |
+| `tw-animate-css` | 1.5.0 | Playground animation utilities (dev dependency) |
+| `@base-ui/react` | 1.10.0 | Primitive implementation for generated shadcn components |
+| `class-variance-authority` | 0.7.1 | Component variants in generated shadcn components |
+| `cn` | 0.5.2 | Class name merging in generated shadcn components |
+
+Selected preset: `base-nova` (Base UI). Generated components currently added: `button`, `card`,
+`badge`, `separator`, `alert`.
