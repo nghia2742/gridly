@@ -29,7 +29,9 @@ describe("invalid values in a form", () => {
     showForm();
     await paste([0, 1], "x\n4\n");
     expect(latest.form.data.map((row) => row.qty)).toEqual(["x", 4, 3]);
-    expect(errors()).toEqual([{ rowId: "p1", columnId: "qty", message: "Invalid number" }]);
+    expect(errors()).toEqual([
+      { rowId: "p1", columnId: "qty", message: "Invalid number", source: "validation" },
+    ]);
     undo();
     expect(latest.form.data).toEqual(products);
     expect(errors()).toEqual([]);
@@ -40,11 +42,18 @@ describe("invalid values in a form", () => {
   it("keeps invalid cuts and fills", async () => {
     showForm();
     await cut([1, 1]);
-    expect(errors()).toEqual([{ rowId: "p2", columnId: "qty", message: "Invalid number" }]);
+    expect(errors()).toEqual([
+      { rowId: "p2", columnId: "qty", message: "Invalid number", source: "validation" },
+    ]);
     select([2, 0]);
     fillTo(2, 1);
     expect(latest.form.data[2]).toEqual({ id: "p3", name: "Cherry", qty: "Cherry" });
-    expect(errors()).toContainEqual({ rowId: "p3", columnId: "qty", message: "Invalid number" });
+    expect(errors()).toContainEqual({
+      rowId: "p3",
+      columnId: "qty",
+      message: "Invalid number",
+      source: "validation",
+    });
   });
 
   it("reports the column's own validation message", async () => {
@@ -55,7 +64,9 @@ describe("invalid values in a form", () => {
       ],
     });
     await cut([0, 0]);
-    expect(errors()).toEqual([{ rowId: "p1", columnId: "name", message: "Required" }]);
+    expect(errors()).toEqual([
+      { rowId: "p1", columnId: "name", message: "Required", source: "validation" },
+    ]);
   });
 
   it("shows the raw text when the editor opens on an invalid number", async () => {
@@ -73,14 +84,18 @@ describe("invalid values in a form", () => {
     showForm({}, { defaultSorting: [{ id: "name", desc: true }] });
     // Sorted descending: Cherry, Banana, Apple.
     await paste([2, 1], "bad");
-    expect(errors()).toEqual([{ rowId: "p1", columnId: "qty", message: "Invalid number" }]);
+    expect(errors()).toEqual([
+      { rowId: "p1", columnId: "qty", message: "Invalid number", source: "validation" },
+    ]);
   });
 
   it("saves the typed value when the editor loses focus, valid or not", async () => {
     showForm();
     fireEvent.blur(typeInto(1, 1, "two"));
     expect(latest.form.data[1]?.qty).toBe("two");
-    expect(errors()).toEqual([{ rowId: "p2", columnId: "qty", message: "Invalid number" }]);
+    expect(errors()).toEqual([
+      { rowId: "p2", columnId: "qty", message: "Invalid number", source: "validation" },
+    ]);
     fireEvent.blur(typeInto(1, 1, "2"));
     expect(latest.form.data[1]?.qty).toBe(2);
     expect(errors()).toEqual([]);
