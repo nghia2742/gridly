@@ -423,7 +423,8 @@
   color: var(--gridly-color-text);
   background-color: var(--gridly-color-control-bg);
   border: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-focus-ring-color);
-  border-radius: var(--gridly-border-radius);
+  /* Square, like the outline of the active cell it replaces. */
+  border-radius: 0;
   font: inherit;
 }
 

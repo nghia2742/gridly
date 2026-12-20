@@ -35,7 +35,7 @@ export function SelectEditor({
         if (!open) cancel();
       }}
     >
-      <SelectTrigger aria-label={label} className="h-full! w-full rounded-none" size="sm">
+      <SelectTrigger aria-label={label} className="h-full! w-full rounded-none!" size="sm">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -58,7 +58,7 @@ export function DateEditor({ value, commit, cancel, label }: EditorProps) {
       aria-label={label}
       autoFocus
       defaultValue={String(value ?? "")}
-      className="h-full w-full bg-white px-2 text-sm"
+      className="h-full w-full bg-white px-2 text-sm outline-2 -outline-offset-2 outline-[var(--gridly-focus-ring-color)]"
       onKeyDown={(event) => {
         if (event.key === "Enter") commit(event.currentTarget.value);
         if (event.key === "Escape") {
@@ -79,7 +79,7 @@ export function DateEditor({ value, commit, cancel, label }: EditorProps) {
 /** Commits as soon as it is toggled. Yes and No stay text, so they paste and export as they read. */
 export function CheckboxEditor({ value, commit, cancel, label }: EditorProps) {
   return (
-    <label className="flex h-full w-full items-center gap-2 bg-white px-2.5 text-sm">
+    <label className="flex h-full w-full items-center gap-2 bg-white px-2.5 text-sm outline-2 -outline-offset-2 outline-[var(--gridly-focus-ring-color)]">
       <input
         type="checkbox"
         aria-label={label}
