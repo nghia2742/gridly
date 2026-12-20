@@ -111,6 +111,27 @@ custom editors must be on `editable: true` columns and receive `commit`/`cancel`
 keys originating inside a custom editor. The playground `/demo` route demonstrates this with
 shadcn `Badge` and `Select`. See `docs/API.md` section 25 for the full contract.
 
+## Controlled and uncontrolled state
+
+`activeCell`, `cellSelection`, `sorting`, and `columnFilters` each support controlled and
+uncontrolled ownership without dual writes. Pass the controlled prop to make your state
+authoritative (Gridly only proposes changes via `on*Change`); omit it and optionally pass a
+`default*` prop to let Gridly own the state:
+
+```tsx
+import { useState } from "react";
+import { Grid, type GridSortingState } from "@gridly/react";
+
+const [sorting, setSorting] = useState<GridSortingState>([]);
+
+<Grid data={users} columns={columns} sorting={sorting} onSortingChange={setSorting} />;
+```
+
+Callbacks always receive the complete next value, and rejecting an update is as simple as not
+writing the controlled prop back. `data` remains consumer-authoritative via `data` +
+`onDataChange` with no internal writable copy. See `docs/API.md` section 26 for all props, types,
+defaults and edge behavior.
+
 ## CI
 
 GitHub Actions run on pull requests and on pushes to `main`: install with a frozen lockfile, lint,
