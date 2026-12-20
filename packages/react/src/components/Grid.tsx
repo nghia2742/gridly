@@ -857,6 +857,21 @@ export function Grid<TData extends RowData>({
   const fillDrag = useFillDrag(dragElements, dragCancelledBy);
   const startSelectionScroll = useSelectionScroll(dragElements, dragCancelledBy);
   const startResize = useColumnResize();
+  const [resizingColumnId, setResizingColumnId] = useState<string | null>(null);
+
+  /** From the top of the header to the last row or the bottom of the grid. */
+  const [viewHeight, setViewHeight] = useState(0);
+  // Every render, since rows, filters and the scrollbar all change it. The
+  // virtualizer renders again when the grid itself gets another size.
+  useLayoutEffect(() => {
+    setViewHeight(
+      Math.min(
+        scrollRef.current?.clientHeight ?? 0,
+        headerRef.current?.closest("table")?.offsetHeight ?? 0,
+      ),
+    );
+  });
+  const hasScrollingColumn = layout.columns.some((column) => column.pinned === null);
 
   /** Moves the free corner of the range being dragged; its anchor may be unmounted by now. */
   const extendSelectionTo = ({ rowIndex, columnIndex }: CellPosition) => {
@@ -1038,6 +1053,7 @@ export function Grid<TData extends RowData>({
                     key={header.id}
                     id={columnId}
                     header={column?.header}
+                    icon={column?.icon}
                     layout={headerLayout}
                     sorted={header.column.getIsSorted()}
                     filtered={columnFilters.some(({ id }) => id === columnId)}
@@ -1048,11 +1064,14 @@ export function Grid<TData extends RowData>({
                         : undefined
                     }
                     menuOpen={menuColumnId === columnId}
+                    viewHeight={viewHeight}
+                    pinShadow={hasScrollingColumn && headerLayout?.pinEdge === true}
+                    resizing={resizingColumnId === columnId}
                     onResizeStart={
                       resizable
                         ? (event, cell) => {
                             const before = columnSizing[columnId];
-                            startResize(event, {
+                            const started = startResize(event, {
                               width: cell.getBoundingClientRect().width,
                               direction: headerLayout?.pinned === "right" ? -1 : 1,
                               onResize: (width) => setWidth(columnId, width),
@@ -1060,7 +1079,9 @@ export function Grid<TData extends RowData>({
                                 before === undefined
                                   ? resetWidth(columnId)
                                   : setWidth(columnId, before),
+                              onEnd: () => setResizingColumnId(null),
                             });
+                            if (started) setResizingColumnId(columnId);
                           }
                         : undefined
                     }

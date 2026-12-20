@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { isFocusTarget } from "../focus/domFocus.js";
+import { Icon, type IconName } from "./icons.js";
 import type { PinSide } from "./layout.js";
 
 /** Space between the menu and its button or the edge of the window, in pixels. */
@@ -34,10 +35,12 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function Item({
+  icon,
   pressed,
   onClick,
   children,
 }: {
+  icon: IconName;
   pressed?: boolean;
   onClick: () => void;
   children: ReactNode;
@@ -49,6 +52,7 @@ function Item({
       aria-pressed={pressed}
       onClick={onClick}
     >
+      <Icon name={icon} />
       {children}
     </button>
   );
@@ -178,14 +182,24 @@ export function ColumnMenu({
     >
       {sort ? (
         <Section title="Sort">
-          <Item pressed={sort.value === "asc"} onClick={choose(() => sort.onChange("asc"))}>
+          <Item
+            icon="sortAsc"
+            pressed={sort.value === "asc"}
+            onClick={choose(() => sort.onChange("asc"))}
+          >
             Sort ascending
           </Item>
-          <Item pressed={sort.value === "desc"} onClick={choose(() => sort.onChange("desc"))}>
+          <Item
+            icon="sortDesc"
+            pressed={sort.value === "desc"}
+            onClick={choose(() => sort.onChange("desc"))}
+          >
             Sort descending
           </Item>
           {sort.value !== null ? (
-            <Item onClick={choose(() => sort.onChange(null))}>Clear sort</Item>
+            <Item icon="clear" onClick={choose(() => sort.onChange(null))}>
+              Clear sort
+            </Item>
           ) : null}
         </Section>
       ) : null}
@@ -202,27 +216,41 @@ export function ColumnMenu({
             }}
           />
           {filter.value !== "" ? (
-            <Item onClick={choose(() => filter.onChange(""))}>Clear filter</Item>
+            <Item icon="clear" onClick={choose(() => filter.onChange(""))}>
+              Clear filter
+            </Item>
           ) : null}
         </Section>
       ) : null}
       {pin ? (
         <Section title="Pin">
-          <Item pressed={pin.value === "left"} onClick={choose(() => pin.onChange("left"))}>
+          <Item
+            icon="pinLeft"
+            pressed={pin.value === "left"}
+            onClick={choose(() => pin.onChange("left"))}
+          >
             Pin left
           </Item>
-          <Item pressed={pin.value === "right"} onClick={choose(() => pin.onChange("right"))}>
+          <Item
+            icon="pinRight"
+            pressed={pin.value === "right"}
+            onClick={choose(() => pin.onChange("right"))}
+          >
             Pin right
           </Item>
           {pin.value !== null ? (
-            <Item onClick={choose(() => pin.onChange(null))}>Unpin</Item>
+            <Item icon="unpin" onClick={choose(() => pin.onChange(null))}>
+              Unpin
+            </Item>
           ) : null}
         </Section>
       ) : null}
       {width ? (
         <Section title="Width">
           <WidthInput name={name} value={width.value} onChange={width.onChange} />
-          <Item onClick={choose(width.onReset)}>Reset width</Item>
+          <Item icon="reset" onClick={choose(width.onReset)}>
+            Reset width
+          </Item>
         </Section>
       ) : null}
     </div>

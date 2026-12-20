@@ -123,6 +123,19 @@ describe("column menu", () => {
   });
 });
 
+describe("column icon", () => {
+  it("shows the icon without changing the name of the header", () => {
+    const withIcon: GridColumnDef<Item>[] = [
+      { id: "name", header: "Name", icon: <i data-testid="icon" /> },
+      { id: "team", header: "Team", icon: <i data-testid="icon" />, sortable: false },
+    ];
+    render(<Example columns={withIcon} />);
+    expect(screen.getAllByTestId("icon")).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Name" })).not.toBeNull();
+    expect(headers()).toEqual(["Name", "Team"]);
+  });
+});
+
 describe("column pinning", () => {
   it("moves pinned columns to their side in the header and every row", () => {
     render(<Example />);
@@ -133,6 +146,12 @@ describe("column pinning", () => {
     expect(cell("12").style.position).toBe("sticky");
     expect(cell("12").style.left).toBe("0px");
     expect(cell("Alpha").style.right).toBe("0px");
+
+    const shadows = Array.from(document.querySelectorAll<HTMLElement>(".gridly-pin-shadow"));
+    expect(shadows.map((shadow) => shadow.dataset.edge)).toEqual(["right", "left"]);
+    chooseInMenu("Team", "Pin left");
+    expect(document.querySelector(".gridly-pin-shadow")).toBeNull();
+    chooseInMenu("Team", "Unpin");
 
     chooseInMenu("Score", "Unpin");
     expect(headers()).toEqual(["Team", "Score", "Name"]);
@@ -214,6 +233,22 @@ describe("column resizing", () => {
 
     fireEvent.doubleClick(handle("Name"));
     expect(columnWidths()[0]).toBe("100px");
+  });
+
+  it("shows a guide with the current width only while dragging", () => {
+    render(<Example defaultColumnSizing={{ name: 130 }} />);
+    const size = () => document.querySelector(".gridly-resize-size")?.textContent;
+    fireEvent.pointerDown(handle("Name"), { clientX: 0, pointerId: 1, button: 2 });
+    expect(size()).toBeUndefined();
+    fireEvent.pointerDown(handle("Name"), { clientX: 0, pointerId: 1, button: 0 });
+    expect(size()).toBe("130 px");
+    expect(document.querySelectorAll(".gridly-resize-guide")).toHaveLength(1);
+    pointer("pointerup", 0);
+    expect(size()).toBeUndefined();
+
+    fireEvent.pointerDown(handle("Name"), { clientX: 0, pointerId: 1, button: 0 });
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(size()).toBeUndefined();
   });
 
   it("restores the width on Escape", () => {

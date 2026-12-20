@@ -425,13 +425,13 @@ describe("semantics", () => {
     expect(button.tagName).toBe("BUTTON");
     expect(header?.hasAttribute("aria-sort")).toBe(false);
     const indicator = button.querySelector(".gridly-sort-indicator");
-    expect(indicator?.textContent).toBe("↕");
+    expect(indicator?.getAttribute("data-sort")).toBe("none");
     // Enter must reach the button and not move the active cell.
     expect(fireEvent.keyDown(button, { key: "Enter" })).toBe(true);
     expect(document.querySelector(".gridly-cell-active")).toBeNull();
     fireEvent.click(button);
     const first = header?.getAttribute("aria-sort");
-    expect(indicator?.textContent).toBe(first === "ascending" ? "▲" : "▼");
+    expect(indicator?.getAttribute("data-sort")).toBe(first === "ascending" ? "asc" : "desc");
     fireEvent.click(button);
     expect(header?.getAttribute("aria-sort")).not.toBe(first);
   });

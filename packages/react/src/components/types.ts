@@ -62,6 +62,8 @@ export interface GridColumnMeta {
   accessorKey?: string;
   /** Optional header text. */
   header?: ReactNode;
+  /** Decorative icon before the header text; hidden from screen readers. */
+  icon?: ReactNode;
   /** Cells in this column can be edited (double-click opens the editor). Default false. */
   editable?: boolean;
   /** Column can be filtered from its header menu. Default false. */

@@ -1,21 +1,9 @@
 import type { PointerEvent, ReactNode } from "react";
+import { Icon } from "./icons.js";
 import { pinStyle, type ColumnLayout } from "./layout.js";
 
 /** Grab area of the resize handle, in pixels. */
 const HANDLE_WIDTH = 8;
-
-const DOTS =
-  "M8 2a1.4 1.4 0 1 1 0 2.8A1.4 1.4 0 0 1 8 2Zm0 4.6a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8Zm0 4.6a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8Z";
-const FUNNEL = "M2 3h12L9.5 8.5V13l-3-1.5v-3Z";
-const PIN = "M5 2h6v1.5l-1 .5v4l2 2v1H8.6v3.5H7.4V11H4v-1l2-2V4l-1-.5Z";
-
-function Icon({ path }: { path: string }) {
-  return (
-    <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">
-      <path d={path} />
-    </svg>
-  );
-}
 
 /** The header text, or the column ID when the header is not plain text. */
 export function columnName(header: ReactNode, id: string): string {
@@ -25,6 +13,7 @@ export function columnName(header: ReactNode, id: string): string {
 export interface HeaderCellProps {
   id: string;
   header: ReactNode;
+  icon: ReactNode;
   layout: ColumnLayout | undefined;
   sorted: "asc" | "desc" | false;
   filtered: boolean;
@@ -33,6 +22,11 @@ export interface HeaderCellProps {
   /** Undefined when the column has no settings. */
   onToggleMenu: (() => void) | undefined;
   menuOpen: boolean;
+  /** Height of the header and the visible rows, for lines that run over both. */
+  viewHeight: number;
+  /** Other columns scroll under this pinned column. */
+  pinShadow: boolean;
+  resizing: boolean;
   /** Undefined when the column cannot be resized. */
   onResizeStart: ((event: PointerEvent<HTMLElement>, cell: HTMLElement) => void) | undefined;
   onResetWidth: () => void;
@@ -41,12 +35,16 @@ export interface HeaderCellProps {
 export function HeaderCell({
   id,
   header,
+  icon,
   layout,
   sorted,
   filtered,
   onSort,
   onToggleMenu,
   menuOpen,
+  viewHeight,
+  pinShadow,
+  resizing,
   onResizeStart,
   onResetWidth,
 }: HeaderCellProps) {
@@ -58,6 +56,18 @@ export function HeaderCell({
   ]
     .filter(Boolean)
     .join(", ");
+
+  const label = (
+    <>
+      {icon != null ? (
+        <span className="gridly-header-icon" aria-hidden="true">
+          {icon}
+        </span>
+      ) : null}
+      <span className="gridly-header-label">{header}</span>
+    </>
+  );
+  const edge = pinned === "right" ? "left" : "right";
 
   return (
     <th
@@ -71,18 +81,19 @@ export function HeaderCell({
       <div className="gridly-header-content">
         {onSort ? (
           <button type="button" className="gridly-header-sort" onClick={onSort}>
-            <span className="gridly-header-label">{header}</span>
+            {label}
             <span className="gridly-sort-indicator" data-sort={sorted || "none"} aria-hidden="true">
-              {sorted === "asc" ? "▲" : sorted === "desc" ? "▼" : "↕"}
+              <Icon
+                name={sorted === "asc" ? "sortAsc" : sorted === "desc" ? "sortDesc" : "sortNone"}
+              />
             </span>
           </button>
         ) : (
-          <span className="gridly-header-label">{header}</span>
+          label
         )}
-        {filtered || pinned !== null ? (
+        {filtered ? (
           <span className="gridly-header-state" aria-hidden="true">
-            {filtered ? <Icon path={FUNNEL} /> : null}
-            {pinned !== null ? <Icon path={PIN} /> : null}
+            <Icon name="filter" />
           </span>
         ) : null}
         {onToggleMenu ? (
@@ -95,21 +106,37 @@ export function HeaderCell({
             aria-expanded={menuOpen}
             onClick={onToggleMenu}
           >
-            <Icon path={DOTS} />
+            <Icon name="menu" />
           </button>
         ) : null}
       </div>
+      {pinShadow ? (
+        <span
+          className="gridly-pin-shadow"
+          aria-hidden="true"
+          data-edge={edge}
+          style={{
+            position: "absolute",
+            top: 0,
+            [pinned === "right" ? "right" : "left"]: "100%",
+            height: viewHeight,
+            pointerEvents: "none",
+          }}
+        />
+      ) : null}
       {onResizeStart ? (
         // Keyboard users set the width in the column menu instead.
         <span
           className="gridly-resize-handle"
           aria-hidden="true"
+          data-edge={edge}
+          data-resizing={resizing ? "" : undefined}
           style={{
             position: "absolute",
             top: 0,
             bottom: 0,
             // The right edge of a column pinned right does not move.
-            [pinned === "right" ? "left" : "right"]: 0,
+            [edge]: 0,
             width: HANDLE_WIDTH,
             cursor: "col-resize",
             touchAction: "none",
@@ -121,7 +148,34 @@ export function HeaderCell({
           // Keeps the drag from selecting header text.
           onMouseDown={(event) => event.preventDefault()}
           onDoubleClick={onResetWidth}
-        />
+        >
+          {resizing ? (
+            <>
+              <span
+                className="gridly-resize-guide"
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  [edge]: 0,
+                  height: viewHeight,
+                  pointerEvents: "none",
+                }}
+              />
+              <span
+                className="gridly-resize-size"
+                style={{
+                  position: "absolute",
+                  top: "100%",
+                  [edge]: 0,
+                  whiteSpace: "nowrap",
+                  pointerEvents: "none",
+                }}
+              >
+                {layout?.width} px
+              </span>
+            </>
+          ) : null}
+        </span>
       ) : null}
     </th>
   );

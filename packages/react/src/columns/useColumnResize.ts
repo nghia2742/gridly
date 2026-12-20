@@ -7,6 +7,8 @@ export interface ResizeOptions {
   direction: 1 | -1;
   onResize: (width: number) => void;
   onCancel: () => void;
+  /** Called once when the drag is over, however it ended. */
+  onEnd: () => void;
 }
 
 /**
@@ -16,14 +18,18 @@ export interface ResizeOptions {
 export function useColumnResize() {
   const cancel = useRef<(() => void) | null>(null);
 
-  const start = (event: PointerEvent<HTMLElement>, options: ResizeOptions) => {
+  /** Returns whether a drag started. */
+  const start = (event: PointerEvent<HTMLElement>, options: ResizeOptions): boolean => {
     const view = event.currentTarget.ownerDocument.defaultView;
-    if (event.button !== 0 || cancel.current !== null || view === null) return;
+    if (event.button !== 0 || cancel.current !== null || view === null) return false;
     const { pointerId, clientX: origin } = event;
+    // Keeps the resize cursor while the pointer is off the handle.
+    event.currentTarget.setPointerCapture?.(pointerId);
     const listeners = new AbortController();
     const finish = () => {
       listeners.abort();
       cancel.current = null;
+      options.onEnd();
     };
     const undo = () => {
       finish();
@@ -57,6 +63,7 @@ export function useColumnResize() {
     view.addEventListener("blur", finish, { signal });
     view.addEventListener("keydown", keyDown, { signal, capture: true });
     cancel.current = finish;
+    return true;
   };
 
   useEffect(() => () => cancel.current?.(), []);
