@@ -115,9 +115,7 @@ describe("resolveRowId", () => {
   it("throws RowIdContractError when getRowId returns an invalid ID", () => {
     expect(() => resolveRowId({}, 0, () => "")).toThrow(RowIdContractError);
     expect(() => resolveRowId({}, 0, () => " spaced ")).toThrow(RowIdContractError);
-    expect(() => resolveRowId({}, 0, () => 42 as unknown as string)).toThrow(
-      RowIdContractError,
-    );
+    expect(() => resolveRowId({}, 0, () => 42 as unknown as string)).toThrow(RowIdContractError);
   });
 
   it("throws with the offending index in the message", () => {

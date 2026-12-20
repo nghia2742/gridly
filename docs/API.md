@@ -51,7 +51,7 @@ Only `id` is required in a column definition. A column is read-only until it set
 | Props | Documented in |
 | --- | --- |
 | `data`, `columns`, `getRowId`, `className`, `overscan`, `rowHeight` | Section 14 |
-| `onDataChange` | Sections 18 and 26 |
+| `onDataChange` | Sections 18 and 26; `useGridForm` (section 30) can provide it |
 | `activeCell`, `cellSelection`, `sorting`, `columnFilters`, `columnSizing`, `columnPinning`, `columnOrder`, each with its `default*` and `on*Change` props | Section 26 |
 
 There are no grid-wide switches for editing, sorting, filtering or the clipboard. Editing, sorting, filtering, pinning, resizing and reordering are set per column with `editable`, `sortable`, `filterable`, `pinnable`, `resizable` and `reorderable`.
@@ -551,3 +551,31 @@ function ControlledGrid({ users, columns }: Props) {
 - **Order state:** `columnOrder` lists column IDs. Columns it does not list follow in the order of `columns`, and unknown IDs are ignored. `onColumnOrderChange` is called once per move with the whole order. Pinned columns only change places on their own side, which is reported through `onColumnPinningChange`; a move never pins or unpins. A column with `reorderable: false` cannot be moved itself, but other columns can be moved past it.
 - **After a move:** keyboard movement, copy, paste and fill follow the new order. The active cell stays on its column. A selected range keeps its corner cells and covers the columns now between them. Undo does not cover the column order, and `exportCsv` follows the `columns` it is given.
 - There is no column hiding.
+
+## 30. Bulk-edit form: `useGridForm` (GRID-032)
+
+`useGridForm` holds the draft of a bulk-edit table, so the consumer does not have to wire `data` and `onDataChange` by hand. `Grid` stays controlled and keeps no copy of the data: the hook owns `data` in place of the consumer.
+
+```tsx
+import { Grid, useGridForm } from "@gridly/react";
+
+function ProductsForm({ products }: { products: Product[] }) {
+  const form = useGridForm({ initialData: products, columns, getRowId: (row) => row.id });
+  return (
+    <>
+      <Grid {...form.gridProps} />
+      <p>{form.changes.length} changed cells</p>
+    </>
+  );
+}
+```
+
+- **Options:** `initialData`, `columns` and `getRowId`, which is required: changes are matched to rows by these IDs.
+- **`initialData`** is read on the first render only. Later values are ignored until `reset(nextData)`, so a refetch does not throw away the draft.
+- **`gridProps`** holds `data`, `columns`, `getRowId` and `onDataChange`. Spread it on `Grid`; other `Grid` props can be added next to it.
+- **`data`** is the draft: the original rows with every edit applied.
+- **`changes`** lists `{ rowId, columnId, previous, next }` for every cell whose draft value differs from the original value (`Object.is`), in row order, then column order. It is worked out by comparing, so editing, pasting, filling and cutting all show up, and a cell that is undone or typed back to its original value is no longer a change. Sorting and filtering do not change it. Rows whose object did not change are skipped, so comparing 10,000 rows is cheap.
+- **`isDirty`** is `changes.length > 0`.
+- **`reset()`** drops the draft. `reset(nextData)` also makes `nextData` the new original data. Undo history in the grid is not cleared; a step that no longer fits the data is skipped as in section 27.
+- **Limits:** rows cannot be added or removed through the form, and the draft is not kept across page reloads.
+- **Core:** `diffRows(base, current, columns)` in `@gridly/core` does the comparison and returns `CellChange` entries.

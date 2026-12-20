@@ -81,11 +81,7 @@ export class RowIdContractError extends Error {
  *
  * @throws RowIdContractError when a supplied row ID is not a valid RowId.
  */
-export function resolveRowId<TData>(
-  row: TData,
-  index: number,
-  getRowId?: GetRowId<TData>,
-): RowId {
+export function resolveRowId<TData>(row: TData, index: number, getRowId?: GetRowId<TData>): RowId {
   if (getRowId) {
     const id = getRowId(row, index);
     if (!isValidRowId(id)) {
