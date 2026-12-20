@@ -57,6 +57,26 @@ describe("playground interactive lab", () => {
     expect(document.querySelector("dl")?.textContent).toContain("team: Data");
   });
 
+  it("leaves the custom status editor on Escape and commits a chosen status", async () => {
+    render(createElement(PlaygroundPage));
+    const statusCell = () =>
+      screen.getByText("Maya Chen").closest("tr")?.querySelector("td:last-child") as HTMLElement;
+
+    fireEvent.doubleClick(statusCell());
+    const option = await screen.findByRole("option", { name: "paused" });
+    fireEvent.keyDown(option, { key: "Escape" });
+    await waitFor(() => expect(document.querySelector(".gridly-cell-editing")).toBeNull());
+    expect(statusCell().textContent).toBe("active");
+
+    fireEvent.doubleClick(statusCell());
+    const choice = await screen.findByRole("option", { name: "paused" });
+    // Base UI ignores mouse clicks that did not start on the option.
+    fireEvent.pointerDown(choice, { pointerType: "mouse" });
+    fireEvent.click(choice, { detail: 1 });
+    await waitFor(() => expect(statusCell().textContent).toBe("paused"));
+    expect(document.querySelector(".gridly-cell-editing")).toBeNull();
+  });
+
   it("exports CSV rows through the public helper", () => {
     render(createElement(PlaygroundPage));
     fireEvent.click(screen.getByRole("button", { name: "Export source rows as CSV" }));

@@ -10,14 +10,8 @@ import {
   type GridSortingState,
 } from "@gridly/react";
 import { rowStatuses, StatusBadge, type RowStatus } from "@/components/demos/status-badge";
+import { StatusEditor } from "@/components/demos/status-editor";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
 type Member = {
@@ -61,28 +55,9 @@ const memberColumns: GridColumnDef<Member>[] = [
     validate: (value) =>
       rowStatuses.includes(value as RowStatus) ? null : "Choose active, pending or paused",
     cell: ({ value }) => <StatusBadge status={value as RowStatus} />,
-    renderEditor: ({ value, commit }) => {
-      const current = typeof value === "string" ? value : "active";
-      return (
-        <Select
-          value={current}
-          onValueChange={(next) => {
-            if (typeof next === "string") commit(next);
-          }}
-        >
-          <SelectTrigger aria-label="Status editor" className="w-full" size="sm">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {rowStatuses.map((status) => (
-              <SelectItem key={status} value={status}>
-                {status}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      );
-    },
+    renderEditor: ({ value, commit, cancel }) => (
+      <StatusEditor value={value} commit={commit} cancel={cancel} />
+    ),
   },
 ];
 
