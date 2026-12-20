@@ -1,4 +1,5 @@
 import { Badge } from "@/components/ui/badge";
+import { LineIcon } from "@/components/line-icon";
 import { cn } from "@/lib/utils";
 
 export type RowStatus = "active" | "pending" | "paused";
@@ -13,5 +14,10 @@ const statusColors: Record<RowStatus, string> = {
 };
 
 export function StatusBadge({ status }: { status: RowStatus }) {
-  return <Badge className={cn("text-[13px]", statusColors[status])}>{status}</Badge>;
+  return (
+    <Badge className={cn("gap-1.5 text-[13px]", statusColors[status])}>
+      <LineIcon name={status} className="size-3.5" />
+      {status}
+    </Badge>
+  );
 }

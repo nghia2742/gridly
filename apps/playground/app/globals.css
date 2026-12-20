@@ -73,6 +73,11 @@ body {
   --gridly-border-radius: 8px;
 }
 
+/* The accent is too dark on this theme's header. */
+.demo-grid--custom .gridly-header-state {
+  color: #5eead4;
+}
+
 /* Real product fragment: the grid keeps its own borders and cells. */
 .site-ui-fragment {
   overflow: hidden;

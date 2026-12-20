@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { DirectoryGridDemo } from "@/components/demos/directory-grid";
 import { StatusBadge } from "@/components/demos/status-badge";
+import { Glyph, type GlyphName } from "@/components/glyph";
+import { LineIcon, type LineIconName } from "@/components/line-icon";
 
 export const metadata: Metadata = {
   title: { absolute: "Gridly — Reusable React data grid" },
@@ -9,9 +12,16 @@ export const metadata: Metadata = {
     "Gridly is a typed React data grid with editing, validation, selection, clipboard, sorting, filtering, CSV, controlled state, theming and virtualization.",
 };
 
-const featureTiles = [
+const featureTiles: Array<{
+  title: string;
+  glyph: GlyphName;
+  copy: string;
+  reverse: boolean;
+  fragment: ReactNode;
+}> = [
   {
     title: "Editing & validation",
+    glyph: "edit",
     copy: "Double-click to edit with text or number editors. Validation runs before any change reaches your data, and invalid values keep the editor open with an accessible error.",
     reverse: false,
     fragment: (
@@ -25,6 +35,7 @@ const featureTiles = [
   },
   {
     title: "Selection & keyboard",
+    glyph: "select",
     copy: "Arrow keys move between visible cells, Shift+Arrow extends a range, F2 edits, and Escape clears the active cell and selection.",
     reverse: true,
     fragment: (
@@ -43,6 +54,7 @@ const featureTiles = [
   },
   {
     title: "Clipboard & CSV",
+    glyph: "clipboard",
     copy: "Copy, cut and paste selected cells as TSV with quoted boundaries. Import and export CSV through small helpers that return row-indexed validation errors.",
     reverse: false,
     fragment: (
@@ -55,6 +67,7 @@ const featureTiles = [
   },
   {
     title: "Sorting & filtering",
+    glyph: "sort",
     copy: "Click a header control to sort or open its menu to filter, pin and resize. Stable row and column IDs keep focus and selection pinned through every reorder.",
     reverse: true,
     fragment: (
@@ -62,7 +75,7 @@ const featureTiles = [
         <div className="flex items-center justify-between gap-3">
           <span className="text-[15px] font-semibold">Name</span>
           <span className="text-[13px] text-muted-foreground" aria-hidden="true">
-            ↓ descending
+            descending
           </span>
         </div>
         <div className="gridly-filter-input mt-2 w-full rounded-md bg-secondary px-2 py-1.5 text-[13px]">
@@ -73,6 +86,7 @@ const featureTiles = [
   },
   {
     title: "Custom cells & editors",
+    glyph: "custom",
     copy: "Type the renderer context with row data, stable IDs and state flags. Replace an editor with any React control while keeping validation and data boundaries.",
     reverse: false,
     fragment: (
@@ -89,6 +103,7 @@ const featureTiles = [
   },
   {
     title: "Controlled state & theming",
+    glyph: "theme",
     copy: "Own active cell, selection, sorting and filters in your component, or let Gridly own them. Override CSS custom properties without adopting Tailwind.",
     reverse: true,
     fragment: (
@@ -103,36 +118,43 @@ const featureTiles = [
   },
 ];
 
-const docGroups = [
+const docGroups: Array<{
+  title: string;
+  items: Array<{ href: string; label: string; icon: LineIconName }>;
+}> = [
   {
     title: "Start here",
     items: [
-      { href: "/docs", label: "Getting started with Gridly" },
-      { href: "/playground", label: "Open the interactive playground" },
+      { icon: "book", href: "/docs", label: "Getting started with Gridly" },
+      { icon: "play", href: "/playground", label: "Open the interactive playground" },
     ],
   },
   {
     title: "Build with cells",
     items: [
-      { href: "/docs/editing", label: "Editing & validation" },
-      { href: "/docs/custom-cells", label: "Custom cells & editors" },
-      { href: "/docs/selection-clipboard", label: "Selection, keyboard & clipboard" },
+      { icon: "edit", href: "/docs/editing", label: "Editing & validation" },
+      { icon: "custom", href: "/docs/custom-cells", label: "Custom cells & editors" },
+      {
+        icon: "select",
+        href: "/docs/selection-clipboard",
+        label: "Selection, keyboard & clipboard",
+      },
     ],
   },
   {
     title: "Own the table",
     items: [
-      { href: "/docs/sorting-filtering", label: "Sorting & filtering" },
-      { href: "/docs/controlled-state", label: "Controlled & uncontrolled state" },
-      { href: "/docs/api", label: "API reference" },
+      { icon: "sort", href: "/docs/sorting-filtering", label: "Sorting & filtering" },
+      { icon: "state", href: "/docs/controlled-state", label: "Controlled & uncontrolled state" },
+      { icon: "code", href: "/docs/api", label: "API reference" },
     ],
   },
   {
     title: "Style & ship",
     items: [
-      { href: "/docs/theming", label: "Theme tokens & semantic classes" },
-      { href: "/docs/csv", label: "CSV import & export" },
-      { href: "/docs/api#styling", label: "Styling reference" },
+      { icon: "theme", href: "/docs/theming", label: "Theme tokens & semantic classes" },
+      { icon: "download", href: "/docs/csv", label: "CSV import & export" },
+      { icon: "theme", href: "/docs/api#styling", label: "Styling reference" },
     ],
   },
 ];
@@ -219,11 +241,20 @@ export default function HomePage() {
           <p className="max-w-[26ch] text-[clamp(1.5rem,2.4vw,2.25rem)] leading-[1.05] font-semibold tracking-[-0.02em]">
             A spreadsheet grid that behaves like a typed React component.
           </p>
-          <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-background/70">
-            <span>10,000 rows</span>
-            <span>Controlled or uncontrolled</span>
-            <span>CSS token theming</span>
-          </div>
+          <ul className="flex flex-col gap-4 text-base text-background/80 [--glyph-accent:#8f98ff]">
+            <li className="flex items-center gap-4">
+              <Glyph name="rows" scale={2} />
+              10,000 rows
+            </li>
+            <li className="flex items-center gap-4">
+              <Glyph name="state" scale={2} />
+              Controlled or uncontrolled
+            </li>
+            <li className="flex items-center gap-4">
+              <Glyph name="theme" scale={2} />
+              CSS token theming
+            </li>
+          </ul>
         </div>
 
         <div className="site-enter site-enter-delay-2 col-span-2 rounded-lg bg-card p-2 sm:p-3 lg:col-span-8">
@@ -290,6 +321,7 @@ export default function HomePage() {
               }`}
             >
               <div className="flex flex-col gap-3">
+                <Glyph name={feature.glyph} scale={3} className="mb-2" />
                 <h3 className="text-[17px] font-semibold tracking-[-0.01em]">{feature.title}</h3>
                 <p className="text-base leading-relaxed text-foreground">{feature.copy}</p>
               </div>
@@ -314,25 +346,35 @@ export default function HomePage() {
             <p className="text-[clamp(1.125rem,1.6vw,1.5rem)] leading-[1.15] font-semibold">
               First it opens in place.
             </p>
+            <Glyph name="edit" scale={3} className="[--glyph-accent:#8f98ff]" />
           </div>
           <WorkflowCard stage={1} />
         </div>
         <div className="site-scroll-enter flex min-h-[260px] md:min-h-[360px] flex-col justify-between gap-8 bg-primary p-5 text-primary-foreground sm:p-7 lg:min-h-[420px]">
-          <p className="text-[clamp(1.125rem,1.6vw,1.5rem)] leading-[1.15] font-semibold">
-            Then validation runs before anything changes.
-          </p>
+          <div className="flex flex-col gap-4">
+            <p className="text-[clamp(1.125rem,1.6vw,1.5rem)] leading-[1.15] font-semibold">
+              Then validation runs before anything changes.
+            </p>
+            <Glyph name="check" scale={3} className="[--glyph-accent:currentColor]" />
+          </div>
           <WorkflowCard stage={2} />
         </div>
         <div className="site-scroll-enter flex min-h-[260px] md:min-h-[360px] flex-col justify-between gap-8 bg-secondary p-5 text-foreground sm:p-7 lg:min-h-[420px]">
-          <p className="text-[clamp(1.125rem,1.6vw,1.5rem)] leading-[1.15] font-semibold">
-            Next one immutable change is built.
-          </p>
+          <div className="flex flex-col gap-4">
+            <p className="text-[clamp(1.125rem,1.6vw,1.5rem)] leading-[1.15] font-semibold">
+              Next one immutable change is built.
+            </p>
+            <Glyph name="clipboard" scale={3} />
+          </div>
           <WorkflowCard stage={3} />
         </div>
         <div className="site-scroll-enter flex min-h-[260px] md:min-h-[360px] flex-col justify-between gap-8 bg-card p-5 text-foreground sm:p-7 lg:min-h-[420px]">
-          <p className="text-[clamp(1.125rem,1.6vw,1.5rem)] leading-[1.15] font-semibold">
-            Finally your data source updates.
-          </p>
+          <div className="flex flex-col gap-4">
+            <p className="text-[clamp(1.125rem,1.6vw,1.5rem)] leading-[1.15] font-semibold">
+              Finally your data source updates.
+            </p>
+            <Glyph name="rows" scale={3} />
+          </div>
           <WorkflowCard stage={4} />
         </div>
       </section>
@@ -367,8 +409,9 @@ export default function HomePage() {
                   <li key={item.href}>
                     <Link
                       href={item.href}
-                      className="rounded-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      className="inline-flex items-center gap-3 rounded-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
+                      <LineIcon name={item.icon} />
                       {item.label}
                     </Link>
                   </li>

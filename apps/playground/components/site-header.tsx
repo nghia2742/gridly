@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Glyph } from "@/components/glyph";
+import { LineIcon } from "@/components/line-icon";
 import { cn } from "@/lib/utils";
 
 const links: Array<{ href: string; label: string; className?: string }> = [
@@ -23,8 +25,9 @@ export function SiteHeader() {
     <header className="mx-auto flex w-full max-w-[1400px] flex-wrap items-center justify-between gap-3 px-2 py-3 sm:px-3 sm:py-4">
       <Link
         href="/"
-        className="text-[1.75rem] leading-none font-bold tracking-[-0.05em] text-foreground"
+        className="inline-flex items-center gap-2.5 text-[1.75rem] leading-none font-bold tracking-[-0.05em] text-foreground"
       >
+        <Glyph name="gridly" />
         Gridly
       </Link>
       <nav
@@ -54,8 +57,9 @@ export function SiteHeader() {
       <Link
         href="/playground"
         aria-current={activeHref === "/playground" ? "page" : undefined}
-        className="hidden h-10 items-center justify-center rounded-lg bg-primary px-4 sm:inline-flex text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-px"
+        className="hidden h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 sm:inline-flex text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-px"
       >
+        <LineIcon name="play" />
         Open playground
       </Link>
     </header>

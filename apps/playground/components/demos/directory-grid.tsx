@@ -10,6 +10,7 @@ import {
   type GridSortingState,
 } from "@gridly/react";
 import { SelectEditor } from "@/components/demos/cell-editors";
+import { LineIcon } from "@/components/line-icon";
 import { GridInspector } from "@/components/demos/grid-inspector";
 import { rowStatuses, StatusBadge, type RowStatus } from "@/components/demos/status-badge";
 import { Button } from "@/components/ui/button";
@@ -39,6 +40,7 @@ const memberColumns: GridColumnDef<Member>[] = [
     id: "name",
     accessorKey: "name",
     header: "Name",
+    icon: <LineIcon name="person" />,
     editable: true,
     filterable: true,
     validate: (value) =>
@@ -46,12 +48,20 @@ const memberColumns: GridColumnDef<Member>[] = [
         ? null
         : "Name must be at least 2 characters",
   },
-  { id: "team", accessorKey: "team", header: "Team", editable: true, filterable: true },
+  {
+    id: "team",
+    accessorKey: "team",
+    header: "Team",
+    icon: <LineIcon name="team" />,
+    editable: true,
+    filterable: true,
+  },
   {
     id: "score",
     accessorKey: "score",
     header: "Score",
-    width: 110,
+    icon: <LineIcon name="score" />,
+    width: 140,
     editable: true,
     editor: "number",
     cell: ({ value }) => <span className="block text-right tabular-nums">{String(value)}</span>,
@@ -60,7 +70,8 @@ const memberColumns: GridColumnDef<Member>[] = [
     id: "status",
     accessorKey: "status",
     header: "Status",
-    width: 130,
+    icon: <LineIcon name="status" />,
+    width: 165,
     editable: true,
     validate: (value) =>
       rowStatuses.includes(value as RowStatus) ? null : "Choose active, pending or paused",
@@ -104,6 +115,7 @@ export function DirectoryGridDemo({
       aria-pressed={customTheme}
       onClick={() => setCustomTheme((active) => !active)}
     >
+      <LineIcon name="theme" />
       {customTheme ? "Use default theme" : "Use custom theme"}
     </Button>
   ) : null;
@@ -142,6 +154,7 @@ export function DirectoryGridDemo({
       <div className="flex flex-wrap justify-end gap-2">
         {themeToggle}
         <Button type="button" variant="secondary" onClick={resetDemo}>
+          <LineIcon name="undo" />
           Reset demo
         </Button>
       </div>

@@ -1,5 +1,6 @@
 import { importCsv, type GridColumnDef } from "@gridly/react";
 import { CheckboxEditor, DateEditor, SelectEditor } from "@/components/demos/cell-editors";
+import { LineIcon } from "@/components/line-icon";
 import { rowStatuses, StatusBadge, type RowStatus } from "@/components/demos/status-badge";
 
 export type Person = {
@@ -82,7 +83,8 @@ export const peopleColumns: GridColumnDef<Person>[] = [
     ...shared,
     id: "name",
     header: "Name",
-    width: 150,
+    icon: <LineIcon name="person" />,
+    width: 175,
     validate: (value) =>
       typeof value === "string" && value.trim().length >= 2
         ? null
@@ -92,16 +94,18 @@ export const peopleColumns: GridColumnDef<Person>[] = [
     ...shared,
     id: "email",
     header: "Email",
-    width: 230,
+    icon: <LineIcon name="mail" />,
+    width: 235,
     validate: (value) =>
       typeof value === "string" && /^\S+@\S+\.\S+$/.test(value) ? null : "Enter an email address",
   },
-  { ...shared, id: "role", header: "Role", width: 130 },
+  { ...shared, id: "role", header: "Role", icon: <LineIcon name="role" />, width: 140 },
   {
     ...shared,
     id: "team",
     header: "Team",
-    width: 150,
+    icon: <LineIcon name="team" />,
+    width: 160,
     validate: oneOf(teams),
     renderEditor: (editor) => <SelectEditor {...editor} label="Team editor" options={teams} />,
   },
@@ -109,7 +113,8 @@ export const peopleColumns: GridColumnDef<Person>[] = [
     ...shared,
     id: "location",
     header: "Location",
-    width: 130,
+    icon: <LineIcon name="place" />,
+    width: 155,
     validate: oneOf(locations),
     renderEditor: (editor) => (
       <SelectEditor {...editor} label="Location editor" options={locations} />
@@ -119,7 +124,8 @@ export const peopleColumns: GridColumnDef<Person>[] = [
     ...shared,
     id: "status",
     header: "Status",
-    width: 120,
+    icon: <LineIcon name="status" />,
+    width: 165,
     validate: oneOf(rowStatuses),
     cell: ({ value }) => <StatusBadge status={value as RowStatus} />,
     renderEditor: (editor) => (
@@ -130,7 +136,8 @@ export const peopleColumns: GridColumnDef<Person>[] = [
     ...shared,
     id: "score",
     header: "Score",
-    width: 110,
+    icon: <LineIcon name="score" />,
+    width: 140,
     editor: "number",
     validate: between("Score", 0, 100),
     cell: ({ value }) => numberCell(String(value)),
@@ -139,7 +146,8 @@ export const peopleColumns: GridColumnDef<Person>[] = [
     ...shared,
     id: "salary",
     header: "Salary",
-    width: 120,
+    icon: <LineIcon name="money" />,
+    width: 145,
     editor: "number",
     validate: between("Salary", 0, 1_000_000),
     cell: ({ value }) => numberCell(`$${Number(value).toLocaleString("en-US")}`),
@@ -148,7 +156,8 @@ export const peopleColumns: GridColumnDef<Person>[] = [
     ...shared,
     id: "startDate",
     header: "Start date",
-    width: 150,
+    icon: <LineIcon name="date" />,
+    width: 165,
     validate: (value) => (isDate(value) ? null : "Enter a date as YYYY-MM-DD"),
     renderEditor: (editor) => <DateEditor {...editor} label="Start date editor" />,
   },
@@ -156,12 +165,13 @@ export const peopleColumns: GridColumnDef<Person>[] = [
     ...shared,
     id: "remote",
     header: "Remote",
-    width: 120,
+    icon: <LineIcon name="home" />,
+    width: 140,
     validate: oneOf(answers),
     renderEditor: (editor) => <CheckboxEditor {...editor} label="Remote editor" />,
   },
-  { ...shared, id: "phone", header: "Phone", width: 130 },
-  { ...shared, id: "notes", header: "Notes", width: 220 },
+  { ...shared, id: "phone", header: "Phone", icon: <LineIcon name="phone" />, width: 140 },
+  { ...shared, id: "notes", header: "Notes", icon: <LineIcon name="notes" />, width: 220 },
 ];
 
 /** Turns CSV text into rows; any problem rejects the whole file. */

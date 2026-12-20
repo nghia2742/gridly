@@ -11,6 +11,7 @@ import {
   type GridColumnSizingState,
   type GridSortingState,
 } from "@gridly/react";
+import { LineIcon } from "@/components/line-icon";
 import { GridInspector } from "@/components/demos/grid-inspector";
 import { createPeople, parsePeople, peopleColumns, type Person } from "@/components/demos/people";
 import { Button } from "@/components/ui/button";
@@ -81,9 +82,11 @@ export function PlaygroundGrid() {
     <div className="flex min-w-0 flex-col gap-2">
       <div className="flex flex-wrap gap-2 px-2 pb-1">
         <Button type="button" onClick={() => downloadCsv(exportCsv(rows, peopleColumns))}>
+          <LineIcon name="download" />
           Export CSV
         </Button>
-        <label className="inline-flex h-11 cursor-pointer items-center rounded-lg bg-secondary px-4 text-sm font-medium text-secondary-foreground transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring hover:bg-secondary/75 sm:h-10">
+        <label className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg bg-secondary px-4 text-sm font-medium text-secondary-foreground transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring hover:bg-secondary/75 sm:h-10">
+          <LineIcon name="upload" />
           <span>Import CSV</span>
           <input
             type="file"
@@ -103,6 +106,7 @@ export function PlaygroundGrid() {
           aria-pressed={customTheme}
           onClick={() => setCustomTheme((active) => !active)}
         >
+          <LineIcon name="theme" />
           {customTheme ? "Use default theme" : "Use custom theme"}
         </Button>
         <Button
@@ -115,6 +119,7 @@ export function PlaygroundGrid() {
             setNotice(null);
           }}
         >
+          <LineIcon name="undo" />
           Reset table
         </Button>
       </div>
