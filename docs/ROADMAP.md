@@ -2,9 +2,47 @@
 
 ## Product target
 
-Build a portfolio-quality, reusable React data grid library with a Next.js playground.
+Help React developers who use shadcn/ui turn a data table into a form: edit, paste from Excel, validate per column and submit thousands of rows without writing the glue code themselves.
 
-The MVP targets 10,000 rows and demonstrates frontend engineering depth without expanding into a spreadsheet/workbook product.
+The goal, success measures, product decisions and non-goals are in `docs/agents/product.md`. Gridly still targets 10,000 rows and does not expand into a spreadsheet/workbook product.
+
+## Delivery phases
+
+Phases run in order and take precedence over the MVP lists and week plan below. Work marked "no issue yet" needs a backlog issue before it starts.
+
+### Phase 1 — Solid foundation
+- Fix focus and keyboard navigation: after a click, arrow keys and clipboard shortcuts must work (GRID-024).
+- Connect `Grid` to the undo/redo history that already exists in core (GitHub issue 59; GRID-007 covered core only).
+- Cover both with integration and real-browser tests (GRID-025, GRID-026).
+
+**Exit criteria:** a user can click a cell, navigate, edit, paste and undo using only the keyboard from then on, verified in a real browser.
+
+### Checkpoint — Validate the goal
+- Show about 5 developers who use shadcn/ui a short demo and sample code, and ask how they handle bulk editing today.
+
+**Exit criteria:** findings are written down, and the goal is confirmed or revised before Phase 2 starts.
+
+### Phase 2 — Table as a form
+All items: no issue yet.
+- Track changed cells and collect edits until submit.
+- Keep a grid-wide error list that stays attached to the right rows through sorting and filtering.
+- Define submit behavior, including errors in rows hidden by a filter.
+- Add async validation per column.
+- Define how multi-cell paste treats invalid values; today one invalid value rejects the whole paste.
+
+**Exit criteria:** a user can paste a block containing errors, find and fix them, and submit all changes once.
+
+### Phase 3 — Into users' hands
+- Default theme based on shadcn tokens, including dark mode (no issue yet).
+- Select, date picker and checkbox editors through a shadcn registry (no issue yet).
+- 10,000-row performance report (GRID-027).
+- Package build, clean consumer fixture and documentation (GRID-028, GRID-029, GRID-030).
+- Publish the npm beta (Milestone 2).
+
+**Exit criteria:** a developer new to Gridly builds a bulk-edit table from the published docs in under 30 minutes.
+
+### After the beta
+Prioritize by user feedback: drag to fill (GitHub issue 57), column pinning, column resizing and other additions.
 
 ## MVP feature scope
 
@@ -42,7 +80,9 @@ The MVP targets 10,000 rows and demonstrates frontend engineering depth without 
 - WebSocket synchronization.
 - Excel-compatible workbook import/export.
 
-## Six-week implementation plan
+## Original six-week MVP plan
+
+Kept for reference and for the exit criteria of existing GRID issues. The delivery phases above set the current order.
 
 ### Week 1 — Foundation and package boundaries
 - Create pnpm workspace.
@@ -106,7 +146,7 @@ The MVP targets 10,000 rows and demonstrates frontend engineering depth without 
 
 **Exit criteria:** a new project can consume the built package from a tarball; the live demo and documentation explain supported features and limitations.
 
-## Portfolio deliverables
+## Deliverables
 
 - Live Next.js playground.
 - Public Git repository.
@@ -128,4 +168,4 @@ A clean fixture project can install and run the packed package.
 ### Milestone 2 — Public beta
 Publish an initial version only after API, styling, SSR and compatibility checks pass.
 
-Do not make npm publishing a blocker for finishing the portfolio MVP.
+The public beta is part of the product goal and closes Phase 3.
