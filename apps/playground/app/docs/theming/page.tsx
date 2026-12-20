@@ -43,6 +43,8 @@ const tokens = [
   ["--gridly-color-active-ring", "Active cell focus ring"],
   ["--gridly-color-fill-handle", "Handle for drag to fill"],
   ["--gridly-color-pin-shadow", "Shadow at the edge of pinned columns"],
+  ["--gridly-color-changed-marker", "Corner mark of a changed cell in a form"],
+  ["--gridly-color-invalid-bg", "Background of an invalid cell in a form"],
   ["--gridly-spacing-cell-x", "Horizontal cell padding"],
   ["--gridly-border-radius", "Corner radius of the Grid root, inputs and header controls"],
 ];

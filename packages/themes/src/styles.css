@@ -29,6 +29,8 @@
   --gridly-color-control-border: #d1d5db;
   --gridly-color-error: #b91c1c;
   --gridly-color-pin-shadow: rgb(15 23 42 / 18%);
+  --gridly-color-changed-marker: #d97706;
+  --gridly-color-invalid-bg: #fef2f2;
 
   /* Spacing */
   --gridly-spacing-cell-x: 0.625rem;
@@ -392,6 +394,34 @@
   outline: var(--gridly-focus-ring-width) var(--gridly-focus-ring-style)
     var(--gridly-focus-ring-color);
   outline-offset: var(--gridly-focus-ring-offset);
+}
+
+/* A corner mark, so it shows on any background, also selected or pinned. */
+.gridly-cell-changed {
+  background-image: linear-gradient(
+    225deg,
+    var(--gridly-color-changed-marker) 6px,
+    transparent 6px
+  );
+}
+
+/* The underline marks the cell without color alone. */
+.gridly-cell-invalid {
+  background-color: var(--gridly-color-invalid-bg);
+  text-decoration: underline wavy var(--gridly-color-error);
+  text-decoration-skip-ink: none;
+  text-underline-offset: 3px;
+}
+
+.gridly-cell-error {
+  padding: 2px var(--gridly-spacing-cell-x);
+  color: var(--gridly-color-error);
+  background-color: var(--gridly-color-control-bg);
+  border: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-error);
+  border-radius: var(--gridly-border-radius);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  text-decoration: none;
 }
 
 .gridly-cell-selected,

@@ -2,6 +2,15 @@
 export interface FormBindingState {
   /** The cell's value in the original data; undefined for a row the form does not know. */
   originalValue: (rowId: string, columnId: string) => unknown;
+  /** Whether the cell differs from the original data. */
+  isChanged: (rowId: string, columnId: string) => boolean;
+  /** The cell's error message, or undefined when it has none. */
+  errorOf: (rowId: string, columnId: string) => string | undefined;
+}
+
+/** Key of a cell in the form's lookups. */
+export function cellKey(rowId: string, columnId: string): string {
+  return JSON.stringify([rowId, columnId]);
 }
 
 const internals: unique symbol = Symbol("gridly.form");

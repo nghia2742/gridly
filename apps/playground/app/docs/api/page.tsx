@@ -254,6 +254,8 @@ const tokens = [
   ["--gridly-color-control-border", "#d1d5db"],
   ["--gridly-color-error", "#b91c1c"],
   ["--gridly-color-pin-shadow", "rgb(15 23 42 / 18%)"],
+  ["--gridly-color-changed-marker", "#d97706"],
+  ["--gridly-color-invalid-bg", "#fef2f2"],
   ["--gridly-spacing-cell-x", "0.625rem"],
   ["--gridly-spacing-cell-y", "0.375rem"],
   ["--gridly-spacing-header-gap", "0.25rem"],
