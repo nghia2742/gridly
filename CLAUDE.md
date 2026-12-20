@@ -35,20 +35,27 @@ Dependency direction: `apps/playground` → `@gridly/react` → `@gridly/core`. 
 
 ### Edits and data flow
 
-`data` is always consumer-owned. `Grid` keeps no writable copy: every edit builds a new array and calls `onDataChange(nextData)`. Without that callback, edits are silently dropped. There are three separate write paths, so a change to commit behavior usually has to cover all of them:
+`data` is always consumer-owned. `Grid` keeps no writable copy: every edit builds a new array and calls `onDataChange(nextData)`. Without that callback, edits are silently dropped.
 
-- Editor commit: `commitEditor` in `packages/react/src/components/Grid.tsx`. Custom editors (`renderEditor`) validate in `commitCustomEditor` first; the built-in `EditorCell` validates itself.
-- Cut: `clearSelectedCells` in `packages/react/src/clipboard/clipboard.ts`. It runs no validation.
-- Paste: `pasteTsv` in `packages/react/src/clipboard/paste.ts`. It validates every value first, then goes through core's `applyBatch`, all-or-nothing.
+Every edit goes through `writeEdits` in `packages/react/src/components/Grid.tsx`. It applies the edits all-or-nothing with `writeCells` (`packages/react/src/data/writeCells.ts`, built on core's `applyBatch`), records one undo step and calls `onDataChange`. Put new commit behavior there, and send any new kind of edit through it.
 
-Only paste uses the core transaction layer. Core implements `TransactionHistory` (undo/redo), but `Grid` is not wired to it: the transaction `pasteTsv` returns is discarded, and there are no undo/redo shortcuts. `docs/ARCHITECTURE.md` describes the intended flow, not the current one.
+`writeEdits` does not validate; each caller validates first, so a change to validation has to cover all of them:
+
+- Editor commit: `commitEditor` in `Grid.tsx`. Custom editors (`renderEditor`) validate in `commitCustomEditor` first; the built-in `EditorCell` validates itself.
+- Cut: `cutSelection` in `packages/react/src/clipboard/clipboard.ts`.
+- Paste: `pasteTsv` in `packages/react/src/clipboard/paste.ts`.
+- Drag to fill: `fillCells` in `packages/react/src/fill/fillCells.ts`.
+
+Cut, paste and fill skip read-only columns, and one invalid value rejects the whole operation.
+
+Undo and redo (`stepHistory` in `Grid.tsx`) use core's `TransactionHistory` and `replayHistory`. They compare the recorded values with the current `data` first, because the consumer may have rejected or changed an edit, and they do not validate again. See `docs/API.md` section 27.
 
 A column's data field is always `accessorKey ?? id`. Validation precedence is `validate`, then `schema` (Zod), then the default for the editor kind.
 
 ### Grid state
 
-- Sorting, column filters, column widths, pinned columns, cell selection and active cell all go through `useControllableState` (`packages/react/src/state/`), which gives each a single owner: the consumer's prop when defined, otherwise internal state. Use it for any new controllable state.
-- Sorting, filtering and selection are fed into TanStack Table V9 as controlled state. Active cell is Gridly's own (`packages/react/src/focus/`). The open editor is local state in `Grid`. Active cell, selection and editing are deliberately independent.
+- Sorting, column filters, column widths, pinned columns, column order, cell selection and active cell all go through `useControllableState` (`packages/react/src/state/`), which gives each a single owner: the consumer's prop when defined, otherwise internal state. Use it for any new controllable state.
+- Sorting, filtering, selection, pinning and column order are fed into TanStack Table V9 as controlled state. Column widths are Gridly's own (`packages/react/src/columns/layout.ts`). Active cell is Gridly's own (`packages/react/src/focus/`). The open editor is local state in `Grid`. Active cell, selection and editing are deliberately independent.
 - TanStack Virtual renders from the final sorted and filtered row model, with spacer rows above and below.
 - TanStack types stay internal; consumers see the `Grid*` types in `packages/react/src/components/types.ts`.
 - Grid shortcuts ignore IME composition, text inputs and anything inside `[data-gridly-editor]`. Keep those guards when adding shortcuts.

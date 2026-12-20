@@ -27,19 +27,23 @@ gridly/
 ├── packages/
 │   ├── core/                    # Framework-independent logic
 │   │   └── src/
-│   │       ├── data/
-│   │       ├── transactions/
-│   │       ├── history/
-│   │       ├── selection/
-│   │       ├── clipboard/
-│   │       ├── navigation/
+│   │       ├── data/            # Updates, batches and transactions
+│   │       ├── history/         # Undo/redo
+│   │       ├── selection/       # Range and fill calculations
+│   │       ├── clipboard/       # TSV and CSV
 │   │       └── types/
-│   ├── react/                   # React adapter and components
+│   ├── react/                   # React components and TanStack integration
 │   │   └── src/
-│   │       ├── components/
-│   │       ├── editors/
-│   │       ├── hooks/
-│   │       ├── adapters/
+│   │       ├── components/      # Grid, editors, public types
+│   │       ├── data/            # Turns cell edits into next data
+│   │       ├── clipboard/       # Copy, cut and paste
+│   │       ├── fill/            # Drag to fill
+│   │       ├── columns/         # Header, menu, resize, reorder
+│   │       ├── drag/            # Pointer tracking and auto-scroll
+│   │       ├── focus/           # Active cell and DOM focus
+│   │       ├── csv/             # CSV import and export
+│   │       ├── state/           # Controlled/uncontrolled state
+│   │       ├── testing/         # Shared test helpers
 │   │       └── index.ts
 │   └── themes/                  # Optional default styles
 │       └── src/
@@ -57,9 +61,8 @@ Framework-independent modules:
 - Data update operations.
 - Batch updates and transactions.
 - Undo/redo history.
-- Clipboard TSV parsing and serialization.
-- Selection range calculations, if not delegated to the table library.
-- Keyboard-navigation calculations that do not require DOM access.
+- TSV and CSV parsing and serialization.
+- Selection range and fill calculations that the table library does not supply.
 
 It must not import React, Next.js, or browser-only APIs.
 
@@ -70,7 +73,7 @@ React integration:
 - React hooks and adapters.
 - Cell and row rendering.
 - Active editor lifecycle.
-- Focus management and DOM integration.
+- Focus management, keyboard navigation and DOM integration.
 - TanStack Table and TanStack Virtual adapters.
 - Custom renderer/editor extension points.
 
@@ -106,11 +109,13 @@ Keep each state domain under one authoritative owner.
 | Sorting/filtering | Table state, controlled or uncontrolled |
 | Selection | TanStack feature; controlled or uncontrolled |
 | Active cell / focus | Gridly React interaction layer; controlled or uncontrolled |
+| Column pinning / order | TanStack feature; controlled or uncontrolled |
+| Column widths | Gridly React layer; controlled or uncontrolled |
 | Editing session | React integration; RHF for active editor only |
 | History | Gridly core transaction/history layer |
 | Virtual range | TanStack Virtual integration |
 
-Do not create duplicate writable state for the same concept. In particular, selection and active focus are related but not interchangeable. GRID-023 implements single-owner controlled/uncontrolled modes for active cell, cell selection, sorting and column filters; see `docs/API.md` section 26.
+Do not create duplicate writable state for the same concept. In particular, selection and active focus are related but not interchangeable. Active cell, cell selection, sorting, column filters, column widths, pinned columns and column order each have single-owner controlled/uncontrolled modes; see `docs/API.md` section 26.
 
 ## 5. Core interaction concepts
 
@@ -145,12 +150,14 @@ A typical edit follows this flow:
 3. React mounts the active editor.
 4. RHF manages the active editor's input lifecycle.
 5. Zod or a column-provided validator checks the proposed value.
-6. Gridly commits a transaction through the data boundary.
-7. The authoritative data source updates.
-8. History records the transaction.
-9. Relevant table and cell views update.
+6. Gridly turns the edit into immutable next data and one transaction.
+7. History records the transaction as one undo step.
+8. Gridly calls `onDataChange` with the next data.
+9. The consumer updates `data`, and the relevant table and cell views update.
 
-In controlled mode, Gridly emits a proposed change and the consumer remains the source of truth. The API must define whether the consumer must immediately provide updated data and how rejected updates are represented.
+Cut, paste and drag to fill validate their own values, then follow steps 6 to 9. Without `onDataChange`, the edit is dropped and nothing is recorded.
+
+The consumer remains the source of truth and may reject or delay an update; the grid then keeps showing the previous rows. Undo and redo compare each recorded step with the current data before applying it. See `docs/API.md` sections 26 and 27.
 
 ## 7. Transactions and history
 
@@ -202,7 +209,7 @@ Design for:
 
 Do not expose internal stores or require consumers to understand internal transaction classes. Avoid making TanStack-specific types the only way to configure Gridly unless that dependency is intentionally part of the public contract.
 
-See `API.md` for a proposed initial API contract.
+See `API.md` for the current API contract.
 
 ## 10. SSR and browser boundaries
 
