@@ -31,6 +31,10 @@ export type { GridFormBinding } from "./form/binding.js";
 export type {
   GridCellChange,
   GridCellError,
+  GridServerError,
+  GridSubmission,
+  GridSubmitOutcome,
+  GridSubmitResult,
   GridForm,
   GridFormGridProps,
   UseGridFormOptions,
