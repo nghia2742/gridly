@@ -419,7 +419,7 @@ const columns: GridColumnDef<Row>[] = [
 ];
 ```
 
-The playground `/demo` route uses shadcn `Badge` for the status cell and shadcn `Select` for the status editor; shadcn/Tailwind remain playground-only. Structural primitive overrides (swapping `<table>`/`<tr>`/`<td>` themselves, e.g. using shadcn `TableCell` as the `<td>`) are not part of this contract.
+The `/playground` route uses shadcn `Badge` for the status cell and shadcn `Select` for the status editor; shadcn/Tailwind remain playground-only. Structural primitive overrides (swapping `<table>`/`<tr>`/`<td>` themselves, e.g. using shadcn `TableCell` as the `<td>`) are not part of this contract.
 
 ## 26. Controlled and uncontrolled state contract (GRID-023)
 

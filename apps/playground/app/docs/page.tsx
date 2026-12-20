@@ -118,8 +118,8 @@ export default function DocsGettingStartedPage() {
             state for focus, selection, sorting and filters.
           </li>
           <li>
-            <Link href="/playground">Playground</Link> — the full interactive lab with controlled
-            state, theming and CSV tools.
+            <Link href="/playground">Playground</Link> — every feature in one 10,000-row
+            grid.
           </li>
         </ul>
       </DocsSection>

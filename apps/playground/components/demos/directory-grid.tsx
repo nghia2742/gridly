@@ -9,6 +9,7 @@ import {
   type GridColumnFiltersState,
   type GridSortingState,
 } from "@gridly/react";
+import { GridInspector } from "@/components/demos/grid-inspector";
 import { rowStatuses, StatusBadge, type RowStatus } from "@/components/demos/status-badge";
 import { StatusEditor } from "@/components/demos/status-editor";
 import { Button } from "@/components/ui/button";
@@ -60,10 +61,6 @@ const memberColumns: GridColumnDef<Member>[] = [
     ),
   },
 ];
-
-function formatCell(address: CellAddress | null): string {
-  return address === null ? "None" : `${address.rowId} / ${address.columnId}`;
-}
 
 export function DirectoryGridDemo({
   defaultCustomTheme = false,
@@ -132,54 +129,16 @@ export function DirectoryGridDemo({
     );
   }
 
-  const selectedRange = cellSelection.at(-1);
-
   return (
     <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_320px]">
       {grid}
-      <aside className="flex min-w-0 flex-col gap-4 rounded-lg bg-secondary p-4 sm:p-5">
-        <div className="flex flex-col gap-1">
-          <h3 className="text-base font-semibold">Inspector</h3>
-          <p className="text-[13px] leading-relaxed text-muted-foreground">
-            Every value below is controlled state from the public Gridly props.
-          </p>
-        </div>
-
-        <dl className="flex flex-col gap-2 text-sm">
-          <div className="flex min-h-11 items-center justify-between gap-3 rounded-lg bg-card px-3 py-2">
-            <dt className="text-muted-foreground">Active cell</dt>
-            <dd className="text-right font-medium break-words">{formatCell(activeCell)}</dd>
-          </div>
-          <div className="flex min-h-11 items-center justify-between gap-3 rounded-lg bg-card px-3 py-2">
-            <dt className="text-muted-foreground">Selection</dt>
-            <dd className="text-right font-medium">
-              {selectedRange
-                ? `${selectedRange.anchorRowId} / ${selectedRange.anchorColumnId} → ${selectedRange.focusRowId} / ${selectedRange.focusColumnId}`
-                : "None"}
-            </dd>
-          </div>
-          <div className="flex min-h-11 items-center justify-between gap-3 rounded-lg bg-card px-3 py-2">
-            <dt className="text-muted-foreground">Sorting</dt>
-            <dd className="text-right font-medium">
-              {sorting.length === 0
-                ? "None"
-                : sorting.map((entry) => `${entry.id} ${entry.desc ? "desc" : "asc"}`).join(", ")}
-            </dd>
-          </div>
-          <div className="flex min-h-11 items-center justify-between gap-3 rounded-lg bg-card px-3 py-2">
-            <dt className="text-muted-foreground">Filters</dt>
-            <dd className="text-right font-medium">
-              {columnFilters.length === 0
-                ? "None"
-                : columnFilters.map((entry) => `${entry.id}: ${String(entry.value)}`).join(", ")}
-            </dd>
-          </div>
-          <div className="flex min-h-11 items-center justify-between gap-3 rounded-lg bg-card px-3 py-2">
-            <dt className="text-muted-foreground">Rows in data</dt>
-            <dd className="text-right font-medium">{rows.length}</dd>
-          </div>
-        </dl>
-
+      <GridInspector
+        activeCell={activeCell}
+        cellSelection={cellSelection}
+        sorting={sorting}
+        columnFilters={columnFilters}
+        rowCount={rows.length}
+      >
         <div className="flex flex-col gap-2">
           {themeToggle}
           <Button
@@ -191,7 +150,7 @@ export function DirectoryGridDemo({
             Reset demo
           </Button>
         </div>
-      </aside>
+      </GridInspector>
     </div>
   );
 }

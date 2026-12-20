@@ -17,7 +17,7 @@ pnpm typecheck                      # builds packages first
 pnpm test                           # builds packages first, then vitest run
 pnpm build
 pnpm format:check                   # not run by CI; skips docs/, backlogs/ and AGENTS.md
-pnpm --filter playground dev        # Next.js playground
+pnpm --filter playground dev        # Builds packages, then starts the Next.js playground
 
 # Single test file / single test
 pnpm vitest run packages/react/src/components/Grid.sort.test.tsx
@@ -27,7 +27,7 @@ pnpm vitest run packages/react/src/components/Grid.sort.test.tsx -t "part of tes
 pnpm --filter "./packages/*" run build
 ```
 
-**Packages resolve each other through `dist/`, not `src/`.** Running `vitest` directly skips the build, so after changing `packages/core`, rebuild before running `packages/react` tests; after changing either, rebuild before running playground tests or checking the change in the dev server. The exception is `@gridly/themes/styles.css`, which is served from `src/`.
+**Packages resolve each other through `dist/`, not `src/`.** Running `vitest` directly skips the build, so after changing `packages/core`, rebuild before running `packages/react` tests; after changing either, rebuild before running playground tests or checking the change in a running dev server (`pnpm --filter playground dev` builds them once, at startup). The exception is `@gridly/themes/styles.css`, which is served from `src/`.
 
 ## Architecture
 
