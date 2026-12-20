@@ -20,7 +20,7 @@ Các ca đã chạy dùng sự kiện JavaScript bắn thẳng vào phần tử 
 - `/playground`: 8 dòng `m1`–`m8`, cột Name, Team, Score, Status; inspector hiện active cell, selection, sorting, filters. Bấm "Reset demo" trước mỗi ca.
 - `/demo`: 10.000 dòng. Name, Email, Age không `editable`; Status dùng editor Select. Tải lại trang trước mỗi ca.
 
-> Cập nhật 2026-12-20: `/demo` đã gộp vào `/playground`, nay là một bảng 10.000 dòng `p1`–`p10000` (Name, Email, Score, Team, Status; chỉ Email không `editable`). Dữ liệu và kết quả trong các ca bên dưới là của hai trang cũ.
+> Cập nhật 2026-12-20: `/demo` đã gộp vào `/playground`, nay là một bảng 10.000 dòng `p1`–`p10000` (12 cột, tất cả `editable`; filter nằm trong menu cột). Dữ liệu và kết quả trong các ca bên dưới là của hai trang cũ.
 
 **Ưu tiên**: P0 mất dữ liệu hoặc hỏng chức năng chính · P1 luồng thường dùng · P2 ca biên.
 

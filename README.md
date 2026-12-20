@@ -62,7 +62,7 @@ uses the published package. It now includes a documentation site and interactive
   and filtering, custom cells and editors, controlled state, CSV and theming, plus the API
   reference at `/docs/api`.
 - `/playground` — every feature in one 10,000-row grid: editing with validation, sorting, filtering,
-  selection, clipboard, drag to fill, undo/redo, a controlled-state inspector, theme toggle and CSV
+  column pinning and resizing, selection, clipboard, drag to fill, undo/redo, a controlled-state inspector, theme toggle and CSV
   import/export. The status column uses a shadcn `Badge` cell renderer and a shadcn `Select` editor;
   only visible rows plus overscan are in the DOM.
 
@@ -122,7 +122,7 @@ shadcn `Badge` and `Select`. See `docs/API.md` section 25 for the full contract.
 
 ## Controlled and uncontrolled state
 
-`activeCell`, `cellSelection`, `sorting`, and `columnFilters` each support controlled and
+`activeCell`, `cellSelection`, `sorting`, `columnFilters`, `columnSizing`, and `columnPinning` each support controlled and
 uncontrolled ownership without dual writes. Pass the controlled prop to make your state
 authoritative (Gridly only proposes changes via `on*Change`); omit it and optionally pass a
 `default*` prop to let Gridly own the state:

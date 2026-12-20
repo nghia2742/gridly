@@ -43,7 +43,7 @@ All items: no issue yet.
 **Exit criteria:** a developer new to Gridly builds a bulk-edit table from the published docs in under 30 minutes.
 
 ### After the beta
-Prioritize by user feedback: column pinning, column resizing and other additions.
+Prioritize by user feedback. Column pinning and resizing were moved forward on 2026-12-20 and are done; column reordering and other additions remain.
 
 ## MVP feature scope
 
@@ -65,7 +65,7 @@ Prioritize by user feedback: column pinning, column resizing and other additions
 ### Should have
 - Select and date editors.
 - CSV import/export.
-- Column resizing.
+- Column resizing and pinning (done).
 - Custom cell renderer/editor examples.
 
 ### Nice to have
