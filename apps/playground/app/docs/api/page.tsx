@@ -5,7 +5,8 @@ import { DocsPage, DocsSection } from "@/components/docs/docs-page";
 
 export const metadata: Metadata = {
   title: "API reference",
-  description: "Gridly public component props, column definitions, state types, CSV helpers and styling hooks.",
+  description:
+    "Gridly public component props, column definitions, state types, CSV helpers and styling hooks.",
 };
 
 const gridProps = [
@@ -15,41 +16,109 @@ const gridProps = [
   ["className", "string", "Appended after the semantic gridly-grid root class."],
   ["overscan", "number", "Rows rendered above and below the visible window. Default 5."],
   ["rowHeight", "number", "Estimated row height in px before measurement. Default 35."],
-  ["onDataChange", "(nextData: TData[]) => void", "Receives immutable next data when an edit commits."],
-  ["activeCell / defaultActiveCell", "CellAddress | null", "Controlled active cell or initial uncontrolled value."],
+  [
+    "onDataChange",
+    "(nextData: TData[]) => void",
+    "Receives a new array after every edit, cut, paste, fill, undo and redo. Without it, edits are dropped.",
+  ],
+  [
+    "activeCell / defaultActiveCell",
+    "CellAddress | null",
+    "Controlled active cell or initial uncontrolled value.",
+  ],
   ["onActiveCellChange", "(next: CellAddress | null) => void", "Proposed next active cell."],
-  ["cellSelection / defaultCellSelection", "GridCellSelectionState", "Controlled selection ranges or initial uncontrolled value."],
-  ["onCellSelectionChange", "(next: GridCellSelectionState) => void", "Proposed next selection state."],
-  ["sorting / defaultSorting", "GridSortingState", "Controlled sorting or initial uncontrolled value."],
+  [
+    "cellSelection / defaultCellSelection",
+    "GridCellSelectionState",
+    "Controlled selection ranges or initial uncontrolled value.",
+  ],
+  [
+    "onCellSelectionChange",
+    "(next: GridCellSelectionState) => void",
+    "Proposed next selection state.",
+  ],
+  [
+    "sorting / defaultSorting",
+    "GridSortingState",
+    "Controlled sorting or initial uncontrolled value.",
+  ],
   ["onSortingChange", "(next: GridSortingState) => void", "Proposed next sorting state."],
-  ["columnFilters / defaultColumnFilters", "GridColumnFiltersState", "Controlled filters or initial uncontrolled value."],
-  ["onColumnFiltersChange", "(next: GridColumnFiltersState) => void", "Proposed next column filters."],
-  ["columnSizing / defaultColumnSizing", "GridColumnSizingState", "Controlled widths of resized columns or initial uncontrolled value."],
-  ["onColumnSizingChange", "(next: GridColumnSizingState) => void", "Proposed next widths, also during a drag."],
-  ["columnPinning / defaultColumnPinning", "GridColumnPinningState", "Controlled pinned columns or initial uncontrolled value."],
-  ["onColumnPinningChange", "(next: GridColumnPinningState) => void", "Proposed next pinned columns."],
-  ["columnOrder / defaultColumnOrder", "GridColumnOrderState", "Controlled column order or initial uncontrolled value."],
-  ["onColumnOrderChange", "(next: GridColumnOrderState) => void", "Proposed next order of all columns."],
+  [
+    "columnFilters / defaultColumnFilters",
+    "GridColumnFiltersState",
+    "Controlled filters or initial uncontrolled value.",
+  ],
+  [
+    "onColumnFiltersChange",
+    "(next: GridColumnFiltersState) => void",
+    "Proposed next column filters.",
+  ],
+  [
+    "columnSizing / defaultColumnSizing",
+    "GridColumnSizingState",
+    "Controlled widths of resized columns or initial uncontrolled value.",
+  ],
+  [
+    "onColumnSizingChange",
+    "(next: GridColumnSizingState) => void",
+    "Proposed next widths, also during a drag.",
+  ],
+  [
+    "columnPinning / defaultColumnPinning",
+    "GridColumnPinningState",
+    "Controlled pinned columns or initial uncontrolled value.",
+  ],
+  [
+    "onColumnPinningChange",
+    "(next: GridColumnPinningState) => void",
+    "Proposed next pinned columns.",
+  ],
+  [
+    "columnOrder / defaultColumnOrder",
+    "GridColumnOrderState",
+    "Controlled column order or initial uncontrolled value.",
+  ],
+  [
+    "onColumnOrderChange",
+    "(next: GridColumnOrderState) => void",
+    "Proposed next order of all columns.",
+  ],
 ];
 
 const columnProps = [
   ["id", "string", "Stable column identifier (required)."],
   ["accessorKey", "string", "Object-key accessor; falls back to id."],
   ["header", "ReactNode", "Header content rendered in the header cell."],
-  ["editable", "boolean", "Allow editing, cut and paste in this column. Default false."],
+  ["editable", "boolean", "Allow editing, cut, paste and fill in this column. Default false."],
   ["icon", "ReactNode", "Decorative icon before the header text."],
   ["filterable", "boolean", "Offer a filter in the column menu. Default false."],
   ["sortable", "boolean", "Allow sorting from the header and the column menu. Default true."],
   ["pinnable", "boolean", "Allow pinning from the column menu. Default true."],
   ["resizable", "boolean", "Allow resizing from the header. Default true."],
-  ["reorderable", "boolean", "Allow moving by dragging the header or from the column menu. Default true."],
+  [
+    "reorderable",
+    "boolean",
+    "Allow moving by dragging the header or from the column menu. Default true.",
+  ],
   ["width", "number", "Initial width in px. Default 160."],
   ["minWidth / maxWidth", "number", "Limits for resizing in px. Default 60 and unlimited."],
   ["editor", '"text" | "number"', "Built-in editor kind; inferred from value when omitted."],
   ["schema", "ZodTypeAny", "Zod schema overriding default validation."],
-  ["validate", "(value: unknown) => string | null", "Plain validator; takes precedence over schema."],
-  ["cell", "(context: GridCellContext<TData>) => ReactNode", "Custom cell content inside Gridly's td."],
-  ["renderEditor", "(context: GridEditorContext<TData>) => ReactNode", "Custom editor for editable cells."],
+  [
+    "validate",
+    "(value: unknown) => string | null",
+    "Plain validator; takes precedence over schema.",
+  ],
+  [
+    "cell",
+    "(context: GridCellContext<TData>) => ReactNode",
+    "Custom cell content inside Gridly's td.",
+  ],
+  [
+    "renderEditor",
+    "(context: GridEditorContext<TData>) => ReactNode",
+    "Custom editor for editable cells.",
+  ],
 ];
 
 const stateTypesCode = `type CellAddress = { rowId: string; columnId: string };
@@ -265,10 +334,10 @@ export default function ApiReferencePage() {
           </table>
         </div>
         <p>
-          <code>GridColumnDef&lt;TData = unknown&gt;</code> extends{" "}
-          <code>GridColumnMeta</code> with <code>cell</code> and <code>renderEditor</code>. Typing
-          columns as <code>GridColumnDef&lt;Member&gt;[]</code> gives renderer and editor contexts
-          a typed <code>row: Member</code>.
+          <code>GridColumnDef&lt;TData = unknown&gt;</code> extends <code>GridColumnMeta</code> with{" "}
+          <code>cell</code> and <code>renderEditor</code>. Typing columns as{" "}
+          <code>GridColumnDef&lt;Member&gt;[]</code> gives renderer and editor contexts a typed{" "}
+          <code>row: Member</code>.
         </p>
       </DocsSection>
 

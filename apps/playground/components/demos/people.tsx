@@ -33,8 +33,8 @@ function pick<T>(items: readonly T[], index: number): T {
   return items[index % items.length] as T;
 }
 
-export function createPeople(): Person[] {
-  return Array.from({ length: ROW_COUNT }, (_, index) => {
+export function createPeople(count = ROW_COUNT): Person[] {
+  return Array.from({ length: count }, (_, index) => {
     const first = pick(firstNames, index);
     const last = pick(lastNames, index);
     const month = String(1 + ((index * 5) % 12)).padStart(2, "0");

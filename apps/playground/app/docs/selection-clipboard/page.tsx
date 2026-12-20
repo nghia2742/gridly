@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CodeBlock } from "@/components/docs/code-block";
-import { DemoCaption, DocsPage, DocsSection } from "@/components/docs/docs-page";
+import { DemoCaption, DocsPage, DocsSection, DocsTable, Keys } from "@/components/docs/docs-page";
 import { DirectoryGridDemo } from "@/components/demos/directory-grid";
 
 export const metadata: Metadata = {
   title: "Selection and clipboard",
-  description: "Gridly focus, range selection, keyboard navigation and TSV clipboard behavior.",
+  description: "Select cells in Gridly, and copy, cut and paste to and from a spreadsheet.",
 };
 
 const stateCode = `import { useState } from "react";
@@ -38,109 +38,96 @@ export function MembersGrid({ rows }: { rows: Member[] }) {
   );
 }`;
 
-const shortcuts = [
-  ["Arrow keys", "Move the active cell and the selection by visible row and column, clamping at the grid edges."],
-  ["Enter", "Move down one row; activates the first cell when no cell is active."],
-  ["F2", "Open the editor of the active cell when its column is editable."],
-  ["Escape", "Clear active-cell focus and reset cell selection."],
-  ["Shift + Arrow", "Extend the current selection range, keeping its anchor fixed, and scroll to its moving edge."],
-  ["Tab / Shift + Tab", "Enter or leave the cells: the active cell, or else the first cell, is the tab stop."],
-  ["Ctrl/Cmd + C", "Copy the selected cells as TSV."],
-  ["Ctrl/Cmd + X", "Copy, then clear the selected editable cells in one onDataChange commit."],
-  ["Ctrl/Cmd + V", "Validate and paste a TSV matrix from the top-left selected cell as one atomic change."],
-  ["Ctrl/Cmd + Z", "Undo the last edit, cut, paste or fill in one step."],
-  ["Ctrl/Cmd + Shift + Z, Ctrl/Cmd + Y", "Redo the step that was undone."],
-];
-
 export default function SelectionClipboardDocsPage() {
   return (
     <DocsPage
-      title="Selection, keyboard and clipboard"
-      lead="Focus, selection and editing are separate owners by design. Gridly keeps stable row and column identity through sorting and filtering, and exposes keyboard and clipboard interactions through the same typed grid."
+      title="Selection and clipboard"
+      lead="Select cells with the mouse or the keyboard, then copy, cut and paste them, also to and from a spreadsheet."
     >
-      <DocsSection title="Focus and selection">
-        <p>
-          A cell becomes active and takes DOM focus when pressed: it receives <code>gridly-cell-active</code>,{" "}
-          <code>tabIndex=0</code> and <code>aria-current=&quot;true&quot;</code>. Mouse down selects
-          a cell and dragging extends the range, scrolling the grid when you reach its edge; Shift+Arrow extends the current range from its anchor.
-          A range has one active cell, so a selected cell is not necessarily active. Changing{" "}
-          <code>activeCell</code> from your app scrolls it into view but never takes focus from
-          another element.
-        </p>
-        <p>
-          Both domains support controlled and uncontrolled ownership. Pass the controlled prop to
-          keep state in your app; omit it and pass a <code>default*</code> prop to let Gridly own
-          the state. Callbacks always receive the complete next value.
-        </p>
-        <CodeBlock title="controlled focus and selection" code={stateCode} />
-      </DocsSection>
-
-      <DocsSection title="Keyboard and clipboard">
-        <div className="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Interaction</th>
-                <th>Behavior</th>
-              </tr>
-            </thead>
-            <tbody>
-              {shortcuts.map(([key, behavior]) => (
-                <tr key={key}>
-                  <td>
-                    <code>{key}</code>
-                  </td>
-                  <td>{behavior}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p>
-          Clipboard operations use TSV with quoting for tabs, newlines, quotes and leading or
-          trailing whitespace. Copy uses <code>navigator.clipboard.writeText</code> and falls back to{" "}
-          <code>document.execCommand(&quot;copy&quot;)</code> only where the Clipboard API is missing; failures surface an
-          accessible <code>role=&quot;alert&quot;</code> message instead of throwing. Paste
-          validates every cell first and rejects all-or-nothing, so no partial changes are applied.
-          Cut clears cells to an empty string, and is rejected as a whole if any cleared cell fails
-          its column&apos;s validation, so number columns usually cannot be cut. Cut and paste skip
-          columns without <code>editable: true</code>, and report an error when no cell can change.
-          Undo never overwrites a value your app changed in the meantime; it reports an error
-          instead. Grid shortcuts skip IME composition, text inputs and keys originating inside a custom
-          editor, including portals.
-        </p>
-      </DocsSection>
-
-      <DocsSection title="Drag to fill">
-        <p>
-          A selected range shows a small handle in its bottom-right corner. Drag it up, down, left
-          or right to fill the cells next to the selection: one cell is copied, and several cells
-          repeat as a pattern. The grid scrolls when you reach its edge, so a fill can cover rows
-          that are not on screen yet.
-        </p>
-        <p>
-          Releasing the pointer makes one <code>onDataChange</code> call and one undo step.{" "}
-          <kbd>Escape</kbd> cancels without changing anything. Fill follows the same rules as paste:
-          read-only cells are skipped, and one invalid value rejects the whole fill. Values are
-          copied as they are; numbers do not count up.
-        </p>
-      </DocsSection>
-
-      <DocsSection title="Working example">
+      <DocsSection title="Try it">
         <DemoCaption>
-          Click or drag across cells, press Shift+Arrow to extend, and try Ctrl/Cmd+C, X and V from
-          a cell. Drag the handle in the corner of the selection to fill more cells.
-          Ctrl/Cmd+Z takes back any change. Double-click a cell or press F2 to edit it. To try cut, select Team cells: the other
-          columns reject an empty value.
+          Drag across a few cells and press <Keys>Ctrl/Cmd + C</Keys>, then paste them elsewhere. To
+          try cut, use Team cells: the other columns reject an empty value.
         </DemoCaption>
-        <DirectoryGridDemo showThemeToggle />
+        <DirectoryGridDemo />
       </DocsSection>
 
-      <DocsSection title="Related guides">
+      <DocsSection title="Active cell and selection">
         <p>
-          See <Link href="/docs/controlled-state">Controlled state</Link> for the full value/onChange
-          contract and <Link href="/docs/csv">CSV import &amp; export</Link> for file-based
-          serialization.
+          The active cell is the one cell that has focus. The selection is the range that copy, cut,
+          paste and fill work on. Clicking a cell or pressing an arrow key moves both together;
+          extending a range leaves the active cell where it is.
+        </p>
+        <DocsTable
+          head={["To select", "Do this"]}
+          rows={[
+            ["One cell", "Click it, or move to it with the arrow keys."],
+            [
+              "A range",
+              <>
+                Drag across cells, <Keys>Shift + click</Keys> the opposite corner, or press{" "}
+                <Keys>Shift + Arrow keys</Keys>. Dragging past the edge scrolls the grid.
+              </>,
+            ],
+            [
+              "Several ranges",
+              <>
+                Hold <Keys>Ctrl/Cmd</Keys> and click or drag. The same on a selected cell takes it
+                out of the selection.
+              </>,
+            ],
+            ["Nothing", <Keys key="keys">Escape</Keys>],
+          ]}
+        />
+        <p>
+          The corners of a range are stored by row and column ID, so they stay on the same cells
+          when rows are sorted or columns move. If a filter hides a corner, the range comes back
+          with it. All keys are listed in <Link href="/docs/keyboard">Keyboard shortcuts</Link>.
+        </p>
+      </DocsSection>
+
+      <DocsSection title="Copy, cut and paste">
+        <p>
+          The clipboard holds tab-separated text (TSV), the format spreadsheets use. Cut and paste
+          change your data through one <code>onDataChange</code> call and are one undo step each.
+        </p>
+        <ul>
+          <li>
+            <strong>Paste</strong> starts at the top-left cell of the selection and fills as many
+            cells as the clipboard has. Whatever goes past the last row or column is left out; a
+            paste never adds rows.
+          </li>
+          <li>
+            <strong>Paste checks every value first.</strong> Text for a number column is turned into
+            a number. If one value is invalid, nothing is pasted and the grid shows the reason.
+          </li>
+          <li>
+            <strong>Cut</strong> replaces the cells with an empty string. If a column rejects an
+            empty value, the whole cut is rejected, so number columns usually cannot be cut.
+          </li>
+          <li>
+            <strong>Read-only columns</strong> are copied but never changed. If no cell in the
+            target can change, the grid says so.
+          </li>
+        </ul>
+        <p>
+          Error messages show inside the grid for three seconds and are announced to screen readers.
+          Browsers allow clipboard access only on HTTPS or localhost, and may ask the user before a
+          paste.
+        </p>
+      </DocsSection>
+
+      <DocsSection title="Read the state in your app">
+        <p>
+          Pass <code>activeCell</code> and <code>cellSelection</code> to keep them in your own
+          state, or only the callbacks to listen. Changing <code>activeCell</code> from your app
+          scrolls it into view but never takes focus from another element.
+        </p>
+        <CodeBlock title="members-grid.tsx" code={stateCode} />
+        <p>
+          <Link href="/docs/controlled-state">Controlled state</Link> has the rules all state props
+          share. To repeat a selection over more cells, see{" "}
+          <Link href="/docs/fill-undo">Fill &amp; undo</Link>.
         </p>
       </DocsSection>
     </DocsPage>

@@ -1,0 +1,303 @@
+import type { LineIconName } from "@/components/line-icon";
+
+export interface DocsSectionEntry {
+  /** Anchor of the section; a test keeps it equal to the rendered page. */
+  id: string;
+  title: string;
+  /** Words people search for that the title does not contain. */
+  keywords?: string;
+}
+
+export interface DocsPageEntry {
+  href: string;
+  label: string;
+  icon: LineIconName;
+  sections: DocsSectionEntry[];
+}
+
+/** Every documentation page, in reading order. The navigation, search, outline and pager use it. */
+export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
+  {
+    title: "Start",
+    pages: [
+      {
+        href: "/docs",
+        label: "Getting started",
+        icon: "book",
+        sections: [
+          { id: "try-it", title: "Try it", keywords: "demo example" },
+          { id: "installation", title: "Installation", keywords: "install pnpm setup package" },
+          {
+            id: "render-your-first-grid",
+            title: "Render your first grid",
+            keywords: "quick start data columns getRowId onDataChange next.js use client",
+          },
+          { id: "current-limits", title: "Current limits", keywords: "height async dark hide" },
+          { id: "next-steps", title: "Next steps" },
+        ],
+      },
+    ],
+  },
+  {
+    title: "Cells",
+    pages: [
+      {
+        href: "/docs/editing",
+        label: "Editing & validation",
+        icon: "edit",
+        sections: [
+          { id: "try-it", title: "Try it", keywords: "demo example" },
+          {
+            id: "column-editors",
+            title: "Column editors",
+            keywords: "editable text number F2 double-click",
+          },
+          {
+            id: "validation-order",
+            title: "Validation order",
+            keywords: "validate schema zod error",
+          },
+          {
+            id: "commit-and-cancel",
+            title: "Commit and cancel",
+            keywords: "enter escape tab blur save onDataChange",
+          },
+        ],
+      },
+      {
+        href: "/docs/selection-clipboard",
+        label: "Selection & clipboard",
+        icon: "select",
+        sections: [
+          { id: "try-it", title: "Try it", keywords: "demo example" },
+          {
+            id: "active-cell-and-selection",
+            title: "Active cell and selection",
+            keywords: "focus range shift ctrl click drag",
+          },
+          {
+            id: "copy-cut-and-paste",
+            title: "Copy, cut and paste",
+            keywords: "excel tsv spreadsheet",
+          },
+          {
+            id: "read-the-state-in-your-app",
+            title: "Read the state in your app",
+            keywords: "activeCell cellSelection controlled",
+          },
+        ],
+      },
+      {
+        href: "/docs/fill-undo",
+        label: "Fill & undo",
+        icon: "fill",
+        sections: [
+          { id: "try-it", title: "Try it", keywords: "demo example" },
+          { id: "drag-to-fill", title: "Drag to fill", keywords: "handle repeat pattern autofill" },
+          { id: "undo-and-redo", title: "Undo and redo", keywords: "history ctrl z y" },
+          {
+            id: "when-your-app-changes-the-data",
+            title: "When your app changes the data",
+            keywords: "conflict reject history",
+          },
+          {
+            id: "start-with-an-empty-history",
+            title: "Start with an empty history",
+            keywords: "key reset",
+          },
+        ],
+      },
+      {
+        href: "/docs/custom-cells",
+        label: "Custom cells & editors",
+        icon: "custom",
+        sections: [
+          { id: "try-it", title: "Try it", keywords: "demo example select" },
+          { id: "cell-rendering", title: "Cell rendering", keywords: "cell context renderer" },
+          {
+            id: "custom-editor-lifecycle",
+            title: "Custom editor lifecycle",
+            keywords: "renderEditor commit cancel select date checkbox",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    title: "Columns and rows",
+    pages: [
+      {
+        href: "/docs/columns",
+        label: "Columns",
+        icon: "columns",
+        sections: [
+          { id: "try-it", title: "Try it", keywords: "demo example" },
+          { id: "column-menu", title: "Column menu", keywords: "dots settings options" },
+          {
+            id: "widths",
+            title: "Widths",
+            keywords: "resize width minWidth maxWidth columnSizing",
+          },
+          { id: "pinning", title: "Pinning", keywords: "freeze sticky columnPinning left right" },
+          { id: "order", title: "Order", keywords: "reorder move drag columnOrder" },
+          {
+            id: "keep-the-layout-in-your-app",
+            title: "Keep the layout in your app",
+            keywords: "controlled save state",
+          },
+        ],
+      },
+      {
+        href: "/docs/sorting-filtering",
+        label: "Sorting & filtering",
+        icon: "sort",
+        sections: [
+          { id: "try-it", title: "Try it", keywords: "demo example" },
+          { id: "sorting", title: "Sorting", keywords: "sortable ascending descending" },
+          { id: "filtering", title: "Filtering", keywords: "filterable search contains" },
+          { id: "row-identity", title: "Row identity", keywords: "getRowId stable id" },
+          {
+            id: "controlled-and-uncontrolled",
+            title: "Controlled and uncontrolled",
+            keywords: "defaultSorting defaultColumnFilters",
+          },
+        ],
+      },
+      {
+        href: "/docs/csv",
+        label: "CSV import & export",
+        icon: "download",
+        sections: [
+          { id: "try-it", title: "Try it", keywords: "demo example" },
+          {
+            id: "export-and-import-helpers",
+            title: "Export and import helpers",
+            keywords: "exportCsv importCsv file",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    title: "Your app",
+    pages: [
+      {
+        href: "/docs/controlled-state",
+        label: "Controlled state",
+        icon: "state",
+        sections: [
+          { id: "try-it", title: "Try it", keywords: "demo example" },
+          {
+            id: "state-domains-and-props",
+            title: "State domains and props",
+            keywords: "default on change callback",
+          },
+          { id: "examples", title: "Examples", keywords: "useState uncontrolled" },
+          { id: "edge-cases", title: "Edge cases", keywords: "reset null reject" },
+        ],
+      },
+      {
+        href: "/docs/theming",
+        label: "Theming",
+        icon: "theme",
+        sections: [
+          { id: "try-it", title: "Try it", keywords: "demo example" },
+          { id: "import-and-override", title: "Import and override", keywords: "css stylesheet" },
+          {
+            id: "selected-tokens",
+            title: "Selected tokens",
+            keywords: "variables color custom properties",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    title: "Reference",
+    pages: [
+      {
+        href: "/docs/keyboard",
+        label: "Keyboard shortcuts",
+        icon: "keyboard",
+        sections: [
+          { id: "move-and-select", title: "Move and select", keywords: "arrow tab enter shift" },
+          { id: "edit", title: "Edit", keywords: "F2 enter escape" },
+          {
+            id: "clipboard-and-history",
+            title: "Clipboard and history",
+            keywords: "ctrl cmd copy cut paste undo redo",
+          },
+          { id: "column-headers", title: "Column headers", keywords: "sort menu" },
+          { id: "cancel-a-drag", title: "Cancel a drag", keywords: "escape" },
+          {
+            id: "when-shortcuts-are-ignored",
+            title: "When shortcuts are ignored",
+            keywords: "ime composition input",
+          },
+        ],
+      },
+      {
+        href: "/docs/api",
+        label: "API reference",
+        icon: "code",
+        sections: [
+          {
+            id: "props",
+            title: "Grid props",
+            keywords: "data columns getRowId className overscan rowHeight onDataChange",
+          },
+          {
+            id: "columns",
+            title: "Column definition",
+            keywords: "GridColumnDef accessorKey header editable filterable width icon",
+          },
+          {
+            id: "contexts",
+            title: "Renderer and editor contexts",
+            keywords: "GridCellContext GridEditorContext",
+          },
+          { id: "state-types", title: "State types", keywords: "GridSortingState CellAddress" },
+          { id: "csv", title: "CSV helpers", keywords: "exportCsv importCsv" },
+          { id: "exports", title: "Exported types", keywords: "typescript" },
+          { id: "styling", title: "Styling", keywords: "class token css variable" },
+        ],
+      },
+    ],
+  },
+];
+
+export const docsPages: DocsPageEntry[] = docsGroups.flatMap((group) => group.pages);
+
+export interface DocsSearchResult {
+  href: string;
+  title: string;
+  /** Page the section belongs to; absent for a page itself. */
+  page?: string;
+}
+
+/** Pages whose name has every word, then sections that match at least one word themselves. */
+export function searchDocs(query: string): DocsSearchResult[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  const pageHits: DocsSearchResult[] = [];
+  const sectionHits: DocsSearchResult[] = [];
+  for (const page of docsPages) {
+    const label = page.label.toLowerCase();
+    if (words.every((word) => label.includes(word))) {
+      pageHits.push({ href: page.href, title: page.label });
+    }
+    for (const section of page.sections) {
+      const text = `${section.title} ${section.keywords ?? ""}`.toLowerCase();
+      const matches =
+        words.some((word) => text.includes(word)) &&
+        words.every((word) => text.includes(word) || label.includes(word));
+      if (!matches) continue;
+      sectionHits.push({
+        href: `${page.href}#${section.id}`,
+        title: section.title,
+        page: page.label,
+      });
+    }
+  }
+  return [...pageHits, ...sectionHits];
+}

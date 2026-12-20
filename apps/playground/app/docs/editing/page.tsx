@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CodeBlock } from "@/components/docs/code-block";
-import { DemoCaption, DocsPage, DocsSection } from "@/components/docs/docs-page";
+import { DemoCaption, DocsPage, DocsSection, Keys } from "@/components/docs/docs-page";
 import { DirectoryGridDemo } from "@/components/demos/directory-grid";
 
 export const metadata: Metadata = {
@@ -9,33 +9,33 @@ export const metadata: Metadata = {
   description: "Gridly text and number editors, validation order, and commit/cancel behavior.",
 };
 
-const editorCode = `import type { GridColumnDef } from "@gridly/react";
+const editorCode = `import { z } from "zod";
+import type { GridColumnDef } from "@gridly/react";
 
-type Member = { id: string; name: string; score: number; status: string };
+type Member = { id: string; name: string; score: number; note: string };
 
 const columns: GridColumnDef<Member>[] = [
   {
     id: "name",
-    accessorKey: "name",
     header: "Name",
     editable: true,
+    // Return a message to reject the value, or null to accept it.
     validate: (value) =>
       typeof value === "string" && value.trim().length >= 2
         ? null
         : "Name must be at least 2 characters",
   },
-  { id: "score", accessorKey: "score", header: "Score", editable: true, editor: "number" },
   {
-    id: "status",
-    accessorKey: "status",
-    header: "Status",
+    id: "score",
+    header: "Score",
     editable: true,
-    validate: (value) =>
-      value === "active" || value === "paused" ? null : "Choose active or paused",
+    editor: "number",
+    schema: z.number().min(0).max(100),
   },
+  { id: "note", header: "Note", editable: true },
 ];`;
 
-const validationCode = `<Grid
+const commitCode = `<Grid
   data={rows}
   columns={columns}
   getRowId={(row) => row.id}
@@ -46,80 +46,75 @@ export default function EditingDocsPage() {
   return (
     <DocsPage
       title="Editing and validation"
-      lead="Edit cells in place with the built-in text and number editors. Every proposed value is validated before it crosses the immutable onDataChange boundary, and invalid values never replace your data."
+      lead="Edit cells in place with the built-in text and number editors. Every value is checked first, and an invalid one never reaches your data."
     >
+      <DocsSection title="Try it">
+        <DemoCaption>
+          Double-click a cell or press <Keys>F2</Keys> on it. Try a name with one letter to see a
+          validation message. Status uses a custom editor.
+        </DemoCaption>
+        <DirectoryGridDemo />
+      </DocsSection>
+
       <DocsSection title="Column editors">
         <p>
-          Editing is opt-in per column with <code>editable: true</code>. Double-clicking an editable
-          cell, or pressing F2 on it, mounts one editor inside that cell only; every other cell stays a plain read-only
-          cell. The editor kind defaults to <code>number</code> when the current value is a number,
-          and <code>text</code> otherwise. Set <code>editor</code> explicitly when the initial value
-          is not enough.
+          Set <code>editable: true</code> on each column that may change. The same setting allows
+          cut, paste and fill in that column. Double-clicking a cell, or pressing <Keys>F2</Keys> on
+          it, opens one editor inside that cell.
         </p>
-        <CodeBlock title="column definitions" code={editorCode} />
+        <CodeBlock title="columns.tsx" code={editorCode} />
         <p>
-          A number editor accepts numeric input and parses it to a number. An empty number input
-          becomes <code>undefined</code>, which the default number validator rejects unless a column
-          schema allows it. Text editors keep strings as entered.
+          Without <code>editor</code>, a cell that holds a number gets the number editor and any
+          other cell the text editor. Set it yourself when cells can be empty. The number editor
+          saves numbers; left empty, it proposes <code>undefined</code>, which is rejected unless
+          the column&apos;s own rules allow it.
         </p>
       </DocsSection>
 
-      <DocsSection title="Validation lifecycle">
+      <DocsSection title="Validation order">
+        <p>Gridly uses the first of these that a column has:</p>
+        <ol>
+          <li>
+            <code>validate</code>, a function that returns a message or <code>null</code>.
+          </li>
+          <li>
+            <code>schema</code>, a Zod schema. Its first message is shown.
+          </li>
+          <li>The default: a string for text, a number for numbers.</li>
+        </ol>
         <p>
-          When a value is committed, Gridly checks it in this order:{" "}
-          <code>column.validate</code>, then <code>column.schema</code> (a Zod schema), then the
-          built-in default for the editor kind. The first failure keeps the editor open, shows an
-          accessible <code>role=&quot;alert&quot;</code> message, and leaves{" "}
-          <code>onDataChange</code> untouched.
+          Paste, cut and fill use the same rules, but reject the whole operation when one value is
+          invalid. Write messages that make sense there too.
         </p>
+      </DocsSection>
+
+      <DocsSection title="Commit and cancel">
         <ul>
           <li>
-            <strong>Enter</strong> commits the value after validation. A valid commit builds
-            immutable next data, calls <code>onDataChange</code>, and closes the editor.
+            <Keys>Enter</Keys> checks the value and saves it. If it is invalid, the editor stays
+            open with the message next to it, and typing clears the message.
           </li>
           <li>
-            <strong>Escape</strong> and <strong>blur</strong> (including Tab moving focus away)
-            cancel without calling <code>onDataChange</code>.
+            <Keys>Escape</Keys> closes the editor without saving.
           </li>
           <li>
-            After a commit or Escape, focus returns to the cell, so the arrow keys keep working.
+            Leaving the cell, with <Keys>Tab</Keys> or a click elsewhere, also closes it without
+            saving.
           </li>
           <li>
-            <strong>Ctrl/Cmd+Z</strong> undoes a committed edit and{" "}
-            <strong>Ctrl/Cmd+Shift+Z</strong> redoes it, through the same <code>onDataChange</code>.
-          </li>
-          <li>
-            Typing again clears the validation message. The editor stays mounted until a valid
-            commit or cancel.
-          </li>
-          <li>
-            Grid keyboard shortcuts skip text inputs and active IME composition, so editors are
-            never hijacked.
+            After <Keys>Enter</Keys> or <Keys>Escape</Keys>, focus returns to the cell, so the arrow
+            keys keep working.
           </li>
         </ul>
-        <CodeBlock title="commit boundary" code={validationCode} />
         <p>
-          If <code>onDataChange</code> is omitted, or if the consumer does not write the proposed
-          rows back into <code>data</code>, the editor still closes and the Grid keeps rendering the
-          consumer&apos;s previous data. Source data is always consumer-authoritative.
+          A saved value arrives in <code>onDataChange</code> as a new array. Your app owns the data:
+          if it does not store that array, the editor still closes and the grid shows the old value.
         </p>
-      </DocsSection>
-
-      <DocsSection title="Working example">
-        <DemoCaption>
-          Double-click a name, score or status cell, or press F2 on it. Name validation rejects values shorter than
-          two characters; the status column uses a custom shadcn Select editor rendered through{" "}
-          <code>renderEditor</code>.
-        </DemoCaption>
-        <DirectoryGridDemo showThemeToggle />
-      </DocsSection>
-
-      <DocsSection title="Related guides">
+        <CodeBlock title="members-grid.tsx" code={commitCode} />
         <p>
-          Custom renderers and editors are covered in{" "}
-          <Link href="/docs/custom-cells">Custom cells &amp; editors</Link>. To keep sorting,
-          filtering or focus in your own state, see{" "}
-          <Link href="/docs/controlled-state">Controlled state</Link>.
+          Every saved edit can be undone; see <Link href="/docs/fill-undo">Fill &amp; undo</Link>.
+          For selects, dates and other controls, see{" "}
+          <Link href="/docs/custom-cells">Custom cells &amp; editors</Link>.
         </p>
       </DocsSection>
     </DocsPage>

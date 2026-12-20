@@ -35,7 +35,7 @@ function downloadCsv(text: string) {
 }
 
 export function PlaygroundGrid() {
-  const [rows, setRows] = useState<Person[]>(createPeople);
+  const [rows, setRows] = useState<Person[]>(() => createPeople());
   // A new key starts the grid with an empty undo history for a new dataset.
   const [dataset, setDataset] = useState(0);
   const [customTheme, setCustomTheme] = useState(false);

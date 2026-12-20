@@ -27,7 +27,7 @@ const features: Array<[GlyphName, string, string]> = [
 
 export default function PlaygroundPage() {
   return (
-    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-2 px-2 pb-2 sm:px-3 sm:pb-3">
+    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-2 p-2 pt-(--header-height) sm:p-3 sm:pt-(--header-height)">
       <header className="site-enter flex flex-col gap-3 rounded-lg bg-card p-5 sm:p-8">
         <h1 className="text-[clamp(2.5rem,5vw,4.5rem)] leading-[0.92] font-bold tracking-[-0.04em]">
           Playground
