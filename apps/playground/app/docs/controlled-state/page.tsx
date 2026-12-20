@@ -55,6 +55,8 @@ const domains = [
   ["Cell selection", "cellSelection", "defaultCellSelection", "onCellSelectionChange", "[]"],
   ["Sorting", "sorting", "defaultSorting", "onSortingChange", "[]"],
   ["Column filters", "columnFilters", "defaultColumnFilters", "onColumnFiltersChange", "[]"],
+  ["Column widths", "columnSizing", "defaultColumnSizing", "onColumnSizingChange", "{}"],
+  ["Pinned columns", "columnPinning", "defaultColumnPinning", "onColumnPinningChange", "{ left: [], right: [] }"],
 ];
 
 export default function ControlledStateDocsPage() {
@@ -134,7 +136,7 @@ export default function ControlledStateDocsPage() {
       <DocsSection title="Working example">
         <DemoCaption>
           This grid controls active cell, selection, sorting and filters in component state. Edit
-          an input, sort, select or filter and watch the inspector update with the same values
+          a cell, sort, select or filter and watch the line below it update with the same values
           passed to Gridly.
         </DemoCaption>
         <DirectoryGridDemo showInspector />

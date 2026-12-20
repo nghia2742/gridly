@@ -4,6 +4,7 @@ import { describe, it, expect, beforeAll, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import { createElement } from "react";
 import type { CellAddress } from "@gridly/core";
+import { filterInput } from "../testing/columnMenu.js";
 import { Grid } from "./Grid.js";
 import type {
   GridCellSelectionState,
@@ -58,10 +59,6 @@ function tdOf(text: string): HTMLElement {
 
 function sortButton(name: string): HTMLElement {
   return screen.getByRole("button", { name }) as HTMLElement;
-}
-
-function filterInput(): HTMLInputElement {
-  return screen.getByLabelText(/Filter Name/) as HTMLInputElement;
 }
 
 function gridRoot(): HTMLElement {

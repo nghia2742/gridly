@@ -66,7 +66,7 @@ The MVP is the public npm beta. It is complete when a developer can build a bulk
 
 ### After the MVP
 
-Prioritized by user feedback: column pinning, column resizing, column reordering and other editor types.
+Prioritized by user feedback: column reordering and other editor types. Column pinning and resizing were planned here but moved forward on 2026-12-20; see `docs/API.md` section 29.
 
 CSV import/export and custom cell renderers/editors already exist. Keep them working, but do not extend them for the MVP beyond what the registry editors need.
 

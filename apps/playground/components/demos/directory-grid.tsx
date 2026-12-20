@@ -9,9 +9,10 @@ import {
   type GridColumnFiltersState,
   type GridSortingState,
 } from "@gridly/react";
+import { SelectEditor } from "@/components/demos/cell-editors";
+import { LineIcon } from "@/components/line-icon";
 import { GridInspector } from "@/components/demos/grid-inspector";
 import { rowStatuses, StatusBadge, type RowStatus } from "@/components/demos/status-badge";
-import { StatusEditor } from "@/components/demos/status-editor";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -39,6 +40,7 @@ const memberColumns: GridColumnDef<Member>[] = [
     id: "name",
     accessorKey: "name",
     header: "Name",
+    icon: <LineIcon name="person" />,
     editable: true,
     filterable: true,
     validate: (value) =>
@@ -46,18 +48,36 @@ const memberColumns: GridColumnDef<Member>[] = [
         ? null
         : "Name must be at least 2 characters",
   },
-  { id: "team", accessorKey: "team", header: "Team", editable: true, filterable: true },
-  { id: "score", accessorKey: "score", header: "Score", editable: true, editor: "number" },
+  {
+    id: "team",
+    accessorKey: "team",
+    header: "Team",
+    icon: <LineIcon name="team" />,
+    editable: true,
+    filterable: true,
+  },
+  {
+    id: "score",
+    accessorKey: "score",
+    header: "Score",
+    icon: <LineIcon name="score" />,
+    width: 140,
+    editable: true,
+    editor: "number",
+    cell: ({ value }) => <span className="block text-right tabular-nums">{String(value)}</span>,
+  },
   {
     id: "status",
     accessorKey: "status",
     header: "Status",
+    icon: <LineIcon name="status" />,
+    width: 165,
     editable: true,
     validate: (value) =>
       rowStatuses.includes(value as RowStatus) ? null : "Choose active, pending or paused",
     cell: ({ value }) => <StatusBadge status={value as RowStatus} />,
-    renderEditor: ({ value, commit, cancel }) => (
-      <StatusEditor value={value} commit={commit} cancel={cancel} />
+    renderEditor: (editor) => (
+      <SelectEditor {...editor} label="Status editor" options={rowStatuses} />
     ),
   },
 ];
@@ -92,10 +112,10 @@ export function DirectoryGridDemo({
     <Button
       type="button"
       variant="secondary"
-      className={showInspector ? "bg-card hover:bg-background" : undefined}
       aria-pressed={customTheme}
       onClick={() => setCustomTheme((active) => !active)}
     >
+      <LineIcon name="theme" />
       {customTheme ? "Use default theme" : "Use custom theme"}
     </Button>
   ) : null;
@@ -130,7 +150,14 @@ export function DirectoryGridDemo({
   }
 
   return (
-    <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_320px]">
+    <div className="flex min-w-0 flex-col gap-2">
+      <div className="flex flex-wrap justify-end gap-2">
+        {themeToggle}
+        <Button type="button" variant="secondary" onClick={resetDemo}>
+          <LineIcon name="undo" />
+          Reset demo
+        </Button>
+      </div>
       {grid}
       <GridInspector
         activeCell={activeCell}
@@ -138,19 +165,7 @@ export function DirectoryGridDemo({
         sorting={sorting}
         columnFilters={columnFilters}
         rowCount={rows.length}
-      >
-        <div className="flex flex-col gap-2">
-          {themeToggle}
-          <Button
-            type="button"
-            variant="secondary"
-            className="bg-card hover:bg-background"
-            onClick={resetDemo}
-          >
-            Reset demo
-          </Button>
-        </div>
-      </GridInspector>
+      />
     </div>
   );
 }

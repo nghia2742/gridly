@@ -24,6 +24,10 @@ const gridProps = [
   ["onSortingChange", "(next: GridSortingState) => void", "Proposed next sorting state."],
   ["columnFilters / defaultColumnFilters", "GridColumnFiltersState", "Controlled filters or initial uncontrolled value."],
   ["onColumnFiltersChange", "(next: GridColumnFiltersState) => void", "Proposed next column filters."],
+  ["columnSizing / defaultColumnSizing", "GridColumnSizingState", "Controlled widths of resized columns or initial uncontrolled value."],
+  ["onColumnSizingChange", "(next: GridColumnSizingState) => void", "Proposed next widths, also during a drag."],
+  ["columnPinning / defaultColumnPinning", "GridColumnPinningState", "Controlled pinned columns or initial uncontrolled value."],
+  ["onColumnPinningChange", "(next: GridColumnPinningState) => void", "Proposed next pinned columns."],
 ];
 
 const columnProps = [
@@ -31,7 +35,13 @@ const columnProps = [
   ["accessorKey", "string", "Object-key accessor; falls back to id."],
   ["header", "ReactNode", "Header content rendered in the header cell."],
   ["editable", "boolean", "Allow editing, cut and paste in this column. Default false."],
-  ["filterable", "boolean", "Render a header filter input. Default false."],
+  ["icon", "ReactNode", "Decorative icon before the header text."],
+  ["filterable", "boolean", "Offer a filter in the column menu. Default false."],
+  ["sortable", "boolean", "Allow sorting from the header and the column menu. Default true."],
+  ["pinnable", "boolean", "Allow pinning from the column menu. Default true."],
+  ["resizable", "boolean", "Allow resizing from the header. Default true."],
+  ["width", "number", "Initial width in px. Default 160."],
+  ["minWidth / maxWidth", "number", "Limits for resizing in px. Default 60 and unlimited."],
   ["editor", '"text" | "number"', "Built-in editor kind; inferred from value when omitted."],
   ["schema", "ZodTypeAny", "Zod schema overriding default validation."],
   ["validate", "(value: unknown) => string | null", "Plain validator; takes precedence over schema."],
@@ -46,6 +56,9 @@ type GridSortingState = GridSort[];
 
 type GridColumnFilter = { id: string; value: unknown };
 type GridColumnFiltersState = GridColumnFilter[];
+
+type GridColumnSizingState = Record<string, number>;
+type GridColumnPinningState = { left: string[]; right: string[] };
 
 type GridCellSelectionRange = {
   anchorRowId: string;
@@ -96,6 +109,8 @@ const exportedTypes = [
   "GridColumnFilter",
   "GridColumnFiltersState",
   "GridColumnMeta",
+  "GridColumnPinningState",
+  "GridColumnSizingState",
   "GridEditorContext",
   "GridEditorRenderer",
   "GridSort",
@@ -116,7 +131,22 @@ const classes = [
   ["gridly-sort-indicator", "Sort direction mark inside the sort button"],
   ["gridly-empty-row", "Row shown when filters match nothing"],
   ["gridly-empty-cell", "Single cell of the empty row"],
-  ["gridly-filter-input", "Header filter input"],
+  ["gridly-filter-input", "Filter and width input in the column menu"],
+  ["gridly-header-cell-pinned", "Header cell of a pinned column"],
+  ["gridly-header-content", "Row with the controls inside a header cell"],
+  ["gridly-header-label", "Header text"],
+  ["gridly-header-state", "Icon that shows a filtered column"],
+  ["gridly-column-menu-button", "Button that opens the column menu"],
+  ["gridly-column-menu", "Column menu panel"],
+  ["gridly-column-menu-section", "Sort, filter, pin or width group in the menu"],
+  ["gridly-column-menu-title", "Title of a menu group"],
+  ["gridly-column-menu-item", "Button in the column menu"],
+  ["gridly-resize-handle", "Drag handle on the edge of a header cell"],
+  ["gridly-header-icon", "Icon before the header text (icon on the column)"],
+  ["gridly-pin-shadow", "Shadow where columns scroll under a pinned one"],
+  ["gridly-resize-guide", "Line over the rows while a column is resized"],
+  ["gridly-resize-size", "Current width shown while a column is resized"],
+  ["gridly-cell-pinned", "Data cell of a pinned column"],
   ["gridly-row", "Visible data row"],
   ["gridly-cell", "Data cell"],
   ["gridly-cell-active", "Active/focused cell modifier"],
@@ -148,6 +178,7 @@ const tokens = [
   ["--gridly-color-control-bg", "#ffffff"],
   ["--gridly-color-control-border", "#d1d5db"],
   ["--gridly-color-error", "#b91c1c"],
+  ["--gridly-color-pin-shadow", "rgb(15 23 42 / 18%)"],
   ["--gridly-spacing-cell-x", "0.625rem"],
   ["--gridly-spacing-cell-y", "0.375rem"],
   ["--gridly-spacing-header-gap", "0.25rem"],

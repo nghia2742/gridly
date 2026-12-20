@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { exportCsv, importCsv, type CsvImportResult, type GridColumnDef } from "@gridly/react";
+import { LineIcon } from "@/components/line-icon";
 import { Button } from "@/components/ui/button";
 
 type CsvRow = {
@@ -42,9 +43,11 @@ export function CsvDemo() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
         <Button type="button" onClick={handleExport}>
+          <LineIcon name="download" />
           Export source rows as CSV
         </Button>
-        <label className="inline-flex h-11 cursor-pointer items-center rounded-lg bg-secondary px-4 sm:h-10 text-sm font-medium text-secondary-foreground transition-colors hover:bg-secondary/75 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring">
+        <label className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg bg-secondary px-4 sm:h-10 text-sm font-medium text-secondary-foreground transition-colors hover:bg-secondary/75 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring">
+          <LineIcon name="upload" />
           <span>Import a CSV file</span>
           <input
             type="file"

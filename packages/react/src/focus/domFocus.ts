@@ -35,6 +35,7 @@ export function scrollCellIntoView(
   container: HTMLElement,
   header: HTMLElement | null,
   cell: HTMLElement,
+  pinnedWidth: { left: number; right: number } = { left: 0, right: 0 },
 ): void {
   const containerRect = container.getBoundingClientRect();
   const cellRect = cell.getBoundingClientRect();
@@ -51,8 +52,11 @@ export function scrollCellIntoView(
     container.scrollTop += Math.ceil(Math.min(cellRect.bottom - bottom, cellRect.top - top));
   }
 
-  const left = containerRect.left + container.clientLeft;
-  const right = left + container.clientWidth;
+  // A pinned column is always in view; the others scroll between the pinned ones.
+  if (cell.dataset.pinned !== undefined) return;
+  const viewLeft = containerRect.left + container.clientLeft;
+  const left = viewLeft + pinnedWidth.left;
+  const right = viewLeft + container.clientWidth - pinnedWidth.right;
   if (cellRect.left < left) {
     container.scrollLeft -= Math.ceil(left - cellRect.left);
   } else if (cellRect.right > right) {

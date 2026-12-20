@@ -6,7 +6,7 @@ import { DirectoryGridDemo } from "@/components/demos/directory-grid";
 
 export const metadata: Metadata = {
   title: "Sorting and filtering",
-  description: "Header sorting, column filter inputs and stable identity in Gridly.",
+  description: "Header sorting, the column menu, pinning, widths and stable identity in Gridly.",
 };
 
 const code = `import { useState } from "react";
@@ -46,14 +46,15 @@ export default function SortingFilteringDocsPage() {
   return (
     <DocsPage
       title="Sorting and filtering"
-      lead="Sort by clicking a header control and filter from a header input. Sorting and filtering run against the final displayed row model, so virtualization and stable row identity stay coherent."
+      lead="Sort by clicking a header control and filter from the column menu. Sorting and filtering run against the final displayed row model, so virtualization and stable row identity stay coherent."
     >
       <DocsSection title="Enable sorting and filtering">
         <p>
           Every column header renders a button with a sort indicator. Clicking it — or pressing Enter or
           Space while focused — toggles ascending, descending and unsorted states, and{" "}
           <code>aria-sort</code> on the header cell reflects the current direction. Set <code>filterable: true</code>{" "}
-          on a column to render a header filter input wired to that column&apos;s filter value.
+          on a column to add a filter to the menu that opens from the dots in its header. A filter keeps rows
+          whose value contains the text, ignoring case.
         </p>
         <CodeBlock title="sortable and filterable columns" code={code} />
         <p>
@@ -62,6 +63,22 @@ export default function SortingFilteringDocsPage() {
           matches, the grid shows &quot;No matching rows&quot;. Cell
           selection corners stay pinned by stable IDs across sorts and return when a filtered corner
           is shown again.
+        </p>
+      </DocsSection>
+
+      <DocsSection title="Pin and resize columns">
+        <p>
+          The column menu also pins a column to the left or right, where it stays visible while the
+          others scroll. Drag the edge of a header to resize its column, double-click the edge to
+          reset it, or type a width in the menu. Set <code>width</code>, <code>minWidth</code> and{" "}
+          <code>maxWidth</code> on a column, and turn a setting off with{" "}
+          <code>sortable: false</code>, <code>pinnable: false</code> or{" "}
+          <code>resizable: false</code>.
+        </p>
+        <p>
+          Keyboard movement, selection, copy, paste and fill follow the displayed column order.{" "}
+          <code>columnPinning</code> and <code>columnSizing</code> can be controlled like sorting
+          and filters.
         </p>
       </DocsSection>
 
@@ -83,8 +100,8 @@ export default function SortingFilteringDocsPage() {
 
       <DocsSection title="Working example">
         <DemoCaption>
-          Click Name or Score to sort, type in the Name or Team filter inputs, and watch the
-          inspector reflect the controlled sorting and filter state.
+          Click Name or Score to sort, open the Name or Team menu to filter, and watch the
+          line below the grid reflect the controlled sorting and filter state.
         </DemoCaption>
         <DirectoryGridDemo showInspector />
       </DocsSection>

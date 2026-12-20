@@ -2,6 +2,7 @@
 
 import { useForm } from "react-hook-form";
 import { useState, useRef, type KeyboardEvent } from "react";
+import { EDITOR_STYLE, EditorError } from "./EditorError.js";
 
 export type EditorKind = "text" | "number";
 
@@ -78,6 +79,7 @@ export function EditorCell({ initial, kind, validate, onCommit, onCancel }: Edit
     <form
       className="gridly-editor-form"
       data-gridly-editor=""
+      style={EDITOR_STYLE}
       onKeyDown={(event) => event.stopPropagation()}
       onSubmit={(event) => event.preventDefault()}
     >
@@ -91,11 +93,7 @@ export function EditorCell({ initial, kind, validate, onCommit, onCancel }: Edit
         aria-label="Cell editor"
         aria-invalid={error !== null}
       />
-      {error !== null ? (
-        <span role="alert" aria-live="polite" className="gridly-editor-error">
-          {error}
-        </span>
-      ) : null}
+      {error !== null ? <EditorError message={error} /> : null}
     </form>
   );
 }

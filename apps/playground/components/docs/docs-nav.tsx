@@ -2,28 +2,32 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { LineIcon, type LineIconName } from "@/components/line-icon";
 import { cn } from "@/lib/utils";
 
-const groups = [
+const groups: Array<{
+  title: string;
+  links: Array<{ href: string; label: string; icon: LineIconName }>;
+}> = [
   {
     title: "Start",
-    links: [{ href: "/docs", label: "Getting started" }],
+    links: [{ icon: "book", href: "/docs", label: "Getting started" }],
   },
   {
     title: "Features",
     links: [
-      { href: "/docs/editing", label: "Editing & validation" },
-      { href: "/docs/selection-clipboard", label: "Selection & clipboard" },
-      { href: "/docs/sorting-filtering", label: "Sorting & filtering" },
-      { href: "/docs/custom-cells", label: "Custom cells & editors" },
-      { href: "/docs/controlled-state", label: "Controlled state" },
-      { href: "/docs/csv", label: "CSV import & export" },
-      { href: "/docs/theming", label: "Theming" },
+      { icon: "edit", href: "/docs/editing", label: "Editing & validation" },
+      { icon: "select", href: "/docs/selection-clipboard", label: "Selection & clipboard" },
+      { icon: "sort", href: "/docs/sorting-filtering", label: "Sorting & filtering" },
+      { icon: "custom", href: "/docs/custom-cells", label: "Custom cells & editors" },
+      { icon: "state", href: "/docs/controlled-state", label: "Controlled state" },
+      { icon: "download", href: "/docs/csv", label: "CSV import & export" },
+      { icon: "theme", href: "/docs/theming", label: "Theming" },
     ],
   },
   {
     title: "Reference",
-    links: [{ href: "/docs/api", label: "API reference" }],
+    links: [{ icon: "code", href: "/docs/api", label: "API reference" }],
   },
 ];
 
@@ -42,12 +46,13 @@ function DocsNavLinks({ pathname }: { pathname: string }) {
                       href={link.href}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "block rounded-md px-2 py-1.5 text-sm leading-snug transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                        "flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm leading-snug transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                         active
                           ? "bg-primary font-semibold text-primary-foreground"
                           : "text-muted-foreground hover:bg-secondary hover:text-foreground",
                       )}
                     >
+                      <LineIcon name={link.icon} />
                       {link.label}
                     </Link>
                   </li>

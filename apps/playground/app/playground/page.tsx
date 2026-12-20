@@ -1,22 +1,28 @@
 import type { Metadata } from "next";
 import { PlaygroundGrid } from "@/components/demos/playground-grid";
+import { Glyph, type GlyphName } from "@/components/glyph";
 
 export const metadata: Metadata = {
   title: "Playground",
   description:
-    "Every Gridly feature in one 10,000-row grid: editing, selection, clipboard, fill, undo, sorting, filtering, theming and CSV.",
+    "Every Gridly feature in one 10,000-row grid: editing, selection, clipboard, fill, undo, sorting, filtering, pinning, resizing, theming and CSV.",
 };
 
-const features = [
-  ["Edit", "Double-click or press F2. Name, Score and Status validate; Email is read-only."],
-  ["Select", "Drag across cells or press Shift+Arrow. The grid scrolls at its edges."],
-  ["Copy, cut, paste", "Ctrl/Cmd+C, X and V, also to and from a spreadsheet."],
-  ["Fill", "Drag the handle in the corner of the selection."],
-  ["Undo, redo", "Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z."],
-  ["Sort and filter", "Click a header, or type in the box below it."],
-  ["CSV", "Export all rows. Import a file with the same columns to replace them."],
-  ["Virtual rows", "10,000 rows in the data, only the visible ones in the DOM."],
-] as const;
+const features: Array<[GlyphName, string, string]> = [
+  [
+    "edit",
+    "Edit",
+    "Double-click any cell or press F2. Text, number, date, select and checkbox editors.",
+  ],
+  ["select", "Select", "Drag across cells or press Shift+Arrow. The grid scrolls at its edges."],
+  ["clipboard", "Copy, cut, paste", "Ctrl/Cmd+C, X and V, also to and from a spreadsheet."],
+  ["fill", "Fill", "Drag the handle in the corner of the selection."],
+  ["undo", "Undo, redo", "Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z."],
+  ["menu", "Column menu", "Open the dots in a header to sort, filter, pin or set a width."],
+  ["resize", "Resize", "Drag the right edge of a header. Double-click it to reset."],
+  ["download", "CSV", "Export all rows. Import a file with the same columns to replace them."],
+  ["rows", "Virtual rows", "10,000 rows in the data, only the visible ones in the DOM."],
+];
 
 export default function PlaygroundPage() {
   return (
@@ -44,11 +50,14 @@ export default function PlaygroundPage() {
         <h2 id="features-heading" className="text-2xl font-semibold tracking-[-0.03em]">
           Things to try
         </h2>
-        <dl className="grid gap-x-8 gap-y-5 text-sm leading-relaxed sm:grid-cols-2 lg:grid-cols-4">
-          {features.map(([name, description]) => (
-            <div key={name} className="flex flex-col gap-1">
-              <dt className="font-semibold">{name}</dt>
-              <dd className="text-muted-foreground">{description}</dd>
+        <dl className="grid gap-x-8 gap-y-5 text-sm leading-relaxed sm:grid-cols-2 lg:grid-cols-3">
+          {features.map(([glyph, name, description]) => (
+            <div key={name} className="grid grid-cols-[38px_1fr] gap-x-4 gap-y-1">
+              <dt className="contents font-semibold">
+                <Glyph name={glyph} scale={2} className="row-span-2 mt-1" />
+                <span>{name}</span>
+              </dt>
+              <dd className="col-start-2 text-muted-foreground">{description}</dd>
             </div>
           ))}
         </dl>

@@ -28,6 +28,7 @@
   --gridly-color-control-bg: #ffffff;
   --gridly-color-control-border: #d1d5db;
   --gridly-color-error: #b91c1c;
+  --gridly-color-pin-shadow: rgb(15 23 42 / 18%);
 
   /* Spacing */
   --gridly-spacing-cell-x: 0.625rem;
@@ -78,7 +79,8 @@
 .gridly-header {
   position: sticky;
   top: 0;
-  z-index: 1;
+  /* Above pinned cells (1) and an open editor in one (2). */
+  z-index: 3;
   color: var(--gridly-color-header-text);
   background-color: var(--gridly-color-header-bg);
 }
@@ -97,8 +99,169 @@
   border-right: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
 }
 
-.gridly-header-cell:last-child {
+/* The grip of the resize handle separates the columns instead. */
+.gridly-header-cell:last-child,
+.gridly-header-cell:has(> .gridly-resize-handle) {
   border-right: 0;
+}
+
+.gridly-header-cell-pinned {
+  background-color: var(--gridly-color-header-bg);
+}
+
+.gridly-header-content {
+  display: flex;
+  align-items: center;
+  gap: var(--gridly-spacing-header-gap);
+}
+
+.gridly-header-icon {
+  display: inline-flex;
+  flex: none;
+  opacity: 0.65;
+}
+
+.gridly-header-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gridly-header-state {
+  display: inline-flex;
+  flex: none;
+  color: var(--gridly-color-active-ring);
+}
+
+.gridly-column-menu-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-left: auto;
+  padding: 0;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: var(--gridly-border-radius);
+  opacity: 0.6;
+  cursor: pointer;
+}
+
+.gridly-column-menu-button:hover,
+.gridly-column-menu-button:focus-visible,
+.gridly-column-menu-button[aria-expanded="true"] {
+  opacity: 1;
+}
+
+.gridly-column-menu-button:focus-visible,
+.gridly-column-menu-item:focus-visible {
+  outline: var(--gridly-focus-ring-width) var(--gridly-focus-ring-style)
+    var(--gridly-focus-ring-color);
+  outline-offset: -2px;
+}
+
+/* A short grip that grows to the full header when it can be grabbed. */
+.gridly-resize-handle::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 2px;
+  height: 14px;
+  background-color: currentColor;
+  border-radius: 2px;
+  opacity: 0.25;
+  transform: translateY(-50%);
+  transition:
+    width 120ms ease,
+    height 120ms ease,
+    opacity 120ms ease;
+}
+
+.gridly-resize-handle[data-edge="left"]::before {
+  right: auto;
+  left: 0;
+}
+
+.gridly-resize-handle:hover::before,
+.gridly-resize-handle[data-resizing]::before {
+  width: 4px;
+  height: calc(100% - 4px);
+  background-color: var(--gridly-color-active-ring);
+  opacity: 1;
+}
+
+.gridly-resize-guide {
+  width: 2px;
+  background-color: var(--gridly-color-active-ring);
+}
+
+.gridly-resize-size {
+  margin: 6px;
+  padding: 1px 6px;
+  color: var(--gridly-color-control-bg);
+  background-color: var(--gridly-color-active-ring);
+  border-radius: var(--gridly-border-radius);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gridly-resize-handle::before {
+    transition: none;
+  }
+}
+
+.gridly-column-menu {
+  width: 200px;
+  padding: 6px;
+  color: var(--gridly-color-text);
+  background-color: var(--gridly-color-control-bg);
+  border: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-control-border);
+  border-radius: var(--gridly-border-radius);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 15%);
+  font: inherit;
+}
+
+.gridly-column-menu-section {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 0;
+}
+
+.gridly-column-menu-section + .gridly-column-menu-section {
+  border-top: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
+}
+
+.gridly-column-menu-title {
+  padding: 2px 6px;
+  color: var(--gridly-color-muted);
+  font-size: 0.75rem;
+}
+
+.gridly-column-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: var(--gridly-border-radius);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gridly-column-menu-item:hover {
+  background-color: var(--gridly-color-row-hover-bg);
+}
+
+.gridly-column-menu-item[aria-pressed="true"] {
+  background-color: var(--gridly-color-selection-bg);
 }
 
 .gridly-header-sort {
@@ -112,6 +275,7 @@
   border: 0;
   font: inherit;
   text-align: inherit;
+  min-width: 0;
   border-radius: var(--gridly-border-radius);
   cursor: pointer;
 }
@@ -123,8 +287,8 @@
 }
 
 .gridly-sort-indicator {
-  font-size: 0.75em;
-  line-height: 1;
+  display: inline-flex;
+  flex: none;
 }
 
 .gridly-sort-indicator[data-sort="none"] {
@@ -134,7 +298,7 @@
 .gridly-filter-input {
   display: block;
   width: 100%;
-  margin-top: var(--gridly-spacing-header-gap);
+  margin: 2px 0;
   padding: 4px 6px;
   color: var(--gridly-color-text);
   background-color: var(--gridly-color-control-bg);
@@ -163,6 +327,9 @@
 
 .gridly-cell {
   padding: var(--gridly-spacing-cell-y) var(--gridly-spacing-cell-x);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   vertical-align: top;
   border-bottom: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
   border-right: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
@@ -170,6 +337,25 @@
 
 .gridly-cell:last-child {
   border-right: 0;
+}
+
+/* Opaque, because the other columns scroll under it. */
+.gridly-cell-pinned {
+  background-color: var(--gridly-color-bg);
+}
+
+/* The shadow strip marks this edge instead of a border. */
+.gridly-grid [data-pin-edge="left"] {
+  border-right: 0;
+}
+
+.gridly-pin-shadow {
+  width: 12px;
+  background-image: linear-gradient(to right, var(--gridly-color-pin-shadow), transparent);
+}
+
+.gridly-pin-shadow[data-edge="left"] {
+  background-image: linear-gradient(to left, var(--gridly-color-pin-shadow), transparent);
 }
 
 .gridly-empty-cell {
@@ -229,13 +415,16 @@
 }
 
 .gridly-editor-input {
+  flex: 1;
   width: 100%;
   min-width: 0;
-  padding: var(--gridly-spacing-cell-y) var(--gridly-spacing-cell-x);
+  min-height: 0;
+  padding: 0 var(--gridly-spacing-cell-x);
   color: var(--gridly-color-text);
   background-color: var(--gridly-color-control-bg);
   border: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-focus-ring-color);
-  border-radius: var(--gridly-border-radius);
+  /* Square, like the outline of the active cell it replaces. */
+  border-radius: 0;
   font: inherit;
 }
 
@@ -250,9 +439,13 @@
 }
 
 .gridly-editor-error {
-  padding: 2px var(--gridly-spacing-cell-x) var(--gridly-spacing-cell-y);
+  padding: 2px var(--gridly-spacing-cell-x);
   color: var(--gridly-color-error);
+  background-color: var(--gridly-color-control-bg);
+  border: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-error);
+  border-radius: var(--gridly-border-radius);
   font-size: 0.75rem;
+  white-space: nowrap;
 }
 
 .gridly-clipboard-error {

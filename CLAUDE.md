@@ -47,7 +47,7 @@ A column's data field is always `accessorKey ?? id`. Validation precedence is `v
 
 ### Grid state
 
-- Sorting, column filters, cell selection and active cell all go through `useControllableState` (`packages/react/src/state/`), which gives each a single owner: the consumer's prop when defined, otherwise internal state. Use it for any new controllable state.
+- Sorting, column filters, column widths, pinned columns, cell selection and active cell all go through `useControllableState` (`packages/react/src/state/`), which gives each a single owner: the consumer's prop when defined, otherwise internal state. Use it for any new controllable state.
 - Sorting, filtering and selection are fed into TanStack Table V9 as controlled state. Active cell is Gridly's own (`packages/react/src/focus/`). The open editor is local state in `Grid`. Active cell, selection and editing are deliberately independent.
 - TanStack Virtual renders from the final sorted and filtered row model, with spacer rows above and below.
 - TanStack types stay internal; consumers see the `Grid*` types in `packages/react/src/components/types.ts`.
