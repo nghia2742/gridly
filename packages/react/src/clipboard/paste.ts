@@ -1,7 +1,7 @@
 import { parseTsv, type BatchCellEdit } from "@gridly/core";
 import type { GridColumnMeta } from "../components/types.js";
 import type { WriteEdits } from "../data/writeCells.js";
-import { cellKind, defaultColumnValidate } from "../components/columnValidate.js";
+import { prepareCellValue } from "../editing/cellValue.js";
 
 export interface PasteOrders {
   rowIds: string[];
@@ -65,22 +65,18 @@ export function pasteTsv<TData>(deps: {
   for (const edit of edits) {
     const column = columns.find((entry) => entry.id === edit.columnId);
     const original = originals.get(edit.rowId) as Record<string, unknown> | undefined;
-    const kind = cellKind(column, original?.[column?.accessorKey ?? edit.columnId]);
-    let parsed: unknown = edit.value;
-    if (kind === "number") {
-      const numeric = Number(edit.value);
-      // Number("") and Number(" ") are 0, so blank text needs its own check.
-      if (String(edit.value).trim() === "" || Number.isNaN(numeric)) {
-        return { ok: false, error: "Paste rejected: invalid number in pasted data" };
-      }
-      parsed = numeric;
+    const current = original?.[column?.accessorKey ?? edit.columnId];
+    const prepared = prepareCellValue(column, current, edit.value, "paste");
+    if (!prepared.ok) {
+      return {
+        ok: false,
+        error:
+          prepared.reason === "parse"
+            ? "Paste rejected: invalid number in pasted data"
+            : `Paste rejected: ${prepared.message}`,
+      };
     }
-    const validate = column?.validate ?? defaultColumnValidate(kind, column?.schema as never);
-    const message = validate(parsed);
-    if (message !== null) {
-      return { ok: false, error: `Paste rejected: ${message}` };
-    }
-    edit.value = parsed;
+    edit.value = prepared.value;
   }
   return write(edits) ? { ok: true } : { ok: false, error: "Paste rejected: the data has changed" };
 }

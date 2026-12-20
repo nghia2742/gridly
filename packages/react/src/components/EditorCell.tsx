@@ -3,13 +3,15 @@
 import { useForm } from "react-hook-form";
 import { useState, useRef, type KeyboardEvent } from "react";
 import { EDITOR_STYLE, EditorError } from "./EditorError.js";
+import type { PreparedValue } from "../editing/cellValue.js";
 
 export type EditorKind = "text" | "number";
 
 export interface EditorCellProps {
   initial: unknown;
   kind: EditorKind;
-  validate: (value: unknown) => string | null;
+  /** Parses and validates the typed text. */
+  prepare: (raw: string) => PreparedValue;
   onCommit: (value: unknown) => void;
   onCancel: () => void;
 }
@@ -21,7 +23,7 @@ export interface EditorCellProps {
  * created for any other cell. Enter commits, Escape cancels, Tab commits and
  * closes, blur cancels (restores the original value).
  */
-export function EditorCell({ initial, kind, validate, onCommit, onCancel }: EditorCellProps) {
+export function EditorCell({ initial, kind, prepare, onCommit, onCancel }: EditorCellProps) {
   const { register, handleSubmit } = useForm<{ value: string }>({
     defaultValues: { value: initial == null ? "" : String(initial) },
   });
@@ -31,27 +33,13 @@ export function EditorCell({ initial, kind, validate, onCommit, onCancel }: Edit
 
   const commit = handleSubmit((data) => {
     if (committed.current) return;
-    const raw = data.value;
-    let parsed: unknown = raw;
-    if (kind === "number") {
-      if (raw === "") {
-        parsed = undefined;
-      } else {
-        const numeric = Number(raw);
-        if (Number.isNaN(numeric)) {
-          setError("Invalid number");
-          return;
-        }
-        parsed = numeric;
-      }
-    }
-    const message = validate(parsed);
-    if (message !== null) {
-      setError(message);
+    const prepared = prepare(data.value);
+    if (!prepared.ok) {
+      setError(prepared.message);
       return;
     }
     committed.current = true;
-    onCommit(parsed);
+    onCommit(prepared.value);
   });
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {

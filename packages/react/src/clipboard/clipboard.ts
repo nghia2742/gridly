@@ -1,5 +1,5 @@
 import { serializeTsv, type BatchCellEdit } from "@gridly/core";
-import { cellKind, defaultColumnValidate } from "../components/columnValidate.js";
+import { prepareCellValue } from "../editing/cellValue.js";
 import type { GridColumnMeta } from "../components/types.js";
 import type { WriteEdits } from "../data/writeCells.js";
 
@@ -77,10 +77,8 @@ export async function cutSelection<TData>(
       if (column?.editable !== true) continue;
       const field = column.accessorKey ?? column.id;
       const original = cell.row.original;
-      const kind = cellKind(column, (original as Record<string, unknown>)[field]);
-      const validate = column.validate ?? defaultColumnValidate(kind, column.schema);
-      const message = validate("");
-      if (message !== null) return { ok: false, error: `Cut rejected: ${message}` };
+      const prepared = prepareCellValue(column, (original as Record<string, unknown>)[field], "");
+      if (!prepared.ok) return { ok: false, error: `Cut rejected: ${prepared.message}` };
       edits.push({ rowId: cell.row.id, columnId: column.id, value: "" });
     }
   }
