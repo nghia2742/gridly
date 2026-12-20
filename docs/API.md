@@ -1,6 +1,6 @@
-# Gridly — Proposed Public API
+# Gridly — Public API
 
-> This document describes an initial API direction, not an implemented or frozen contract. Keep the first release small and revise this document alongside working examples and tests.
+> This document describes the public API as it is implemented today. It is not frozen: the packages are unpublished, and the API can still change before the first release. Update this document together with any change to the API.
 
 ## 1. Design goals
 
@@ -42,32 +42,27 @@ function UsersGrid({ users }: { users: User[] }) {
 }
 ```
 
-The exact column definition shape must be aligned with the chosen TanStack Table integration before implementation. Avoid promising an API that cannot be implemented cleanly.
+Only `id` is required in a column definition. A column is read-only until it sets `editable: true`. The full column type is `GridColumnDef` in `packages/react/src/components/types.ts`.
 
-Verified against TanStack Table V9 (see `docs/TECH_STACK.md`): plain `accessorKey` object defs still work, and `columnHelper.accessor('name', { cell: (props) => props.getValue() })` is the typed form. `editable` is **not** a TanStack column option — Gridly must layer it itself (for example through column `meta`).
+## 3. Component options
 
-## 3. Proposed component options
+`Grid` accepts these props:
 
-Potential options:
-- `data`: current row data.
-- `columns`: typed column definitions.
-- `getRowId`: stable row identifier.
-- `onDataChange`: callback for committed data changes.
-- `editable`: enable editing globally.
-- `enableSorting`: enable sorting.
-- `enableFiltering`: enable filtering.
-- `enableClipboard`: enable clipboard operations.
-- `onSelectionChange`: report selection changes.
-- `className`: root class hook.
-- `components`: custom component overrides, if the extension model proves useful.
+| Props | Documented in |
+| --- | --- |
+| `data`, `columns`, `getRowId`, `className`, `overscan`, `rowHeight` | Section 14 |
+| `onDataChange` | Sections 18 and 26 |
+| `activeCell`, `cellSelection`, `sorting`, `columnFilters`, `columnSizing`, `columnPinning`, `columnOrder`, each with its `default*` and `on*Change` props | Section 26 |
+
+There are no grid-wide switches for editing, sorting, filtering or the clipboard. Editing, sorting, filtering, pinning, resizing and reordering are set per column with `editable`, `sortable`, `filterable`, `pinnable`, `resizable` and `reorderable`.
 
 Only add an option when its behavior, default, and controlled/uncontrolled semantics are documented.
 
 ## 4. Controlled and uncontrolled behavior (GRID-023)
 
-Implemented in GRID-023 (full prop/type contract in section 26). Initial controllable state domains are `activeCell`, `cellSelection`, `sorting`, and `columnFilters`:
-- **Controlled:** pass `activeCell` / `cellSelection` / `sorting` / `columnFilters` (any defined value, including `null` or `[]`). The consumer's prop is authoritative; Gridly never writes an internal copy and only proposes the next complete value through the matching `on<Domain>Change` callback. If the consumer rejects or delays the update, the UI remains on the controlled prop value.
-- **Uncontrolled:** omit the controlled prop; Gridly owns internal state seeded from `defaultActiveCell` / `defaultCellSelection` / `defaultSorting` / `defaultColumnFilters`. Interactions update the UI and still call the matching `on<Domain>Change` callback to report the new value.
+Implemented in GRID-023 (full prop/type contract in section 26). The controllable state domains are `activeCell`, `cellSelection`, `sorting`, `columnFilters`, `columnSizing`, `columnPinning` and `columnOrder`:
+- **Controlled:** pass the domain's prop (any defined value, including `null` or `[]`). The consumer's prop is authoritative; Gridly never writes an internal copy and only proposes the next complete value through the matching `on<Domain>Change` callback. If the consumer rejects or delays the update, the UI remains on the controlled prop value.
+- **Uncontrolled:** omit the controlled prop; Gridly owns internal state seeded from the matching `default<Domain>` prop. Interactions update the UI and still call the matching `on<Domain>Change` callback to report the new value.
 - **No dual ownership:** when a controlled prop is provided, its `default*` counterpart is ignored. Switching a domain from uncontrolled to controlled (or back) mid-session is not supported; remount the Grid when changing mode.
 - **Callbacks:** receive the resolved next immutable value (never an updater function). Gridly resolves TanStack V9 per-slice updaters internally; arrays passed by the consumer are never mutated.
 - **Invalid/rejected updates:** Gridly never throws or mutates consumer-owned props on rejection. A controlled `activeCell` that is not visible renders no active cell and is not auto-corrected; uncontrolled focus loss resets internal state to `null` and reports it. V9 data-change selection resets are proposed through `onCellSelectionChange` so a controlled consumer decides whether to accept them.
@@ -209,7 +204,7 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 ## 20. Clipboard copy and cut contract (GRID-017)
 
 - Ctrl+C (or Cmd+C) copies the current cell selection as TSV through core `serializeTsv`; selection regions join with a blank line between disjoint rectangles; null values serialize as empty cells. No selection is a no-op.
-- Ctrl+X (Cmd+X) cut semantics: copy first, then clear every selected cell in an `editable` column to an empty string in one immutable next-data commit through `onDataChange`; the selection resets after a successful cut. Clipboard failure aborts the cut (no data cleared) and shows an accessible error (`role="alert"` cleared after 3s).
+- Ctrl+X (Cmd+X) cut semantics: validate the clears, copy, then clear every selected cell in an `editable` column to an empty string in one immutable next-data commit through `onDataChange`; the selection resets after a successful cut. Clipboard failure aborts the cut (no data cleared) and shows an accessible error (`role="alert"` cleared after 3s).
 - Clipboard permission failures fall back gracefully: `navigator.clipboard.writeText` when available, legacy `document.execCommand("copy")` otherwise; failures surface the error instead of throwing.
 - Browser APIs are touched only inside handlers, never during module initialization; grid shortcuts skip text inputs and IME composition (GRID-014 guards).
 
@@ -251,7 +246,7 @@ Selection's single authoritative owner is TanStack Table V9 `cellSelectionFeatur
 - Selection and focus remain distinct owners: V9 owns selection; the Gridly interaction layer owns the active cell. Mouse presses, arrow keys and Enter update both; a range selection, Shift+Arrow or a controlled value can still make them differ.
 - **Semantics (GRID-024):** the `<table>` has `role="grid"`, `aria-multiselectable` and `aria-rowcount` (header plus displayed rows); rows have `role="row"` and `aria-rowindex`; cells have `role="gridcell"` and `aria-selected`. Known limitation: there is no prop for the grid's accessible name yet.
 - **Native text selection is off on data cells** (inline `user-select: none`), so a drag highlights cells and not their text. It works without the stylesheet. Editors and filter inputs keep normal text selection; a cell renderer can set `user-select: text` on its own content.
-- Sorting/filtering/column reorder keep corners pinned by stable ids and recompute what sits between (V9); hiding a corner column makes the range inert until reshown. Consumer `data` changes reset selection by V9 default (`autoResetCellSelection: true`) — pass `autoResetCellSelection: false` to keep ranges across data changes. Controlled/uncontrolled ownership is documented in section 26.
+- Sorting/filtering/column reorder keep corners pinned by stable ids and recompute what sits between (V9); hiding a corner column makes the range inert until reshown. A new `data` array resets the selection (V9 default), except after a drag to fill (section 28). `Grid` has no prop to turn this off; a controlled `cellSelection` can reject the reset. Controlled/uncontrolled ownership is documented in section 26.
 
 Row IDs stable; sorting/filtering later issues reorder without changing identity. Playground homepage imports `Grid` through package exports (`@gridly/react` ".") and renders sample data SSR (verified: Name/Age headers plus Alpha/Beta/Gamma rows in prerendered HTML).
 

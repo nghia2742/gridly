@@ -12,8 +12,8 @@ Phases run in order and take precedence over the MVP lists and week plan below. 
 
 ### Phase 1 — Solid foundation
 - Fix focus and keyboard navigation: after a click, arrow keys and clipboard shortcuts must work (GRID-024).
-- Connect `Grid` to the undo/redo history that already exists in core (GitHub issue 59; GRID-007 covered core only).
-- Add drag to fill after undo/redo (GitHub issue 57). Each fill is one undo step and follows the same validation and read-only rules as paste.
+- Connect `Grid` to the undo/redo history in core (GitHub issue 59; done).
+- Add drag to fill (GitHub issue 57; done). Each fill is one undo step and follows the same validation and read-only rules as paste.
 - Cover all three with integration and real-browser tests (GRID-025, GRID-026).
 
 **Exit criteria:** verified in a real browser, a user can click a cell, then navigate, edit, paste and undo using only the keyboard; they can also drag to fill a range and undo it in one step.
