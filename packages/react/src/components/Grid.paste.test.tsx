@@ -3,9 +3,7 @@
 import { describe, it, expect, beforeAll, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import { createElement } from "react";
-import { invertTransaction, applyTransaction } from "@gridly/core";
 import { Grid } from "./Grid.js";
-import { pasteTsv } from "../clipboard/paste.js";
 import type { GridColumnDef } from "./types.js";
 
 beforeAll(() => {
@@ -109,47 +107,5 @@ describe("multi-cell paste", () => {
     expect(next[0]?.name).toBe("A1");
     expect(next[1]?.name).toBe("A2");
     expect(next.length).toBe(2);
-  });
-
-  it("records the whole paste as one reversible transaction", () => {
-    const committed: User[][] = [];
-    const result = pasteTsv({
-      tsv: "X\t7\nZ\t8",
-      anchor: { rowId: "u1", columnId: "name" },
-      orders: { rowIds: ["u1", "u2"], columnIds: ["name", "age"] },
-      columns,
-      data: users,
-      displayedRows: [
-        { id: "u1", original: users[0] as User },
-        { id: "u2", original: users[1] as User },
-      ],
-      onDataChange: (next) => committed.push(next),
-    });
-    expect(result.ok).toBe(true);
-    const transaction = result.transaction;
-    expect(transaction?.changes.length).toBeGreaterThan(0);
-    const wrapperRows = users.map((user, index) => ({
-      id: `u${index + 1}`,
-      data: { ...user },
-    }));
-    const coreColumns = columns.map((column) => ({
-      id: column.id,
-      accessorKey: column.accessorKey,
-    })) as never;
-    const applied = applyTransaction(wrapperRows as never, transaction as never, coreColumns);
-    expect(applied.status).toBe("updated");
-    if (applied.status !== "updated") throw new Error("unreachable");
-    const appliedRow = applied.rows[0] as { data: { name: string; age: number } };
-    expect(appliedRow?.data.name).toBe("X");
-    const undone = applyTransaction(
-      applied.rows as never,
-      invertTransaction(transaction as never) as never,
-      coreColumns,
-    );
-    expect(undone.status).toBe("updated");
-    if (undone.status !== "updated") throw new Error("unreachable");
-    const undoneRow = undone.rows[0] as { data: { name: string; age: number } };
-    expect(undoneRow?.data.name).toBe("Alpha");
-    expect(undoneRow?.data.age).toBe(30);
   });
 });

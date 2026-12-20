@@ -1,6 +1,7 @@
-import { serializeTsv } from "@gridly/core";
+import { serializeTsv, type BatchCellEdit } from "@gridly/core";
 import { cellKind, defaultColumnValidate } from "../components/columnValidate.js";
 import type { GridColumnMeta } from "../components/types.js";
+import type { WriteEdits } from "../data/writeCells.js";
 
 /**
  * Browser clipboard interactions for the Grid (GRID-017).
@@ -19,7 +20,7 @@ export interface ClipboardTable<TData = unknown> {
       getAllCells: () => Array<{
         getIsSelected: () => boolean;
         column: { id: string };
-        row: { original: TData };
+        row: { id: string; original: TData };
       }>;
     }>;
   };
@@ -65,11 +66,10 @@ export interface CutResult {
  */
 export async function cutSelection<TData>(
   table: ClipboardTable<TData>,
-  data: TData[],
   columns: readonly GridColumnMeta[],
-  onDataChange?: (nextData: TData[]) => void,
+  write: WriteEdits,
 ): Promise<CutResult> {
-  const fieldsByRow = new Map<TData, Set<string>>();
+  const edits: BatchCellEdit[] = [];
   for (const row of table.getRowModel().rows) {
     for (const cell of row.getAllCells()) {
       if (!cell.getIsSelected()) continue;
@@ -81,25 +81,14 @@ export async function cutSelection<TData>(
       const validate = column.validate ?? defaultColumnValidate(kind, column.schema);
       const message = validate("");
       if (message !== null) return { ok: false, error: `Cut rejected: ${message}` };
-      const fields = fieldsByRow.get(original) ?? new Set<string>();
-      fields.add(field);
-      fieldsByRow.set(original, fields);
+      edits.push({ rowId: cell.row.id, columnId: column.id, value: "" });
     }
   }
-  if (fieldsByRow.size === 0) {
+  if (edits.length === 0) {
     return { ok: false, error: "Cut rejected: the selected cells are read-only" };
   }
   if (!(await copySelection(table))) return { ok: false, error: "Clipboard cut failed" };
-  onDataChange?.(
-    data.map((entry) => {
-      const fields = fieldsByRow.get(entry);
-      if (fields === undefined) return entry;
-      const clone = { ...(entry as object) } as Record<string, unknown>;
-      for (const field of fields) clone[field] = "";
-      return clone as TData;
-    }),
-  );
-  return { ok: true };
+  return write(edits) ? { ok: true } : { ok: false, error: "Cut rejected: the data has changed" };
 }
 
 /** Legacy document.execCommand fallback; returns false when unavailable or denied. */

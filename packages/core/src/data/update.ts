@@ -70,6 +70,56 @@ export function updateCell<TData>(
   return { status: "updated", rows: nextRows };
 }
 
+/** One cell write inside `updateCells`. */
+export interface CellWrite {
+  address: CellAddress;
+  value: unknown;
+}
+
+/**
+ * Immutable update of many cells in one pass.
+ *
+ * Applies writes in order and stops without a result at the first invalid one.
+ * Each edited row is copied once and all other rows keep their identity, so the
+ * cost grows with rows + writes, not rows × writes. `previous` holds the value
+ * each write replaced, in write order.
+ */
+export function updateCells<TData>(
+  rows: GridRow<TData>[],
+  writes: CellWrite[],
+  columns: GridColumn[],
+):
+  | (UpdatedRows<TData> & { previous: unknown[] })
+  | (RejectedUpdate & { /** Index of the rejected write. */ index: number }) {
+  const indexById = new Map<RowId, number>();
+  rows.forEach((row, index) => {
+    if (!indexById.has(row.id)) indexById.set(row.id, index);
+  });
+  const fields = new Map(columns.map((column) => [column.id, column.accessorKey ?? column.id]));
+  const nextRows = [...rows];
+  const copies = new Map<number, Record<string, unknown>>();
+  const previous: unknown[] = [];
+  for (let index = 0; index < writes.length; index += 1) {
+    const { address, value } = writes[index]!;
+    if (!isValidRowId(address.rowId) || !isValidColumnId(address.columnId)) {
+      return { status: "rejected", reason: "invalid-address", index };
+    }
+    const rowIndex = indexById.get(address.rowId);
+    if (rowIndex === undefined) return { status: "rejected", reason: "unknown-row", index };
+    const field = fields.get(address.columnId);
+    if (field === undefined) return { status: "rejected", reason: "unknown-column", index };
+    let copy = copies.get(rowIndex);
+    if (copy === undefined) {
+      copy = { ...(rows[rowIndex]!.data as object) };
+      copies.set(rowIndex, copy);
+      nextRows[rowIndex] = { id: address.rowId, data: copy as TData };
+    }
+    previous.push(copy[field]);
+    copy[field] = value;
+  }
+  return { status: "updated", rows: nextRows, previous };
+}
+
 /**
  * Immutable row-level replace identified by stable row ID.
  *
