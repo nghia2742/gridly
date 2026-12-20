@@ -66,19 +66,24 @@ export default function SortingFilteringDocsPage() {
         </p>
       </DocsSection>
 
-      <DocsSection title="Pin and resize columns">
+      <DocsSection title="Pin, resize and move columns">
         <p>
           The column menu also pins a column to the left or right, where it stays visible while the
           others scroll. Drag the edge of a header to resize its column, double-click the edge to
           reset it, or type a width in the menu. Set <code>width</code>, <code>minWidth</code> and{" "}
           <code>maxWidth</code> on a column, and turn a setting off with{" "}
-          <code>sortable: false</code>, <code>pinnable: false</code> or{" "}
-          <code>resizable: false</code>.
+          <code>sortable: false</code>, <code>pinnable: false</code>,{" "}
+          <code>reorderable: false</code> or <code>resizable: false</code>.
+        </p>
+        <p>
+          Drag a header with a mouse or pen to move its column; Escape cancels the drag. With touch
+          or the keyboard, use Move left and Move right in the column menu. Pinned columns move
+          within their own side.
         </p>
         <p>
           Keyboard movement, selection, copy, paste and fill follow the displayed column order.{" "}
-          <code>columnPinning</code> and <code>columnSizing</code> can be controlled like sorting
-          and filters.
+          <code>columnPinning</code>, <code>columnSizing</code> and <code>columnOrder</code> can be
+          controlled like sorting and filters.
         </p>
       </DocsSection>
 

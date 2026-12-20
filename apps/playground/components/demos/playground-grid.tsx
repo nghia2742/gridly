@@ -7,6 +7,7 @@ import {
   type CellAddress,
   type GridCellSelectionState,
   type GridColumnFiltersState,
+  type GridColumnOrderState,
   type GridColumnPinningState,
   type GridColumnSizingState,
   type GridSortingState,
@@ -42,6 +43,7 @@ export function PlaygroundGrid() {
   const [sorting, setSorting] = useState<GridSortingState>([]);
   const [columnFilters, setColumnFilters] = useState<GridColumnFiltersState>([]);
   const [columnPinning, setColumnPinning] = useState(initialPinning);
+  const [columnOrder, setColumnOrder] = useState<GridColumnOrderState>([]);
   const [columnSizing, setColumnSizing] = useState<GridColumnSizingState>({});
   const [activeCell, setActiveCell] = useState<CellAddress | null>(null);
   const [cellSelection, setCellSelection] = useState<GridCellSelectionState>([]);
@@ -115,6 +117,7 @@ export function PlaygroundGrid() {
           onClick={() => {
             loadRows(createPeople());
             setColumnPinning(initialPinning);
+            setColumnOrder([]);
             setColumnSizing({});
             setNotice(null);
           }}
@@ -161,6 +164,8 @@ export function PlaygroundGrid() {
           onColumnFiltersChange={setColumnFilters}
           columnPinning={columnPinning}
           onColumnPinningChange={setColumnPinning}
+          columnOrder={columnOrder}
+          onColumnOrderChange={setColumnOrder}
           columnSizing={columnSizing}
           onColumnSizingChange={setColumnSizing}
           onDataChange={setRows}

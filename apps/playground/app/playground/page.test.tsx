@@ -103,6 +103,17 @@ describe("playground", () => {
     expect(screen.getByRole("grid").getAttribute("aria-rowcount")).toBe("2501");
   });
 
+  it("moves a column from its menu and resets the order", () => {
+    render(createElement(PlaygroundPage));
+    expect(cellAt(1).textContent).toBe("maya.chen1@example.com");
+    fireEvent.click(screen.getByRole("button", { name: "Email column options" }));
+    fireEvent.click(screen.getByRole("button", { name: "Move right" }));
+    expect(cellAt(1).textContent).toBe("Designer");
+    expect(cellAt(2).textContent).toBe("maya.chen1@example.com");
+    fireEvent.click(screen.getByRole("button", { name: "Reset table" }));
+    expect(cellAt(1).textContent).toBe("maya.chen1@example.com");
+  });
+
   it("leaves the custom status editor on Escape and commits a chosen status", async () => {
     render(createElement(PlaygroundPage));
     fireEvent.doubleClick(cellAt(5));
