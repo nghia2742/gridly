@@ -193,7 +193,7 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 - Enter on a focused button or link (sort control, cell renderer content) is left to that control.
 - Enter moves focus down one row (spreadsheet-style); Escape clears focus and resets cell selection (`table.resetCellSelection(true)`); Tab/Shift+Tab pass through to browser focus by default.
 - Shift+Arrow extends selection (GRID-013 contract) and takes precedence over focus movement.
-- With nothing selected, Shift+Arrow starts the range at the active cell. It does not scroll the extended edge into view yet.
+- With nothing selected, Shift+Arrow starts the range at the active cell. The grid scrolls to show the extended edge (#62); the active cell stays where it is.
 - Guards: all grid shortcuts skip when an IME composition is active (`nativeEvent.isComposing`) or when the event target is a text input (`INPUT`/`TEXTAREA`/`SELECT`/contenteditable), so editors are never hijacked.
 - First/last row/column: movement stops at the edge; no wrap-around.
 
@@ -246,6 +246,7 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 Selection's single authoritative owner is TanStack Table V9 `cellSelectionFeature` (registered in Grid; coverage in `docs/TECH_STACK.md`); Gridly adds no duplicate selection state.
 
 - Click (mouseDown) a cell selects it (`class="gridly-cell-selected"`); dragging across cells extends the range; Shift-click keeps the anchor fixed; Ctrl/Cmd multi-range include/exclude follow V9 defaults (`enableCellRangeSelection`/`enableMultiCellRangeSelection` left at spreadsheet defaults).
+- **Dragging past the visible cells (#62):** while the button is held near or beyond an edge, the grid scrolls in that direction, faster further out, and the range follows. The anchor may leave the DOM. Inside the grid only a move of at least 12 px towards the edge counts, so selecting sideways along the last visible row does not scroll. Releasing the button, the window losing focus, or a new `data`, `sorting` or `columnFilters` value stops it.
 - Keyboard extend: Shift+Arrow extends the active range's focus corner keeping its anchor (`table.extendCellSelection`), guarded against IME composition and scoped to the grid root so inputs elsewhere are not hijacked.
 - Selection and focus remain distinct owners: V9 owns selection; the Gridly interaction layer owns the active cell. Mouse presses, arrow keys and Enter update both; a range selection, Shift+Arrow or a controlled value can still make them differ.
 - **Semantics (GRID-024):** the `<table>` has `role="grid"`, `aria-multiselectable` and `aria-rowcount` (header plus displayed rows); rows have `role="row"` and `aria-rowindex`; cells have `role="gridcell"` and `aria-selected`. Known limitation: there is no prop for the grid's accessible name yet.
@@ -295,11 +296,13 @@ Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exp
 | `gridly-cell` | Every data `<td>` |
 | `gridly-cell-active` | Active/focused cell modifier (GRID-012) |
 | `gridly-cell-selected` | Selected cell modifier (GRID-013) |
+| `gridly-cell-fill-target` | Cell that a fill in progress would overwrite (#57) |
+| `gridly-fill-handle` | Fill handle in the bottom-right cell of the selection (#57) |
 | `gridly-cell-editing` | Editing cell `<td>` modifier (GRID-015) |
 | `gridly-editor-form` | Active editor wrapper inside the editing cell (`<form>` for the default editor, wrapper `<div>` for a custom editor) |
 | `gridly-editor-input` | Active editor `<input>` |
 | `gridly-editor-error` | Validation error message inside the editing cell |
-| `gridly-clipboard-error` | Clipboard failure alert |
+| `gridly-clipboard-error` | Alert for a failed copy, cut, paste, fill, undo or redo |
 | `gridly-empty-row` | Row shown when filters match nothing |
 | `gridly-empty-cell` | Its single cell, spanning all columns |
 | `gridly-spacer` | `aria-hidden` virtualizer spacer rows |
@@ -320,6 +323,9 @@ Defaults live in `@gridly/themes/styles.css` and can be overridden on `:root`, o
 | Colors | `--gridly-color-selection-bg` | `#dbeafe` |
 | Colors | `--gridly-color-active-bg` | `#eff6ff` |
 | Colors | `--gridly-color-active-ring` | `#2563eb` |
+| Colors | `--gridly-color-fill-target-bg` | `#f0f9ff` |
+| Colors | `--gridly-color-fill-target-border` | `#2563eb` |
+| Colors | `--gridly-color-fill-handle` | `#2563eb` |
 | Colors | `--gridly-color-control-bg` | `#ffffff` |
 | Colors | `--gridly-color-control-border` | `#d1d5db` |
 | Colors | `--gridly-color-error` | `#b91c1c` |
@@ -494,7 +500,7 @@ function ControlledGrid({ users, columns }: Props) {
 ## 27. Undo and redo in the Grid (#59)
 
 - Ctrl/Cmd+Z undoes. Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo. The usual guards apply: text inputs, open editors and IME composition keep the browser's own undo.
-- One editor commit, one cut and one paste are each one step. Sorting, filtering and selection are not recorded.
+- One editor commit, one cut, one paste and one fill are each one step. Sorting, filtering and selection are not recorded.
 - Undo and redo build immutable next data and call `onDataChange`, like any other edit. Without `onDataChange` nothing is recorded and the shortcuts do nothing. Values are not validated again.
 - Cells are found by row and column ID in all of `data`, so a step also reaches rows hidden by a filter. Afterwards the selection resets and the top-left visible cell of the step becomes active.
 - A new edit after an undo clears the redo path. The last 100 steps are kept.
@@ -503,3 +509,14 @@ function ControlledGrid({ users, columns }: Props) {
   - If any cell holds another value, or its row or column is gone, nothing is written. The grid shows an error (`role="alert"`) and drops that step; older steps stay available.
   - Replacing `data` with equal values keeps history usable. Object values such as `Date` only match while they are the same object.
 - History belongs to the mounted grid. Give `Grid` a new `key` to start with an empty history. There are no undo/redo props or buttons yet.
+
+## 28. Drag to fill (#57)
+
+- **Handle:** one rectangular selection shows a small handle in its bottom-right cell. There is no handle without `onDataChange`, with several ranges, while an editor is open, or when every selected column is read-only.
+- **Drag:** the fill extends the selection up, down, left or right, along one axis at a time: the one the pointer moved furthest on, counted in cells. Cells that would change get `gridly-cell-fill-target`. Near or beyond an edge the grid scrolls, so a fill can cover any number of rows. Mouse, pen and touch work.
+- **Values:** one selected cell is copied. Several cells repeat as a pattern, also backwards when filling up or left. Values are copied unchanged, including their type; there is no counting up (1, 2, 3).
+- **Rows:** the fill follows the current visual order and leaves rows hidden by a filter alone. Source cells are never written.
+- **Rules:** read-only cells are skipped without shifting the pattern. Every value is validated like a paste, and one invalid value rejects the whole fill with an error.
+- **Commit:** releasing the pointer calls `onDataChange` once and makes one undo step. The source and filled cells become the selection; the active cell stays. If the fill changes a column that is sorted or filtered, rows can move, so the selection resets instead.
+- **Cancel:** Escape, a cancelled pointer, the window losing focus, or a new `data`, `sorting` or `columnFilters` value ends the drag and changes nothing. Pass a stable `data` array, not one built on every render.
+- **Accessibility:** the handle needs a pointer and is hidden from assistive technology. Keyboard users can copy and paste instead.

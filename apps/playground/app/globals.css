@@ -69,6 +69,9 @@ body {
   --gridly-color-selection-bg: #99f6e4;
   --gridly-color-active-bg: #ccfbf1;
   --gridly-color-active-ring: #0f766e;
+  --gridly-color-fill-target-bg: #d9fbf3;
+  --gridly-color-fill-target-border: #0f766e;
+  --gridly-color-fill-handle: #0f766e;
   --gridly-focus-ring-color: #0f766e;
   --gridly-spacing-cell-x: 1rem;
   --gridly-spacing-cell-y: 0.5rem;

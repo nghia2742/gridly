@@ -31,9 +31,9 @@ function createRows(): DemoUser[] {
 }
 
 const columns: GridColumnDef<DemoUser>[] = [
-  { id: "name", accessorKey: "name", header: "Name", filterable: true },
+  { id: "name", accessorKey: "name", header: "Name", editable: true, filterable: true },
   { id: "email", accessorKey: "email", header: "Email", filterable: true },
-  { id: "age", accessorKey: "age", header: "Age" },
+  { id: "age", accessorKey: "age", header: "Age", editable: true, editor: "number" },
   {
     id: "status",
     accessorKey: "status",
@@ -58,8 +58,8 @@ export function VirtualizedDemo() {
         <div className="flex flex-col gap-1">
           <h2 className="text-2xl font-semibold tracking-[-0.03em]">Virtualized grid</h2>
           <p className="text-sm leading-relaxed text-muted-foreground">
-            Sort by header, filter Name or Email, and double-click a Status cell to edit through the
-            custom Select editor.
+            Select cells across 10,000 rows, copy and paste them, or drag the corner handle to fill
+            more rows. Ctrl/Cmd+Z undoes any change. Email is read-only.
           </p>
         </div>
         <Button

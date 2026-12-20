@@ -37,3 +37,5 @@ export type { CsvDocument } from "./clipboard/csv.js";
 export { parseCsv, serializeCsv } from "./clipboard/csv.js";
 export type { RangeBounds } from "./selection/range.js";
 export { rangeBounds, rangeAddresses, rangeContains } from "./selection/range.js";
+export type { CellPosition } from "./selection/fill.js";
+export { fillSourceCell, fillTarget } from "./selection/fill.js";

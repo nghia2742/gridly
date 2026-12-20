@@ -43,12 +43,12 @@ const shortcuts = [
   ["Enter", "Move down one row; activates the first cell when no cell is active."],
   ["F2", "Open the editor of the active cell when its column is editable."],
   ["Escape", "Clear active-cell focus and reset cell selection."],
-  ["Shift + Arrow", "Extend the current selection range while keeping its anchor fixed."],
+  ["Shift + Arrow", "Extend the current selection range, keeping its anchor fixed, and scroll to its moving edge."],
   ["Tab / Shift + Tab", "Enter or leave the cells: the active cell, or else the first cell, is the tab stop."],
   ["Ctrl/Cmd + C", "Copy the selected cells as TSV."],
   ["Ctrl/Cmd + X", "Copy, then clear the selected editable cells in one onDataChange commit."],
   ["Ctrl/Cmd + V", "Validate and paste a TSV matrix from the top-left selected cell as one atomic change."],
-  ["Ctrl/Cmd + Z", "Undo the last edit, cut or paste in one step."],
+  ["Ctrl/Cmd + Z", "Undo the last edit, cut, paste or fill in one step."],
   ["Ctrl/Cmd + Shift + Z, Ctrl/Cmd + Y", "Redo the step that was undone."],
 ];
 
@@ -62,7 +62,7 @@ export default function SelectionClipboardDocsPage() {
         <p>
           A cell becomes active and takes DOM focus when pressed: it receives <code>gridly-cell-active</code>,{" "}
           <code>tabIndex=0</code> and <code>aria-current=&quot;true&quot;</code>. Mouse down selects
-          a cell and dragging extends the range; Shift+Arrow extends the current range from its anchor.
+          a cell and dragging extends the range, scrolling the grid when you reach its edge; Shift+Arrow extends the current range from its anchor.
           A range has one active cell, so a selected cell is not necessarily active. Changing{" "}
           <code>activeCell</code> from your app scrolls it into view but never takes focus from
           another element.
@@ -111,10 +111,26 @@ export default function SelectionClipboardDocsPage() {
         </p>
       </DocsSection>
 
+      <DocsSection title="Drag to fill">
+        <p>
+          A selected range shows a small handle in its bottom-right corner. Drag it up, down, left
+          or right to fill the cells next to the selection: one cell is copied, and several cells
+          repeat as a pattern. The grid scrolls when you reach its edge, so a fill can cover rows
+          that are not on screen yet.
+        </p>
+        <p>
+          Releasing the pointer makes one <code>onDataChange</code> call and one undo step.{" "}
+          <kbd>Escape</kbd> cancels without changing anything. Fill follows the same rules as paste:
+          read-only cells are skipped, and one invalid value rejects the whole fill. Values are
+          copied as they are; numbers do not count up.
+        </p>
+      </DocsSection>
+
       <DocsSection title="Working example">
         <DemoCaption>
           Click or drag across cells, press Shift+Arrow to extend, and try Ctrl/Cmd+C, X and V from
-          a cell. Ctrl/Cmd+Z takes back any change. Double-click a cell or press F2 to edit it. To try cut, select Team cells: the other
+          a cell. Drag the handle in the corner of the selection to fill more cells.
+          Ctrl/Cmd+Z takes back any change. Double-click a cell or press F2 to edit it. To try cut, select Team cells: the other
           columns reject an empty value.
         </DemoCaption>
         <DirectoryGridDemo showThemeToggle />

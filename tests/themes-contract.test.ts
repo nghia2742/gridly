@@ -99,6 +99,8 @@ describe("themes styling contract", () => {
       "gridly-cell",
       "gridly-cell-active",
       "gridly-cell-selected",
+      "gridly-cell-fill-target",
+      "gridly-fill-handle",
       "gridly-cell-editing",
       "gridly-editor-form",
       "gridly-editor-input",
