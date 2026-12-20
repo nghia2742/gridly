@@ -16,8 +16,32 @@ export type TextParse =
 
 export type PreparedValue =
   | { ok: true; value: unknown }
-  /** `parse`: the text is not a number; `validate`: the column rejected the value. */
-  | { ok: false; reason: "parse" | "validate"; message: string };
+  /**
+   * `parse`: the text is not a number; `validate`: the column rejected the
+   * value. `value` is what a form writes anyway: the parsed value, or the text
+   * when it could not be parsed.
+   */
+  | { ok: false; reason: "parse" | "validate"; message: string; value: unknown };
+
+/**
+ * The value a cell's kind is inferred from: the current value, or in a form
+ * the value in the original data, so a pasted "abc" does not turn a number
+ * cell into text.
+ */
+export type KindValue = (rowId: string, columnId: string, current: unknown) => unknown;
+
+/** How an operation treats values that fail validation. */
+export interface EditPolicy {
+  /** Write invalid values (a form reports them as errors) instead of rejecting the operation. */
+  keepInvalid: boolean;
+  kindValue: KindValue;
+}
+
+/** Outside a form: infer from the current value and reject invalid values. */
+export const STRICT_POLICY: EditPolicy = {
+  keepInvalid: false,
+  kindValue: (_rowId, _columnId, current) => current,
+};
 
 /**
  * The validator of a column for the given kind: its own `validate`, then its
@@ -54,7 +78,7 @@ export function prepareCellValue(
       const numeric = Number(text);
       // Number("") and Number(" ") are 0, so blank text needs its own check.
       if ((parse === "paste" && text.trim() === "") || Number.isNaN(numeric)) {
-        return { ok: false, reason: "parse", message: "Invalid number" };
+        return { ok: false, reason: "parse", message: "Invalid number", value };
       }
       parsed = numeric;
     }
@@ -62,5 +86,5 @@ export function prepareCellValue(
   const message = columnValidator(column, kind)(parsed);
   return message === null
     ? { ok: true, value: parsed }
-    : { ok: false, reason: "validate", message };
+    : { ok: false, reason: "validate", message, value: parsed };
 }

@@ -46,7 +46,8 @@ import type {
 import { EditorCell } from "./EditorCell.js";
 import { EDITOR_STYLE, EditorError } from "./EditorError.js";
 import { cellKind } from "./columnValidate.js";
-import { prepareCellValue } from "../editing/cellValue.js";
+import { prepareCellValue, STRICT_POLICY, type EditPolicy } from "../editing/cellValue.js";
+import { readFormBinding, type GridFormBinding } from "../form/binding.js";
 import { copySelection, cutSelection, type ClipboardTable } from "../clipboard/clipboard.js";
 import { pasteTsv } from "../clipboard/paste.js";
 import { ColumnMenu } from "../columns/ColumnMenu.js";
@@ -193,6 +194,7 @@ export function Grid<TData extends RowData>({
   columnOrder: columnOrderProp,
   defaultColumnOrder,
   onColumnOrderChange,
+  form,
 }: {
   data: TData[];
   columns: GridColumnDef<TData>[];
@@ -246,7 +248,18 @@ export function Grid<TData extends RowData>({
   defaultColumnOrder?: GridColumnOrderState;
   /** Called with the proposed next order of all columns (also reports uncontrolled changes). */
   onColumnOrderChange?: (next: GridColumnOrderState) => void;
+  /** Set by `useGridForm` through `gridProps`: invalid edits are kept and reported as errors. */
+  form?: GridFormBinding;
 }): ReactNode {
+  const formState = readFormBinding(form);
+  const policy: EditPolicy =
+    formState === undefined
+      ? STRICT_POLICY
+      : {
+          keepInvalid: true,
+          kindValue: (rowId, columnId, current) =>
+            formState.originalValue(rowId, columnId) ?? current,
+        };
   const scrollRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLTableSectionElement>(null);
   const bodyRef = useRef<HTMLTableSectionElement>(null);
@@ -716,7 +729,7 @@ export function Grid<TData extends RowData>({
         return;
       }
       const origin = selectionOrigin();
-      cutSelection(table as unknown as ClipboardTable<TData>, columns, writeEdits)
+      cutSelection(table as unknown as ClipboardTable<TData>, columns, writeEdits, policy)
         .then((result) => {
           if (!result.ok) {
             reportError(result.error ?? "Clipboard cut failed");
@@ -747,6 +760,7 @@ export function Grid<TData extends RowData>({
               original: row.original as TData,
             })),
             write: writeEdits,
+            policy,
           });
           if (!result.ok) {
             reportError(result.error ?? "Clipboard paste failed");
@@ -847,7 +861,11 @@ export function Grid<TData extends RowData>({
     if (!row) return;
     const field = column.accessorKey ?? column.id;
     const initialValue = (row.original as Record<string, unknown>)[field];
-    const prepared = prepareCellValue(column, initialValue, value);
+    const prepared = prepareCellValue(
+      column,
+      policy.kindValue(address.rowId, address.columnId, initialValue),
+      value,
+    );
     if (!prepared.ok) {
       setEditorError(prepared.message);
       return;
@@ -935,6 +953,7 @@ export function Grid<TData extends RowData>({
       columns,
       displayedRows: displayedRows.map((row) => ({ id: row.id, original: row.original as TData })),
       write: (edits) => writeEdits(edits, !rowsMayMove),
+      policy,
     });
     if (!result.ok) {
       reportError(result.error ?? "Fill failed");
@@ -1281,12 +1300,14 @@ export function Grid<TData extends RowData>({
                         </td>
                       );
                     }
+                    const kindValue = policy.kindValue(row.id, cell.column.id, initial);
                     return (
                       <td key={cell.id} {...editingProps}>
                         <EditorCell
                           initial={initial}
-                          kind={cellKind(column, initial)}
-                          prepare={(raw) => prepareCellValue(column, initial, raw, "editor")}
+                          kind={cellKind(column, kindValue)}
+                          prepare={(raw) => prepareCellValue(column, kindValue, raw, "editor")}
+                          commitOnBlur={formState !== undefined}
                           onCommit={(value) =>
                             commitEditor({ rowId: row.id, columnId: cell.column.id }, value)
                           }

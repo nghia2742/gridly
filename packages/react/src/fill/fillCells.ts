@@ -1,6 +1,6 @@
 import { fillSourceCell, type BatchCellEdit, type RangeBounds } from "@gridly/core";
 import { cellKind } from "../components/columnValidate.js";
-import { prepareCellValue } from "../editing/cellValue.js";
+import { prepareCellValue, STRICT_POLICY, type EditPolicy } from "../editing/cellValue.js";
 import type { GridColumnMeta } from "../components/types.js";
 import type { SourceRow, WriteEdits } from "../data/writeCells.js";
 
@@ -21,8 +21,10 @@ export function fillCells<TData>(deps: {
   columns: readonly GridColumnMeta[];
   displayedRows: readonly SourceRow<TData>[];
   write: WriteEdits;
+  /** Default: reject the whole fill on one invalid value. */
+  policy?: EditPolicy;
 }): FillResult {
-  const { source, target, columnIds, columns, displayedRows, write } = deps;
+  const { source, target, columnIds, columns, displayedRows, write, policy = STRICT_POLICY } = deps;
   const visibleColumns = columnIds.map((id) => columns.find((column) => column.id === id));
   const valueAt = (rowIndex: number, columnIndex: number): unknown => {
     const column = visibleColumns[columnIndex];
@@ -46,7 +48,12 @@ export function fillCells<TData>(deps: {
       const from = fillSourceCell(source, { rowIndex, columnIndex });
       const value = valueAt(from.rowIndex, from.columnIndex);
       // An empty target says nothing about the kind; the value itself does.
-      const kindValue = valueAt(rowIndex, columnIndex) ?? value;
+      const kindValue =
+        policy.kindValue(row.id, column.id, valueAt(rowIndex, columnIndex)) ?? value;
+      if (policy.keepInvalid) {
+        edits.push({ rowId: row.id, columnId: column.id, value });
+        continue;
+      }
       const key = `${from.rowIndex}:${from.columnIndex}:${columnIndex}:${cellKind(column, kindValue)}`;
       if (!valid.has(key)) {
         const prepared = prepareCellValue(column, kindValue, value);
