@@ -3,6 +3,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createElement, useState, type ComponentProps } from "react";
+import { filterInput } from "../testing/columnMenu.js";
 import { Grid } from "./Grid.js";
 import type { GridColumnDef } from "./types.js";
 
@@ -145,7 +146,7 @@ describe("undo and redo", () => {
   it("changes a row that a filter hides", async () => {
     show();
     await edit("Alpha", "Zed");
-    fireEvent.change(screen.getByLabelText("Filter Name"), { target: { value: "Beta" } });
+    fireEvent.change(filterInput(), { target: { value: "Beta" } });
     expect(screen.queryByText("Zed")).toBeNull();
     fireEvent.mouseDown(cell("Beta"));
     undo();
@@ -156,7 +157,7 @@ describe("undo and redo", () => {
     show();
     await edit("Alpha", "Zed");
     accept.mockClear();
-    const filter = screen.getByLabelText("Filter Name");
+    const filter = filterInput();
     expect(fireEvent.keyDown(filter, { key: "z", ctrlKey: true })).toBe(true);
     fireEvent.doubleClick(cell("Beta"));
     const input = document.querySelector(".gridly-editor-input") as HTMLElement;

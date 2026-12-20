@@ -3,6 +3,7 @@
 import { describe, it, expect, beforeAll, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import { createElement } from "react";
+import { filterInput } from "../testing/columnMenu.js";
 import { Grid } from "./Grid.js";
 import type { GridColumnDef } from "./types.js";
 
@@ -52,7 +53,7 @@ describe("sorting and filtering", () => {
 
   it("filters rows through the header filter input", async () => {
     render(createElement(Grid<User>, { data: users, columns, getRowId: (row) => row.id }));
-    const filter = screen.getByLabelText(/Filter Name/) as HTMLInputElement;
+    const filter = filterInput();
     fireEvent.change(filter, { target: { value: "Be" } });
     await waitFor(() => expect(screen.queryByText("Alpha")).toBeNull());
     expect(screen.getByText("Beta")).not.toBeNull();
@@ -63,7 +64,7 @@ describe("sorting and filtering", () => {
     render(createElement(Grid<User>, { data: users, columns, getRowId: (row) => row.id }));
     fireEvent.click(screen.getByText("Alpha").closest("td") as HTMLElement);
     expect(screen.getByText("Alpha").closest("td")?.className).toContain("gridly-cell-active");
-    const filter = screen.getByLabelText(/Filter Name/) as HTMLInputElement;
+    const filter = filterInput();
     fireEvent.change(filter, { target: { value: "Be" } });
     await waitFor(() => expect(screen.queryByText("Alpha")).toBeNull());
     expect(screen.getByText("Beta").closest("td")?.className).not.toContain("gridly-cell-active");

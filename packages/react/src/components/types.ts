@@ -38,6 +38,15 @@ export interface GridCellSelectionRange {
   operation?: "include" | "exclude";
 }
 
+/** Widths in pixels set by the user, keyed by column ID. Other columns keep their own width. */
+export type GridColumnSizingState = Record<string, number>;
+
+/** Column IDs pinned to each side, in display order from left to right. */
+export interface GridColumnPinningState {
+  left: string[];
+  right: string[];
+}
+
 /** Ordered list of selection range operations. */
 export type GridCellSelectionState = GridCellSelectionRange[];
 
@@ -55,8 +64,20 @@ export interface GridColumnMeta {
   header?: ReactNode;
   /** Cells in this column can be edited (double-click opens the editor). Default false. */
   editable?: boolean;
-  /** Column can be filtered through the header filter input. Default false. */
+  /** Column can be filtered from its header menu. Default false. */
   filterable?: boolean;
+  /** Column can be sorted from its header. Default true. */
+  sortable?: boolean;
+  /** Column can be pinned from its header menu. Default true. */
+  pinnable?: boolean;
+  /** Column can be resized from its header. Default true. */
+  resizable?: boolean;
+  /** Initial width in pixels. Default 160. */
+  width?: number;
+  /** Smallest width in pixels. Default 60. */
+  minWidth?: number;
+  /** Largest width in pixels. Default unlimited. */
+  maxWidth?: number;
   /** Built-in editor kind; defaults to number for numeric values, text otherwise. */
   editor?: "text" | "number";
   /** Optional Zod schema overriding the default editor validation. */

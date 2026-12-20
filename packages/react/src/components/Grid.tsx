@@ -3,6 +3,7 @@
 import {
   cellSelectionFeature,
   columnFilteringFeature,
+  columnPinningFeature,
   createFilteredRowModel,
   createSortedRowModel,
   filterFns,
@@ -20,7 +21,7 @@ import {
   type Range,
 } from "@tanstack/react-virtual";
 import type { CSSProperties, FocusEvent, MouseEvent, ReactNode } from "react";
-import { Fragment, useCallback, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   rangeBounds,
   replayHistory,
@@ -37,12 +38,19 @@ import type {
   GridColumnDef,
   GridColumnFiltersState,
   GridColumnMeta,
+  GridColumnPinningState,
+  GridColumnSizingState,
   GridSortingState,
 } from "./types.js";
 import { EditorCell } from "./EditorCell.js";
+import { EDITOR_STYLE, EditorError } from "./EditorError.js";
 import { cellKind, defaultColumnValidate } from "./columnValidate.js";
 import { copySelection, cutSelection, type ClipboardTable } from "../clipboard/clipboard.js";
 import { pasteTsv } from "../clipboard/paste.js";
+import { ColumnMenu } from "../columns/ColumnMenu.js";
+import { columnName, HeaderCell } from "../columns/HeaderCell.js";
+import { clampWidth, columnLayout, pinColumn, pinStyle } from "../columns/layout.js";
+import { useColumnResize } from "../columns/useColumnResize.js";
 import { toCoreColumns, toCoreRows, writeCells, type SourceRow } from "../data/writeCells.js";
 import { useSelectionScroll } from "../drag/useSelectionScroll.js";
 import { fillCells } from "../fill/fillCells.js";
@@ -61,6 +69,7 @@ const features = tableFeatures({
   cellSelectionFeature,
   rowSortingFeature,
   columnFilteringFeature,
+  columnPinningFeature,
   sortedRowModel: createSortedRowModel(),
   filteredRowModel: createFilteredRowModel(),
   sortFns,
@@ -102,8 +111,9 @@ const FILL_HANDLE_STYLE: CSSProperties = {
   background: "var(--gridly-color-fill-handle, #2563eb)",
 };
 
-/** Cell that holds the fill handle, which is positioned against it. */
-const FILL_CORNER_STYLE: CSSProperties = { ...CELL_STYLE, position: "relative" };
+const NO_PINNING: GridColumnPinningState = { left: [], right: [] };
+
+const NO_SIZES: GridColumnSizingState = {};
 
 const stopEvent = (event: MouseEvent) => event.stopPropagation();
 
@@ -160,6 +170,12 @@ export function Grid<TData extends RowData>({
   columnFilters: columnFiltersProp,
   defaultColumnFilters,
   onColumnFiltersChange,
+  columnSizing: columnSizingProp,
+  defaultColumnSizing,
+  onColumnSizingChange,
+  columnPinning: columnPinningProp,
+  defaultColumnPinning,
+  onColumnPinningChange,
 }: {
   data: TData[];
   columns: GridColumnDef<TData>[];
@@ -195,6 +211,18 @@ export function Grid<TData extends RowData>({
   defaultColumnFilters?: GridColumnFiltersState;
   /** Called with the proposed next column filters (also reports uncontrolled changes). */
   onColumnFiltersChange?: (next: GridColumnFiltersState) => void;
+  /** Controlled widths of resized columns; when provided, the consumer's value is authoritative. */
+  columnSizing?: GridColumnSizingState;
+  /** Initial widths of resized columns when uncontrolled. Default empty. */
+  defaultColumnSizing?: GridColumnSizingState;
+  /** Called with the proposed next widths, also while a column is being dragged. */
+  onColumnSizingChange?: (next: GridColumnSizingState) => void;
+  /** Controlled pinned columns; when provided, the consumer's value is authoritative. */
+  columnPinning?: GridColumnPinningState;
+  /** Initial pinned columns when uncontrolled. Default none. */
+  defaultColumnPinning?: GridColumnPinningState;
+  /** Called with the proposed next pinned columns (also reports uncontrolled changes). */
+  onColumnPinningChange?: (next: GridColumnPinningState) => void;
 }): ReactNode {
   const scrollRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLTableSectionElement>(null);
@@ -226,6 +254,20 @@ export function Grid<TData extends RowData>({
     defaultValue: defaultCellSelection ?? [],
     onChange: onCellSelectionChange,
   });
+  const [columnSizing, setColumnSizing] = useControllableState<GridColumnSizingState>({
+    value: columnSizingProp,
+    defaultValue: defaultColumnSizing ?? NO_SIZES,
+    onChange: onColumnSizingChange,
+  });
+  const [columnPinning, setColumnPinning] = useControllableState<GridColumnPinningState>({
+    value: columnPinningProp,
+    defaultValue: defaultColumnPinning ?? NO_PINNING,
+    onChange: onColumnPinningChange,
+  });
+  const tablePinning = useMemo(
+    () => ({ start: columnPinning.left, end: columnPinning.right }),
+    [columnPinning],
+  );
   // A drag spans many renders, so its handlers need the selection of the last one.
   const latestSelection = useRef(cellSelection);
   latestSelection.current = cellSelection;
@@ -237,6 +279,11 @@ export function Grid<TData extends RowData>({
         accessorKey: column.accessorKey ?? column.id,
         id: column.id,
         header: column.header,
+        enableSorting: column.sortable !== false,
+        // Typed text has to match numbers too, not only strings.
+        ...(typeof columnFilters.find(({ id }) => id === column.id)?.value === "string"
+          ? { filterFn: "includesString" }
+          : {}),
       }) as ColumnDef<typeof features, RowData, unknown>,
   );
   /** Next data made by a fill: its new selection must survive the reset on data changes. */
@@ -245,7 +292,7 @@ export function Grid<TData extends RowData>({
     features,
     columns: tableColumns as ColumnDef<typeof features, RowData, unknown>[],
     data,
-    state: { sorting, columnFilters, cellSelection },
+    state: { sorting, columnFilters, cellSelection, columnPinning: tablePinning },
     autoResetCellSelection: !filledData.has(data),
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
@@ -266,6 +313,7 @@ export function Grid<TData extends RowData>({
   const columnIds = table
     .getHeaderGroups()
     .flatMap((group) => group.headers.map((header) => header.column.id));
+  const layout = columnLayout(columnIds, columns, columnSizing, columnPinning);
   const focusOrders = {
     rowIds: displayedRows.map((row) => row.id),
     columnIds,
@@ -275,8 +323,9 @@ export function Grid<TData extends RowData>({
     defaultActiveCell,
     onActiveCellChange,
   });
-  const columnFilterInput = (columnId: string): boolean =>
-    (columns.find((entry) => entry.id === columnId)?.filterable ?? false) === true;
+  /** Height of the cell before its editor opened; undefined where there is no layout. */
+  const [editingHeight, setEditingHeight] = useState<number | undefined>(undefined);
+  const [menuColumnId, setMenuColumnId] = useState<string | null>(null);
   const [editingCell, setEditingCell] = useState<{ rowId: string; columnId: string } | null>(null);
   const [editorError, setEditorError] = useState<string | null>(null);
   const [clipboardError, setClipboardError] = useState<string | null>(null);
@@ -382,7 +431,9 @@ export function Grid<TData extends RowData>({
   };
 
   const revealCell = (cell: HTMLTableCellElement) => {
-    if (scrollRef.current) scrollCellIntoView(scrollRef.current, headerRef.current, cell);
+    if (scrollRef.current) {
+      scrollCellIntoView(scrollRef.current, headerRef.current, cell, layout.pinnedWidth);
+    }
   };
 
   // Keep DOM focus and scroll position on the active cell. Focus moves only
@@ -743,6 +794,7 @@ export function Grid<TData extends RowData>({
     if (!column?.editable) return;
     editorHasFocus.current = false;
     setEditorError(null);
+    setEditingHeight(cellElement(address)?.getBoundingClientRect().height || undefined);
     setEditingCell(address);
   };
 
@@ -801,8 +853,10 @@ export function Grid<TData extends RowData>({
     scrollRef.current !== null && bodyRef.current !== null
       ? { container: scrollRef.current, header: headerRef.current, body: bodyRef.current }
       : null;
-  const fillDrag = useFillDrag(dragElements, [data, sorting, columnFilters]);
-  const startSelectionScroll = useSelectionScroll(dragElements, [data, sorting, columnFilters]);
+  const dragCancelledBy = [data, sorting, columnFilters, columnPinning];
+  const fillDrag = useFillDrag(dragElements, dragCancelledBy);
+  const startSelectionScroll = useSelectionScroll(dragElements, dragCancelledBy);
+  const startResize = useColumnResize();
 
   /** Moves the free corner of the range being dragged; its anchor may be unmounted by now. */
   const extendSelectionTo = ({ rowIndex, columnIndex }: CellPosition) => {
@@ -870,6 +924,74 @@ export function Grid<TData extends RowData>({
     ]);
   };
 
+  const resetWidth = (columnId: string) =>
+    setColumnSizing((sizes) =>
+      Object.fromEntries(Object.entries(sizes).filter(([id]) => id !== columnId)),
+    );
+  const setWidth = (columnId: string, width: number) => {
+    const column = columns.find((entry) => entry.id === columnId);
+    setColumnSizing((sizes) => ({ ...sizes, [columnId]: clampWidth(width, column) }));
+  };
+
+  const menuButton = (columnId: string): HTMLElement | null =>
+    Array.from(headerRef.current?.querySelectorAll<HTMLElement>("[data-column-menu]") ?? []).find(
+      (button) => button.dataset.columnMenu === columnId,
+    ) ?? null;
+
+  /** Column whose menu closed and gives focus back to its button. */
+  const focusMenuButton = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    const columnId = focusMenuButton.current;
+    focusMenuButton.current = null;
+    // Runs after the render, because pinning moves the button somewhere else.
+    if (columnId !== null) menuButton(columnId)?.focus();
+  }, [menuColumnId]);
+
+  const columnMenu = (columnId: string): ReactNode => {
+    const column = columns.find((entry) => entry.id === columnId);
+    const tableColumn = table.getColumn(columnId);
+    const menuLayout = layout.columns.find((entry) => entry.id === columnId);
+    if (!column || !tableColumn || !menuLayout) return null;
+    const filterValue = columnFilters.find(({ id }) => id === columnId)?.value;
+    return (
+      <ColumnMenu
+        key={columnId}
+        name={columnName(column.header, columnId)}
+        getAnchor={() => menuButton(columnId)}
+        onClose={(returnFocus) => {
+          if (returnFocus) focusMenuButton.current = columnId;
+          setMenuColumnId(null);
+        }}
+        {...(column.sortable !== false && {
+          sort: {
+            value: tableColumn.getIsSorted() || null,
+            onChange: (value) =>
+              setSorting(value === null ? [] : [{ id: columnId, desc: value === "desc" }]),
+          },
+        })}
+        {...(column.filterable === true && {
+          filter: {
+            value: filterValue == null ? "" : String(filterValue),
+            onChange: (value) => tableColumn.setFilterValue(value),
+          },
+        })}
+        {...(column.pinnable !== false && {
+          pin: {
+            value: menuLayout.pinned,
+            onChange: (side) => setColumnPinning((pinning) => pinColumn(pinning, columnId, side)),
+          },
+        })}
+        {...(column.resizable !== false && {
+          width: {
+            value: menuLayout.width,
+            onChange: (width) => setWidth(columnId, width),
+            onReset: () => resetWidth(columnId),
+          },
+        })}
+      />
+    );
+  };
+
   const headerRowCount = table.getHeaderGroups().length;
   const showEmptyRow = data.length > 0 && displayedRows.length === 0;
 
@@ -887,8 +1009,14 @@ export function Grid<TData extends RowData>({
         className="gridly-table"
         role="grid"
         aria-multiselectable="true"
+        style={{ tableLayout: "fixed", width: "100%", minWidth: layout.totalWidth }}
         aria-rowcount={headerRowCount + (showEmptyRow ? 1 : displayedRows.length)}
       >
+        <colgroup>
+          {layout.columns.map((column) => (
+            <col key={column.id} style={column.stretch ? undefined : { width: column.width }} />
+          ))}
+        </colgroup>
         <thead ref={headerRef} className="gridly-header">
           {table.getHeaderGroups().map((group, groupIndex) => (
             <tr
@@ -897,49 +1025,49 @@ export function Grid<TData extends RowData>({
               aria-rowindex={groupIndex + 1}
               className="gridly-header-row"
             >
-              {group.headers.map((header) => (
-                <th
-                  key={header.id}
-                  scope="col"
-                  role="columnheader"
-                  className="gridly-header-cell"
-                  aria-sort={
-                    header.column.getIsSorted() === "asc"
-                      ? "ascending"
-                      : header.column.getIsSorted() === "desc"
-                        ? "descending"
+              {group.headers.map((header) => {
+                const columnId = header.column.id;
+                const column = columns.find((entry) => entry.id === columnId);
+                const sortable = column?.sortable !== false;
+                const resizable = column?.resizable !== false;
+                const hasMenu =
+                  sortable || resizable || column?.pinnable !== false || column?.filterable;
+                const headerLayout = layout.columns.find((entry) => entry.id === columnId);
+                return (
+                  <HeaderCell
+                    key={header.id}
+                    id={columnId}
+                    header={column?.header}
+                    layout={headerLayout}
+                    sorted={header.column.getIsSorted()}
+                    filtered={columnFilters.some(({ id }) => id === columnId)}
+                    onSort={sortable ? () => header.column.toggleSorting() : undefined}
+                    onToggleMenu={
+                      hasMenu
+                        ? () => setMenuColumnId(menuColumnId === columnId ? null : columnId)
                         : undefined
-                  }
-                >
-                  <button
-                    type="button"
-                    className="gridly-header-sort"
-                    onClick={() => header.column.toggleSorting()}
-                  >
-                    {header.isPlaceholder ? null : (header.column.columnDef.header as ReactNode)}
-                    <span
-                      className="gridly-sort-indicator"
-                      data-sort={header.column.getIsSorted() || "none"}
-                      aria-hidden="true"
-                    >
-                      {header.column.getIsSorted() === "asc"
-                        ? "▲"
-                        : header.column.getIsSorted() === "desc"
-                          ? "▼"
-                          : "↕"}
-                    </span>
-                  </button>
-                  {columnFilterInput(header.column.id) ? (
-                    <input
-                      className="gridly-filter-input"
-                      placeholder="Filter"
-                      aria-label={`Filter ${String(header.column.columnDef.header ?? header.column.id)}`}
-                      value={(header.column.getFilterValue() as string) ?? ""}
-                      onChange={(event) => header.column.setFilterValue(event.target.value)}
-                    />
-                  ) : null}
-                </th>
-              ))}
+                    }
+                    menuOpen={menuColumnId === columnId}
+                    onResizeStart={
+                      resizable
+                        ? (event, cell) => {
+                            const before = columnSizing[columnId];
+                            startResize(event, {
+                              width: cell.getBoundingClientRect().width,
+                              direction: headerLayout?.pinned === "right" ? -1 : 1,
+                              onResize: (width) => setWidth(columnId, width),
+                              onCancel: () =>
+                                before === undefined
+                                  ? resetWidth(columnId)
+                                  : setWidth(columnId, before),
+                            });
+                          }
+                        : undefined
+                    }
+                    onResetWidth={() => resetWidth(columnId)}
+                  />
+                );
+              })}
             </tr>
           ))}
         </thead>
@@ -966,7 +1094,15 @@ export function Grid<TData extends RowData>({
                 aria-rowindex={headerRowCount + virtualItem.index + 1}
                 className="gridly-row"
               >
-                {row.getAllCells().map((cell, columnIndex) => {
+                {columnIds.map((columnId, columnIndex) => {
+                  const cell = row.getAllCellsByColumnId()[columnId];
+                  if (!cell) return null;
+                  const cellLayout = layout.columns[columnIndex];
+                  const pinned = cellLayout?.pinned ?? undefined;
+                  const pinProps = {
+                    "data-pinned": pinned,
+                    "data-pin-edge": cellLayout?.pinEdge ? pinned : undefined,
+                  };
                   const column = columns.find((entry) => entry.id === cell.column.id);
                   const rowData = row.original as TData;
                   const isActive =
@@ -979,19 +1115,35 @@ export function Grid<TData extends RowData>({
                     editingCell.rowId === row.id &&
                     editingCell.columnId === cell.column.id;
                   if (isEditing) {
+                    const editingProps = {
+                      ...pinProps,
+                      ...editorFocusHandlers,
+                      role: "gridcell",
+                      className: [
+                        "gridly-cell",
+                        pinned && "gridly-cell-pinned",
+                        "gridly-cell-editing",
+                      ]
+                        .filter(Boolean)
+                        .join(" "),
+                      style: {
+                        position: "relative",
+                        ...pinStyle(cellLayout),
+                        // Above the next rows, so a validation message stays readable.
+                        zIndex: pinned ? 2 : 0,
+                        height: editingHeight,
+                        boxSizing: "border-box",
+                        overflow: "visible",
+                      } satisfies CSSProperties,
+                    };
                     const initial = cell.getValue();
                     if (column?.renderEditor) {
                       return (
-                        <td
-                          key={cell.id}
-                          role="gridcell"
-                          className="gridly-cell gridly-cell-editing"
-                          data-gridly-editor=""
-                          {...editorFocusHandlers}
-                        >
+                        <td key={cell.id} {...editingProps} data-gridly-editor="">
                           <div
                             className="gridly-editor-form"
                             data-gridly-editor=""
+                            style={EDITOR_STYLE}
                             onKeyDown={(event) => event.stopPropagation()}
                           >
                             {column.renderEditor({
@@ -1008,11 +1160,7 @@ export function Grid<TData extends RowData>({
                                 ),
                               cancel: closeEditor,
                             })}
-                            {editorError !== null ? (
-                              <span role="alert" aria-live="polite" className="gridly-editor-error">
-                                {editorError}
-                              </span>
-                            ) : null}
+                            {editorError !== null ? <EditorError message={editorError} /> : null}
                           </div>
                         </td>
                       );
@@ -1021,12 +1169,7 @@ export function Grid<TData extends RowData>({
                     const columnValidate =
                       column?.validate ?? defaultColumnValidate(kind, column?.schema);
                     return (
-                      <td
-                        key={cell.id}
-                        role="gridcell"
-                        className="gridly-cell gridly-cell-editing"
-                        {...editorFocusHandlers}
-                      >
+                      <td key={cell.id} {...editingProps}>
                         <EditorCell
                           initial={initial}
                           kind={kind}
@@ -1041,6 +1184,7 @@ export function Grid<TData extends RowData>({
                   }
                   const classes = [
                     "gridly-cell",
+                    pinned ? "gridly-cell-pinned" : undefined,
                     isActive ? "gridly-cell-active" : undefined,
                     isSelected ? "gridly-cell-selected" : undefined,
                     inBounds(fillDrag.target, virtualItem.index, columnIndex)
@@ -1071,7 +1215,13 @@ export function Grid<TData extends RowData>({
                       key={cell.id}
                       role="gridcell"
                       className={classes}
-                      style={hasFillHandle ? FILL_CORNER_STYLE : CELL_STYLE}
+                      {...pinProps}
+                      style={{
+                        ...CELL_STYLE,
+                        // The fill handle is positioned against its cell.
+                        ...(hasFillHandle ? { position: "relative" } : {}),
+                        ...pinStyle(cellLayout),
+                      }}
                       tabIndex={sameCell(tabStop, address) ? 0 : -1}
                       aria-current={isActive ? "true" : undefined}
                       aria-selected={isSelected}
@@ -1130,6 +1280,7 @@ export function Grid<TData extends RowData>({
           ) : null}
         </tbody>
       </table>
+      {menuColumnId !== null ? columnMenu(menuColumnId) : null}
       {clipboardError !== null ? (
         <span role="alert" aria-live="polite" className="gridly-clipboard-error">
           {clipboardError}

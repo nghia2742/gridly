@@ -5,6 +5,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { createElement, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { CellAddress } from "@gridly/core";
+import { filterInput } from "../testing/columnMenu.js";
 import { Grid } from "./Grid.js";
 import type { GridCellSelectionState, GridColumnDef } from "./types.js";
 
@@ -221,7 +222,7 @@ describe("focus edge cases", () => {
 
     act(() => cell("User 2").focus());
     press("ArrowDown");
-    const filter = screen.getByPlaceholderText("Filter");
+    const filter = filterInput();
     act(() => filter.focus());
     rerender(view("u3"));
     expect(document.activeElement).toBe(filter);
@@ -439,7 +440,7 @@ describe("semantics", () => {
     const { rerender } = render(grid({ data: [] }));
     expect(screen.queryByText("No matching rows")).toBeNull();
     rerender(grid());
-    const filter = screen.getByPlaceholderText("Filter");
+    const filter = filterInput();
     fireEvent.change(filter, { target: { value: "nobody" } });
     expect(cell("No matching rows").getAttribute("colspan")).toBe("2");
     expect(screen.getByRole("grid").getAttribute("aria-rowcount")).toBe("2");
@@ -450,7 +451,7 @@ describe("semantics", () => {
   it("turns off native text selection on data cells only", () => {
     render(grid());
     expect(cell("User 0").style.userSelect).toBe("none");
-    expect(screen.getByPlaceholderText("Filter").closest('[style*="user-select"]')).toBeNull();
+    expect(filterInput().closest('[style*="user-select"]')).toBeNull();
     fireEvent.doubleClick(cell("User 0"));
     expect(screen.getByLabelText("Cell editor").closest('[style*="user-select"]')).toBeNull();
   });

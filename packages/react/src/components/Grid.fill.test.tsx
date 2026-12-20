@@ -5,6 +5,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { createElement, useState, type ComponentProps } from "react";
 import { z } from "zod";
 import { COLUMN, HEIGHT, ROW, stubGridLayout } from "../testing/gridLayout.js";
+import { filterInput } from "../testing/columnMenu.js";
 import { Grid } from "./Grid.js";
 import type { GridCellSelectionState, GridColumnDef } from "./types.js";
 
@@ -295,7 +296,7 @@ describe("fill rules", () => {
       {},
       rows.map((row, i) => ({ ...row, name: i % 2 === 0 ? "even" : "odd" })),
     );
-    fireEvent.change(screen.getByLabelText("Filter Name"), { target: { value: "even" } });
+    fireEvent.change(filterInput(), { target: { value: "even" } });
     select([0, 2]);
     fill([2, 2]);
     expect(values("note")).toEqual(["t0", "t1", "t0", "t3", "t0", "t5", "t6", "t7"]);

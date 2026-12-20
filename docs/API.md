@@ -229,7 +229,7 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 ## 22. Sorting and filtering contract (GRID-019)
 
 - Sorting and filtering use verified TanStack V9 feature slots: `rowSortingFeature`/`columnFilteringFeature` with `sortedRowModel: createSortedRowModel()`, `filteredRowModel: createFilteredRowModel()`, default `sortFns`/`filterFns`.
-- The header control is a `<button>` that toggles column sorting; `aria-sort` on the `<th>` reflects ascending/descending and an `aria-hidden` indicator shows ▲, ▼ or ↕; `GridColumnDef.filterable` columns render a header filter input (placeholder `Filter`) wired to `column.setFilterValue`.
+- The header control is a `<button>` that toggles column sorting; `aria-sort` on the `<th>` reflects ascending/descending and an `aria-hidden` indicator shows ▲, ▼ or ↕; `GridColumnDef.filterable` columns have a filter input in their column menu (section 29) wired to `column.setFilterValue`.
 - When filters hide every row of non-empty `data`, the body shows a single "No matching rows" row. The text is fixed.
 - Virtualization already connects to the final displayed row model, so sorted/filtered rows render through the same virtual range; stable row IDs survive reorder/filter (identity never follows visual position).
 - Focus edge: when the active cell's row is filtered out the focus layer clears automatically (GRID-012 contract); selection corners stay pinned by stable IDs across sorts (V9).
@@ -291,7 +291,18 @@ Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exp
 | `gridly-header-cell` | Header `<th>` |
 | `gridly-header-sort` | Sort `<button>` wrapping the header text |
 | `gridly-sort-indicator` | Sort direction mark; `data-sort` is `asc`, `desc` or `none` |
-| `gridly-filter-input` | Header filter `<input>` for `filterable` columns |
+| `gridly-filter-input` | Filter and width `<input>` in the column menu |
+| `gridly-header-cell-pinned` | Header cell of a pinned column |
+| `gridly-header-content` | Row with the controls inside a header cell |
+| `gridly-header-label` | Header text |
+| `gridly-header-state` | Icons that show a filtered or pinned column |
+| `gridly-column-menu-button` | Button that opens the column menu |
+| `gridly-column-menu` | Column menu panel |
+| `gridly-column-menu-section` | Sort, filter, pin or width group in the menu |
+| `gridly-column-menu-title` | Title of a menu group |
+| `gridly-column-menu-item` | Button in the column menu |
+| `gridly-resize-handle` | Drag handle on the edge of a header cell |
+| `gridly-cell-pinned` | Data cell of a pinned column |
 | `gridly-row` | Visible data `<tr>` |
 | `gridly-cell` | Every data `<td>` |
 | `gridly-cell-active` | Active/focused cell modifier (GRID-012) |
@@ -368,7 +379,7 @@ Public types exported from `@gridly/react`:
 - `GridColumnDef<TData = unknown>` extends `GridColumnMeta` and adds:
   - `cell?: (context: GridCellContext<TData>) => ReactNode` — custom cell content; when absent the raw cell value renders as before.
   - `renderEditor?: (context: GridEditorContext<TData>) => ReactNode` — custom editor for `editable: true` columns; takes precedence over the built-in editor kind.
-- `GridColumnMeta` — non-renderer metadata (`id`, `accessorKey`, `header`, `editable`, `filterable`, `editor`, `schema`, `validate`).
+- `GridColumnMeta` — non-renderer metadata (`id`, `accessorKey`, `header`, `editable`, `filterable`, `sortable`, `pinnable`, `resizable`, `width`, `minWidth`, `maxWidth`, `editor`, `schema`, `validate`).
 
 ### Cell context
 
@@ -423,7 +434,7 @@ The `/playground` route uses shadcn `Badge` for the status cell and shadcn `Sele
 
 ## 26. Controlled and uncontrolled state contract (GRID-023)
 
-Gridly supports predictable single-owner control for four initial state domains. Each domain follows the same rule: passing the controlled prop makes the consumer authoritative; omitting it lets Gridly own internal state seeded from the matching `default*` prop. When a controlled prop is provided, its `default*` prop is ignored.
+Gridly supports predictable single-owner control for six state domains. Each domain follows the same rule: passing the controlled prop makes the consumer authoritative; omitting it lets Gridly own internal state seeded from the matching `default*` prop. When a controlled prop is provided, its `default*` prop is ignored.
 
 | Domain | Controlled prop | Uncontrolled initial prop | Change callback | Uncontrolled default |
 | --- | --- | --- | --- | --- |
@@ -431,12 +442,15 @@ Gridly supports predictable single-owner control for four initial state domains.
 | Cell selection | `cellSelection?: GridCellSelectionState` | `defaultCellSelection?: GridCellSelectionState` | `onCellSelectionChange?: (next: GridCellSelectionState) => void` | `[]` |
 | Sorting | `sorting?: GridSortingState` | `defaultSorting?: GridSortingState` | `onSortingChange?: (next: GridSortingState) => void` | `[]` |
 | Column filtering | `columnFilters?: GridColumnFiltersState` | `defaultColumnFilters?: GridColumnFiltersState` | `onColumnFiltersChange?: (next: GridColumnFiltersState) => void` | `[]` |
+| Column widths | `columnSizing?: GridColumnSizingState` | `defaultColumnSizing?: GridColumnSizingState` | `onColumnSizingChange?: (next: GridColumnSizingState) => void` | `{}` |
+| Pinned columns | `columnPinning?: GridColumnPinningState` | `defaultColumnPinning?: GridColumnPinningState` | `onColumnPinningChange?: (next: GridColumnPinningState) => void` | `{ left: [], right: [] }` |
 
 Public state types exported from `@gridly/react`:
 
 - `CellAddress = { rowId: string; columnId: string }` (re-exported from `@gridly/core`).
 - `GridSort = { id: string; desc: boolean }`; `GridSortingState = GridSort[]`.
 - `GridColumnFilter = { id: string; value: unknown }`; `GridColumnFiltersState = GridColumnFilter[]`.
+- `GridColumnSizingState = Record<string, number>`; `GridColumnPinningState = { left: string[]; right: string[] }`.
 - `GridCellSelectionRange = { anchorRowId: string; anchorColumnId: string; focusRowId: string; focusColumnId: string; operation?: "include" | "exclude" }`; `GridCellSelectionState = GridCellSelectionRange[]`.
 
 ### Ownership and update behavior
@@ -520,3 +534,14 @@ function ControlledGrid({ users, columns }: Props) {
 - **Commit:** releasing the pointer calls `onDataChange` once and makes one undo step. The source and filled cells become the selection; the active cell stays. If the fill changes a column that is sorted or filtered, rows can move, so the selection resets instead.
 - **Cancel:** Escape, a cancelled pointer, the window losing focus, or a new `data`, `sorting` or `columnFilters` value ends the drag and changes nothing. Pass a stable `data` array, not one built on every render.
 - **Accessibility:** the handle needs a pointer and is hidden from assistive technology. Keyboard users can copy and paste instead.
+
+## 29. Column menu, widths and pinning
+
+- **Menu:** the button at the right of a header opens a panel with the settings of that column: sort, filter, pin and width. A setting is left out when the column does not allow it (`sortable`, `pinnable` and `resizable` default to true, `filterable` to false); with none left there is no button. Sort and pin choices close the menu. Escape or Enter in the filter closes it too, and focus returns to the button. A press outside closes it and leaves focus alone.
+- **Header:** clicking the header text still sorts. Icons show that a column is filtered or pinned, and the button's accessible name says the same.
+- **Filtering:** a typed filter keeps rows whose value contains the text, ignoring case. It also works on numbers.
+- **Widths:** columns have fixed widths and no longer follow their content. The width is `columnSizing[id]`, else `width`, else 160 px, kept between `minWidth` (default 60) and `maxWidth`. When the columns are narrower than the grid, the last column that is not pinned right takes the remaining space. Text that does not fit is cut off with an ellipsis (stylesheet).
+- **Resizing:** drag the edge of a header. Double-click it to go back to the column's own width. Escape during the drag restores the width from before. `onColumnSizingChange` is called while dragging. The menu has a width input for keyboard users.
+- **Pinning:** pinned columns stay visible on their side while the others scroll. `left` and `right` list IDs in display order; a newly pinned column goes next to the scrolling ones. Keyboard movement, selection, copy, paste and fill follow the displayed order. Unpinning returns a column to its place in `columns`. The stylesheet gives pinned cells the opaque background they need.
+- **Editing:** the editor covers its cell, so opening one does not change the width of the column or the height of the row. Validation messages float next to the cell. A custom editor gets the size of the cell; anything larger overflows it.
+- There is no column reordering or hiding.
