@@ -33,6 +33,8 @@ const initialMembers: Member[] = [
   { id: "m6", name: "Sam Okafor", team: "Design systems", score: 73, status: "pending" },
   { id: "m7", name: "Elena Voss", team: "Data", score: 95, status: "active" },
   { id: "m8", name: "Theo Martin", team: "Product", score: 69, status: "paused" },
+  { id: "m9", name: "Aiko Sato", team: "Platform", score: 84, status: "active" },
+  { id: "m10", name: "Omar Reyes", team: "Data", score: 77, status: "pending" },
 ];
 
 const memberColumns: GridColumnDef<Member>[] = [

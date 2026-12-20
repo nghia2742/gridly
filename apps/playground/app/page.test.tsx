@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 
-import { describe, it, expect, beforeAll } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createElement } from "react";
+import { docsPages } from "@/components/docs/docs-pages";
 import Home from "./page.js";
 
 beforeAll(() => {
@@ -20,39 +21,70 @@ beforeAll(() => {
   });
 });
 
-describe("playground landing page", () => {
-  it("renders the landing board with a live grid and working theme toggle", () => {
-    const { container } = render(createElement(Home));
-    try {
-      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Gridly");
-      expect(screen.getByRole("link", { name: "Read the guide" }).getAttribute("href")).toBe(
-        "/docs",
-      );
-      expect(
-        screen.getByRole("link", { name: "Try the interactive playground" }).getAttribute("href"),
-      ).toBe("/playground");
-      expect(container.querySelector(".gridly-grid")).not.toBeNull();
-      expect(screen.getByRole("gridcell", { name: "Maya Chen" })).not.toBeNull();
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
-      const toggle = screen.getByRole("button", { name: "Use custom theme" });
-      expect(toggle.getAttribute("aria-pressed")).toBe("false");
-      expect(container.querySelector(".gridly-grid")?.className).toBe("gridly-grid demo-grid");
+const headline = () => screen.getByRole("heading", { level: 1 });
 
-      fireEvent.click(toggle);
-
-      expect(toggle.textContent).toBe("Use default theme");
-      expect(toggle.getAttribute("aria-pressed")).toBe("true");
-      expect(container.querySelector(".gridly-grid")?.className).toBe(
-        "gridly-grid demo-grid demo-grid--custom",
-      );
-
-      fireEvent.click(toggle);
-
-      expect(toggle.textContent).toBe("Use custom theme");
-      expect(toggle.getAttribute("aria-pressed")).toBe("false");
-      expect(container.querySelector(".gridly-grid")?.className).toBe("gridly-grid demo-grid");
-    } finally {
-      cleanup();
+describe("landing page", () => {
+  it("says what Gridly is and links to the docs and the playground", () => {
+    render(createElement(Home));
+    expect(headline().textContent).toBe("A React grid you can edit");
+    expect(screen.getByRole("link", { name: "Get started" }).getAttribute("href")).toBe("/docs");
+    expect(screen.getByRole("link", { name: "Try 10,000 rows" }).getAttribute("href")).toBe(
+      "/playground",
+    );
+    for (const page of docsPages) {
+      const links = screen.getAllByRole("link", { name: page.label });
+      expect(links.some((link) => link.getAttribute("href") === page.href)).toBe(true);
     }
+  });
+
+  it("shows the verb of the active row in the headline, and keeps it read-only", () => {
+    render(createElement(Home));
+    const cell = screen.getByRole("gridcell", { name: "paste into" });
+    fireEvent.click(cell);
+    expect(headline().textContent).toBe("A React grid you can paste into");
+
+    fireEvent.doubleClick(cell);
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(within(headline()).queryByRole("button")).toBeNull();
+  });
+
+  it("copies the sheet range and focuses the first price", async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    render(createElement(Home));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Put a mistake in one price" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Copy these cells" }));
+    });
+    expect(writeText).toHaveBeenCalledWith("129\t20\n72\t36\nask Jon\t24\n35\t60\n152\t12");
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("$120"));
+    expect(screen.getByRole("status").textContent).toContain("Copied.");
+  });
+
+  it("renders fewer rows than the headline says", () => {
+    render(createElement(Home));
+    const heading = screen.getByRole("heading", { name: "10,000 rows, under 30 rendered" });
+    const body = heading.parentElement?.querySelector("tbody");
+    const rendered = body?.querySelectorAll('tr[role="row"]').length ?? 0;
+    expect(rendered).toBeGreaterThan(0);
+    expect(rendered).toBeLessThan(30);
+  });
+
+  it("switches the theme of the directory", () => {
+    render(createElement(Home));
+    const toggle = screen.getByRole("button", { name: "Use default theme" });
+    const grid = toggle.closest("section")?.querySelector(".gridly-grid");
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    expect(grid?.className).toBe("gridly-grid demo-grid demo-grid--custom");
+
+    fireEvent.click(toggle);
+    expect(toggle.textContent).toBe("Use custom theme");
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    expect(grid?.className).toBe("gridly-grid demo-grid");
   });
 });

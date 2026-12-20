@@ -34,6 +34,14 @@ export default function CsvDocsPage() {
       title="CSV import and export"
       lead="Serialize rows to a spreadsheet-friendly CSV file or validate CSV input into a preview. The helpers are framework-independent in core and re-exported from @gridly/react."
     >
+      <DocsSection title="Try it">
+        <DemoCaption>
+          Export the sample rows to see the generated CSV, or choose a CSV file with a header row
+          matching Name, Role and Score to preview validation.
+        </DemoCaption>
+        <CsvDemo />
+      </DocsSection>
+
       <DocsSection title="Export and import helpers">
         <p>
           <code>exportCsv(rows, columns, options?)</code> exports exactly the rows you pass, in
@@ -50,26 +58,12 @@ export default function CsvDocsPage() {
           excluded from data rows. Imported cells stay strings keyed by the column field; type
           conversion is the consumer&apos;s responsibility.
         </p>
-        <CodeBlock title="CSV round-trip" code={csvCode} />
+        <CodeBlock title="csv.ts" code={csvCode} />
         <p>
           This is a basic CSV dialect: no formulas, no type inference and no workbook semantics.
           Cells are never interpreted or executed by Gridly; quoted commas, newlines and doubled
-          quotes round-trip for supported values.
-        </p>
-      </DocsSection>
-
-      <DocsSection title="Working example">
-        <DemoCaption>
-          Export the sample rows to see the generated CSV, or choose a CSV file with a header row
-          matching Name, Role and Score to preview validation.
-        </DemoCaption>
-        <CsvDemo />
-      </DocsSection>
-
-      <DocsSection title="Related guides">
-        <p>
-          For cell-to-cell TSV copy and paste see{" "}
-          <Link href="/docs/selection-clipboard">Selection &amp; clipboard</Link>.
+          quotes round-trip for supported values. For copying cells between a grid and a
+          spreadsheet, see <Link href="/docs/selection-clipboard">Selection &amp; clipboard</Link>.
         </p>
       </DocsSection>
     </DocsPage>

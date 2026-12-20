@@ -1,16 +1,24 @@
 // @vitest-environment jsdom
 
 import { describe, it, expect, beforeAll, afterEach, vi } from "vitest";
-import { render, screen, cleanup } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createElement, type ComponentType } from "react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { CodeBlock } from "@/components/docs/code-block";
 import { DocsNav } from "@/components/docs/docs-nav";
+import { DocsPager } from "@/components/docs/docs-pager";
+import { docsPages as docsEntries, searchDocs } from "@/components/docs/docs-pages";
+import { DocsSearch } from "@/components/docs/docs-search";
+import { DocsToc } from "@/components/docs/docs-toc";
 import DocsGettingStartedPage from "./page.js";
 import EditingDocsPage from "./editing/page.js";
 import SelectionClipboardDocsPage from "./selection-clipboard/page.js";
+import FillUndoDocsPage from "./fill-undo/page.js";
+import ColumnsDocsPage from "./columns/page.js";
+import KeyboardDocsPage from "./keyboard/page.js";
 import SortingFilteringDocsPage from "./sorting-filtering/page.js";
 import CustomCellsDocsPage from "./custom-cells/page.js";
 import ControlledStateDocsPage from "./controlled-state/page.js";
@@ -39,40 +47,29 @@ beforeAll(() => {
   });
 });
 
-const docsPages: Array<[string, ComponentType]> = [
-  ["Getting started with Gridly", DocsGettingStartedPage],
-  ["Editing and validation", EditingDocsPage],
-  ["Selection, keyboard and clipboard", SelectionClipboardDocsPage],
-  ["Sorting and filtering", SortingFilteringDocsPage],
-  ["Custom cells and editors", CustomCellsDocsPage],
-  ["Controlled and uncontrolled state", ControlledStateDocsPage],
-  ["CSV import and export", CsvDocsPage],
-  ["Theming", ThemingDocsPage],
-  ["API reference", ApiReferencePage],
+const docsPages: Array<[string, string, ComponentType]> = [
+  ["/docs", "Getting started with Gridly", DocsGettingStartedPage],
+  ["/docs/editing", "Editing and validation", EditingDocsPage],
+  ["/docs/selection-clipboard", "Selection and clipboard", SelectionClipboardDocsPage],
+  ["/docs/fill-undo", "Fill and undo", FillUndoDocsPage],
+  ["/docs/custom-cells", "Custom cells and editors", CustomCellsDocsPage],
+  ["/docs/columns", "Columns", ColumnsDocsPage],
+  ["/docs/sorting-filtering", "Sorting and filtering", SortingFilteringDocsPage],
+  ["/docs/csv", "CSV import and export", CsvDocsPage],
+  ["/docs/controlled-state", "Controlled and uncontrolled state", ControlledStateDocsPage],
+  ["/docs/theming", "Theming", ThemingDocsPage],
+  ["/docs/keyboard", "Keyboard shortcuts", KeyboardDocsPage],
+  ["/docs/api", "API reference", ApiReferencePage],
 ];
 
-const knownRoutes = new Set([
-  "/",
-  "/docs",
-  "/docs/editing",
-  "/docs/selection-clipboard",
-  "/docs/sorting-filtering",
-  "/docs/custom-cells",
-  "/docs/controlled-state",
-  "/docs/csv",
-  "/docs/theming",
-  "/docs/api",
-  "/playground",
-]);
+const knownRoutes = new Set(["/", "/playground", ...docsPages.map(([href]) => href)]);
 
 function assertKnownInternalLinks(container: HTMLElement) {
   const links = Array.from(container.querySelectorAll<HTMLAnchorElement>("a[href^='/']"));
   expect(links.length).toBeGreaterThan(0);
   for (const link of links) {
     const path = link.getAttribute("href")?.split("#")[0] ?? "";
-    expect(knownRoutes.has(path), `Unknown internal link: ${link.getAttribute("href")}`).toBe(
-      true,
-    );
+    expect(knownRoutes.has(path), `Unknown internal link: ${link.getAttribute("href")}`).toBe(true);
   }
 }
 
@@ -82,23 +79,133 @@ describe("documentation site", () => {
     route.pathname = "/docs/editing";
   });
 
-  it("renders every docs page with a heading, code samples and valid internal links", () => {
-    for (const [expectedTitle, Page] of docsPages) {
+  it("renders every docs page with a heading and valid internal links", () => {
+    for (const [, expectedTitle, Page] of docsPages) {
       const { container } = render(createElement(Page));
       const heading = screen.getByRole("heading", { level: 1 });
       expect(heading.textContent).toBe(expectedTitle);
-      expect(container.querySelector("pre code")).not.toBeNull();
       assertKnownInternalLinks(container);
       cleanup();
     }
   });
 
-  it("marks only the most specific primary link as the current page", () => {
+  it("lists every page and section in the navigation data", () => {
+    expect(docsEntries.map((page) => page.href)).toEqual(docsPages.map(([href]) => href));
+    for (const [href, , Page] of docsPages) {
+      const { container } = render(createElement(Page));
+      const rendered = Array.from(container.querySelectorAll("section[id]"), (section) => ({
+        id: section.id,
+        title: section.querySelector("h2")?.textContent,
+      }));
+      const listed = docsEntries.find((page) => page.href === href)?.sections;
+      expect(rendered, href).toEqual(listed?.map(({ id, title }) => ({ id, title })));
+      cleanup();
+    }
+  });
+
+  it("finds pages and sections by name, keyword and several words", () => {
+    expect(searchDocs("  ")).toEqual([]);
+    expect(searchDocs("nothing like this")).toEqual([]);
+    expect(searchDocs("UNDO")[0]).toEqual({ href: "/docs/fill-undo", title: "Fill & undo" });
+    expect(searchDocs("columnPinning").map(({ href }) => href)).toContain("/docs/columns#pinning");
+    // One word from the page, one from the section.
+    expect(searchDocs("columns order").map(({ href }) => href)).toContain("/docs/columns#order");
+  });
+
+  it("searches from the header with the keyboard", () => {
+    const { container } = render(createElement(DocsSearch));
+    const input = screen.getByRole("searchbox", { name: "Search docs" });
+    fireEvent.keyDown(document.body, { key: "/" });
+    expect(document.activeElement).toBe(input);
+
+    fireEvent.change(input, { target: { value: "pinning" } });
+    const results = screen.getByRole("list", { name: "Search results" });
+    const links = Array.from(results.querySelectorAll("a"));
+    expect(links.map((link) => link.getAttribute("href"))).toContain("/docs/columns#pinning");
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(links[0]);
+    fireEvent.keyDown(links[0]!, { key: "ArrowUp" });
+    expect(document.activeElement).toBe(input);
+
+    fireEvent.change(input, { target: { value: "zzz" } });
+    expect(container.textContent).toContain("No matching pages");
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect((input as HTMLInputElement).value).toBe("");
+    expect(container.textContent).not.toContain("No matching pages");
+  });
+
+  it("closes the search results on a click elsewhere and after a choice", () => {
+    render(createElement(DocsSearch));
+    const input = screen.getByRole<HTMLInputElement>("searchbox", { name: "Search docs" });
+    const results = () => screen.queryByRole("list", { name: "Search results" });
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: "pinning" } });
+    expect(results()).not.toBeNull();
+    fireEvent.pointerDown(document.body);
+    expect(results()).toBeNull();
+
+    fireEvent.focus(input);
+    fireEvent.click(results()!.querySelector("a")!);
+    expect(results()).toBeNull();
+    expect(input.value).toBe("");
+  });
+
+  it("leaves the search key to a field that is being typed in", () => {
+    render(createElement(DocsSearch));
+    const field = document.body.appendChild(document.createElement("input"));
+    field.focus();
+    fireEvent.keyDown(field, { key: "/" });
+    expect(document.activeElement).toBe(field);
+    field.remove();
+  });
+
+  it("outlines the current page and links to its neighbours", () => {
+    render(createElement(DocsToc));
+    const outline = screen.getByRole("navigation", { name: "On this page" });
+    expect(Array.from(outline.querySelectorAll("a"), (link) => link.getAttribute("href"))).toEqual([
+      "#try-it",
+      "#column-editors",
+      "#validation-order",
+      "#commit-and-cancel",
+    ]);
+    expect(outline.querySelector("[aria-current='location']")?.textContent).toBe("Try it");
+    cleanup();
+
+    const pagerLinks = () =>
+      Array.from(render(createElement(DocsPager)).container.querySelectorAll("a"), (link) =>
+        link.getAttribute("href"),
+      );
+    expect(pagerLinks()).toEqual(["/docs", "/docs/selection-clipboard"]);
+    cleanup();
+    route.pathname = "/docs/api";
+    expect(pagerLinks()).toEqual(["/docs/keyboard"]);
+  });
+
+  it("copies a code sample and reports a refused clipboard", async () => {
+    const code = 'const name = "Maya"; // sample';
+    const writeText = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error());
+    vi.stubGlobal(
+      "navigator",
+      Object.assign(Object.create(navigator), { clipboard: { writeText } }),
+    );
+    try {
+      const { container } = render(createElement(CodeBlock, { title: "sample.ts", code }));
+      expect(container.querySelector("pre code")?.textContent).toBe(code);
+      fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Copied" }));
+      expect(await screen.findByRole("button", { name: "Copy failed" })).toBeTruthy();
+      expect(writeText).toHaveBeenCalledWith(code);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("marks one primary link as the current page", () => {
     for (const [pathname, expected] of [
       ["/", ["/"]],
       ["/docs", ["/docs"]],
-      ["/docs/api", ["/docs/api"]],
-      ["/playground", ["/playground", "/playground"]],
+      ["/docs/api", ["/docs"]],
+      ["/playground", ["/playground"]],
     ] as const) {
       route.pathname = pathname;
       const { container } = render(createElement(SiteHeader));

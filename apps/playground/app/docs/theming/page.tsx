@@ -41,6 +41,8 @@ const tokens = [
   ["--gridly-color-selection-bg", "Selected cell background"],
   ["--gridly-color-active-bg", "Active cell background"],
   ["--gridly-color-active-ring", "Active cell focus ring"],
+  ["--gridly-color-fill-handle", "Handle for drag to fill"],
+  ["--gridly-color-pin-shadow", "Shadow at the edge of pinned columns"],
   ["--gridly-spacing-cell-x", "Horizontal cell padding"],
   ["--gridly-border-radius", "Corner radius of the Grid root, inputs and header controls"],
 ];
@@ -51,10 +53,18 @@ export default function ThemingDocsPage() {
       title="Theming"
       lead="Gridly never requires Tailwind or shadcn/ui. Its stylesheet is optional, isolated under Gridly class names, and driven by CSS custom properties you can override from any CSS file."
     >
+      <DocsSection title="Try it">
+        <DemoCaption>
+          Toggle the custom theme class on the live grid below. Only semantic Gridly class names and
+          CSS custom properties change; the card, buttons and badges are playground UI.
+        </DemoCaption>
+        <DirectoryGridDemo showThemeToggle />
+      </DocsSection>
+
       <DocsSection title="Import and override">
         <p>
-          Import <code>@gridly/themes/styles.css</code> once in your app, then pass a consumer
-          class through <code>className</code> or define tokens on <code>:root</code>, any ancestor
+          Import <code>@gridly/themes/styles.css</code> once in your app, then pass a consumer class
+          through <code>className</code> or define tokens on <code>:root</code>, any ancestor
           wrapper or a class applied to the Grid root. Defaults are declared with zero specificity
           so your overrides do not need <code>!important</code>.
         </p>
@@ -66,6 +76,10 @@ export default function ThemingDocsPage() {
           <code>gridly-cell-active</code>, <code>gridly-cell-selected</code>,{" "}
           <code>gridly-cell-editing</code> and <code>gridly-editor-error</code>. The full reference
           lives in the <Link href="/docs/api#styling">API reference styling section</Link>.
+        </p>
+        <p>
+          The default theme is light and does not react to <code>prefers-color-scheme</code>. For a
+          dark grid, override the color tokens under your own dark-mode selector.
         </p>
       </DocsSection>
 
@@ -91,26 +105,10 @@ export default function ThemingDocsPage() {
           </table>
         </div>
         <p>
-          The Grid height is driven by an inline 400px scroll container; the
-          header stays visible while it scrolls. Rendered rows are measured, so changing{" "}
-          <code>--gridly-spacing-*</code> tokens is safe; a <code>rowHeight</code> close to the real
-          height keeps the scrollbar steadier.
-        </p>
-      </DocsSection>
-
-      <DocsSection title="Working example">
-        <DemoCaption>
-          Toggle the custom theme class on the live grid below. Only semantic Gridly class names
-          and CSS custom properties change; the card, buttons and badges are playground UI.
-        </DemoCaption>
-        <DirectoryGridDemo showThemeToggle />
-      </DocsSection>
-
-      <DocsSection title="Related guides">
-        <p>
-          The playground uses shadcn/ui and Tailwind only for its own shell; those dependencies
-          never enter the published Gridly packages. See{" "}
-          <Link href="/docs/custom-cells">Custom cells &amp; editors</Link> for renderer examples.
+          The Grid height is driven by an inline 400px scroll container; the header stays visible
+          while it scrolls. Rendered rows are measured, so changing <code>--gridly-spacing-*</code>{" "}
+          tokens is safe; a <code>rowHeight</code> close to the real height keeps the scrollbar
+          steadier.
         </p>
       </DocsSection>
     </DocsPage>

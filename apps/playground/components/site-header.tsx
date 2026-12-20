@@ -2,50 +2,43 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { DocsSearch } from "@/components/docs/docs-search";
 import { Glyph } from "@/components/glyph";
-import { LineIcon } from "@/components/line-icon";
 import { cn } from "@/lib/utils";
 
 const links: Array<{ href: string; label: string; className?: string }> = [
-  // On phones the wordmark already links home, and Playground replaces the button.
-  { href: "/", label: "Overview", className: "hidden sm:block" },
+  // On phones the wordmark already links home.
+  { href: "/", label: "Overview", className: "hidden sm:flex" },
   { href: "/docs", label: "Docs" },
-  { href: "/docs/api", label: "API" },
-  { href: "/playground", label: "Playground", className: "sm:hidden" },
+  { href: "/playground", label: "Playground" },
 ];
 
 export function SiteHeader() {
   const pathname = usePathname();
-  // /docs/api matches both Docs and API; only the most specific link is current.
-  const activeHref = links
-    .filter(({ href }) => pathname === href || (href !== "/" && pathname.startsWith(`${href}/`)))
-    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
+  const inDocs = pathname === "/docs" || pathname.startsWith("/docs/");
 
   return (
-    <header className="mx-auto flex w-full max-w-[1400px] flex-wrap items-center justify-between gap-3 px-2 py-3 sm:px-3 sm:py-4">
+    // One floating bar for every page, so it does not move between them.
+    <header className="site-header fixed inset-x-0 z-40 mx-auto flex items-center gap-1 pr-1.5 pl-3.5 sm:pl-4">
       <Link
         href="/"
-        className="inline-flex items-center gap-2.5 text-[1.75rem] leading-none font-bold tracking-[-0.05em] text-foreground"
+        className="mr-auto inline-flex items-center gap-2.5 text-2xl leading-none font-bold tracking-[-0.05em] text-foreground"
       >
         <Glyph name="gridly" />
         Gridly
       </Link>
-      <nav
-        aria-label="Primary"
-        className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm sm:gap-x-5"
-      >
+      <DocsSearch />
+      <nav aria-label="Primary" className="flex items-center gap-1 text-sm">
         {links.map((link) => {
-          const active = link.href === activeHref;
+          const active = link.href === "/docs" ? inDocs : pathname === link.href;
           return (
             <Link
               key={link.href}
               href={link.href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "rounded-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring",
-                active
-                  ? "text-foreground underline underline-offset-4"
-                  : "text-muted-foreground hover:text-foreground",
+                "flex h-9 items-center rounded-lg px-2 font-medium sm:px-3 text-foreground transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                active ? "bg-white/45" : "hover:bg-white/25",
                 link.className,
               )}
             >
@@ -54,14 +47,6 @@ export function SiteHeader() {
           );
         })}
       </nav>
-      <Link
-        href="/playground"
-        aria-current={activeHref === "/playground" ? "page" : undefined}
-        className="hidden h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 sm:inline-flex text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-px"
-      >
-        <LineIcon name="play" />
-        Open playground
-      </Link>
     </header>
   );
 }

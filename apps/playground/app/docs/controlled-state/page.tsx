@@ -6,7 +6,8 @@ import { DirectoryGridDemo } from "@/components/demos/directory-grid";
 
 export const metadata: Metadata = {
   title: "Controlled and uncontrolled state",
-  description: "Single-owner state contracts for Gridly focus, selection, sorting and filtering.",
+  description:
+    "Keep Gridly focus, selection, sorting, filters and column layout in your own state.",
 };
 
 const controlledCode = `import { useState } from "react";
@@ -56,7 +57,13 @@ const domains = [
   ["Sorting", "sorting", "defaultSorting", "onSortingChange", "[]"],
   ["Column filters", "columnFilters", "defaultColumnFilters", "onColumnFiltersChange", "[]"],
   ["Column widths", "columnSizing", "defaultColumnSizing", "onColumnSizingChange", "{}"],
-  ["Pinned columns", "columnPinning", "defaultColumnPinning", "onColumnPinningChange", "{ left: [], right: [] }"],
+  [
+    "Pinned columns",
+    "columnPinning",
+    "defaultColumnPinning",
+    "onColumnPinningChange",
+    "{ left: [], right: [] }",
+  ],
   ["Column order", "columnOrder", "defaultColumnOrder", "onColumnOrderChange", "[]"],
 ];
 
@@ -64,8 +71,16 @@ export default function ControlledStateDocsPage() {
   return (
     <DocsPage
       title="Controlled and uncontrolled state"
-      lead="Each interaction domain has one authoritative owner. Pass the controlled prop to own the state in your app, or omit it and let Gridly own internal state seeded from default*. No domain keeps a second writable copy."
+      lead="Seven kinds of grid state can live in your app or in the grid. Pass the controlled prop to own one yourself, or leave it out and let Gridly keep it."
     >
+      <DocsSection title="Try it">
+        <DemoCaption>
+          Active cell, selection, sorting and filters of this grid are in component state. Click,
+          sort or filter and watch the line below it.
+        </DemoCaption>
+        <DirectoryGridDemo showInspector />
+      </DocsSection>
+
       <DocsSection title="State domains and props">
         <div className="table-scroll">
           <table>
@@ -113,41 +128,37 @@ export default function ControlledStateDocsPage() {
         </p>
       </DocsSection>
 
-      <DocsSection title="Controlled sorting and filtering">
-        <CodeBlock title="controlled state in your component" code={controlledCode} />
-        <CodeBlock title="uncontrolled defaults" code={uncontrolledCode} />
-        <p>
-          <strong>Active cell edge:</strong> uncontrolled focus that becomes invisible resets to{" "}
-          <code>null</code> and reports the change. A controlled <code>activeCell</code> that is not
-          visible renders no active cell and is not auto-corrected during render.
-        </p>
-        <p>
-          <strong>Selection reset edge:</strong> the TanStack V9 data-change selection reset becomes
-          an <code>onCellSelectionChange</code> proposal, so a controlled consumer decides whether
-          to accept it.
-        </p>
-        <p>
-          <strong>Source data:</strong> <code>data</code> remains consumer-authoritative through{" "}
-          <code>onDataChange</code> with no internal writable copy. If you do not update{" "}
-          <code>data</code>, the editor still closes and the Grid keeps rendering the previous
-          rows. The editing session itself stays Gridly-internal and is not a controlled domain.
-        </p>
+      <DocsSection title="Examples">
+        <p>Sorting and filters in your own state:</p>
+        <CodeBlock title="controlled.tsx" code={controlledCode} />
+        <p>Starting values only, with the grid in charge afterwards:</p>
+        <CodeBlock title="uncontrolled.tsx" code={uncontrolledCode} />
       </DocsSection>
 
-      <DocsSection title="Working example">
-        <DemoCaption>
-          This grid controls active cell, selection, sorting and filters in component state. Edit
-          a cell, sort, select or filter and watch the line below it update with the same values
-          passed to Gridly.
-        </DemoCaption>
-        <DirectoryGridDemo showInspector />
-      </DocsSection>
-
-      <DocsSection title="Related guides">
+      <DocsSection title="Edge cases">
         <p>
-          See <Link href="/docs/sorting-filtering">Sorting &amp; filtering</Link> and{" "}
-          <Link href="/docs/selection-clipboard">Selection &amp; clipboard</Link> for the
-          interactions these state domains drive.
+          <strong>Active cell:</strong> an uncontrolled active cell that is filtered out or removed
+          resets to <code>null</code> and reports the change. A controlled <code>activeCell</code>{" "}
+          that is not visible renders no active cell and is not auto-corrected during render.
+        </p>
+        <p>
+          <strong>Selection:</strong> when <code>data</code> changes, the grid proposes an empty
+          selection through <code>onCellSelectionChange</code>. A controlled selection stays as it
+          is unless you accept that. A fill keeps its selection.
+        </p>
+        <p>
+          <strong>Data:</strong> your app always owns <code>data</code>. If you do not store what{" "}
+          <code>onDataChange</code> proposes, the editor still closes and the grid keeps showing the
+          previous rows. The open editor and the undo history belong to the grid and cannot be
+          controlled.
+        </p>
+        <p>
+          <strong>Switching:</strong> a prop cannot change between controlled and uncontrolled while
+          the grid is mounted. Give the grid a new <code>key</code> to switch. What each kind of
+          state does is covered in{" "}
+          <Link href="/docs/selection-clipboard">Selection &amp; clipboard</Link>,{" "}
+          <Link href="/docs/sorting-filtering">Sorting &amp; filtering</Link> and{" "}
+          <Link href="/docs/columns">Columns</Link>.
         </p>
       </DocsSection>
     </DocsPage>

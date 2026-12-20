@@ -57,12 +57,14 @@ After changing a package while the server runs, rebuild with `pnpm --filter "./p
 The playground imports the library through workspace package exports, matching how a real consumer
 uses the published package. It now includes a documentation site and interactive lab:
 
-- `/` — landing page with a live Gridly board, feature overview and links into the docs.
-- `/docs` — getting started, installation and guides for editing, selection and clipboard, sorting
-  and filtering, custom cells and editors, controlled state, CSV and theming, plus the API
-  reference at `/docs/api`.
+- `/` — landing page: a headline that follows the active row of a live grid, pasting from a spreadsheet,
+  10,000 rows, theming and links to every guide.
+- `/docs` — getting started, installation and guides for editing, selection and clipboard, fill and
+  undo, custom cells and editors, columns, sorting and filtering, CSV, controlled state and theming,
+  plus the keyboard shortcuts at `/docs/keyboard` and the API reference at `/docs/api`. The pages
+  and sections in the sidebar are listed in `apps/playground/components/docs/docs-pages.ts`.
 - `/playground` — every feature in one 10,000-row grid: editing with validation, sorting, filtering,
-  column pinning and resizing, selection, clipboard, drag to fill, undo/redo, a controlled-state inspector, theme toggle and CSV
+  column pinning, resizing and reordering, selection, clipboard, drag to fill, undo/redo, a controlled-state inspector, theme toggle and CSV
   import/export. The status column uses a shadcn `Badge` cell renderer and a shadcn `Select` editor;
   only visible rows plus overscan are in the DOM.
 
@@ -122,8 +124,8 @@ shadcn `Badge` and `Select`. See `docs/API.md` section 25 for the full contract.
 
 ## Controlled and uncontrolled state
 
-`activeCell`, `cellSelection`, `sorting`, `columnFilters`, `columnSizing`, and `columnPinning` each support controlled and
-uncontrolled ownership without dual writes. Pass the controlled prop to make your state
+`activeCell`, `cellSelection`, `sorting`, `columnFilters`, `columnSizing`, `columnPinning` and
+`columnOrder` each support controlled and uncontrolled ownership without dual writes. Pass the controlled prop to make your state
 authoritative (Gridly only proposes changes via `on*Change`); omit it and optionally pass a
 `default*` prop to let Gridly own the state:
 

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CodeBlock } from "@/components/docs/code-block";
-import { DemoCaption, DocsPage, DocsSection } from "@/components/docs/docs-page";
+import { DemoCaption, DocsPage, DocsSection, Keys } from "@/components/docs/docs-page";
 import { DirectoryGridDemo } from "@/components/demos/directory-grid";
 
 export const metadata: Metadata = {
@@ -57,6 +57,14 @@ export default function CustomCellsDocsPage() {
       title="Custom cells and editors"
       lead="Replace cell content with cell and the editing control with renderEditor while Gridly keeps the td semantics, focus, selection, keyboard handling, validation and immutable data boundary."
     >
+      <DocsSection title="Try it">
+        <DemoCaption>
+          Double-click a Status cell. The badge is a custom cell and the menu a custom editor, both
+          built with shadcn/ui in this site. Gridly itself does not depend on shadcn/ui or Tailwind.
+        </DemoCaption>
+        <DirectoryGridDemo />
+      </DocsSection>
+
       <DocsSection title="Cell rendering">
         <p>
           A column&apos;s <code>cell</code> render function receives plain data and state flags; no
@@ -101,49 +109,39 @@ export default function CustomCellsDocsPage() {
 
       <DocsSection title="Custom editor lifecycle">
         <p>
-          <code>renderEditor</code> mounts only for columns with <code>editable: true</code> when
-          the cell is double-clicked, and takes precedence over the built-in editor kind. The
+          <code>renderEditor</code> mounts only for columns with <code>editable: true</code>, after
+          a double-click or <Keys>F2</Keys>, and takes precedence over the built-in editor kind. The
           editor receives an initial <code>value</code>, typed <code>row</code>, stable IDs,{" "}
           <code>column</code>, current validation <code>error</code>, and explicit{" "}
           <code>commit(value)</code> / <code>cancel()</code> callbacks.
         </p>
         <ul>
           <li>
-            <code>commit(value)</code> validates through <code>validate</code>,{" "}
-            <code>schema</code>, then the default; a valid value builds immutable next data, calls{" "}
+            <code>commit(value)</code> validates through <code>validate</code>, <code>schema</code>,
+            then the default; a valid value builds immutable next data, calls{" "}
             <code>onDataChange</code>, and closes the editor.
           </li>
           <li>
-            An invalid commit keeps the editor open, exposes the message through{" "}
-            <code>error</code>, and renders an accessible <code>role=&quot;alert&quot;</code>{" "}
-            message. <code>onDataChange</code> is not called.
+            An invalid commit keeps the editor open, exposes the message through <code>error</code>,
+            and renders an accessible <code>role=&quot;alert&quot;</code> message.{" "}
+            <code>onDataChange</code> is not called.
           </li>
           <li>
             <code>cancel()</code> closes without committing. The custom editor owns Enter, Escape,
-            Tab, blur and focus behavior inside its control. If it does not take focus itself, Gridly
-            focuses its first control, and returns focus to the cell when it closes.
+            Tab, blur and focus behavior inside its control. If it does not take focus itself,
+            Gridly focuses its first control, and returns focus to the cell when it closes.
           </li>
           <li>
             Grid shortcuts ignore keydown events from inside a custom editor, including React
             portals such as a shadcn Select menu.
           </li>
         </ul>
-        <CodeBlock title="typed cell and editor renderers" code={cellCode} />
-      </DocsSection>
-
-      <DocsSection title="Working example">
-        <DemoCaption>
-          The Status column below uses a shadcn Badge cell renderer and a shadcn Select custom
-          editor. Those UI components live in the playground only; Gridly has no Tailwind or
-          shadcn dependency.
-        </DemoCaption>
-        <DirectoryGridDemo showThemeToggle />
-      </DocsSection>
-
-      <DocsSection title="Related guides">
+        <CodeBlock title="columns.tsx" code={cellCode} />
         <p>
-          See <Link href="/docs/editing">Editing &amp; validation</Link> for the built-in editors
-          and <Link href="/docs/api">API reference</Link> for the complete type list.
+          The editor gets the size of its cell; anything larger overflows it. Paste and fill do not
+          open the editor, so put the rules in <code>validate</code> or <code>schema</code> and not
+          only in the control. <Link href="/docs/editing">Editing &amp; validation</Link> covers the
+          built-in editors.
         </p>
       </DocsSection>
     </DocsPage>

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CodeBlock } from "@/components/docs/code-block";
-import { DemoCaption, DocsPage, DocsSection } from "@/components/docs/docs-page";
+import { DemoCaption, DocsPage, DocsSection, Keys } from "@/components/docs/docs-page";
 import { DirectoryGridDemo } from "@/components/demos/directory-grid";
 
 export const metadata: Metadata = {
@@ -9,29 +9,28 @@ export const metadata: Metadata = {
   description: "Install Gridly, import the optional theme, and render a typed React data grid.",
 };
 
-const quickStartCode = `import "@gridly/themes/styles.css";
+const quickStartCode = `"use client";
+
+import { useState } from "react";
 import { Grid, type GridColumnDef } from "@gridly/react";
+import "@gridly/themes/styles.css";
 
 type Member = { id: string; name: string; score: number };
 
 const columns: GridColumnDef<Member>[] = [
-  { id: "name", accessorKey: "name", header: "Name", editable: true, filterable: true },
-  { id: "score", accessorKey: "score", header: "Score", editable: true, editor: "number" },
+  { id: "name", header: "Name", editable: true, filterable: true },
+  { id: "score", header: "Score", editable: true, editor: "number" },
 ];
 
-export function MembersGrid({
-  members,
-  onMembersChange,
-}: {
-  members: Member[];
-  onMembersChange: (next: Member[]) => void;
-}) {
+export function MembersGrid({ initialMembers }: { initialMembers: Member[] }) {
+  const [members, setMembers] = useState(initialMembers);
+
   return (
-    <Grid<Member>
+    <Grid
       data={members}
       columns={columns}
       getRowId={(row) => row.id}
-      onDataChange={onMembersChange}
+      onDataChange={setMembers}
     />
   );
 }`;
@@ -53,73 +52,85 @@ export default function DocsGettingStartedPage() {
   return (
     <DocsPage
       title="Getting started with Gridly"
-      lead="Gridly is a typed React data grid with spreadsheet interaction and a portable styling contract. This guide walks through installing it in the workspace, rendering your first grid, and choosing where to go next."
+      lead="Gridly is a typed React data grid that edits like a spreadsheet: select, paste, fill, validate and undo, over thousands of rows."
     >
+      <DocsSection title="Try it">
+        <DemoCaption>
+          This grid is live. Double-click a cell or press <Keys>F2</Keys> to edit it, click a header
+          to sort, and open the dots in a header to filter, pin, move or resize its column.
+        </DemoCaption>
+        <DirectoryGridDemo />
+      </DocsSection>
+
       <DocsSection title="Installation">
         <p>
-          Gridly is currently consumed as workspace packages inside this repository. The packages
-          stay private until the release-preparation work is complete; the playground imports them
-          through the same package exports a published consumer would use.
-        </p>
-        <p>
-          Requirements are Node.js 22 or newer, pnpm 10.34.10 (provided through Corepack), and React
-          19. Install workspace dependencies and start the playground with:
+          Gridly is not on npm yet. Until the first release, you use it as workspace packages inside
+          this repository. You need Node.js 22 or newer, pnpm 10.34.10 (through Corepack) and React
+          19.
         </p>
         <CodeBlock title="Terminal" code={installCode} />
-        <p>A consumer manifest links the packages with workspace specifiers:</p>
+        <p>An app in the workspace lists the packages like this:</p>
         <CodeBlock title="package.json" code={manifestCode} />
       </DocsSection>
 
       <DocsSection title="Render your first grid">
         <p>
-          Pass consumer-owned rows through <code>data</code>, typed columns through{" "}
-          <code>columns</code>, and stable row identity through <code>getRowId</code>. Import the
-          optional stylesheet once in your app entry; without it the Grid still renders and scrolls,
-          but is otherwise unstyled.
+          Pass your rows, your columns, and a function that returns a stable ID for a row. Import
+          the stylesheet once in your app; without it the grid works but has almost no styling.
         </p>
         <CodeBlock title="members-grid.tsx" code={quickStartCode} />
-        <p>
-          <code>columns</code> accepts plain object-key accessors through <code>accessorKey</code>.
-          Set <code>editable: true</code> to allow editing (double-click or F2) and{" "}
-          <code>filterable: true</code> to add a filter to its column menu. Committed edits build an
-          immutable <code>next</code> array and hand it to <code>onDataChange</code>; Gridly never
-          mutates the rows you pass in.
-        </p>
+        <ul>
+          <li>
+            A column reads the field named by its <code>id</code>. Set <code>accessorKey</code> when
+            the field has another name.
+          </li>
+          <li>
+            <code>editable: true</code> allows editing, paste, cut and fill in a column.{" "}
+            <code>filterable: true</code> adds a filter to its menu.
+          </li>
+          <li>
+            <code>onDataChange</code> receives a new array after every change. Gridly never changes
+            the rows you pass in. Without the callback, edits are dropped.
+          </li>
+          <li>
+            <code>getRowId</code> keeps selection and undo on the right rows. Without it, IDs come
+            from the position of a row when the grid first sees it.
+          </li>
+          <li>
+            In Next.js, render the grid from a file that starts with{" "}
+            <code>&quot;use client&quot;</code>, because some of its props are functions.
+          </li>
+        </ul>
       </DocsSection>
 
-      <DocsSection title="Working example">
-        <DemoCaption>
-          The grid below is live. Double-click a cell to edit, click a header to sort, filter from
-          the header input, drag to select, and use the clipboard shortcuts.
-        </DemoCaption>
-        <DirectoryGridDemo showThemeToggle />
+      <DocsSection title="Current limits">
+        <ul>
+          <li>The grid is always 400 px high and scrolls inside. There is no height prop yet.</li>
+          <li>
+            Rows are virtual, columns are not: only visible rows are in the page, with all their
+            columns.
+          </li>
+          <li>Validation is synchronous. Invalid values are rejected, not kept and marked.</li>
+          <li>The default theme is light only. A dark one is a set of tokens you override.</li>
+          <li>There is no column hiding, row grouping or formula support.</li>
+        </ul>
       </DocsSection>
 
       <DocsSection title="Next steps">
         <ul>
           <li>
-            <Link href="/docs/editing">Editing &amp; validation</Link> — text and number editors,
-            validation order, commit and cancel behavior.
+            <Link href="/docs/editing">Editing &amp; validation</Link>: check values before they
+            reach your data.
           </li>
           <li>
-            <Link href="/docs/selection-clipboard">Selection &amp; clipboard</Link> — focus, range
-            selection, keyboard shortcuts and TSV clipboard operations.
+            <Link href="/docs/selection-clipboard">Selection &amp; clipboard</Link>: paste from a
+            spreadsheet.
           </li>
           <li>
-            <Link href="/docs/sorting-filtering">Sorting &amp; filtering</Link> — header sorting,
-            the column menu, and stable identity across reorders.
+            <Link href="/docs/columns">Columns</Link>: widths, pinning and order.
           </li>
           <li>
-            <Link href="/docs/custom-cells">Custom cells &amp; editors</Link> — typed renderers and
-            controlled custom editors.
-          </li>
-          <li>
-            <Link href="/docs/controlled-state">Controlled state</Link> — consumer-authoritative
-            state for focus, selection, sorting and filters.
-          </li>
-          <li>
-            <Link href="/playground">Playground</Link> — every feature in one 10,000-row
-            grid.
+            <Link href="/playground">Playground</Link>: every feature in one 10,000-row grid.
           </li>
         </ul>
       </DocsSection>

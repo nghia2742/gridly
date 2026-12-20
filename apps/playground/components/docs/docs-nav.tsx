@@ -2,95 +2,100 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LineIcon, type LineIconName } from "@/components/line-icon";
+import { useEffect, useRef } from "react";
+import { docsGroups, docsPages } from "@/components/docs/docs-pages";
+import { LineIcon } from "@/components/line-icon";
 import { cn } from "@/lib/utils";
 
-const groups: Array<{
-  title: string;
-  links: Array<{ href: string; label: string; icon: LineIconName }>;
-}> = [
-  {
-    title: "Start",
-    links: [{ icon: "book", href: "/docs", label: "Getting started" }],
-  },
-  {
-    title: "Features",
-    links: [
-      { icon: "edit", href: "/docs/editing", label: "Editing & validation" },
-      { icon: "select", href: "/docs/selection-clipboard", label: "Selection & clipboard" },
-      { icon: "sort", href: "/docs/sorting-filtering", label: "Sorting & filtering" },
-      { icon: "custom", href: "/docs/custom-cells", label: "Custom cells & editors" },
-      { icon: "state", href: "/docs/controlled-state", label: "Controlled state" },
-      { icon: "download", href: "/docs/csv", label: "CSV import & export" },
-      { icon: "theme", href: "/docs/theming", label: "Theming" },
-    ],
-  },
-  {
-    title: "Reference",
-    links: [{ icon: "code", href: "/docs/api", label: "API reference" }],
-  },
-];
+const focusRing =
+  "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
-function DocsNavLinks({ pathname }: { pathname: string }) {
+function DocsNavLinks({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
+  const listRef = useRef<HTMLDivElement>(null);
+
+  // In a short window the current page can sit below the fold of the sidebar.
+  useEffect(() => {
+    const list = listRef.current;
+    const current = list?.querySelector("[aria-current='page']");
+    if (!list || !current) return;
+    const overflow = current.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom;
+    if (overflow > 0) list.scrollTop += overflow + 16;
+  }, [pathname]);
+
   return (
-    <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-1">
-        {groups.map((group) => (
-          <div key={group.title} className="flex flex-col gap-2">
-            <p className="text-sm font-semibold text-foreground">{group.title}</p>
-            <ul className="flex flex-col gap-1">
-              {group.links.map((link) => {
-                const active = pathname === link.href;
-                return (
-                  <li key={link.href}>
-                    <Link
-                      href={link.href}
-                      aria-current={active ? "page" : undefined}
-                      className={cn(
-                        "flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm leading-snug transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                        active
-                          ? "bg-primary font-semibold text-primary-foreground"
-                          : "text-muted-foreground hover:bg-secondary hover:text-foreground",
-                      )}
-                    >
-                      <LineIcon name={link.icon} />
-                      {link.label}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
+    <div
+      ref={listRef}
+      className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-3 pt-3 pb-6 md:pt-5"
+    >
+            {docsGroups.map((group) => (
+              <div key={group.title}>
+                <p className="px-3 pb-1.5 text-sm font-semibold">{group.title}</p>
+                <ul>
+                  {group.pages.map((page) => {
+                    const active = pathname === page.href;
+                    return (
+                      <li key={page.href}>
+                        <Link
+                          href={page.href}
+                          onClick={() => onNavigate?.()}
+                          aria-current={active ? "page" : undefined}
+                          className={cn(
+                            "flex min-h-11 items-center gap-2.5 rounded-md px-3 text-sm leading-snug transition-colors md:min-h-9",
+                            active
+                              ? "bg-primary/10 font-semibold text-primary"
+                              : "text-muted-foreground hover:bg-secondary hover:text-foreground",
+                            focusRing,
+                          )}
+                        >
+                          <LineIcon name={page.icon} />
+                          {page.label}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
     </div>
   );
 }
 
+/** Left column from 768px; below that a bar that opens the same links. */
 export function DocsNav() {
   const pathname = usePathname();
-  const current = groups.flatMap((group) => group.links).find((link) => link.href === pathname);
+  const menuRef = useRef<HTMLDetailsElement>(null);
+  const current = docsPages.find((page) => page.href === pathname);
 
   return (
-    <nav aria-label="Documentation">
-      {/* Small screens: collapsed so the page title stays in the first view; the key closes it on navigation. */}
-      <details key={pathname} className="group lg:hidden">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+    <nav aria-label="Documentation" className="md:flex md:h-full md:flex-col">
+      {/* The key closes the menu on navigation; the link of the current page closes it itself. */}
+      <details key={pathname} ref={menuRef} className="group md:hidden">
+        <summary
+          className={cn(
+            "flex min-h-13 cursor-pointer list-none items-center justify-between gap-3 px-4 [&::-webkit-details-marker]:hidden",
+            focusRing,
+          )}
+        >
           <span className="text-sm">
-            <span className="text-muted-foreground">Documentation / </span>
+            <span className="text-muted-foreground">Docs / </span>
             <span className="font-semibold">{current?.label ?? "Menu"}</span>
           </span>
-          <span
-            aria-hidden="true"
-            className="text-2xl leading-none text-muted-foreground transition-transform group-open:rotate-45"
-          >
-            +
-          </span>
+          <LineIcon
+            name="chevron"
+            className="text-muted-foreground transition-transform group-open:rotate-180"
+          />
         </summary>
-        <div className="pt-4 pb-2">
-          <DocsNavLinks pathname={pathname} />
+        {/* Covers the page. The height leaves room for this bar and the site header above it. */}
+        <div className="absolute inset-x-0 top-full flex max-h-[calc(100dvh-var(--header-height)-3.5rem)] flex-col bg-background">
+          <DocsNavLinks
+            pathname={pathname}
+            onNavigate={() => {
+              if (menuRef.current) menuRef.current.open = false;
+            }}
+          />
         </div>
       </details>
-      <div className="hidden flex-col gap-6 lg:flex">
-        <p className="text-xl font-bold tracking-[-0.03em]">Documentation</p>
+      <div className="hidden min-h-0 flex-1 flex-col md:flex">
         <DocsNavLinks pathname={pathname} />
       </div>
     </nav>
