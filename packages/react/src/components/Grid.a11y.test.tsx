@@ -218,6 +218,13 @@ describe("focus edge cases", () => {
     rerender(view("u2"));
     expect(cell("User 2").className).toContain("gridly-cell-active");
     expect(document.activeElement).toBe(outside);
+
+    act(() => cell("User 2").focus());
+    press("ArrowDown");
+    const filter = screen.getByPlaceholderText("Filter");
+    act(() => filter.focus());
+    rerender(view("u3"));
+    expect(document.activeElement).toBe(filter);
   });
 
   it("ignores keys from a portal and keys a control already handled", () => {

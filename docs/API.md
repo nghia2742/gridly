@@ -173,7 +173,7 @@ Row virtualization (GRID-011): only visible rows plus overscan are in the DOM; t
 Focus is owned by the Gridly React interaction layer, tracked by stable `{ rowId, columnId }` identity and separate from selection and editing (a focused cell is not necessarily selected; a selected cell is not necessarily focused).
 
 - Pressing the mouse on a cell activates and focuses it, so a drag activates the cell it starts on. The active `<td>` has `class="gridly-cell-active"`, `tabindex="0"` and `aria-current="true"`. Every other cell has `tabindex="-1"`. A button or other control returned by a cell renderer keeps its own focus.
-- **Tab stop:** among the cells there is exactly one tab stop (controls returned by a cell renderer keep their own): the active cell, or the first cell when no visible cell is active. Focus arriving on a cell makes it active (and selects it if nothing is selected).
+- **Tab stop:** among the cells there is exactly one tab stop (controls returned by a cell renderer keep their own): the active cell, or the first cell when no visible cell is active. Focus arriving on a cell makes it active and selects it (without an active cell, an existing selection is kept).
 - **Vetoing moves:** a controlled consumer that rejects an `activeCell` change should control `cellSelection` too; otherwise the selection still moves, and after a mouse press DOM focus stays on the pressed cell.
 - **DOM focus** follows the active cell after a user action in the grid, or when a cell already has focus. Changing `activeCell` from outside never takes focus from another element.
 - **Scrolling:** when the active cell changes, the grid scrolls its own container (never the page) by the smallest amount that shows the cell below the sticky header. A mouse press does not scroll. The rows of the tab stop and of an open editor stay mounted outside the visible window.
@@ -207,15 +207,21 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 ## 20. Clipboard copy and cut contract (GRID-017)
 
 - Ctrl+C (or Cmd+C) copies the current cell selection as TSV through core `serializeTsv`; selection regions join with a blank line between disjoint rectangles; null values serialize as empty cells. No selection is a no-op.
-- Ctrl+X (Cmd+X) cut semantics: copy first, then clear every selected cell to an empty string in one immutable next-data commit through `onDataChange`; the selection resets after a successful cut. Clipboard failure aborts the cut (no data cleared) and shows an accessible error (`role="alert"` cleared after 3s).
+- Ctrl+X (Cmd+X) cut semantics: copy first, then clear every selected cell in an `editable` column to an empty string in one immutable next-data commit through `onDataChange`; the selection resets after a successful cut. Clipboard failure aborts the cut (no data cleared) and shows an accessible error (`role="alert"` cleared after 3s).
 - Clipboard permission failures fall back gracefully: `navigator.clipboard.writeText` when available, legacy `document.execCommand("copy")` otherwise; failures surface the error instead of throwing.
 - Browser APIs are touched only inside handlers, never during module initialization; grid shortcuts skip text inputs and IME composition (GRID-014 guards).
 
+- Cut never writes to read-only columns (`editable` is off by default): those cells are copied and kept. If every selected cell is read-only, the cut is rejected.
+- Cut is all-or-nothing: each clear is validated first (the column's `validate`/`schema`, or its default), and one failure rejects the whole cut with an error, leaving data and clipboard unchanged. Number columns therefore cannot be cut unless their validation accepts `""`.
+- Copy, cut and paste shortcuts also work with Caps Lock on. Ctrl+Shift combinations are left to the browser.
+
 ## 21. Multi-cell paste contract (GRID-018)
 
-- Ctrl+V (Cmd+V) reads clipboard text, parses TSV through core `parseTsv`, and maps the matrix onto target cells starting at the active cell (first cell when no active cell).
+- Ctrl+V (Cmd+V) reads clipboard text, parses TSV through core `parseTsv`, and maps the matrix onto target cells starting at the top-left cell of the selection (the most recent range when there are several), else at the active cell, else at the first cell.
+- After a successful cut or paste the selection resets and the top-left cell of the range becomes active, so a following paste starts at the same cell.
+- Cells in read-only columns are skipped, and the other values keep their position; if every target is read-only, the paste is rejected with an error.
 - Pasted rows beyond the last row and columns beyond the last column clip at grid edges; the grid never extends or wraps pasted data.
-- All pasted values are validated before any write (column Zod schema/validator, number parsing per column editor kind); any invalid value rejects the whole paste all-or-nothing, no cells change, accessible error shown.
+- All pasted values are validated before any write (column Zod schema/validator, number parsing per column editor kind, inferred from the cell's current value when `editor` is not set, as in the editor; blank text is not a number); any invalid value rejects the whole paste all-or-nothing, no cells change, accessible error shown.
 - The whole paste commits as one immutable next-data change through `onDataChange` and is recorded as one history transaction via core `applyBatch`; inverting and reapplying that transaction reverses the entire paste with a single undo (round-trip tested).
 
 ## 22. Sorting and filtering contract (GRID-019)

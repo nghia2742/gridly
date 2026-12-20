@@ -30,7 +30,7 @@ import type {
   GridSortingState,
 } from "./types.js";
 import { EditorCell } from "./EditorCell.js";
-import { defaultColumnValidate } from "./columnValidate.js";
+import { cellKind, defaultColumnValidate } from "./columnValidate.js";
 import { copySelection, cutSelection, type ClipboardTable } from "../clipboard/clipboard.js";
 import { pasteTsv } from "../clipboard/paste.js";
 import { focusIsVisible, moveFocus, type FocusDirection } from "../focus/activeCell.js";
@@ -409,7 +409,9 @@ export function Grid<TData extends RowData>({
     // Returning to the window refocuses a dismissed cell; that is not a new visit.
     if (sameCell(address, activeCell) || sameCell(address, dismissedCell)) return;
     setDismissedCell(null);
-    if (cellSelection.length === 0) selectOnly(address);
+    // Without an active cell, keep a selection the consumer provided; otherwise
+    // copy, cut and paste must act on the cell that now has focus.
+    if (visibleActiveCell !== null || cellSelection.length === 0) selectOnly(address);
     activate(address);
   };
 
@@ -418,8 +420,8 @@ export function Grid<TData extends RowData>({
     if (event.target.ownerDocument.activeElement === event.target) return;
     setDismissedCell(null);
     const next = event.relatedTarget;
-    if (next instanceof Node && event.currentTarget.contains(next)) return;
-    // The user left: a move the consumer accepts later must not pull focus back.
+    if (next instanceof Node && bodyRef.current?.contains(next) === true) return;
+    // The user left the cells: a move the consumer accepts later must not pull focus back.
     pendingFocus.current = null;
     skipScrollFor.current = null;
   };
@@ -443,6 +445,33 @@ export function Grid<TData extends RowData>({
     return null;
   };
 
+  /** Top-left cell of the most recent selected range: where a paste starts. */
+  const selectionOrigin = (): CellAddress | null => {
+    const { rowIds, columnIds: visibleColumnIds } = focusOrders;
+    for (const range of [...cellSelection].reverse()) {
+      if (range.operation === "exclude") continue;
+      const row = Math.min(rowIds.indexOf(range.anchorRowId), rowIds.indexOf(range.focusRowId));
+      const column = Math.min(
+        visibleColumnIds.indexOf(range.anchorColumnId),
+        visibleColumnIds.indexOf(range.focusColumnId),
+      );
+      // -1 from either corner means the range is not fully visible; a later
+      // Ctrl+click can also have deselected it.
+      const rowId = rowIds[row];
+      const columnId = visibleColumnIds[column];
+      const cells = displayedRows[row]?.getAllCells();
+      const selected = cells?.find((cell) => cell.column.id === columnId)?.getIsSelected();
+      if (rowId !== undefined && columnId !== undefined && selected) return { rowId, columnId };
+    }
+    return null;
+  };
+
+  /** A cut or paste resets the selection; the next paste must start at the same cell. */
+  const finishClipboardEdit = (origin: CellAddress | null) => {
+    table.resetCellSelection(true);
+    if (origin !== null && !sameCell(origin, activeCell)) activate(origin);
+  };
+
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if ((event.nativeEvent as KeyboardEvent).isComposing) return;
     // Handled by a control in a cell, or sent from a portal such as its menu.
@@ -452,11 +481,13 @@ export function Grid<TData extends RowData>({
     if (event.target instanceof Element && event.target.closest("[data-gridly-editor]") !== null) {
       return;
     }
-    const modifier = event.ctrlKey || event.metaKey;
-    if (modifier && (event.key === "c" || event.key === "x")) {
+    // Caps Lock reports "C"; Ctrl+Shift+C/V stay with the browser.
+    const shortcut =
+      (event.ctrlKey || event.metaKey) && !event.shiftKey ? event.key.toLowerCase() : undefined;
+    if (shortcut === "c" || shortcut === "x") {
       event.preventDefault();
       if (table.getSelectedCellCount() === 0) return;
-      if (event.key === "c") {
+      if (shortcut === "c") {
         copySelection(table as unknown as ClipboardTable)
           .then((ok) => {
             if (!ok) reportClipboardError("Clipboard copy failed");
@@ -464,18 +495,19 @@ export function Grid<TData extends RowData>({
           .catch(() => reportClipboardError("Clipboard copy failed"));
         return;
       }
+      const origin = selectionOrigin();
       cutSelection(table as unknown as ClipboardTable<TData>, data, columns, onDataChange)
-        .then((ok) => {
-          if (!ok) {
-            reportClipboardError("Clipboard cut failed");
+        .then((result) => {
+          if (!result.ok) {
+            reportClipboardError(result.error ?? "Clipboard cut failed");
             return;
           }
-          table.resetCellSelection(true);
+          finishClipboardEdit(origin);
         })
         .catch(() => reportClipboardError("Clipboard cut failed"));
       return;
     }
-    if (modifier && event.key === "v") {
+    if (shortcut === "v") {
       event.preventDefault();
       readClipboardText()
         .then((text) => {
@@ -483,13 +515,8 @@ export function Grid<TData extends RowData>({
             reportClipboardError("Clipboard paste failed");
             return;
           }
-          const anchor =
-            activeCell !== null
-              ? { rowId: activeCell.rowId, columnId: activeCell.columnId }
-              : {
-                  rowId: focusOrders.rowIds[0] ?? "",
-                  columnId: focusOrders.columnIds[0] ?? "",
-                };
+          const anchor = selectionOrigin() ?? activeCell ?? firstCell;
+          if (anchor === null) return;
           const result = pasteTsv({
             tsv: text,
             anchor,
@@ -506,7 +533,7 @@ export function Grid<TData extends RowData>({
             reportClipboardError(result.error ?? "Clipboard paste failed");
             return;
           }
-          table.resetCellSelection(true);
+          finishClipboardEdit(anchor);
         })
         .catch(() => reportClipboardError("Clipboard paste failed"));
       return;
@@ -603,7 +630,7 @@ export function Grid<TData extends RowData>({
     initialValue: unknown,
     value: unknown,
   ): string | null => {
-    const kind = column.editor ?? (typeof initialValue === "number" ? "number" : "text");
+    const kind = cellKind(column, initialValue);
     const validate = column.validate ?? defaultColumnValidate(kind, column.schema);
     return validate(value);
   };
@@ -782,8 +809,7 @@ export function Grid<TData extends RowData>({
                         </td>
                       );
                     }
-                    const kind =
-                      column?.editor ?? (typeof initial === "number" ? "number" : "text");
+                    const kind = cellKind(column, initial);
                     const columnValidate =
                       column?.validate ?? defaultColumnValidate(kind, column?.schema);
                     return (

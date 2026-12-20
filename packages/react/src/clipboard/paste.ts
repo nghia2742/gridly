@@ -1,6 +1,6 @@
 import { applyBatch, parseTsv, type BatchCellEdit } from "@gridly/core";
 import type { GridColumnMeta } from "../components/types.js";
-import { defaultColumnValidate } from "../components/columnValidate.js";
+import { cellKind, defaultColumnValidate } from "../components/columnValidate.js";
 
 export interface PasteOrders {
   rowIds: string[];
@@ -23,7 +23,7 @@ export interface PasteResult {
 
 /**
  * Multi-cell paste (GRID-018): maps a parsed TSV matrix onto target cells
- * starting at the anchor, validates every pasted value first (all-or-nothing),
+ * starting at the anchor, skips cells in read-only columns, validates every pasted value first (all-or-nothing),
  * clips at grid edges without wrapping or extending, and records the whole
  * paste as one history transaction through core applyBatch.
  */
@@ -45,6 +45,7 @@ export function pasteTsv<TData>(deps: {
     return { ok: false, error: "Paste anchor is not visible" };
   }
   const edits: BatchCellEdit[] = [];
+  let skippedReadOnly = false;
   for (let i = 0; i < matrix.length; i += 1) {
     const row = matrix[i] ?? [];
     const targetRowIndex = anchorRow + i;
@@ -56,24 +57,33 @@ export function pasteTsv<TData>(deps: {
       const columnId = orders.columnIds[targetColumnIndex];
       if (columnId === undefined) continue;
       const column = columns.find((entry) => entry.id === columnId);
-      const field = column?.accessorKey ?? columnId;
-      void field;
+      if (column?.editable !== true) {
+        skippedReadOnly = true;
+        continue;
+      }
       edits.push({ rowId, columnId, value: raw });
     }
   }
-  if (edits.length === 0) return { ok: true };
+  if (edits.length === 0) {
+    return skippedReadOnly
+      ? { ok: false, error: "Paste rejected: the target cells are read-only" }
+      : { ok: true };
+  }
   // Validate every pasted value before any write: all-or-nothing policy.
   const coreColumns = columns.map((column) => ({
     id: column.id,
     accessorKey: column.accessorKey,
   }));
+  const originals = new Map(displayedRows.map((row) => [row.id, row.original]));
   for (const edit of edits) {
     const column = columns.find((entry) => entry.id === edit.columnId);
-    const kind = column?.editor ?? "text";
+    const original = originals.get(edit.rowId) as Record<string, unknown> | undefined;
+    const kind = cellKind(column, original?.[column?.accessorKey ?? edit.columnId]);
     let parsed: unknown = edit.value;
     if (kind === "number") {
       const numeric = Number(edit.value);
-      if (edit.value === "" || Number.isNaN(numeric)) {
+      // Number("") and Number(" ") are 0, so blank text needs its own check.
+      if (String(edit.value).trim() === "" || Number.isNaN(numeric)) {
         return { ok: false, error: "Paste rejected: invalid number in pasted data" };
       }
       parsed = numeric;

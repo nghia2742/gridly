@@ -31,8 +31,8 @@ const users: User[] = [
 ];
 
 const columns: GridColumnDef[] = [
-  { id: "name", accessorKey: "name", header: "Name" },
-  { id: "age", accessorKey: "age", header: "Age", editor: "number" },
+  { id: "name", accessorKey: "name", header: "Name", editable: true },
+  { id: "age", accessorKey: "age", header: "Age", editable: true, editor: "number" },
 ];
 
 function rootDiv(): HTMLElement {
