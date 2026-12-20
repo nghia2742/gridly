@@ -78,13 +78,9 @@ Compatibility note (TanStack Table V9): the single global `onStateChange` option
 
 ## 5. Custom cell rendering and editing
 
-The API should allow consumers to:
-- Render a cell using a custom renderer.
-- Provide a custom editor for a column.
-- Define parsing, formatting and validation behavior.
-- Access typed row data and cell metadata.
-
-Do not expose internal React state or store instances to custom components.
+Implemented in GRID-022 (see section 25). Columns accept optional `cell` and `renderEditor`
+renderers; Gridly calls them with typed row data, stable IDs, column metadata and explicit
+commit/cancel/error callbacks. No internal React state, stores or table instances are exposed.
 
 ## 6. Styling contract
 
@@ -164,7 +160,7 @@ The public `Grid<TData extends RowData>` component from `@gridly/react` (client 
 Initial props (only these are implemented; editing, selection, sorting, clipboard options from section 3 are added by their own issues):
 
 - `data: TData[]` — consumer-owned rows; never mutated.
-- `columns: GridColumnDef[]` — typed adapter `{ id (required), accessorKey?, header? }`; `accessorKey` falls back to the column ID as the object-key accessor; `header` renders in `<th scope="col">`.
+- `columns: GridColumnDef<TData>[]` — typed adapter `{ id (required), accessorKey?, header?, cell?, renderEditor?, ... }`; `accessorKey` falls back to the column ID as the object-key accessor; `header` renders in `<th scope="col">`.
 - `getRowId?: (row, index) => string` — optional; absent uses the documented default `gridly-row-<ingestIndex>` (GRID-004 contract); invalid IDs throw `RowIdContractError` at ingest.
 - `className?: string` — root div class hook appended to the semantic `gridly-grid` root class; the scroll container is the root div itself (`overflow: auto`, default height 400px) and the table always renders `class="gridly-table"` with semantic `table/thead/tbody/tr/th/td` markup.
 - `overscan?: number` — rows rendered above and below the visible window; default 5.
@@ -192,7 +188,7 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 
 ## 18. Active-cell editor lifecycle (GRID-015)
 
-- Double-clicking an editable column cell mounts one editor inside that cell only (`td class="gridly-cell-editing"`); non-editable columns never open an editor. `GridColumnDef.editable` opts in (default false); `editor` forces `text`/`number`, otherwise numeric values use the number editor.
+- Double-clicking an editable column cell mounts one editor inside that cell only (`td class="gridly-cell-editing"`); non-editable columns never open an editor. `GridColumnDef.editable` opts in (default false); `renderEditor` takes precedence over the built-in `editor` kind (custom editor contract in section 25); otherwise `editor` forces `text`/`number` and numeric values use the number editor.
 - Exactly one React Hook Form session per active editing cell (`react-hook-form` 7.94.0, peer React 19 OK); no form instance is created for any other cell.
 - Enter commits the edited value; the Grid builds immutable next data (row object cloned, field via `accessorKey` falling back to column ID) and calls the optional `onDataChange(nextData)` prop; editor closes. Escape cancels without calling `onDataChange`; blur (including Tab moving focus out) cancels and restores the original value.
 - Editing is separate from focus and selection: the editing cell carries `gridly-cell-editing`, not `gridly-cell-active`/`gridly-cell-selected`; grid-level shortcuts skip text inputs so editor keys are never hijacked.
@@ -277,7 +273,7 @@ Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exp
 | `gridly-cell-active` | Active/focused cell modifier (GRID-012) |
 | `gridly-cell-selected` | Selected cell modifier (GRID-013) |
 | `gridly-cell-editing` | Editing cell `<td>` modifier (GRID-015) |
-| `gridly-editor-form` | Active editor `<form>` inside the editing cell |
+| `gridly-editor-form` | Active editor wrapper inside the editing cell (`<form>` for the default editor, wrapper `<div>` for a custom editor) |
 | `gridly-editor-input` | Active editor `<input>` |
 | `gridly-editor-error` | Validation error message inside the editing cell |
 | `gridly-clipboard-error` | Clipboard failure alert |
@@ -333,3 +329,62 @@ import "./my-grid.css";
 
 <Grid className="my-grid" data={rows} columns={columns} />;
 ```
+
+## 25. Custom cell renderer and editor contract (GRID-022)
+
+Public types exported from `@gridly/react`:
+
+- `GridColumnDef<TData = unknown>` extends `GridColumnMeta` and adds:
+  - `cell?: (context: GridCellContext<TData>) => ReactNode` — custom cell content; when absent the raw cell value renders as before.
+  - `renderEditor?: (context: GridEditorContext<TData>) => ReactNode` — custom editor for `editable: true` columns; takes precedence over the built-in editor kind.
+- `GridColumnMeta` — non-renderer metadata (`id`, `accessorKey`, `header`, `editable`, `filterable`, `editor`, `schema`, `validate`).
+
+### Cell context
+
+`GridCellContext<TData>` passes only plain data:
+
+- `{ value: unknown; row: TData; rowId: string; columnId: string; column: GridColumnMeta; isActive: boolean; isSelected: boolean }`.
+- The renderer is a render function called during render/SSR; define a component separately and return it if hooks are needed (e.g. `cell: ({ value }) => <StatusBadge value={value} />`).
+- Returned nodes render inside Gridly's `<td class="gridly-cell ...">`, so selection/focus handlers, `gridly-cell-active`/`gridly-cell-selected` modifiers, and keyboard handling stay on the `<td>`. The renderer must not return `<td>`/`<tr>` elements.
+- `row` is typed as `TData` when columns are typed `GridColumnDef<TData>[]`; `column` carries stable metadata so it remains compatible with untyped `GridColumnDef[]` annotations.
+- Changing focus/selection re-renders the affected cells with updated `isActive`/`isSelected` flags.
+
+### Editor context and lifecycle
+
+`GridEditorContext<TData>` passes only plain data and callbacks:
+
+- `{ value: unknown; row: TData; rowId: string; columnId: string; column: GridColumnMeta; error: string | null; commit: (value: unknown) => void; cancel: () => void }`.
+- The editor mounts only after double-clicking a cell in a column with both `editable: true` and `renderEditor`; only one editor exists at a time, inside `td.gridly-cell-editing` with a `[data-gridly-editor]` wrapper and `className="gridly-editor-form"`.
+- `commit(value)` runs validation in this order: `column.validate` → `column.schema` (Zod) → built-in default (`column.editor` kind, inferring number/text from the original value). Custom editors pass the final typed value; the built-in string/number parsing of `EditorCell` does not run for them.
+- Valid `commit` builds immutable next data (field via `accessorKey` falling back to column id), calls `onDataChange(nextData)` when provided, and closes the editor. Without `onDataChange` the editor still closes without persisting (controlled consumer data).
+- Invalid `commit` does not call `onDataChange`; the editor stays open, `context.error` becomes the validation message, and Gridly renders an accessible `<span role="alert" aria-live="polite" className="gridly-editor-error">`. A later valid `commit` or `cancel` clears the error. Re-rendering the editor on error replaces the previous content, so editors should be controlled/stateless enough to preserve input or manage draft state in a component.
+- `cancel()` closes the editor without calling `onDataChange`.
+- The custom editor owns its internal keyboard/blur behavior (Enter/Escape/Tab, focus management) and must call `commit`/`cancel` itself. Grid-level shortcuts (arrows, Enter, Escape, clipboard) ignore any keydown originating inside `[data-gridly-editor]`, so inputs, comboboxes and buttons inside the editor (including portals triggered from it) are not hijacked.
+- The editor renderer is a render function; return a component element if hooks are needed. No internal stores, TanStack instances or Gridly state setters are exposed.
+
+### Example (playground)
+
+```tsx
+type Row = { id: string; status: "active" | "paused" };
+
+const columns: GridColumnDef<Row>[] = [
+  {
+    id: "status",
+    accessorKey: "status",
+    header: "Status",
+    editable: true,
+    validate: (value) => (value === "active" || value === "paused" ? null : "Invalid status"),
+    cell: ({ value }) => <Badge>{String(value)}</Badge>,
+    renderEditor: ({ value, error, commit, cancel }) => (
+      <StatusSelect
+        value={String(value)}
+        error={error}
+        onCommit={commit}
+        onCancel={cancel}
+      />
+    ),
+  },
+];
+```
+
+The playground `/demo` route uses shadcn `Badge` for the status cell and shadcn `Select` for the status editor; shadcn/Tailwind remain playground-only. Structural primitive overrides (swapping `<table>`/`<tr>`/`<td>` themselves, e.g. using shadcn `TableCell` as the `<td>`) are not part of this contract.

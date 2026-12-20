@@ -54,9 +54,11 @@ pnpm --filter playground dev
 The playground imports the library through workspace package exports, matching how a real consumer
 uses the published package.
 
-The `/demo` route renders a 10,000-row virtualized dataset inside a shadcn/ui `Card`, using
-`Badge`, `Button` and `Separator` around it: only visible rows plus overscan are in the DOM. The
-playground uses shadcn/ui (Base UI preset) and Tailwind CSS for its own UI shell only.
+The `/demo` route renders a 10,000-row virtualized dataset inside a shadcn/ui `Card`, with a status
+column using a shadcn `Badge` cell renderer and a shadcn `Select` editor, plus `Button` and
+`Separator` around the grid: only visible rows plus overscan are in the DOM. The playground uses
+shadcn/ui (Base UI preset) and Tailwind CSS for its own UI only; Gridly has no shadcn/Tailwind
+dependency.
 
 ## Styling
 
@@ -72,6 +74,42 @@ import "@gridly/themes/styles.css";
 The playground imports the stylesheet in `apps/playground/app/layout.tsx` and includes custom-theme
 toggles on the home page and `/demo` route. See `docs/API.md` section 24 for semantic class names
 and `--gridly-*` theme tokens.
+
+## Custom cells and editors
+
+Each column can replace cell content with `cell` and the editing control with `renderEditor` while
+Gridly keeps the `<td>` semantics, selection, focus, keyboard handling, validation and immutable
+`onDataChange` boundary:
+
+```tsx
+import type { GridColumnDef } from "@gridly/react";
+
+type User = {
+  id: string;
+  name: string;
+  status: "active" | "paused";
+};
+
+const columns: GridColumnDef<User>[] = [
+  { id: "name", accessorKey: "name", header: "Name" },
+  {
+    id: "status",
+    accessorKey: "status",
+    header: "Status",
+    editable: true,
+    cell: ({ value }) => <StatusBadge status={String(value)} />,
+    renderEditor: ({ value, error, commit, cancel }) => (
+      <StatusEditor value={String(value)} error={error} onCommit={commit} onCancel={cancel} />
+    ),
+  },
+];
+```
+
+Custom renderers receive typed `row: TData`, `value`, stable IDs, column metadata and state flags;
+custom editors must be on `editable: true` columns and receive `commit`/`cancel` plus validation
+`error`. Invalid commits keep the editor open and render an accessible error; grid shortcuts ignore
+keys originating inside a custom editor. The playground `/demo` route demonstrates this with
+shadcn `Badge` and `Select`. See `docs/API.md` section 25 for the full contract.
 
 ## CI
 

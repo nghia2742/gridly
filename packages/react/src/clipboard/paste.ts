@@ -1,5 +1,5 @@
 import { applyBatch, parseTsv, type BatchCellEdit } from "@gridly/core";
-import type { GridColumnDef } from "../components/types.js";
+import type { GridColumnMeta } from "../components/types.js";
 import { defaultColumnValidate } from "../components/columnValidate.js";
 
 export interface PasteOrders {
@@ -31,7 +31,7 @@ export function pasteTsv<TData>(deps: {
   tsv: string;
   anchor: { rowId: string; columnId: string };
   orders: PasteOrders;
-  columns: GridColumnDef[];
+  columns: readonly GridColumnMeta[];
   data: TData[];
   displayedRows: Array<{ id: string; original: TData }>;
   onDataChange?: ((nextData: TData[]) => void) | undefined;

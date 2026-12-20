@@ -156,4 +156,5 @@ These packages are used only by `apps/playground`; no published Gridly package d
 | `cn` | 0.5.2 | Class name merging in generated shadcn components |
 
 Selected preset: `base-nova` (Base UI). Generated components currently added: `button`, `card`,
-`badge`, `separator`, `alert`.
+`badge`, `separator`, `alert`, `select` (icons in `select` are local SVGs so `lucide-react` is not a
+playground dependency).

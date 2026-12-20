@@ -1,5 +1,5 @@
 import { parseCsv, serializeCsv } from "@gridly/core";
-import type { GridColumnDef } from "../components/types.js";
+import type { GridColumnMeta } from "../components/types.js";
 
 /**
  * CSV import/export helpers for the Grid (GRID-020).
@@ -34,7 +34,7 @@ export interface CsvExportOptions {
   includeHeader?: boolean;
 }
 
-function headerText(column: GridColumnDef): string {
+function headerText(column: GridColumnMeta): string {
   return typeof column.header === "string" && column.header.length > 0 ? column.header : column.id;
 }
 
@@ -61,7 +61,7 @@ function cellText(value: unknown): string {
  */
 export function exportCsv<TData>(
   rows: TData[],
-  columns: GridColumnDef[],
+  columns: readonly GridColumnMeta[],
   options?: CsvExportOptions,
 ): string {
   const includeHeader = options?.includeHeader ?? true;
@@ -91,7 +91,7 @@ export function exportCsv<TData>(
  */
 export function importCsv(
   text: string,
-  columns: GridColumnDef[],
+  columns: readonly GridColumnMeta[],
   options?: CsvImportOptions,
 ): CsvImportResult {
   const hasHeaderRow = options?.hasHeaderRow ?? false;

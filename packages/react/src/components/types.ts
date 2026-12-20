@@ -1,13 +1,12 @@
 import type { ReactNode } from "react";
+import type { ZodTypeAny } from "zod";
 
 /**
- * Initial typed column adapter for the Grid component.
- *
- * Aligned with the TanStack V9 plain object-key form (`accessorKey`); the
- * column ID doubles as the accessor when `accessorKey` is absent. Custom
- * renderers/editors and `meta` extension points are added by later issues.
+ * Non-renderer column metadata shared by renderer/editor contexts and the CSV
+ * helpers. Keeping this type free of `cell`/`renderEditor` avoids recursive
+ * generic variance and lets typed and untyped column definitions interoperate.
  */
-export interface GridColumnDef {
+export interface GridColumnMeta {
   /** Stable column identifier. Required. */
   id: string;
   /** Plain object-key accessor; falls back to the column ID. */
@@ -18,10 +17,79 @@ export interface GridColumnDef {
   editable?: boolean;
   /** Column can be filtered through the header filter input. Default false. */
   filterable?: boolean;
-  /** Editor kind; defaults to number for numeric values, text otherwise. */
+  /** Built-in editor kind; defaults to number for numeric values, text otherwise. */
   editor?: "text" | "number";
   /** Optional Zod schema overriding the default editor validation. */
-  schema?: import("zod").ZodTypeAny;
+  schema?: ZodTypeAny;
   /** Optional plain validator (value) => error message or null; takes precedence over schema. */
   validate?: (value: unknown) => string | null;
+}
+
+/**
+ * Typed cell renderer context passed to `GridColumnDef.cell`.
+ *
+ * Exposes only row/column identity, the raw cell value, and focus/selection
+ * flags; no internal stores or table instances are handed to consumers.
+ */
+export interface GridCellContext<TData = unknown> {
+  /** Raw cell value from the row data. */
+  value: unknown;
+  /** Typed row data for the current row. */
+  row: TData;
+  /** Stable row ID. */
+  rowId: string;
+  /** Stable column ID. */
+  columnId: string;
+  /** Column metadata for the cell being rendered. */
+  column: GridColumnMeta;
+  /** Whether this cell is the active/focused cell. */
+  isActive: boolean;
+  /** Whether this cell is selected. */
+  isSelected: boolean;
+}
+
+/** Custom cell content renderer. Returned nodes render inside Gridly's `<td>`. */
+export type GridCellRenderer<TData = unknown> = (context: GridCellContext<TData>) => ReactNode;
+
+/**
+ * Typed editor context passed to `GridColumnDef.renderEditor`.
+ *
+ * `commit` validates the proposed value before committing through the same
+ * immutable `onDataChange` boundary as the built-in editors. Invalid values
+ * keep the editor open, expose `error`, and do not call `onDataChange`.
+ */
+export interface GridEditorContext<TData = unknown> {
+  /** Original cell value when the editor opened. */
+  value: unknown;
+  /** Typed row data for the current row. */
+  row: TData;
+  /** Stable row ID. */
+  rowId: string;
+  /** Stable column ID. */
+  columnId: string;
+  /** Column metadata for the cell being edited. */
+  column: GridColumnMeta;
+  /** Current validation error message, or null when valid. */
+  error: string | null;
+  /** Validate and commit a proposed value; valid values close the editor. */
+  commit: (value: unknown) => void;
+  /** Close the editor without committing. */
+  cancel: () => void;
+}
+
+/** Custom cell editor renderer for `editable` columns. */
+export type GridEditorRenderer<TData = unknown> = (context: GridEditorContext<TData>) => ReactNode;
+
+/**
+ * Typed column adapter for the Grid component.
+ *
+ * Aligned with the TanStack V9 plain object-key form (`accessorKey`); the
+ * column ID doubles as the accessor when `accessorKey` is absent. Custom
+ * cell renderers and editors are provided with `cell` and `renderEditor`.
+ */
+export interface GridColumnDef<TData = unknown> extends GridColumnMeta {
+  /** Optional custom cell content renderer; defaults to rendering the raw value. */
+  cell?: GridCellRenderer<TData>;
+  /** Optional custom editor renderer; takes precedence over the built-in editor. */
+  renderEditor?: GridEditorRenderer<TData>;
 }

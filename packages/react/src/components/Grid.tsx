@@ -17,7 +17,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import type { ReactNode } from "react";
 import { useState, useRef } from "react";
 import { resolveRowId } from "@gridly/core";
-import type { GridColumnDef } from "./types.js";
+import type { GridColumnDef, GridColumnMeta } from "./types.js";
 import { EditorCell } from "./EditorCell.js";
 import { defaultColumnValidate } from "./columnValidate.js";
 import { copySelection, cutSelection, type ClipboardTable } from "../clipboard/clipboard.js";
@@ -63,7 +63,7 @@ export function Grid<TData extends RowData>({
   onDataChange,
 }: {
   data: TData[];
-  columns: GridColumnDef[];
+  columns: GridColumnDef<TData>[];
   getRowId?: (row: TData, index: number) => string;
   className?: string;
   /** Overscan rows rendered above and below the visible window. Default 5. */
@@ -113,6 +113,7 @@ export function Grid<TData extends RowData>({
   const columnFilterInput = (columnId: string): boolean =>
     (columns.find((entry) => entry.id === columnId)?.filterable ?? false) === true;
   const [editingCell, setEditingCell] = useState<{ rowId: string; columnId: string } | null>(null);
+  const [editorError, setEditorError] = useState<string | null>(null);
   const [clipboardError, setClipboardError] = useState<string | null>(null);
   const reportClipboardError = (message: string) => {
     setClipboardError(message);
@@ -156,6 +157,9 @@ export function Grid<TData extends RowData>({
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if ((event.nativeEvent as KeyboardEvent).isComposing) return;
     if (isTextInput(event.target)) return;
+    if (event.target instanceof Element && event.target.closest("[data-gridly-editor]") !== null) {
+      return;
+    }
     const modifier = event.ctrlKey || event.metaKey;
     if (modifier && (event.key === "c" || event.key === "x")) {
       event.preventDefault();
@@ -268,10 +272,12 @@ export function Grid<TData extends RowData>({
   const openEditor = (address: { rowId: string; columnId: string }) => {
     const column = columns.find((entry) => entry.id === address.columnId);
     if (!column?.editable) return;
+    setEditorError(null);
     setEditingCell(address);
   };
 
   const closeEditor = () => {
+    setEditorError(null);
     setEditingCell(null);
   };
 
@@ -286,6 +292,31 @@ export function Grid<TData extends RowData>({
       row === originalRow ? ({ ...(row as object), [field]: value } as TData) : row,
     );
     onDataChange?.(nextData);
+  };
+
+  const validateEditorValue = (
+    column: GridColumnMeta,
+    initialValue: unknown,
+    value: unknown,
+  ): string | null => {
+    const kind = column.editor ?? (typeof initialValue === "number" ? "number" : "text");
+    const validate = column.validate ?? defaultColumnValidate(kind, column.schema);
+    return validate(value);
+  };
+
+  const commitCustomEditor = (address: { rowId: string; columnId: string }, value: unknown) => {
+    const column = columns.find((entry) => entry.id === address.columnId);
+    if (!column) return;
+    const row = displayedRows.find((entry) => entry.id === address.rowId);
+    if (!row) return;
+    const field = column.accessorKey ?? column.id;
+    const initialValue = (row.original as Record<string, unknown>)[field];
+    const message = validateEditorValue(column, initialValue, value);
+    if (message !== null) {
+      setEditorError(message);
+      return;
+    }
+    commitEditor(address, value);
   };
 
   const rootClasses = ["gridly-grid", className].filter(Boolean).join(" ");
@@ -352,6 +383,8 @@ export function Grid<TData extends RowData>({
             return (
               <tr key={row.id} className="gridly-row">
                 {row.getAllCells().map((cell) => {
+                  const column = columns.find((entry) => entry.id === cell.column.id);
+                  const rowData = row.original as TData;
                   const isActive =
                     activeCell !== null &&
                     activeCell.rowId === row.id &&
@@ -362,8 +395,42 @@ export function Grid<TData extends RowData>({
                     editingCell.rowId === row.id &&
                     editingCell.columnId === cell.column.id;
                   if (isEditing) {
-                    const column = columns.find((entry) => entry.id === cell.column.id);
                     const initial = cell.getValue();
+                    if (column?.renderEditor) {
+                      return (
+                        <td
+                          key={cell.id}
+                          className="gridly-cell gridly-cell-editing"
+                          data-gridly-editor=""
+                        >
+                          <div
+                            className="gridly-editor-form"
+                            data-gridly-editor=""
+                            onKeyDown={(event) => event.stopPropagation()}
+                          >
+                            {column.renderEditor({
+                              value: initial,
+                              row: rowData,
+                              rowId: row.id,
+                              columnId: cell.column.id,
+                              column,
+                              error: editorError,
+                              commit: (value) =>
+                                commitCustomEditor(
+                                  { rowId: row.id, columnId: cell.column.id },
+                                  value,
+                                ),
+                              cancel: closeEditor,
+                            })}
+                            {editorError !== null ? (
+                              <span role="alert" aria-live="polite" className="gridly-editor-error">
+                                {editorError}
+                              </span>
+                            ) : null}
+                          </div>
+                        </td>
+                      );
+                    }
                     const kind =
                       column?.editor ?? (typeof initial === "number" ? "number" : "text");
                     const columnValidate =
@@ -389,6 +456,17 @@ export function Grid<TData extends RowData>({
                   ]
                     .filter(Boolean)
                     .join(" ");
+                  const content = column?.cell
+                    ? column.cell({
+                        value: cell.getValue(),
+                        row: rowData,
+                        rowId: row.id,
+                        columnId: cell.column.id,
+                        column,
+                        isActive,
+                        isSelected,
+                      })
+                    : (cell.getValue() as ReactNode);
                   return (
                     <td
                       key={cell.id}
@@ -400,7 +478,7 @@ export function Grid<TData extends RowData>({
                       onClick={() => activate({ rowId: row.id, columnId: cell.column.id })}
                       onDoubleClick={() => openEditor({ rowId: row.id, columnId: cell.column.id })}
                     >
-                      {cell.getValue() as ReactNode}
+                      {content}
                     </td>
                   );
                 })}
