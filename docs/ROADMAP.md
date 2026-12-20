@@ -13,9 +13,10 @@ Phases run in order and take precedence over the MVP lists and week plan below. 
 ### Phase 1 — Solid foundation
 - Fix focus and keyboard navigation: after a click, arrow keys and clipboard shortcuts must work (GRID-024).
 - Connect `Grid` to the undo/redo history that already exists in core (GitHub issue 59; GRID-007 covered core only).
-- Cover both with integration and real-browser tests (GRID-025, GRID-026).
+- Add drag to fill after undo/redo (GitHub issue 57). Each fill is one undo step and follows the same validation and read-only rules as paste.
+- Cover all three with integration and real-browser tests (GRID-025, GRID-026).
 
-**Exit criteria:** a user can click a cell, navigate, edit, paste and undo using only the keyboard from then on, verified in a real browser.
+**Exit criteria:** verified in a real browser, a user can click a cell, then navigate, edit, paste and undo using only the keyboard; they can also drag to fill a range and undo it in one step.
 
 ### Checkpoint — Validate the goal
 - Show about 5 developers who use shadcn/ui a short demo and sample code, and ask how they handle bulk editing today.
@@ -28,7 +29,7 @@ All items: no issue yet.
 - Keep a grid-wide error list that stays attached to the right rows through sorting and filtering.
 - Define submit behavior, including errors in rows hidden by a filter.
 - Add async validation per column.
-- Define how multi-cell paste treats invalid values; today one invalid value rejects the whole paste.
+- Define how multi-cell paste and drag to fill treat invalid values; today one invalid value rejects the whole paste.
 
 **Exit criteria:** a user can paste a block containing errors, find and fix them, and submit all changes once.
 
@@ -42,7 +43,7 @@ All items: no issue yet.
 **Exit criteria:** a developer new to Gridly builds a bulk-edit table from the published docs in under 30 minutes.
 
 ### After the beta
-Prioritize by user feedback: drag to fill (GitHub issue 57), column pinning, column resizing and other additions.
+Prioritize by user feedback: column pinning, column resizing and other additions.
 
 ## MVP feature scope
 
