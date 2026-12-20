@@ -48,8 +48,8 @@ export default function PlaygroundPage() {
             <h2 className="text-2xl font-semibold tracking-[-0.03em]">Interactive grid</h2>
             <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
               Double-click a cell to edit, drag or Shift+Arrow to select, click headers to sort,
-              type in Name or Team to filter, and use Ctrl/Cmd+C, X or V for TSV clipboard
-              operations.
+              type in Name or Team to filter, and use Ctrl/Cmd+C, X or V for the clipboard. Escape
+              clears focus and selection.
             </p>
           </div>
           <Link
@@ -95,7 +95,7 @@ export default function PlaygroundPage() {
         <div className="lg:col-span-4 lg:flex lg:justify-end">
           <Link
             href="/demo"
-            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="inline-flex min-h-11 items-center justify-center sm:min-h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             Open the 10k demo
           </Link>

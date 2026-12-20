@@ -44,7 +44,7 @@ export function CsvDemo() {
         <Button type="button" onClick={handleExport}>
           Export source rows as CSV
         </Button>
-        <label className="inline-flex min-h-8 cursor-pointer items-center rounded-lg bg-secondary px-3 text-sm font-medium text-secondary-foreground transition-colors hover:bg-secondary/75 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring">
+        <label className="inline-flex h-11 cursor-pointer items-center rounded-lg bg-secondary px-4 sm:h-10 text-sm font-medium text-secondary-foreground transition-colors hover:bg-secondary/75 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring">
           <span>Import a CSV file</span>
           <input
             type="file"

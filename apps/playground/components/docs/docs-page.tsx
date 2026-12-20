@@ -18,7 +18,7 @@ export function DocsPage({
         <h1 className="text-[clamp(2.5rem,5vw,4rem)] leading-[0.95] font-bold tracking-[-0.04em]">
           {title}
         </h1>
-        <p className="max-w-[64ch] text-muted-foreground">{lead}</p>
+        <p className="max-w-[60ch] text-muted-foreground">{lead}</p>
       </header>
       {children}
     </article>

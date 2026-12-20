@@ -9,7 +9,7 @@ import {
   type GridColumnFiltersState,
   type GridSortingState,
 } from "@gridly/react";
-import { Badge } from "@/components/ui/badge";
+import { rowStatuses, StatusBadge, type RowStatus } from "@/components/demos/status-badge";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -20,14 +20,12 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
-type MemberStatus = "active" | "pending" | "paused";
-
 type Member = {
   id: string;
   name: string;
   team: string;
   score: number;
-  status: MemberStatus;
+  status: RowStatus;
 };
 
 const initialMembers: Member[] = [
@@ -40,8 +38,6 @@ const initialMembers: Member[] = [
   { id: "m7", name: "Elena Voss", team: "Data", score: 95, status: "active" },
   { id: "m8", name: "Theo Martin", team: "Product", score: 69, status: "paused" },
 ];
-
-const memberStatuses: MemberStatus[] = ["active", "pending", "paused"];
 
 const memberColumns: GridColumnDef<Member>[] = [
   {
@@ -63,18 +59,8 @@ const memberColumns: GridColumnDef<Member>[] = [
     header: "Status",
     editable: true,
     validate: (value) =>
-      memberStatuses.includes(value as MemberStatus) ? null : "Choose active, pending or paused",
-    cell: ({ value }) => {
-      const status = value as MemberStatus;
-      return (
-        <Badge
-          variant={status === "active" ? "default" : status === "pending" ? "secondary" : "ghost"}
-          className="text-[13px]"
-        >
-          {status}
-        </Badge>
-      );
-    },
+      rowStatuses.includes(value as RowStatus) ? null : "Choose active, pending or paused",
+    cell: ({ value }) => <StatusBadge status={value as RowStatus} />,
     renderEditor: ({ value, commit }) => {
       const current = typeof value === "string" ? value : "active";
       return (
@@ -88,7 +74,7 @@ const memberColumns: GridColumnDef<Member>[] = [
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {memberStatuses.map((status) => (
+            {rowStatuses.map((status) => (
               <SelectItem key={status} value={status}>
                 {status}
               </SelectItem>
@@ -165,15 +151,7 @@ export function DirectoryGridDemo({
   if (!showInspector) {
     return (
       <div className="flex min-w-0 flex-col gap-3">
-        {showThemeToggle ? (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-[13px] text-muted-foreground">
-              Double-click a cell to edit. Select cells and use Arrow keys, Enter, or clipboard
-              shortcuts.
-            </p>
-            {themeToggle}
-          </div>
-        ) : null}
+        {showThemeToggle ? <div className="flex justify-end">{themeToggle}</div> : null}
         {grid}
       </div>
     );
@@ -238,11 +216,6 @@ export function DirectoryGridDemo({
             Reset demo
           </Button>
         </div>
-
-        <p className="text-[13px] leading-relaxed text-muted-foreground">
-          Double-click a cell to edit. Drag or Shift+Arrow to select. Use Ctrl/Cmd+C, X and V for
-          TSV clipboard operations. Escape clears focus and selection.
-        </p>
       </aside>
     </div>
   );

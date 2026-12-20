@@ -52,6 +52,13 @@ body {
   width: 100%;
 }
 
+/* Numeric column (Score, Age) is third in both demo grids. */
+.demo-grid .gridly-header-cell:nth-child(3),
+.demo-grid .gridly-cell:nth-child(3) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 .demo-grid--custom {
   --gridly-color-bg: #f3fbf7;
   --gridly-color-text: #0f2a22;
@@ -62,6 +69,8 @@ body {
   --gridly-color-selection-bg: #99f6e4;
   --gridly-color-active-bg: #ccfbf1;
   --gridly-color-active-ring: #0f766e;
+  --gridly-focus-ring-color: #0f766e;
+  /* Undocumented name the theme still reads for the editor border; drop once the theme is fixed. */
   --gridly-color-focus-ring-color: #0f766e;
   --gridly-spacing-cell-x: 1rem;
   --gridly-spacing-cell-y: 0.5rem;
@@ -94,7 +103,7 @@ body {
 
 .docs-prose > section > p,
 .docs-prose > section > ul {
-  max-width: 72ch;
+  max-width: 60ch;
 }
 
 .docs-prose > section > .docs-caption {
@@ -156,6 +165,30 @@ body {
 .docs-prose .table-scroll {
   overflow-x: auto;
   border-radius: var(--tile-radius);
+}
+
+/* Reference tables read as one block per entry on phones instead of hiding the last column. */
+@media (max-width: 639px) {
+  .docs-prose .table-stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .docs-prose .table-stack :is(table, tbody, tr, td) {
+    display: block;
+  }
+
+  .docs-prose .table-stack tr {
+    padding: 12px;
+  }
+
+  .docs-prose .table-stack td {
+    padding: 2px 0;
+    overflow-wrap: anywhere;
+  }
 }
 
 .site-enter {

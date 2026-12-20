@@ -64,7 +64,7 @@ export default function CustomCellsDocsPage() {
           <code>&lt;td&gt;</code>, so selection and focus handlers stay on the cell. Return a
           component element from the render function when you need hooks.
         </p>
-        <div className="table-scroll">
+        <div className="table-scroll table-stack">
           <table>
             <thead>
               <tr>

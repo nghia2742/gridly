@@ -1,97 +1,15 @@
-"use client";
-
-import { useState } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
-import { Grid, type GridColumnDef } from "@gridly/react";
+import { VirtualizedDemo } from "@/components/demos/virtualized-demo";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 
-type DemoStatus = "active" | "pending" | "paused";
-
-type DemoUser = {
-  id: string;
-  name: string;
-  email: string;
-  age: number;
-  status: DemoStatus;
+export const metadata: Metadata = {
+  title: "10,000-row demo",
+  description:
+    "Gridly rendering 10,000 rows with virtualization, custom status cells and a shadcn Select editor.",
 };
 
-function statusForIndex(index: number): DemoStatus {
-  if (index % 3 === 0) return "active";
-  if (index % 3 === 1) return "pending";
-  return "paused";
-}
-
-function createRows(): DemoUser[] {
-  return Array.from({ length: 10000 }, (_, index) => ({
-    id: `demo-${index}`,
-    name: `User ${index}`,
-    email: `user${index}@example.com`,
-    age: 20 + (index % 50),
-    status: statusForIndex(index),
-  }));
-}
-
-const statuses: DemoStatus[] = ["active", "pending", "paused"];
-
-const columns: GridColumnDef<DemoUser>[] = [
-  { id: "name", accessorKey: "name", header: "Name", filterable: true },
-  { id: "email", accessorKey: "email", header: "Email", filterable: true },
-  { id: "age", accessorKey: "age", header: "Age" },
-  {
-    id: "status",
-    accessorKey: "status",
-    header: "Status",
-    editable: true,
-    validate: (value) =>
-      statuses.includes(value as DemoStatus) ? null : "Choose active, pending or paused",
-    cell: ({ value }) => {
-      const status = value as DemoStatus;
-      return (
-        <Badge
-          variant={status === "active" ? "default" : status === "pending" ? "secondary" : "ghost"}
-          className="text-[13px]"
-        >
-          {status}
-        </Badge>
-      );
-    },
-    renderEditor: ({ value, commit }) => {
-      const current = typeof value === "string" ? value : "active";
-      return (
-        <Select
-          value={current}
-          onValueChange={(next) => {
-            if (typeof next === "string") commit(next);
-          }}
-        >
-          <SelectTrigger aria-label="Status editor" className="w-full" size="sm">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {statuses.map((status) => (
-              <SelectItem key={status} value={status}>
-                {status}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      );
-    },
-  },
-];
-
 export default function DemoPage() {
-  const [rows, setRows] = useState<DemoUser[]>(createRows);
-  const [customTheme, setCustomTheme] = useState(false);
-
   return (
     <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-2 px-2 pb-2 sm:px-3 sm:pb-3">
       <header className="site-enter grid gap-4 rounded-lg bg-card p-5 sm:p-8 lg:grid-cols-12 lg:items-end">
@@ -115,34 +33,7 @@ export default function DemoPage() {
         </div>
       </header>
 
-      <section className="site-enter site-enter-delay-1 rounded-lg bg-card p-2 sm:p-3">
-        <div className="flex flex-wrap items-end justify-between gap-3 px-2 pt-2 pb-3">
-          <div className="flex flex-col gap-1">
-            <h2 className="text-2xl font-semibold tracking-[-0.03em]">Virtualized grid</h2>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              Sort by header, filter Name or Email, and double-click a Status cell to edit through
-              the custom Select editor.
-            </p>
-          </div>
-          <Button
-            type="button"
-            variant="secondary"
-            aria-pressed={customTheme}
-            onClick={() => setCustomTheme((active) => !active)}
-          >
-            {customTheme ? "Use default theme" : "Use custom theme"}
-          </Button>
-        </div>
-        <div data-ui className="site-ui-fragment min-w-0 bg-background p-2">
-          <Grid<DemoUser>
-            data={rows}
-            columns={columns}
-            getRowId={(row) => row.id}
-            className={customTheme ? "demo-grid demo-grid--custom" : "demo-grid"}
-            onDataChange={setRows}
-          />
-        </div>
-      </section>
+      <VirtualizedDemo />
 
       <section className="site-enter site-enter-delay-2 grid gap-2 lg:grid-cols-12">
         <div className="flex flex-col gap-3 rounded-lg bg-secondary p-5 sm:p-8 lg:col-span-7">

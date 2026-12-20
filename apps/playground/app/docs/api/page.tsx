@@ -162,7 +162,7 @@ export default function ApiReferencePage() {
       lead="The public surface exported from @gridly/react: the Grid component, column definitions, renderer contexts, controlled state types, CSV helpers and styling hooks."
     >
       <DocsSection title="Grid props" id="props">
-        <div className="table-scroll">
+        <div className="table-scroll table-stack">
           <table>
             <thead>
               <tr>
@@ -195,7 +195,7 @@ export default function ApiReferencePage() {
       </DocsSection>
 
       <DocsSection title="Column definition" id="columns">
-        <div className="table-scroll">
+        <div className="table-scroll table-stack">
           <table>
             <thead>
               <tr>

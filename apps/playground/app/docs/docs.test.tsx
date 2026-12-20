@@ -99,7 +99,7 @@ describe("documentation site", () => {
       ["/", ["/"]],
       ["/docs", ["/docs"]],
       ["/docs/api", ["/docs/api"]],
-      ["/playground", []],
+      ["/playground", ["/playground", "/playground"]],
     ] as const) {
       route.pathname = pathname;
       const { container } = render(createElement(SiteHeader));
@@ -137,6 +137,9 @@ describe("documentation site", () => {
     const activeDocs = docsNav.container.querySelector('a[aria-current="page"]');
     expect(activeDocs?.getAttribute("href")).toBe("/docs/editing");
     expect(docsNav.container.textContent).toContain("Controlled state");
+    const menu = docsNav.container.querySelector("details");
+    expect(menu?.open).toBe(false);
+    expect(menu?.querySelector("summary")?.textContent).toContain("Editing & validation");
     cleanup();
 
     const footer = render(createElement(SiteFooter));

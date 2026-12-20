@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
 import { DirectoryGridDemo } from "@/components/demos/directory-grid";
+import { StatusBadge } from "@/components/demos/status-badge";
 
 export const metadata: Metadata = {
   title: { absolute: "Gridly — Reusable React data grid" },
@@ -80,13 +80,9 @@ const featureTiles = [
         data-ui
         className="flex flex-wrap items-center gap-2 rounded-lg bg-background p-3 text-foreground"
       >
-        <Badge className="text-[13px]">active</Badge>
-        <Badge variant="secondary" className="text-[13px]">
-          pending
-        </Badge>
-        <Badge variant="ghost" className="text-[13px]">
-          paused
-        </Badge>
+        <StatusBadge status="active" />
+        <StatusBadge status="pending" />
+        <StatusBadge status="paused" />
         <span className="text-[13px] text-muted-foreground">Badge renderer in the playground</span>
       </div>
     ),
@@ -207,7 +203,7 @@ export default function HomePage() {
           <div className="mt-6 flex flex-wrap items-center gap-4">
             <Link
               href="/docs"
-              className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="inline-flex min-h-11 items-center justify-center sm:min-h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               Read the guide
             </Link>
@@ -236,7 +232,8 @@ export default function HomePage() {
             <div>
               <h2 className="text-2xl font-semibold tracking-[-0.03em]">Live board</h2>
               <p className="text-sm text-muted-foreground">
-                Real @gridly/react props. Edit, sort, filter and select cells right here.
+                Real @gridly/react props. Double-click to edit, click a header to sort, drag to
+                select.
               </p>
             </div>
             <Link
@@ -262,7 +259,7 @@ export default function HomePage() {
           <div className="flex flex-col gap-3">
             <Link
               href="/docs"
-              className="inline-flex min-h-11 items-center justify-center rounded-lg bg-background px-4 text-sm font-semibold text-foreground transition-colors hover:bg-background/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-background"
+              className="inline-flex min-h-11 items-center justify-center sm:min-h-10 rounded-lg bg-background px-4 text-sm font-semibold text-foreground transition-colors hover:bg-background/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-background"
             >
               Getting started
             </Link>
@@ -404,7 +401,7 @@ export default function HomePage() {
           <div className="flex flex-wrap items-center gap-4">
             <Link
               href="/playground"
-              className="inline-flex min-h-11 items-center justify-center rounded-lg bg-background px-4 text-sm font-semibold text-foreground transition-colors hover:bg-background/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-background"
+              className="inline-flex min-h-11 items-center justify-center sm:min-h-10 rounded-lg bg-background px-4 text-sm font-semibold text-foreground transition-colors hover:bg-background/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-background"
             >
               Open the playground
             </Link>
