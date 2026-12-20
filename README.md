@@ -51,6 +51,9 @@ The equivalent recursive forms are `pnpm -r typecheck`, `pnpm -r build`, and so 
 pnpm --filter playground dev
 ```
 
+The `dev` script builds the workspace packages first, because the playground reads them from `dist/`.
+After changing a package while the server runs, rebuild with `pnpm --filter "./packages/*" run build`.
+
 The playground imports the library through workspace package exports, matching how a real consumer
 uses the published package. It now includes a documentation site and interactive lab:
 
@@ -58,9 +61,10 @@ uses the published package. It now includes a documentation site and interactive
 - `/docs` — getting started, installation and guides for editing, selection and clipboard, sorting
   and filtering, custom cells and editors, controlled state, CSV and theming, plus the API
   reference at `/docs/api`.
-- `/playground` — interactive grid with controlled-state inspector, theme toggle and CSV tools.
-- `/demo` — 10,000-row virtualized dataset with a status column using a shadcn `Badge` cell
-  renderer and a shadcn `Select` editor; only visible rows plus overscan are in the DOM.
+- `/playground` — every feature in one 10,000-row grid: editing with validation, sorting, filtering,
+  selection, clipboard, drag to fill, undo/redo, a controlled-state inspector, theme toggle and CSV
+  import/export. The status column uses a shadcn `Badge` cell renderer and a shadcn `Select` editor;
+  only visible rows plus overscan are in the DOM.
 
 The playground uses shadcn/ui (Base UI preset) and Tailwind CSS for its own UI only; Gridly has no
 shadcn/Tailwind dependency.
@@ -77,7 +81,7 @@ import "@gridly/themes/styles.css";
 ```
 
 The playground imports the stylesheet in `apps/playground/app/layout.tsx` and includes custom-theme
-toggles on the landing page, playground, theming docs page and `/demo` route. See `docs/API.md`
+toggles on the landing page, playground and theming docs page. See `docs/API.md`
 section 24 for semantic class names and `--gridly-*` theme tokens.
 
 ## Custom cells and editors
@@ -113,7 +117,7 @@ const columns: GridColumnDef<User>[] = [
 Custom renderers receive typed `row: TData`, `value`, stable IDs, column metadata and state flags;
 custom editors must be on `editable: true` columns and receive `commit`/`cancel` plus validation
 `error`. Invalid commits keep the editor open and render an accessible error; grid shortcuts ignore
-keys originating inside a custom editor. The playground `/demo` route demonstrates this with
+keys originating inside a custom editor. The `/playground` route demonstrates this with
 shadcn `Badge` and `Select`. See `docs/API.md` section 25 for the full contract.
 
 ## Controlled and uncontrolled state

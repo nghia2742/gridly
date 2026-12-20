@@ -63,7 +63,6 @@ const knownRoutes = new Set([
   "/docs/theming",
   "/docs/api",
   "/playground",
-  "/demo",
 ]);
 
 function assertKnownInternalLinks(container: HTMLElement) {

@@ -109,7 +109,6 @@ const docGroups = [
     items: [
       { href: "/docs", label: "Getting started with Gridly" },
       { href: "/playground", label: "Open the interactive playground" },
-      { href: "/demo", label: "Try the 10,000-row virtualized demo" },
     ],
   },
   {
@@ -385,7 +384,7 @@ export default function HomePage() {
           <p className="text-[clamp(2.5rem,4vw,4rem)] leading-none font-bold tracking-[-0.05em]">
             10k
           </p>
-          <p className="text-sm text-background/70">rows virtualized in the demo</p>
+          <p className="text-sm text-background/70">rows virtualized in the playground</p>
         </div>
         <div className="site-scroll-enter order-first col-span-2 flex min-h-[300px] flex-col justify-center gap-4 rounded-lg bg-primary p-6 text-primary-foreground sm:p-10 lg:col-span-8 lg:order-2">
           <h2

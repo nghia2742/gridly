@@ -9,7 +9,6 @@ const links: Array<{ href: string; label: string; className?: string }> = [
   { href: "/", label: "Overview", className: "hidden sm:block" },
   { href: "/docs", label: "Docs" },
   { href: "/docs/api", label: "API" },
-  { href: "/demo", label: "10k demo" },
   { href: "/playground", label: "Playground", className: "sm:hidden" },
 ];
 

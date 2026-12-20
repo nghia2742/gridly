@@ -6,7 +6,6 @@ const columns = [
     links: [
       { href: "/", label: "Overview" },
       { href: "/playground", label: "Playground" },
-      { href: "/demo", label: "10,000-row demo" },
     ],
   },
   {
