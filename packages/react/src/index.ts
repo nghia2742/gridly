@@ -25,6 +25,8 @@ export type {
   CsvExportOptions,
 } from "./csv/csv.js";
 export { useGridForm } from "./form/useGridForm.js";
+export { GridErrorList } from "./form/GridErrorList.js";
+export type { GridErrorListProps } from "./form/GridErrorList.js";
 export type { GridFormBinding } from "./form/binding.js";
 export type {
   GridCellChange,

@@ -6,6 +6,14 @@ export interface FormBindingState {
   isChanged: (rowId: string, columnId: string) => boolean;
   /** The cell's error message, or undefined when it has none. */
   errorOf: (rowId: string, columnId: string) => string | undefined;
+  /** The grid hands over how to go to a cell, or null when it unmounts. */
+  register: (navigator: GridNavigator | null) => void;
+}
+
+/** What the grid does for `form.goToCell`. */
+export interface GridNavigator {
+  /** False when the cell is not in the data, or its row stays hidden by a filter. */
+  goToCell: (address: { rowId: string; columnId: string }) => boolean;
 }
 
 /** Key of a cell in the form's lookups. */
