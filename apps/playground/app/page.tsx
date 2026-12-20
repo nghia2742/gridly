@@ -23,6 +23,7 @@ const columns: GridColumnDef[] = [
 export default function Home() {
   const [csvText, setCsvText] = useState("");
   const [importReport, setImportReport] = useState<string[]>([]);
+  const [customTheme, setCustomTheme] = useState(false);
 
   const handleExport = () => {
     setCsvText(exportCsv(users, columns));
@@ -46,7 +47,26 @@ export default function Home() {
   return (
     <main>
       <h1>Gridly playground</h1>
-      <Grid<User> data={users} columns={columns} getRowId={(row) => row.id} />
+      <section>
+        <h2>Theme customization</h2>
+        <p>
+          The default stylesheet is optional and driven by CSS variables; this button adds a
+          consumer class that overrides theme tokens without Tailwind.
+        </p>
+        <button
+          type="button"
+          aria-pressed={customTheme}
+          onClick={() => setCustomTheme((active) => !active)}
+        >
+          {customTheme ? "Use default theme" : "Use custom theme"}
+        </button>
+      </section>
+      <Grid<User>
+        data={users}
+        columns={columns}
+        getRowId={(row) => row.id}
+        className={customTheme ? "playground-grid playground-grid--custom" : "playground-grid"}
+      />
       <section>
         <h2>CSV import/export</h2>
         <p>

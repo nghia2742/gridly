@@ -1,0 +1,40 @@
+/* Playground-only styles. The grid itself is styled by @gridly/themes/styles.css. */
+
+body {
+  margin: 0;
+  padding: 2rem;
+  color: #111827;
+  background-color: #f8fafc;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+  line-height: 1.5;
+}
+
+main {
+  max-width: 56rem;
+}
+
+.playground-grid,
+.demo-grid {
+  margin-block: 1rem;
+}
+
+/* Theme override demo: only CSS custom properties and semantic class hooks. */
+.playground-grid--custom {
+  --gridly-color-bg: #fffaf0;
+  --gridly-color-text: #3b1d0f;
+  --gridly-color-border: #c2410c;
+  --gridly-color-header-bg: #1e293b;
+  --gridly-color-header-text: #f8fafc;
+  --gridly-color-row-hover-bg: #fff7ed;
+  --gridly-color-selection-bg: #fed7aa;
+  --gridly-color-active-bg: #ffedd5;
+  --gridly-color-active-ring: #ea580c;
+  --gridly-color-focus-ring-color: #ea580c;
+  --gridly-spacing-cell-x: 1rem;
+  --gridly-spacing-cell-y: 0.5rem;
+  --gridly-border-radius: 8px;
+}

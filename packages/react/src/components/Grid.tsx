@@ -288,20 +288,23 @@ export function Grid<TData extends RowData>({
     onDataChange?.(nextData);
   };
 
+  const rootClasses = ["gridly-grid", className].filter(Boolean).join(" ");
+
   return (
     <div
       ref={scrollRef}
-      className={className}
+      className={rootClasses}
       style={{ height: `${DEFAULT_HEIGHT}px`, overflow: "auto" }}
       onKeyDown={handleKeyDown}
     >
       <table className="gridly-table">
-        <thead>
+        <thead className="gridly-header">
           {table.getHeaderGroups().map((group) => (
-            <tr key={group.id}>
+            <tr key={group.id} className="gridly-header-row">
               {group.headers.map((header) => (
-                <th key={header.id} scope="col">
+                <th key={header.id} scope="col" className="gridly-header-cell">
                   <div
+                    className="gridly-header-sort"
                     role="button"
                     tabIndex={0}
                     aria-sort={
@@ -323,6 +326,7 @@ export function Grid<TData extends RowData>({
                   </div>
                   {columnFilterInput(header.column.id) ? (
                     <input
+                      className="gridly-filter-input"
                       aria-label={`Filter ${String(header.column.columnDef.header ?? header.column.id)}`}
                       value={(header.column.getFilterValue() as string) ?? ""}
                       onChange={(event) => header.column.setFilterValue(event.target.value)}
@@ -335,13 +339,18 @@ export function Grid<TData extends RowData>({
         </thead>
         <tbody>
           {virtualItems.length > 0 ? (
-            <tr key="gridly-spacer-top" style={{ height: `${startOffset}px` }} aria-hidden="true" />
+            <tr
+              key="gridly-spacer-top"
+              className="gridly-spacer"
+              style={{ height: `${startOffset}px` }}
+              aria-hidden="true"
+            />
           ) : null}
           {virtualItems.map((virtualItem) => {
             const row = displayedRows[virtualItem.index];
             if (!row) return null;
             return (
-              <tr key={row.id}>
+              <tr key={row.id} className="gridly-row">
                 {row.getAllCells().map((cell) => {
                   const isActive =
                     activeCell !== null &&
@@ -360,7 +369,7 @@ export function Grid<TData extends RowData>({
                     const columnValidate =
                       column?.validate ?? defaultColumnValidate(kind, column?.schema);
                     return (
-                      <td key={cell.id} className="gridly-cell-editing">
+                      <td key={cell.id} className="gridly-cell gridly-cell-editing">
                         <EditorCell
                           initial={initial}
                           kind={kind}
@@ -374,6 +383,7 @@ export function Grid<TData extends RowData>({
                     );
                   }
                   const classes = [
+                    "gridly-cell",
                     isActive ? "gridly-cell-active" : undefined,
                     isSelected ? "gridly-cell-selected" : undefined,
                   ]
@@ -382,7 +392,7 @@ export function Grid<TData extends RowData>({
                   return (
                     <td
                       key={cell.id}
-                      className={classes.length > 0 ? classes : undefined}
+                      className={classes}
                       tabIndex={isActive ? 0 : undefined}
                       aria-current={isActive ? "true" : undefined}
                       onMouseDown={cell.getSelectionStartHandler()}
@@ -400,6 +410,7 @@ export function Grid<TData extends RowData>({
           {virtualItems.length > 0 ? (
             <tr
               key="gridly-spacer-bottom"
+              className="gridly-spacer"
               style={{ height: `${bottomOffset}px` }}
               aria-hidden="true"
             />

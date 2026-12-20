@@ -75,9 +75,10 @@ export function EditorCell({ initial, kind, validate, onCommit, onCancel }: Edit
   };
 
   return (
-    <form onSubmit={(event) => event.preventDefault()}>
+    <form className="gridly-editor-form" onSubmit={(event) => event.preventDefault()}>
       <input
         {...register("value", { onChange: () => setError(null) })}
+        className="gridly-editor-input"
         type={kind === "number" ? "number" : "text"}
         autoFocus
         onKeyDown={handleKeyDown}

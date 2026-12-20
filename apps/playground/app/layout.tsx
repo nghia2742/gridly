@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import "@gridly/themes/styles.css";
+import "./globals.css";
 
 export const metadata = {
   title: "Gridly playground",
