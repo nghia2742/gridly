@@ -44,6 +44,7 @@ Run these from the repository root; some tests resolve files from the current di
 | End to end   | `pnpm e2e`          | Real-browser journeys with Playwright; run `pnpm build` first              |
 | Performance  | `pnpm perf`         | The 10,000-row benchmark; see [`docs/performance.md`](docs/performance.md) |
 | Consumer     | `pnpm consumer`     | Install the packed packages into a clean project; see `docs/API.md` §38    |
+| Demo video   | `pnpm demo:video`   | Record `docs/assets/gridly-demo.webm`; run `pnpm build` first              |
 | Format       | `pnpm format`       | Format files with Prettier                                                 |
 | Check format | `pnpm format:check` | Verify formatting without writing                                          |
 
@@ -69,6 +70,17 @@ The playground imports the library through workspace package exports, as a real 
 - `/playground`: every feature in one 10,000-row grid, with a controlled-state inspector, a theme toggle and CSV import and export.
 
 The playground uses shadcn/ui (Base UI preset) and Tailwind CSS for its own UI only; Gridly has no shadcn or Tailwind dependency.
+
+### Deploying the playground
+
+The public playground runs on Vercel. `apps/playground/vercel.json` holds the install and build commands, which run from the repository root: they install the workspace, build the three packages, then build the playground. To connect the repository once:
+
+1. In Vercel, choose **Add New → Project** and import the GitHub repository.
+2. Set **Root Directory** to `apps/playground`. Vercel detects Next.js and uses the commands from `vercel.json`. Keep **Include files outside the root directory** on, since the build needs `packages/`.
+3. Add the environment variable `ENABLE_EXPERIMENTAL_COREPACK=1`, so Vercel uses the pnpm version in the root `packageManager` field.
+4. Set the Node.js version to 22.x and deploy.
+
+After that, every push to `main` deploys to production, and every pull request gets a preview URL. No secrets are needed: the GitHub star count is fetched without a token and cached for an hour.
 
 ## Tests
 

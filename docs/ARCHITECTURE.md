@@ -223,6 +223,8 @@ See `API.md` for the current API contract.
 - Test the playground with Next.js SSR and hydration.
 - Clipboard access must have a fallback and documented browser requirements.
 
+What this means for apps, and how `pnpm consumer` checks it, is in `docs/API.md` section 38. Browser requirements are in the README under "Supported environments" and "Known limitations".
+
 ## 11. Styling
 
 - Default styles are optional and documented.
@@ -268,3 +270,5 @@ Before publishing:
 6. Test a minimal consumer app.
 7. Verify SSR import behavior.
 8. Publish with semantic versioning and a changelog.
+
+Steps 1 to 7 run in CI (`build`, `test` and `consumer` jobs). The full procedure is in [`docs/RELEASE.md`](RELEASE.md), and the changelog is [`CHANGELOG.md`](../CHANGELOG.md).

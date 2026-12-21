@@ -39,3 +39,6 @@ test-results/
 
 # Next.js dev-server generated agent rules
 apps/playground/AGENTS.md
+
+# Vercel
+.vercel/
