@@ -1,0 +1,106 @@
+/** What the playground lets people switch; every value is kept in the address. */
+export interface PlaygroundSettings {
+  rows: number;
+  // Column features, applied to every column.
+  editable: boolean;
+  sortable: boolean;
+  filterable: boolean;
+  pinnable: boolean;
+  resizable: boolean;
+  reorderable: boolean;
+  // Grid.
+  rowHeight: number;
+  overscan: number;
+  theme: "default" | "custom";
+  // Panels.
+  inspector: boolean;
+  csv: boolean;
+  code: boolean;
+  // Form mode and what it pretends the server does.
+  form: boolean;
+  asyncEmail: boolean;
+  latency: number;
+  failRate: number;
+  serverErrors: boolean;
+  submitFails: boolean;
+}
+
+export const defaultSettings: PlaygroundSettings = {
+  rows: 10_000,
+  editable: true,
+  sortable: true,
+  filterable: true,
+  pinnable: true,
+  resizable: true,
+  reorderable: true,
+  rowHeight: 35,
+  overscan: 5,
+  theme: "default",
+  inspector: true,
+  csv: true,
+  code: false,
+  form: false,
+  asyncEmail: true,
+  latency: 800,
+  failRate: 0,
+  serverErrors: true,
+  submitFails: false,
+};
+
+export const rowCounts = [100, 1_000, 10_000] as const;
+export const rowHeights = [28, 35, 44] as const;
+export const overscans = [2, 5, 20] as const;
+export const latencies = [200, 800, 2_000] as const;
+export const failRates = [0, 20, 50] as const;
+
+export type BooleanSetting = {
+  [Key in keyof PlaygroundSettings]: PlaygroundSettings[Key] extends boolean ? Key : never;
+}[keyof PlaygroundSettings];
+
+export const columnFeatures: Array<[BooleanSetting, string]> = [
+  ["editable", "Edit, paste and fill"],
+  ["sortable", "Sort"],
+  ["filterable", "Filter"],
+  ["pinnable", "Pin"],
+  ["resizable", "Resize"],
+  ["reorderable", "Move columns"],
+];
+
+const choices: Partial<Record<keyof PlaygroundSettings, readonly (number | string)[]>> = {
+  rows: rowCounts,
+  rowHeight: rowHeights,
+  overscan: overscans,
+  latency: latencies,
+  failRate: failRates,
+  theme: ["default", "custom"],
+};
+
+/** Reads settings from a query string; unknown or invalid values keep their default. */
+export function readSettings(search: string): PlaygroundSettings {
+  const params = new URLSearchParams(search);
+  const settings: Record<string, unknown> = { ...defaultSettings };
+  for (const key of Object.keys(defaultSettings) as Array<keyof PlaygroundSettings>) {
+    const raw = params.get(key);
+    if (raw === null) continue;
+    const fallback = defaultSettings[key];
+    if (typeof fallback === "boolean") {
+      if (raw === "1" || raw === "0") settings[key] = raw === "1";
+      continue;
+    }
+    const value = typeof fallback === "number" ? Number(raw) : raw;
+    if (choices[key]?.includes(value)) settings[key] = value;
+  }
+  return settings as unknown as PlaygroundSettings;
+}
+
+/** Writes only the settings that differ from the defaults, so a plain link stays plain. */
+export function writeSettings(settings: PlaygroundSettings): string {
+  const params = new URLSearchParams();
+  for (const key of Object.keys(defaultSettings) as Array<keyof PlaygroundSettings>) {
+    const value = settings[key];
+    if (value === defaultSettings[key]) continue;
+    params.set(key, typeof value === "boolean" ? (value ? "1" : "0") : String(value));
+  }
+  const query = params.toString();
+  return query === "" ? "" : `?${query}`;
+}

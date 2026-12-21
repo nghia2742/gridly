@@ -83,6 +83,11 @@ const gridProps = [
     "(next: GridColumnOrderState) => void",
     "Proposed next order of all columns.",
   ],
+  [
+    "form",
+    "GridFormBinding",
+    "Binding from useGridForm; pass it with form.gridProps. Keeps invalid values as cell errors.",
+  ],
 ];
 
 const columnProps = [
@@ -118,6 +123,11 @@ const columnProps = [
     "renderEditor",
     "(context: GridEditorContext<TData>) => ReactNode",
     "Custom editor for editable cells.",
+  ],
+  [
+    "validateAsync",
+    "(cells, { signal }) => Promise<(string | null)[]>",
+    "Async check of changed, otherwise valid cells, one call per column. Forms only.",
   ],
 ];
 
@@ -172,6 +182,30 @@ importCsv(text, columns, { hasHeaderRow?: boolean }) : {
   header: string[] | null;
 }`;
 
+const formCode = `useGridForm<TData>(options: {
+  initialData: TData[];
+  columns: GridColumnDef<TData>[];
+  getRowId: (row: TData, index: number) => string;
+  onSubmit?: (submission: GridSubmission<TData>) =>
+    void | GridSubmitResult | Promise<void | GridSubmitResult>;
+}): GridForm<TData>
+
+interface GridForm<TData> {
+  data: TData[];
+  gridProps: GridFormGridProps<TData>; // spread onto <Grid />
+  changes: GridCellChange[];           // { rowId, columnId, previous, next }
+  isDirty: boolean;
+  errors: GridCellError[];             // { rowId, columnId, message, source }
+  submit: () => Promise<GridSubmitOutcome>;
+  isSubmitting: boolean;
+  pendingCells: CellAddress[];
+  isValidating: boolean;
+  goToCell: (address: CellAddress) => boolean;
+  reset: (nextData?: TData[]) => void;
+}
+
+<GridErrorList form={form} limit={100} className="..." />`;
+
 const exportedTypes = [
   "CellAddress",
   "GridCellContext",
@@ -193,6 +227,19 @@ const exportedTypes = [
   "CsvImportError",
   "CsvImportOptions",
   "CsvImportResult",
+  "GridAsyncCell",
+  "GridAsyncValidate",
+  "GridCellChange",
+  "GridCellError",
+  "GridErrorListProps",
+  "GridForm",
+  "GridFormBinding",
+  "GridFormGridProps",
+  "GridServerError",
+  "GridSubmission",
+  "GridSubmitOutcome",
+  "GridSubmitResult",
+  "UseGridFormOptions",
 ];
 
 const classes = [
@@ -234,6 +281,15 @@ const classes = [
   ["gridly-editor-error", "Validation error inside editing cell"],
   ["gridly-clipboard-error", "Alert for a failed copy, cut, paste, fill, undo or redo"],
   ["gridly-spacer", "Virtualizer spacer row"],
+  ["gridly-cell-changed", "Cell whose value differs from the original in a form"],
+  ["gridly-cell-invalid", "Cell with an error in a form"],
+  ["gridly-cell-error", "Error message of the active invalid cell"],
+  ["gridly-cell-pending", "Cell whose value validateAsync is checking"],
+  ["gridly-error-list", "Root of GridErrorList"],
+  ["gridly-error-list-summary", "Error count of GridErrorList"],
+  ["gridly-error-list-items", "List of errors"],
+  ["gridly-error-list-item", "Button that goes to an error's cell"],
+  ["gridly-error-list-more", "Count of errors past the limit"],
 ];
 
 const tokens = [
@@ -365,8 +421,17 @@ export default function ApiReferencePage() {
         </p>
       </DocsSection>
 
+      <DocsSection title="Forms" id="forms">
+        <CodeBlock title="useGridForm / GridErrorList" code={formCode} />
+        <p>
+          See <Link href="/docs/forms">Bulk-edit forms</Link>,{" "}
+          <Link href="/docs/form-errors-submit">Errors &amp; submit</Link> and{" "}
+          <Link href="/docs/async-validation">Async validation</Link>.
+        </p>
+      </DocsSection>
+
       <DocsSection title="Exported types" id="exports">
-        <p>The package exports these TypeScript types alongside the Grid and CSV helpers:</p>
+        <p>The package exports these TypeScript types alongside Grid, useGridForm, GridErrorList and the CSV helpers:</p>
         <p>
           {exportedTypes.map((name, index) => (
             <span key={name}>

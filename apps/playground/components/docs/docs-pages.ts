@@ -179,6 +179,81 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
     ],
   },
   {
+    title: "Forms",
+    pages: [
+      {
+        href: "/docs/forms",
+        label: "Bulk-edit forms",
+        icon: "form",
+        sections: [
+          { id: "try-it", title: "Try it", keywords: "demo example" },
+          {
+            id: "set-up-a-form",
+            title: "Set up a form",
+            keywords: "useGridForm gridProps draft initialData",
+          },
+          { id: "changed-cells", title: "Changed cells", keywords: "changes isDirty diff dirty" },
+          {
+            id: "invalid-values-stay",
+            title: "Invalid values stay",
+            keywords: "paste fill keep errors number editor",
+          },
+          {
+            id: "cell-markers",
+            title: "Cell markers",
+            keywords: "gridly-cell-changed gridly-cell-invalid aria-invalid",
+          },
+          { id: "reset-the-draft", title: "Reset the draft", keywords: "discard reset" },
+        ],
+      },
+      {
+        href: "/docs/form-errors-submit",
+        label: "Errors & submit",
+        icon: "send",
+        sections: [
+          { id: "try-it", title: "Try it", keywords: "demo example" },
+          { id: "the-error-list", title: "The error list", keywords: "GridErrorList errors" },
+          { id: "go-to-a-cell", title: "Go to a cell", keywords: "goToCell focus scroll filter" },
+          {
+            id: "submit-all-changes",
+            title: "Submit all changes",
+            keywords: "onSubmit submit save isSubmitting changedRows",
+          },
+          {
+            id: "submit-outcomes",
+            title: "Submit outcomes",
+            keywords: "submitted blocked rejected failed busy unchanged status",
+          },
+          { id: "server-errors", title: "Server errors", keywords: "reject api 422" },
+        ],
+      },
+      {
+        href: "/docs/async-validation",
+        label: "Async validation",
+        icon: "check",
+        sections: [
+          { id: "try-it", title: "Try it", keywords: "demo example" },
+          {
+            id: "check-a-column",
+            title: "Check a column",
+            keywords: "validateAsync server unique batch",
+          },
+          { id: "stale-results", title: "Stale results", keywords: "abort signal race" },
+          {
+            id: "pending-cells",
+            title: "Pending cells",
+            keywords: "pendingCells isValidating gridly-cell-pending loading",
+          },
+          {
+            id: "failures-and-submit",
+            title: "Failures and submit",
+            keywords: "error retry network",
+          },
+        ],
+      },
+    ],
+  },
+  {
     title: "Your app",
     pages: [
       {
@@ -258,6 +333,11 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
           },
           { id: "state-types", title: "State types", keywords: "GridSortingState CellAddress" },
           { id: "csv", title: "CSV helpers", keywords: "exportCsv importCsv" },
+          {
+            id: "forms",
+            title: "Forms",
+            keywords: "useGridForm GridErrorList GridForm submit validateAsync",
+          },
           { id: "exports", title: "Exported types", keywords: "typescript" },
           { id: "styling", title: "Styling", keywords: "class token css variable" },
         ],

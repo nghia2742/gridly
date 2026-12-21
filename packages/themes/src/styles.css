@@ -405,12 +405,40 @@
   );
 }
 
-/* The underline marks the cell without color alone. */
+/*
+ * The wavy line marks the cell without color alone. It is a background along
+ * the bottom of the cell, not a text decoration, so custom cell content that
+ * clips its own overflow cannot hide it.
+ */
 .gridly-cell-invalid {
   background-color: var(--gridly-color-invalid-bg);
-  text-decoration: underline wavy var(--gridly-color-error);
-  text-decoration-skip-ink: none;
-  text-underline-offset: 3px;
+  background-image: radial-gradient(
+    circle at 50% 0,
+    transparent 2px,
+    var(--gridly-color-error) 2px 3px,
+    transparent 3px
+  );
+  background-position: left 0 bottom 2px;
+  background-size: 6px 3px;
+  background-repeat: repeat-x;
+}
+
+.gridly-cell-changed.gridly-cell-invalid {
+  background-image:
+    linear-gradient(225deg, var(--gridly-color-changed-marker) 6px, transparent 6px),
+    radial-gradient(
+      circle at 50% 0,
+      transparent 2px,
+      var(--gridly-color-error) 2px 3px,
+      transparent 3px
+    );
+  background-position:
+    0 0,
+    left 0 bottom 2px;
+  background-size:
+    auto,
+    6px 3px;
+  background-repeat: no-repeat, repeat-x;
 }
 
 .gridly-cell-error {
