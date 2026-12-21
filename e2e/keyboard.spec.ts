@@ -26,7 +26,7 @@ test("F2 edits a cell, Enter commits it and the cell is marked as changed", asyn
   await editCell(page, 0, COL.role, "Architect");
   await expect(cell(page, 0, COL.role)).toHaveText("Architect");
   await expect(cell(page, 0, COL.role)).toHaveClass(/gridly-cell-changed/);
-  await expect(page.locator(".gridly-form-summary")).toHaveText("1 changed cell");
+  await expect(page.getByText("1 changed cell", { exact: true })).toBeVisible();
 });
 
 test("Escape cancels an edit and keeps the cell active", async ({ page }) => {
