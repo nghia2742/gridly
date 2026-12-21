@@ -43,9 +43,12 @@ import type {
   GridColumnPinningState,
   GridColumnSizingState,
   GridColumnVisibilityState,
+  GridSelectOption,
   GridSortingState,
 } from "./types.js";
 import { EditorCell } from "./EditorCell.js";
+import { CheckboxEditor, SelectEditor } from "./ChoiceEditors.js";
+import { normalizeOptions, optionLabel } from "../editing/options.js";
 import { CellError, EDITOR_STYLE, EditorError } from "./EditorError.js";
 import { cellKind } from "./columnValidate.js";
 import { prepareCellValue, type EditPolicy } from "../editing/cellValue.js";
@@ -168,6 +171,25 @@ function historyShortcut(event: React.KeyboardEvent): HistoryDirection | undefin
  * re-maps the same stable row IDs to new visual positions without identity
  * changes. Row keys are stable row IDs.
  */
+/** What a cell shows when its column has no `cell` renderer. */
+function builtInContent(
+  column: { editor?: string; options?: readonly GridSelectOption[] } | undefined,
+  value: unknown,
+): ReactNode {
+  if (column?.editor === "checkbox" && typeof value === "boolean") {
+    return (
+      <span
+        className="gridly-checkbox"
+        role="img"
+        aria-label={value ? "Checked" : "Unchecked"}
+        data-checked={value ? "true" : "false"}
+      />
+    );
+  }
+  if (column?.editor === "select") return optionLabel(normalizeOptions(column.options), value);
+  return value as ReactNode;
+}
+
 export function GridCore<TData extends RowData>({
   data,
   columns,
@@ -967,6 +989,13 @@ export function GridCore<TData extends RowData>({
       openEditor(visibleActiveCell);
       return;
     }
+    if (event.key === " ") {
+      // Space on a checkbox cell toggles it without opening the editor.
+      if (visibleActiveCell === null) return;
+      if (event.target instanceof Element && isInteractiveTarget(event.target)) return;
+      if (toggleCheckbox(visibleActiveCell)) event.preventDefault();
+      return;
+    }
     if (event.key === "Escape") {
       event.preventDefault();
       setDismissedCell(visibleActiveCell);
@@ -974,6 +1003,23 @@ export function GridCore<TData extends RowData>({
       table.resetCellSelection(true);
       return;
     }
+  };
+
+  /** Flips a built-in checkbox cell through the same write as the editor; false when it is not one. */
+  const toggleCheckbox = (address: { rowId: string; columnId: string }): boolean => {
+    const column = columns.find((entry) => entry.id === address.columnId);
+    if (!column?.editable || column.editor !== "checkbox" || column.renderEditor) return false;
+    const row = displayedRows.find((entry) => entry.id === address.rowId);
+    if (!row) return false;
+    const current = (row.original as Record<string, unknown>)[column.accessorKey ?? column.id];
+    const prepared = prepareCellValue(
+      column,
+      policy.kindValue(address.rowId, address.columnId, current),
+      current !== true,
+    );
+    // Like paste, an invalid value is written and the form reports it.
+    writeEdits([{ ...address, value: prepared.value }]);
+    return true;
   };
 
   const openEditor = (address: { rowId: string; columnId: string }) => {
@@ -1482,11 +1528,34 @@ export function GridCore<TData extends RowData>({
                       );
                     }
                     const kindValue = policy.kindValue(row.id, cell.column.id, initial);
+                    const kind = cellKind(column, kindValue);
+                    if (kind === "select" || kind === "checkbox") {
+                      const choiceProps = {
+                        initial,
+                        prepare: (value: unknown) => prepareCellValue(column, kindValue, value),
+                        commitOnBlur: formState !== undefined,
+                        onCommit: (value: unknown) =>
+                          commitEditor({ rowId: row.id, columnId: cell.column.id }, value),
+                        onCancel: closeEditor,
+                      };
+                      return (
+                        <td key={cell.id} {...editingProps}>
+                          {kind === "select" ? (
+                            <SelectEditor
+                              {...choiceProps}
+                              options={normalizeOptions(column?.options)}
+                            />
+                          ) : (
+                            <CheckboxEditor {...choiceProps} />
+                          )}
+                        </td>
+                      );
+                    }
                     return (
                       <td key={cell.id} {...editingProps}>
                         <EditorCell
                           initial={initial}
-                          kind={cellKind(column, kindValue)}
+                          kind={kind}
                           prepare={(raw) => prepareCellValue(column, kindValue, raw, "editor")}
                           commitOnBlur={formState !== undefined}
                           onCommit={(value) =>
@@ -1528,7 +1597,7 @@ export function GridCore<TData extends RowData>({
                         isActive,
                         isSelected,
                       })
-                    : (cell.getValue() as ReactNode);
+                    : builtInContent(column, cell.getValue());
                   const address = { rowId: row.id, columnId: cell.column.id };
                   const hasFillHandle =
                     fillSource !== null &&

@@ -40,7 +40,7 @@ export interface CsvImportOptions {
   /**
    * Converts the text of a column's cells, keyed by column id. Overrides the
    * default conversion. Columns without a parser stay text, except columns
-   * with the `number` editor, which convert like pasted text.
+   * with the `number`, `select` or `checkbox` editor, which convert like pasted text.
    */
   parsers?: Record<string, CsvParser>;
   /** First CSV row is a header row: validated against the column count and excluded from data rows. Default false. */
@@ -102,8 +102,10 @@ function convertCell(
       return { ok: false, message: error instanceof Error ? error.message : "Invalid value" };
     }
   }
-  // Same conversion as paste; only a number editor changes the text.
-  if (column.editor !== "number") return { ok: true, value: text };
+  // Same conversion as paste; only these editors change the text.
+  if (column.editor !== "number" && column.editor !== "checkbox" && column.editor !== "select") {
+    return { ok: true, value: text };
+  }
   const prepared = prepareCellValue(column, undefined, text, "paste");
   // A rejected value is kept and reported by the form, as with paste.
   if (!prepared.ok && prepared.reason === "parse") return { ok: false, message: prepared.message };

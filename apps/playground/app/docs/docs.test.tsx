@@ -30,6 +30,7 @@ import FormsDocsPage from "./forms/page.js";
 import FormErrorsSubmitDocsPage from "./form-errors-submit/page.js";
 import AsyncValidationDocsPage from "./async-validation/page.js";
 import ValidationDocsPage from "./validation/page.js";
+import ChoiceEditorsDocsPage from "./choice-editors/page.js";
 import CompareDocsPage from "./compare/page.js";
 
 const route = vi.hoisted(() => ({ pathname: "/docs/editing" }));
@@ -57,6 +58,7 @@ const docsPages: Array<[string, string, ComponentType]> = [
   ["/docs", "Getting started with Gridly", DocsGettingStartedPage],
   ["/docs/editing", "Editing and validation", EditingDocsPage],
   ["/docs/validation", "Validation examples", ValidationDocsPage],
+  ["/docs/choice-editors", "Select and checkbox editors", ChoiceEditorsDocsPage],
   ["/docs/selection-clipboard", "Selection and clipboard", SelectionClipboardDocsPage],
   ["/docs/fill-undo", "Fill and undo", FillUndoDocsPage],
   ["/docs/custom-cells", "Custom cells and editors", CustomCellsDocsPage],
