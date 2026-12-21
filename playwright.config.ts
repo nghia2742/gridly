@@ -23,6 +23,10 @@ const clipboardSpecs = [
   "**/paste-performance.spec.ts",
 ];
 
+// Touch and IME journeys drive Chromium through the DevTools protocol, which
+// the other engines do not offer.
+const chromiumOnlySpecs = ["**/touch.spec.ts", "**/ime.spec.ts"];
+
 /**
  * Real-browser journeys against the playground, built and served like a
  * consumer would see it. Run `pnpm build` first (CI already does).
@@ -47,7 +51,7 @@ export default defineConfig({
     {
       name: "firefox",
       use: { ...devices["Desktop Firefox"], contextOptions },
-      testIgnore: clipboardSpecs,
+      testIgnore: [...clipboardSpecs, ...chromiumOnlySpecs],
       // Slower than Chromium at loading the 10,000-row page on a
       // busy machine; the journeys pass with room to spare at 60 s.
       timeout: 60_000,
@@ -55,7 +59,7 @@ export default defineConfig({
     {
       name: "webkit",
       use: { ...devices["Desktop Safari"], contextOptions },
-      testIgnore: clipboardSpecs,
+      testIgnore: [...clipboardSpecs, ...chromiumOnlySpecs],
       // Slower than Chromium at loading the 10,000-row page on a
       // busy machine; the journeys pass with room to spare at 60 s.
       timeout: 60_000,
