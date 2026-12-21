@@ -210,6 +210,11 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
             title: "Export and import helpers",
             keywords: "exportCsv importCsv file",
           },
+          {
+            id: "typed-import",
+            title: "Typed import",
+            keywords: "csvParsers parsers number boolean date convert",
+          },
         ],
       },
     ],
