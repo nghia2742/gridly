@@ -30,6 +30,7 @@ import FormsDocsPage from "./forms/page.js";
 import FormErrorsSubmitDocsPage from "./form-errors-submit/page.js";
 import AsyncValidationDocsPage from "./async-validation/page.js";
 import ValidationDocsPage from "./validation/page.js";
+import CompareDocsPage from "./compare/page.js";
 
 const route = vi.hoisted(() => ({ pathname: "/docs/editing" }));
 
@@ -68,6 +69,7 @@ const docsPages: Array<[string, string, ComponentType]> = [
   ["/docs/async-validation", "Async validation", AsyncValidationDocsPage],
   ["/docs/controlled-state", "Controlled and uncontrolled state", ControlledStateDocsPage],
   ["/docs/theming", "Theming", ThemingDocsPage],
+  ["/docs/compare", "Compare with other grids", CompareDocsPage],
   ["/docs/keyboard", "Keyboard shortcuts", KeyboardDocsPage],
   ["/docs/api", "API reference", ApiReferencePage],
 ];

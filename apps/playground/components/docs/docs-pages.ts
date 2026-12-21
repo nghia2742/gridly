@@ -371,6 +371,30 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
     title: "Reference",
     pages: [
       {
+        href: "/docs/compare",
+        label: "Compare with other grids",
+        icon: "select",
+        sections: [
+          { id: "how-this-was-checked", title: "How this was checked", keywords: "sources date" },
+          {
+            id: "at-a-glance",
+            title: "At a glance",
+            keywords: "tanstack table ag grid react-datasheet-grid alternatives licence license",
+          },
+          {
+            id: "where-gridly-is-weaker-today",
+            title: "Where Gridly is weaker today",
+            keywords: "limitations drawbacks",
+          },
+          {
+            id: "when-to-pick-another",
+            title: "When to pick another library",
+            keywords: "choose alternative",
+          },
+          { id: "sources", title: "Sources" },
+        ],
+      },
+      {
         href: "/docs/keyboard",
         label: "Keyboard shortcuts",
         icon: "keyboard",
