@@ -2,6 +2,26 @@ import { defineConfig, devices } from "@playwright/test";
 
 const port = 3100;
 
+// The site scrolls smoothly (`scroll-behavior: smooth`, off under reduced
+// motion). When Playwright scrolls a target into view, a smooth scroll keeps
+// moving the page after the action, so a pointer position measured next is
+// already wrong: the fill drag pressed beside its handle on a busy CI runner.
+const contextOptions = { reducedMotion: "reduce" } as const;
+
+// Every journey in these files copies to or pastes from the real clipboard,
+// which needs `clipboard-read` and `clipboard-write`. Playwright can grant
+// them only in Chromium, so Firefox and WebKit skip the files. See
+// docs/agents/testing.md.
+const clipboardSpecs = [
+  // A project's testIgnore replaces the top-level one, so repeat it.
+  "**/perf/**",
+  "**/demo/**",
+  "**/clipboard.spec.ts",
+  "**/form.spec.ts",
+  "**/bulk-edit.spec.ts",
+  "**/paste-performance.spec.ts",
+];
+
 /**
  * Real-browser journeys against the playground, built and served like a
  * consumer would see it. Run `pnpm build` first (CI already does).
@@ -21,14 +41,23 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      use: {
-        ...devices["Desktop Chrome"],
-        // The site scrolls smoothly (`scroll-behavior: smooth`, off under reduced
-        // motion). When Playwright scrolls a target into view, a smooth scroll keeps
-        // moving the page after the action, so a pointer position measured next is
-        // already wrong: the fill drag pressed beside its handle on a busy CI runner.
-        contextOptions: { reducedMotion: "reduce" },
-      },
+      use: { ...devices["Desktop Chrome"], contextOptions },
+    },
+    {
+      name: "firefox",
+      use: { ...devices["Desktop Firefox"], contextOptions },
+      testIgnore: clipboardSpecs,
+      // Slower than Chromium at loading the 10,000-row page on a
+      // busy machine; the journeys pass with room to spare at 60 s.
+      timeout: 60_000,
+    },
+    {
+      name: "webkit",
+      use: { ...devices["Desktop Safari"], contextOptions },
+      testIgnore: clipboardSpecs,
+      // Slower than Chromium at loading the 10,000-row page on a
+      // busy machine; the journeys pass with room to spare at 60 s.
+      timeout: 60_000,
     },
   ],
   webServer: {

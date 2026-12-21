@@ -38,5 +38,6 @@ test("the docs home and the playground link to each other", async ({ page }) => 
     .getByRole("link", { name: /playground/i })
     .first()
     .click();
-  await expect(page).toHaveURL(/\/playground$/);
+  // Navigation from the docs home is slow on a loaded machine in Firefox.
+  await expect(page).toHaveURL(/\/playground$/, { timeout: 15_000 });
 });
