@@ -2,6 +2,9 @@
 
 **A typed React data grid that edits like a spreadsheet.** Select, paste, fill, validate and undo, over 10,000 rows.
 
+[![npm](https://img.shields.io/npm/v/@niano/gridly?label=npm)](https://www.npmjs.com/package/@niano/gridly)
+[![npm downloads](https://img.shields.io/npm/dm/@niano/gridly)](https://www.npmjs.com/package/@niano/gridly)
+[![types: TypeScript](https://img.shields.io/badge/types-TypeScript-3178c6.svg)](https://www.typescriptlang.org/)
 [![CI](https://github.com/nghia2742/gridly/actions/workflows/ci.yml/badge.svg)](https://github.com/nghia2742/gridly/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![GitHub stars](https://img.shields.io/github/stars/nghia2742/gridly?style=flat)](https://github.com/nghia2742/gridly/stargazers)
@@ -11,6 +14,19 @@
 **[Try it live](https://gridly-beta.vercel.app/playground)** · **[Documentation](https://gridly-beta.vercel.app/docs)** · **[Watch the 30-second demo](docs/assets/gridly-demo.webm)**: sort, filter, edit, drag to fill and undo in a 10,000-row grid, then paste a block with errors, fix them from the error list and save.
 
 > **Status: 0.x.** Gridly is in early development. Until 1.0, a minor version (0.1 → 0.2) can change the API; see the [changelog](CHANGELOG.md).
+
+## Why Gridly
+
+Most React grids sit at one of two extremes. Headless libraries such as TanStack Table leave editing, clipboard and validation for you to build. Full suites bring them, but some spreadsheet features (range selection, fill handle) are paid add-ons in AG Grid.
+
+Gridly sits in the middle: an MIT-licensed grid that already behaves like a spreadsheet and treats edits as a form.
+
+- **You own the data.** Gridly never mutates your rows; edits stay a draft until `onSubmit`.
+- **Spreadsheet muscle memory.** Paste a block from Excel, drag to fill, undo any of it.
+- **Typed end to end.** Columns, cells and editors are checked against your row type.
+- **Small surface.** One `Grid` component and one optional stylesheet, no Tailwind.
+
+Gridly is young (0.x) and lacks features a mature suite has; read [Known limitations](#known-limitations) before you choose it.
 
 ## Features
 
@@ -124,6 +140,13 @@ The packages are ESM only, and `react` and `react-dom` are peer dependencies. Gr
 - **CSV** keeps every cell as a string; converting types is up to you.
 - **Zod** is a dependency of `@niano/gridly`, so an app on another Zod major version can see type mismatches in `schema`.
 - **Not covered by tests:** IME composition, touch input, pasting from a real spreadsheet application, and Firefox and Safari.
+
+## Community
+
+- **Questions and ideas:** [start a discussion](https://github.com/nghia2742/gridly/discussions). A bug or a clear feature request goes in an [issue](https://github.com/nghia2742/gridly/issues).
+- **Using Gridly?** Share it under [Show and tell](https://github.com/nghia2742/gridly/discussions/categories/show-and-tell); we would like to link real examples here.
+- **Want to help?** Issues labelled [good first issue](https://github.com/nghia2742/gridly/labels/good%20first%20issue) are small and well scoped.
+- **Like it?** A [GitHub star](https://github.com/nghia2742/gridly) helps other developers find it.
 
 ## Contributing
 

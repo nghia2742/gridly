@@ -1,0 +1,16 @@
+body:
+  - type: markdown
+    attributes:
+      value: Built something with Gridly? Show it. We would like to link real examples from the README.
+  - type: input
+    id: link
+    attributes:
+      label: Link
+      description: A live demo, repository or screenshot.
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you build?
+      description: What the grid is used for, how many rows, which Gridly features you rely on, and what was missing.
+    validations:
+      required: true
