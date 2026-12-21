@@ -59,6 +59,13 @@ import { pasteTsv } from "../clipboard/paste.js";
 import { ColumnMenu } from "../columns/ColumnMenu.js";
 import { columnName, HeaderCell } from "../columns/HeaderCell.js";
 import {
+  COLUMN_VIRTUALIZATION_THRESHOLD,
+  DEFAULT_COLUMN_OVERSCAN,
+  columnSlots,
+  scrollLeftForColumn,
+} from "../columns/columnWindow.js";
+import { useColumnWindow } from "../columns/useColumnWindow.js";
+import {
   clampWidth,
   columnLayout,
   fullColumnOrder,
@@ -196,6 +203,8 @@ export function GridCore<TData extends RowData>({
   getRowId,
   className,
   overscan = DEFAULT_OVERSCAN,
+  columnVirtualization,
+  columnOverscan = DEFAULT_COLUMN_OVERSCAN,
   rowHeight = DEFAULT_ROW_HEIGHT,
   height = DEFAULT_HEIGHT,
   onDataChange: onDataChangeProp,
@@ -233,6 +242,13 @@ export function GridCore<TData extends RowData>({
   className?: string;
   /** Overscan rows rendered above and below the visible window. Default 5. */
   overscan?: number;
+  /**
+   * Mount only the columns in view, plus `columnOverscan` on each side, and always the pinned
+   * ones. Default: on from 30 shown columns, so smaller grids render every column.
+   */
+  columnVirtualization?: boolean;
+  /** Columns mounted on each side of the visible ones when columns are virtualized. Default 3. */
+  columnOverscan?: number;
   /** Estimated row height in pixels before measurement. Default 35. */
   rowHeight?: number;
   /** Height of the scroll container: a number is pixels, a string any CSS length (`"60vh"`, `"100%"`). Default 400. */
@@ -417,7 +433,10 @@ export function GridCore<TData extends RowData>({
     .getHeaderGroups()
     .flatMap((group) => group.headers.map((header) => header.column.id));
   const columnKey = JSON.stringify(columnIds);
+  const columnsVirtualized =
+    columnVirtualization ?? columnIds.length >= COLUMN_VIRTUALIZATION_THRESHOLD;
   const layout = columnLayout(columnIds, columns, columnSizing, columnPinning);
+  const allColumnSlots = columnSlots(layout.columns, null);
   const focusOrders = {
     rowIds: displayedRows.map((row) => row.id),
     columnIds,
@@ -571,6 +590,12 @@ export function GridCore<TData extends RowData>({
     if (rowIndex === -1 || columnIndex === -1) return null;
     const rows = Array.from(bodyRef.current?.rows ?? []);
     const row = rows.find((entry) => entry.dataset.index === String(rowIndex));
+    if (columnsVirtualized) {
+      // Columns that are not mounted leave gaps, so the position in the row is not the index.
+      return (
+        row?.querySelector<HTMLTableCellElement>(`td[data-column-index="${columnIndex}"]`) ?? null
+      );
+    }
     return row?.cells[columnIndex] ?? null;
   };
 
@@ -644,6 +669,7 @@ export function GridCore<TData extends RowData>({
     // The user scrolled away from the edge. Centering keeps it clear of the sticky header.
     const index = focusOrders.rowIds.indexOf(range.focusRowId);
     if (index !== -1) rowVirtualizer.scrollToIndex(index, { align: "center" });
+    scrollToColumn(range.focusColumnId);
   }, [cellSelection]);
 
   const selectOnly = (address: CellAddress) => {
@@ -1101,6 +1127,33 @@ export function GridCore<TData extends RowData>({
   });
   const hasScrollingColumn = layout.columns.some((column) => column.pinned === null);
 
+  // Columns outside the view are not mounted; keyboard, selection, clipboard and fill work on
+  // data, so only what the user holds on to has to stay: the tab stop, an open editor or menu,
+  // the selection corner and a column being resized or dragged.
+  const columnWindow = useColumnWindow({
+    enabled: columnsVirtualized,
+    scrollRef,
+    layout,
+    overscan: columnOverscan,
+    keepColumnIds: [
+      tabStop?.columnId,
+      editingCell?.columnId,
+      dismissedCell?.columnId,
+      cellSelection.at(-1)?.focusColumnId,
+      menuColumnId,
+      resizingColumnId,
+      columnDrag.drag?.columnId,
+    ],
+  });
+  const mountedColumns = columnWindow.enabled ? columnWindow.slots : null;
+
+  /** Scrolls sideways to a column that may not be mounted. */
+  const scrollToColumn = (columnId: string) => {
+    const container = scrollRef.current;
+    if (container === null) return;
+    container.scrollLeft = scrollLeftForColumn(layout, columnId, container);
+  };
+
   /** Moves the free corner of the range being dragged; its anchor may be unmounted by now. */
   const extendSelectionTo = ({ rowIndex, columnIndex }: CellPosition) => {
     const focusRowId = focusOrders.rowIds[rowIndex];
@@ -1205,9 +1258,10 @@ export function GridCore<TData extends RowData>({
   useLayoutEffect(() => {
     const columnId = revealColumn.current;
     revealColumn.current = null;
-    const cell = columnId === null ? null : headerCell(columnId);
-    if (cell === null || scrollRef.current === null) return;
-    scrollColumnIntoView(scrollRef.current, cell, layout.pinnedWidth);
+    if (columnId === null || scrollRef.current === null) return;
+    const cell = headerCell(columnId);
+    if (cell === null) scrollToColumn(columnId);
+    else scrollColumnIntoView(scrollRef.current, cell, layout.pinnedWidth);
   }, [columnKey]);
 
   const menuButton = (columnId: string): HTMLElement | null =>
@@ -1345,11 +1399,17 @@ export function GridCore<TData extends RowData>({
         aria-multiselectable="true"
         style={{ tableLayout: "fixed", width: "100%", minWidth: layout.totalWidth }}
         aria-rowcount={headerRowCount + (showEmptyRow ? 1 : displayedRows.length)}
+        aria-colcount={mountedColumns !== null ? columnIds.length : undefined}
       >
         <colgroup>
-          {layout.columns.map((column) => (
-            <col key={column.id} style={column.stretch ? undefined : { width: column.width }} />
-          ))}
+          {(mountedColumns ?? allColumnSlots).map((slot) => {
+            if (slot.kind === "gap") return <col key={slot.key} style={{ width: slot.width }} />;
+            const column = layout.columns[slot.index];
+            if (!column) return null;
+            return (
+              <col key={column.id} style={column.stretch ? undefined : { width: column.width }} />
+            );
+          })}
         </colgroup>
         <thead ref={headerRef} className="gridly-header">
           {table.getHeaderGroups().map((group, groupIndex) => (
@@ -1359,7 +1419,19 @@ export function GridCore<TData extends RowData>({
               aria-rowindex={groupIndex + 1}
               className="gridly-header-row"
             >
-              {group.headers.map((header) => {
+              {(mountedColumns ?? allColumnSlots).map((slot) => {
+                if (slot.kind === "gap") {
+                  return (
+                    <th
+                      key={slot.key}
+                      className="gridly-spacer"
+                      aria-hidden="true"
+                      style={{ padding: 0 }}
+                    />
+                  );
+                }
+                const header = group.headers[slot.index];
+                if (!header) return null;
                 const columnId = header.column.id;
                 const column = columns.find((entry) => entry.id === columnId);
                 const sortable = column?.sortable !== false;
@@ -1380,6 +1452,7 @@ export function GridCore<TData extends RowData>({
                     header={column?.header}
                     icon={column?.icon}
                     layout={headerLayout}
+                    columnIndex={mountedColumns !== null ? slot.index : undefined}
                     sorted={header.column.getIsSorted()}
                     filtered={columnFilters.some(({ id }) => id === columnId)}
                     onSort={sortable ? () => header.column.toggleSorting() : undefined}
@@ -1436,7 +1509,11 @@ export function GridCore<TData extends RowData>({
         <tbody ref={bodyRef}>
           {showEmptyRow ? (
             <tr role="row" aria-rowindex={headerRowCount + 1} className="gridly-empty-row">
-              <td role="gridcell" className="gridly-empty-cell" colSpan={columnIds.length}>
+              <td
+                role="gridcell"
+                className="gridly-empty-cell"
+                colSpan={(mountedColumns ?? allColumnSlots).length}
+              >
                 {EMPTY_MESSAGE}
               </td>
             </tr>
@@ -1456,14 +1533,31 @@ export function GridCore<TData extends RowData>({
                 aria-rowindex={headerRowCount + virtualItem.index + 1}
                 className="gridly-row"
               >
-                {columnIds.map((columnId, columnIndex) => {
-                  const cell = row.getAllCellsByColumnId()[columnId];
+                {(mountedColumns ?? allColumnSlots).map((slot) => {
+                  if (slot.kind === "gap") {
+                    return (
+                      <td
+                        key={slot.key}
+                        className="gridly-spacer"
+                        aria-hidden="true"
+                        style={{ padding: 0 }}
+                      />
+                    );
+                  }
+                  const columnIndex = slot.index;
+                  const columnId = columnIds[columnIndex];
+                  const cell =
+                    columnId === undefined ? undefined : row.getAllCellsByColumnId()[columnId];
                   if (!cell) return null;
                   const cellLayout = layout.columns[columnIndex];
                   const pinned = cellLayout?.pinned ?? undefined;
                   const pinProps = {
                     "data-pinned": pinned,
                     "data-pin-edge": cellLayout?.pinEdge ? pinned : undefined,
+                    // Columns left out of the DOM make the position in the row useless as an index.
+                    ...(mountedColumns !== null
+                      ? { "data-column-index": columnIndex, "aria-colindex": columnIndex + 1 }
+                      : {}),
                   };
                   const column = columns.find((entry) => entry.id === cell.column.id);
                   const rowData = row.original as TData;
