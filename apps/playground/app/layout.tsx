@@ -1,3 +1,4 @@
+import { Analytics } from "@vercel/analytics/next";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Geist } from "next/font/google";
@@ -37,6 +38,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           {children}
         </main>
         <SiteFooter githubStars={githubStars} />
+        {/* Vercel Web Analytics (page views, no cookies). Its script is served only by a
+            Vercel deployment, which sets VERCEL=1; elsewhere it would 404. */}
+        {process.env.VERCEL ? <Analytics /> : null}
       </body>
     </html>
   );

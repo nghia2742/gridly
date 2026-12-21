@@ -12,9 +12,10 @@
   },
   "dependencies": {
     "@base-ui/react": "1.10.0",
-    "@niano/gridly-core": "workspace:*",
     "@niano/gridly": "workspace:*",
+    "@niano/gridly-core": "workspace:*",
     "@niano/gridly-themes": "workspace:*",
+    "@vercel/analytics": "2.0.1",
     "class-variance-authority": "0.7.1",
     "cn": "0.5.2",
     "next": "16.5.3",
