@@ -18,7 +18,19 @@ export default defineConfig({
     baseURL: `http://localhost:${port}`,
     trace: "retain-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    {
+      name: "chromium",
+      use: {
+        ...devices["Desktop Chrome"],
+        // The site scrolls smoothly (`scroll-behavior: smooth`, off under reduced
+        // motion). When Playwright scrolls a target into view, a smooth scroll keeps
+        // moving the page after the action, so a pointer position measured next is
+        // already wrong: the fill drag pressed beside its handle on a busy CI runner.
+        contextOptions: { reducedMotion: "reduce" },
+      },
+    },
+  ],
   webServer: {
     command: `pnpm --filter playground exec next start --port ${port}`,
     url: `http://localhost:${port}/playground`,
