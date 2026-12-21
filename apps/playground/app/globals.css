@@ -39,10 +39,13 @@ body {
   color: var(--primary-foreground);
 }
 
-/* The default selection would disappear on blue, and in the white headline cell on it. */
-.bg-primary ::selection {
-  background: #c7ceff;
-  color: var(--primary);
+/* The default selection would disappear on the accent, and in the headline cell on the hero. */
+.bg-primary ::selection,
+.bg-brand ::selection,
+.bg-hero .headline-cell::selection,
+.bg-hero .headline-cell ::selection {
+  background: var(--on-primary-selection-bg);
+  color: var(--on-primary-selection-fg);
 }
 
 /* Floating pane of tinted glass: it takes the color of what is behind it. */
@@ -102,30 +105,44 @@ body {
 /* Theme override demo: only CSS custom properties and semantic class hooks. */
 .demo-grid {
   width: 100%;
-  /* The site's primary instead of the library accent. The derived tokens resolve where they are declared, so they are repeated here. */
-  --demo-accent: #1f2de6;
+  /* The site's navy and neutral greys instead of the library defaults. The derived tokens resolve where they are declared, so they are repeated here. */
+  --demo-accent: #1c4d8d;
   --gridly-color-active-ring: var(--demo-accent);
   --gridly-color-fill-target-border: var(--demo-accent);
   --gridly-color-fill-handle: var(--demo-accent);
   --gridly-focus-ring-color: var(--demo-accent);
-  --gridly-color-selection-bg: color-mix(in oklab, var(--demo-accent) 20%, var(--gridly-color-bg));
-  --gridly-color-active-bg: color-mix(in oklab, var(--demo-accent) 6%, var(--gridly-color-bg));
-  --gridly-color-fill-target-bg: color-mix(
-    in oklab,
-    var(--demo-accent) 11%,
-    var(--gridly-color-bg)
-  );
+  --gridly-color-bg: #ffffff;
+  --gridly-color-text: #111111;
+  --gridly-color-muted: #55554f;
+  --gridly-color-border: #dcdcd8;
+  --gridly-color-header-bg: #ececea;
+  --gridly-color-header-text: #111111;
+  --gridly-color-row-hover-bg: #f5f5f3;
+  --gridly-color-control-bg: #ffffff;
+  --gridly-color-control-border: #cfcfca;
+  --gridly-color-selection-bg: color-mix(in oklab, var(--demo-accent) 16%, var(--gridly-color-bg));
+  --gridly-color-active-bg: color-mix(in oklab, var(--demo-accent) 5%, var(--gridly-color-bg));
+  --gridly-color-fill-target-bg: color-mix(in oklab, var(--demo-accent) 9%, var(--gridly-color-bg));
   /* Whole pixels, so the lines between pinned cells are not rounded away. */
   --gridly-line-height: 20px;
 }
 
 .dark .demo-grid {
-  --demo-accent: #8b95ff;
-  --gridly-color-selection-bg: color-mix(in oklab, var(--demo-accent) 28%, var(--gridly-color-bg));
-  --gridly-color-active-bg: color-mix(in oklab, var(--demo-accent) 8%, var(--gridly-color-bg));
+  --demo-accent: #6a9fd8;
+  --gridly-color-bg: #161616;
+  --gridly-color-text: #efefec;
+  --gridly-color-muted: #9b9b95;
+  --gridly-color-border: #2e2e2c;
+  --gridly-color-header-bg: #1f1f1f;
+  --gridly-color-header-text: #efefec;
+  --gridly-color-row-hover-bg: #1c1c1c;
+  --gridly-color-control-bg: #1b1b1b;
+  --gridly-color-control-border: #3a3a38;
+  --gridly-color-selection-bg: color-mix(in oklab, var(--demo-accent) 22%, var(--gridly-color-bg));
+  --gridly-color-active-bg: color-mix(in oklab, var(--demo-accent) 7%, var(--gridly-color-bg));
   --gridly-color-fill-target-bg: color-mix(
     in oklab,
-    var(--demo-accent) 16%,
+    var(--demo-accent) 13%,
     var(--gridly-color-bg)
   );
 }
@@ -149,25 +166,39 @@ body {
 
 /* A grid forced to a palette on its own, whatever the page is. */
 .demo-grid.demo-grid--dark {
-  --demo-accent: #8b95ff;
-  --gridly-color-selection-bg: color-mix(in oklab, var(--demo-accent) 28%, var(--gridly-color-bg));
-  --gridly-color-active-bg: color-mix(in oklab, var(--demo-accent) 8%, var(--gridly-color-bg));
+  --demo-accent: #6a9fd8;
+  --gridly-color-bg: #161616;
+  --gridly-color-text: #efefec;
+  --gridly-color-muted: #9b9b95;
+  --gridly-color-border: #2e2e2c;
+  --gridly-color-header-bg: #1f1f1f;
+  --gridly-color-header-text: #efefec;
+  --gridly-color-row-hover-bg: #1c1c1c;
+  --gridly-color-control-bg: #1b1b1b;
+  --gridly-color-control-border: #3a3a38;
+  --gridly-color-selection-bg: color-mix(in oklab, var(--demo-accent) 22%, var(--gridly-color-bg));
+  --gridly-color-active-bg: color-mix(in oklab, var(--demo-accent) 7%, var(--gridly-color-bg));
   --gridly-color-fill-target-bg: color-mix(
     in oklab,
-    var(--demo-accent) 16%,
+    var(--demo-accent) 13%,
     var(--gridly-color-bg)
   );
 }
 
 .demo-grid.demo-grid--light {
-  --demo-accent: #1f2de6;
-  --gridly-color-selection-bg: color-mix(in oklab, var(--demo-accent) 20%, var(--gridly-color-bg));
-  --gridly-color-active-bg: color-mix(in oklab, var(--demo-accent) 6%, var(--gridly-color-bg));
-  --gridly-color-fill-target-bg: color-mix(
-    in oklab,
-    var(--demo-accent) 11%,
-    var(--gridly-color-bg)
-  );
+  --demo-accent: #1c4d8d;
+  --gridly-color-bg: #ffffff;
+  --gridly-color-text: #111111;
+  --gridly-color-muted: #55554f;
+  --gridly-color-border: #dcdcd8;
+  --gridly-color-header-bg: #ececea;
+  --gridly-color-header-text: #111111;
+  --gridly-color-row-hover-bg: #f5f5f3;
+  --gridly-color-control-bg: #ffffff;
+  --gridly-color-control-border: #cfcfca;
+  --gridly-color-selection-bg: color-mix(in oklab, var(--demo-accent) 16%, var(--gridly-color-bg));
+  --gridly-color-active-bg: color-mix(in oklab, var(--demo-accent) 5%, var(--gridly-color-bg));
+  --gridly-color-fill-target-bg: color-mix(in oklab, var(--demo-accent) 9%, var(--gridly-color-bg));
 }
 
 .dark .demo-grid--custom {
@@ -181,6 +212,14 @@ body {
   --gridly-color-row-hover-bg: #172423;
   --gridly-color-control-bg: #142120;
   --gridly-color-control-border: #4a625e;
+}
+
+/* The one navy section of the home page: code blocks inside it take the next steps of the ramp. */
+.band {
+  --ink: var(--band-code);
+  --ink-raised: var(--band-code-raised);
+  background-color: var(--band);
+  color: var(--band-foreground);
 }
 
 /* Real product fragment: the grid keeps its own borders and cells. */
@@ -197,6 +236,8 @@ body {
 body:has(.home-page) {
   background-image: url("/home-cells.svg");
   background-position: top center;
+  /* The cells are drawn in blue; keep only their lightness, so they read as greys of the page. */
+  background-blend-mode: luminosity;
 }
 
 .dark body:has(.home-page) {
@@ -237,7 +278,7 @@ body:has(.home-page) {
 .headline-cell {
   position: relative;
   display: inline-block;
-  background: #ffffff;
+  background: var(--primary-foreground);
   padding: 0 0.14em 0.06em;
   color: var(--primary);
 }
@@ -250,7 +291,7 @@ body:has(.home-page) {
   bottom: -0.07em;
   width: 0.16em;
   height: 0.16em;
-  border: 0.03em solid #ffffff;
+  border: 0.03em solid var(--primary-foreground);
   background: var(--primary);
 }
 
@@ -272,7 +313,7 @@ body:has(.home-page) {
 .sheet-range {
   width: 100%;
   border-collapse: collapse;
-  background: var(--gridly-color-bg);
+  background: var(--card);
   font-size: 1.125rem;
   font-variant-numeric: tabular-nums;
 }
@@ -309,7 +350,7 @@ body:has(.home-page) {
 }
 
 .sheet-range tbody td {
-  background: color-mix(in srgb, var(--primary) 8%, var(--gridly-color-bg));
+  background: color-mix(in srgb, var(--primary) 8%, var(--card));
 }
 
 .docs-prose {
@@ -493,6 +534,12 @@ body:has(.home-page) {
   --color-ink: var(--ink);
   --color-ink-raised: var(--ink-raised);
   --color-paper: var(--paper);
+  --color-hero: var(--hero);
+  --color-hero-foreground: var(--hero-foreground);
+  --color-band: var(--band);
+  --color-band-foreground: var(--band-foreground);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
   --font-heading: var(--font-geist-sans);
   --font-sans: var(--font-geist-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -535,94 +582,123 @@ body:has(.home-page) {
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/*
+ * Site palette: black and white, with navy as the one accent.
+ * The grid's state colours (red error, amber changed, the status badges) are the other colour on the page.
+ */
 :root {
-  --background: #eef0f3;
-  --foreground: #0b0c0e;
-  --card: #f7f8fa;
-  --card-foreground: #0b0c0e;
-  --popover: #ffffff;
-  --popover-foreground: #0b0c0e;
-  --primary: #1f2de6;
+  --background: #f2f2f0;
+  --foreground: #111111;
+  --card: #fafaf9;
+  --card-foreground: #111111;
+  --popover: #fafaf9;
+  --popover-foreground: #111111;
+  --primary: #1c4d8d;
   --primary-foreground: #ffffff;
-  --secondary: #e2e5ea;
-  --secondary-foreground: #0b0c0e;
-  --muted: #e2e5ea;
-  --muted-foreground: #464d58;
-  --accent: #e2e5ea;
-  --accent-foreground: #0b0c0e;
+  --secondary: #e6e6e3;
+  --secondary-foreground: #111111;
+  --muted: #e6e6e3;
+  --muted-foreground: #55554f;
+  --accent: #e6e6e3;
+  --accent-foreground: #111111;
   --destructive: #b42318;
-  --border: #cbd0d8;
-  --input: #cbd0d8;
-  --ring: #1f2de6;
-  --chart-1: #1f2de6;
-  --chart-2: #5d6470;
-  --chart-3: #0b0c0e;
-  --chart-4: #8993a2;
-  --chart-5: #cbd0d8;
+  --border: #cfcfca;
+  --input: #cfcfca;
+  --ring: #1c4d8d;
+  --chart-1: #1c4d8d;
+  --chart-2: #55554f;
+  --chart-3: #111111;
+  --chart-4: #8f8f89;
+  --chart-5: #cfcfca;
   --radius: 0.5rem;
-  --sidebar: #e2e5ea;
-  --sidebar-foreground: #0b0c0e;
-  --sidebar-primary: #1f2de6;
+  --sidebar: #e6e6e3;
+  --sidebar-foreground: #111111;
+  --sidebar-primary: #1c4d8d;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #d7dbe2;
-  --sidebar-accent-foreground: #0b0c0e;
-  --sidebar-border: #cbd0d8;
-  --sidebar-ring: #1f2de6;
-  /* Surfaces that stay dark, and the translucent layers of the header, in both modes. */
-  --link: #1f2de6;
-  --ink: #0b0c0e;
-  --ink-raised: #17181c;
-  --paper: #eef0f3;
+  --sidebar-accent: #dadad6;
+  --sidebar-accent-foreground: #111111;
+  --sidebar-border: #cfcfca;
+  --sidebar-ring: #1c4d8d;
+  --link: #1c4d8d;
+  --on-primary-selection-bg: #ffffff;
+  --on-primary-selection-fg: #1c4d8d;
+  /* Surfaces that stay dark in both modes: code blocks and the footer. */
+  --ink: #1c1c1c;
+  --ink-raised: #262626;
+  --paper: #f2f2f0;
+  /* The home hero: black here, the deep navy field in dark mode. */
+  --hero: #111111;
+  --hero-foreground: #f2f2f0;
+  /* The one navy section of the home page, and the code block inside it. */
+  --band: #0f2854;
+  --band-foreground: #f2f2f0;
+  --band-code: #163566;
+  --band-code-raised: #1c4d8d;
+  /* The panel that closes the footer. */
+  --brand: #1c4d8d;
+  --brand-foreground: #ffffff;
   --glass-hi: rgb(255 255 255 / 45%);
   --glass-lo: rgb(255 255 255 / 25%);
   --glass-key: rgb(255 255 255 / 60%);
-  --glass-bg: rgb(208 215 235 / 60%);
-  --glass-solid: #dde2ee;
+  --glass-bg: rgb(226 226 222 / 62%);
+  --glass-solid: #e2e2de;
   --glass-edge: rgb(255 255 255 / 38%);
   color-scheme: light;
 }
 
 .dark {
   color-scheme: dark;
-  --background: #0e1014;
-  --foreground: #e8ebf0;
-  --card: #151820;
-  --card-foreground: #e8ebf0;
-  --popover: #1a1d26;
-  --popover-foreground: #e8ebf0;
-  --primary: #4f5bff;
-  --primary-foreground: #ffffff;
-  --secondary: #1f232d;
-  --secondary-foreground: #e8ebf0;
-  --muted: #1f232d;
-  --muted-foreground: #a3abb8;
-  --accent: #1f232d;
-  --accent-foreground: #e8ebf0;
+  --background: #111111;
+  --foreground: #efefec;
+  --card: #161616;
+  --card-foreground: #efefec;
+  --popover: #161616;
+  --popover-foreground: #efefec;
+  --primary: #6a9fd8;
+  --primary-foreground: #111111;
+  --secondary: #1b1b1b;
+  --secondary-foreground: #efefec;
+  --muted: #1b1b1b;
+  --muted-foreground: #9b9b95;
+  --accent: #1b1b1b;
+  --accent-foreground: #efefec;
   --destructive: #f97770;
-  --border: #2b303b;
-  --input: #2b303b;
-  --ring: #8b95ff;
-  --chart-1: #8b95ff;
-  --chart-2: #a3abb8;
-  --chart-3: #e8ebf0;
-  --chart-4: #5d6470;
-  --chart-5: #2b303b;
-  --sidebar: #151820;
-  --sidebar-foreground: #e8ebf0;
-  --sidebar-primary: #4f5bff;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #1f232d;
-  --sidebar-accent-foreground: #e8ebf0;
-  --sidebar-border: #2b303b;
-  --sidebar-ring: #8b95ff;
-  --link: #9aa4ff;
-  --ink: #07080a;
-  --ink-raised: #101218;
+  --border: #2e2e2c;
+  --input: #2e2e2c;
+  --ring: #6a9fd8;
+  --chart-1: #6a9fd8;
+  --chart-2: #9b9b95;
+  --chart-3: #efefec;
+  --chart-4: #5f5f5a;
+  --chart-5: #2e2e2c;
+  --sidebar: #1b1b1b;
+  --sidebar-foreground: #efefec;
+  --sidebar-primary: #6a9fd8;
+  --sidebar-primary-foreground: #111111;
+  --sidebar-accent: #1b1b1b;
+  --sidebar-accent-foreground: #efefec;
+  --sidebar-border: #2e2e2c;
+  --sidebar-ring: #6a9fd8;
+  --link: #6a9fd8;
+  --on-primary-selection-bg: #111111;
+  --on-primary-selection-fg: #6a9fd8;
+  --ink: #080808;
+  --ink-raised: #161616;
+  --paper: #efefec;
+  --hero: #0f2854;
+  --hero-foreground: #efefec;
+  /* In dark mode the hero carries the navy, so this section stays black. */
+  --band: #080808;
+  --band-foreground: #efefec;
+  --band-code: #080808;
+  --band-code-raised: #161616;
+  --brand: #0f2854;
+  --brand-foreground: #efefec;
   --glass-hi: rgb(255 255 255 / 12%);
   --glass-lo: rgb(255 255 255 / 7%);
   --glass-key: rgb(255 255 255 / 16%);
-  --glass-bg: rgb(30 34 48 / 62%);
-  --glass-solid: #1a1e2a;
+  --glass-bg: rgb(28 28 28 / 62%);
+  --glass-solid: #1b1b1b;
   --glass-edge: rgb(255 255 255 / 10%);
 }
 

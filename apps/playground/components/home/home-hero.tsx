@@ -112,7 +112,7 @@ export function HomeHero() {
   return (
     <section
       aria-label="Gridly overview"
-      className="cell-corner overflow-x-clip rounded-lg [--cell-opacity:0.16] bg-primary p-2 text-primary-foreground sm:p-3"
+      className="cell-corner overflow-x-clip rounded-lg [--cell-opacity:0.16] bg-hero p-2 text-hero-foreground sm:p-3"
     >
       <div className="px-1 pt-7 pb-8 sm:px-2 lg:pt-10">
         <h1 className="site-enter text-[10vw] sm:text-[clamp(3.25rem,8.6vw,7.75rem)] leading-[1.08] font-bold tracking-[-0.05em]">
@@ -134,13 +134,13 @@ export function HomeHero() {
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             <Link
               href="/docs"
-              className="inline-flex min-h-12 items-center rounded-lg bg-white px-5 text-base font-semibold text-primary transition-colors hover:bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:translate-y-px"
+              className="inline-flex min-h-12 items-center rounded-lg bg-primary-foreground px-5 text-base font-semibold text-primary transition-colors hover:bg-primary-foreground/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hero-foreground active:translate-y-px"
             >
               Get started
             </Link>
             <Link
               href="/playground"
-              className="rounded-sm text-base font-semibold underline underline-offset-4 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+              className="rounded-sm text-base font-semibold underline underline-offset-4 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-hero-foreground"
             >
               Try 10,000 rows
             </Link>

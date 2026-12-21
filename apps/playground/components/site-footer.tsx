@@ -39,7 +39,7 @@ export function SiteFooter() {
             your app&apos;s way.
           </p>
         </div>
-        <div className="flex flex-col justify-between gap-8 rounded-lg bg-primary p-5 text-primary-foreground sm:p-8 lg:col-span-4">
+        <div className="flex flex-col justify-between gap-8 rounded-lg bg-brand p-5 text-brand-foreground sm:p-8 lg:col-span-4">
           <p className="max-w-[24ch] text-[clamp(1.5rem,2.5vw,2rem)] leading-[1.1] font-semibold tracking-[-0.02em]">
             A small React grid built for 10,000 rows.
           </p>
@@ -51,7 +51,7 @@ export function SiteFooter() {
                   <Link
                     key={link.href}
                     href={link.href}
-                    className="rounded-sm text-primary-foreground/80 transition-colors hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-foreground"
+                    className="rounded-sm text-brand-foreground/80 transition-colors hover:text-brand-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-foreground"
                   >
                     {link.label}
                   </Link>

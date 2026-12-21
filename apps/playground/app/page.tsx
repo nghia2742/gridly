@@ -69,7 +69,7 @@ export default function HomePage() {
 
       <section
         aria-labelledby="data-heading"
-        className="grid cell-corner items-center gap-x-10 gap-y-8 rounded-lg bg-ink [--cell-opacity:0.05] px-3 py-12 text-paper sm:px-5 lg:grid-cols-12 lg:py-20"
+        className="band grid cell-corner items-center gap-x-10 gap-y-8 rounded-lg [--cell-opacity:0.05] px-3 py-12 sm:px-5 lg:grid-cols-12 lg:py-20"
       >
         <div className="site-scroll-enter lg:col-span-5">
           <h2 id="data-heading" className={h2}>
