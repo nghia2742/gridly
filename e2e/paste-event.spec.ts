@@ -15,6 +15,11 @@ async function pasteEvent(page: import("@playwright/test").Page, text: string) {
       bubbles: true,
       cancelable: true,
     });
+    // Firefox can drop the `clipboardData` init option on a synthetic event, which
+    // leaves getData() empty. Attach the DataTransfer explicitly in that case.
+    if (event.clipboardData?.getData("text/plain") !== value) {
+      Object.defineProperty(event, "clipboardData", { value: data });
+    }
     (document.activeElement ?? document.body).dispatchEvent(event);
     return event.defaultPrevented;
   }, text);
