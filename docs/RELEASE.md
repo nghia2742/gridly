@@ -1,6 +1,6 @@
 # Release checklist
 
-Gridly is not published yet. Follow these steps for the first release and every release after it. Run every command from the repository root.
+Follow these steps for every release. Run every command from the repository root.
 
 ## 1. Before you start
 
@@ -23,13 +23,12 @@ Gridly is not published yet. Follow these steps for the first release and every 
 
 - [ ] In `CHANGELOG.md`, rename `[Unreleased]` to the version and date, start a new empty `[Unreleased]`, and update the links at the bottom.
 - [ ] Set `version` in `packages/core`, `packages/react` and `packages/themes` to the new version.
-- [ ] For the first release only: remove `"private": true` from the three package manifests, and update the README install steps from workspace dependencies to `npm install @gridly/react @gridly/themes`.
 - [ ] Update [`API.md`](API.md) for any changed public API, and the README's supported environments and known limitations.
 - [ ] Open a pull request with these changes and merge it after review.
 
 ## 4. Publish
 
-- [ ] `pnpm -r publish --access public` from a clean checkout of the merged commit. pnpm replaces `workspace:*` with the real version.
+- [ ] From a clean checkout of the merged commit, build the packages (`pnpm --filter "./packages/*" run build`), then `pnpm -r publish --dry-run` and check the file lists. Then `pnpm -r publish`: pnpm replaces `workspace:*` with the real version and skips the private root and playground. Each package sets `publishConfig.access: public`.
 - [ ] Tag the commit `vX.Y.Z` and push the tag.
 - [ ] Create a GitHub release from the tag, with the changelog entry as its notes.
 

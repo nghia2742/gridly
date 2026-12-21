@@ -4,7 +4,9 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
-Nothing is published yet. This entry lists what the first release, `0.1.0`, will contain.
+## [0.1.0] - 2026-12-21
+
+The first release.
 
 ### Added
 
@@ -29,4 +31,5 @@ Nothing is published yet. This entry lists what the first release, `0.1.0`, will
 
 - The strict edit policy. Paste, fill and cut keep invalid values and report them as cell errors (GRID-041).
 
-[Unreleased]: https://github.com/nghia2742/gridly/commits/main
+[Unreleased]: https://github.com/nghia2742/gridly/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/nghia2742/gridly/releases/tag/v0.1.0

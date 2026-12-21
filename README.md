@@ -10,7 +10,7 @@
 
 **[Watch the 30-second demo](docs/assets/gridly-demo.webm)**: sort, filter, edit, drag to fill and undo in a 10,000-row grid, then paste a block with errors, fix them from the error list and save.
 
-> **Status: pre-release.** Gridly is not on npm yet. Until the first release you use it as workspace packages inside this repository, and the API can still change.
+> **Status: 0.x.** Gridly is in early development. Until 1.0, a minor version (0.1 → 0.2) can change the API; see the [changelog](CHANGELOG.md).
 
 ## Features
 
@@ -27,18 +27,13 @@
 
 ## Quick start
 
-Gridly needs React 19. Inside this repository an app lists the packages as workspace dependencies:
+Gridly needs React 19. Install it with the optional stylesheet:
 
-```json
-{
-  "dependencies": {
-    "@gridly/react": "workspace:*",
-    "@gridly/themes": "workspace:*",
-    "react": "19.3.1",
-    "react-dom": "19.3.1"
-  }
-}
+```bash
+npm install @gridly/react @gridly/themes
 ```
+
+`@gridly/react` brings `@gridly/core`, TanStack Table and Virtual, React Hook Form and Zod with it; `react` and `react-dom` come from your app.
 
 Pass your rows, your columns, and a function that returns a stable ID for a row:
 

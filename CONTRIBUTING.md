@@ -28,7 +28,7 @@ packages/react/    React components, hooks and adapters
 packages/themes/   Optional default styles
 ```
 
-Every package is private and consumed through workspace dependencies until the first release.
+Inside the repository, the playground uses the packages through workspace dependencies. `@gridly/core`, `@gridly/react` and `@gridly/themes` are published to npm; the workspace root and the playground are private.
 
 ## Scripts
 

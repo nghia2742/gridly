@@ -1,7 +1,6 @@
 {
   "name": "@gridly/core",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
   "description": "Framework-independent data, selection, clipboard and history logic for Gridly.",
   "license": "MIT",
   "repository": {
@@ -25,6 +24,9 @@
   "files": [
     "dist"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "sideEffects": false,
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

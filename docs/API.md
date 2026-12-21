@@ -1,6 +1,6 @@
 # Gridly — Public API
 
-> This document describes the public API as it is implemented today. It is not frozen: the packages are unpublished, and the API can still change before the first release. Update this document together with any change to the API.
+> This document describes the public API as it is implemented today. It is not frozen: until 1.0, a minor version (0.1 → 0.2) can change it; see `CHANGELOG.md`. Update this document together with any change to the API.
 
 ## 1. Design goals
 
@@ -710,7 +710,7 @@ const columns: GridColumnDef<Product>[] = [
 
 ## 37. Packages, module formats and CSS (GRID-028)
 
-The packages are still unpublished (`private: true`); this is what a published install would contain.
+This is what an install from npm contains. Each package sets `publishConfig.access` to `public`, so a scoped publish never defaults to restricted.
 
 | Package | Entry points | Ships |
 |---|---|---|

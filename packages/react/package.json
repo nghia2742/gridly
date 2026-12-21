@@ -1,7 +1,6 @@
 {
   "name": "@gridly/react",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
   "description": "A typed React data grid that edits like a spreadsheet.",
   "license": "MIT",
   "repository": {
@@ -25,6 +24,9 @@
   "files": [
     "dist"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "sideEffects": false,
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

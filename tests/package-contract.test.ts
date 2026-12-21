@@ -99,6 +99,26 @@ describe("package manifests", () => {
     expect(Object.keys(react.dependencies ?? {})).not.toContain("react-dom");
     expect(manifest("core").peerDependencies).toBeUndefined();
   });
+
+  it("publish publicly, all at the version of the latest changelog release", () => {
+    const changelog = readFileSync(join(root, "CHANGELOG.md"), "utf8");
+    const latest = changelog.match(/^## \[(\d+\.\d+\.\d+)\] - \d{4}-\d{2}-\d{2}$/m)?.[1];
+    expect(latest).toBeDefined();
+    for (const name of ["core", "react", "themes"]) {
+      const pkg = JSON.parse(readFileSync(join(packageDir(name), "package.json"), "utf8"));
+      expect(pkg.private, name).toBeUndefined();
+      expect(pkg.publishConfig, name).toEqual({ access: "public" });
+      expect(pkg.version, name).toBe(latest);
+    }
+    // pnpm publish turns this into the exact version of the release.
+    expect(manifest("react").dependencies?.["@gridly/core"]).toBe("workspace:*");
+  });
+
+  it("never publish the workspace root or the playground", () => {
+    for (const path of ["package.json", "apps/playground/package.json"]) {
+      expect(JSON.parse(readFileSync(join(root, path), "utf8")).private, path).toBe(true);
+    }
+  });
 });
 
 describe("built packages", () => {

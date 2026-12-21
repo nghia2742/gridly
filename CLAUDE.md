@@ -35,7 +35,7 @@ pnpm --filter "./packages/*" run build
 
 ## Architecture
 
-Dependency direction: `apps/playground` → `@gridly/react` → `@gridly/core`. `@gridly/themes` is standalone CSS. All packages are private and unpublished.
+Dependency direction: `apps/playground` → `@gridly/react` → `@gridly/core`. `@gridly/themes` is standalone CSS. The three packages are published to npm (from 0.1.0); the root and the playground are private.
 
 ### Edits and data flow
 

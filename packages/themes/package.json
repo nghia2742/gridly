@@ -1,7 +1,6 @@
 {
   "name": "@gridly/themes",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
   "description": "The optional default stylesheet for Gridly.",
   "license": "MIT",
   "repository": {
@@ -20,6 +19,9 @@
   "files": [
     "src/styles.css"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "sideEffects": [
     "**/*.css"
   ],

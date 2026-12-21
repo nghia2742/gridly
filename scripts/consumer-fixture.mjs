@@ -79,7 +79,7 @@ try {
           jsdom: rootPkg.devDependencies.jsdom,
           typescript: rootPkg.devDependencies.typescript,
         },
-        // @gridly/core is unpublished: point @gridly/react's dependency on it at the tarball too.
+        // Test the @gridly/core of this checkout, not the one on npm with the same version.
         overrides: { "@gridly/core": "$@gridly/core" },
       },
       null,
