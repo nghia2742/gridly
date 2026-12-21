@@ -1,3 +1,9 @@
+import type { TransactionHistory } from "@niano/gridly-core";
+import type { GridHistoryOutcome } from "./useGridForm.js";
+
+/** Undo steps kept; the oldest are dropped. */
+export const HISTORY_LIMIT = 100;
+
 /** What a form tells the grid. Read through `readFormBinding`, never by consumers. */
 export interface FormBindingState {
   /** The cell's value in the original data; undefined for a row the form does not know. */
@@ -10,12 +16,18 @@ export interface FormBindingState {
   isPending: (rowId: string, columnId: string) => boolean;
   /** The grid hands over how to go to a cell, or null when it unmounts. */
   register: (navigator: GridNavigator | null) => void;
+  /** The undo history the grid records into. */
+  history: () => TransactionHistory<unknown>;
+  /** The grid calls it after it changes the history, so the form can render again. */
+  historyChanged: () => void;
 }
 
 /** What the grid does for `form.goToCell`. */
 export interface GridNavigator {
   /** False when the cell is not in the data, or its row stays hidden by a filter. */
   goToCell: (address: { rowId: string; columnId: string }) => boolean;
+  /** Undoes or redoes one step, as the keyboard shortcut does. */
+  stepHistory: (direction: "undo" | "redo") => GridHistoryOutcome;
 }
 
 /** Key of a cell in the form's lookups. */

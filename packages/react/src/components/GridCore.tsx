@@ -47,7 +47,8 @@ import { EditorCell } from "./EditorCell.js";
 import { CellError, EDITOR_STYLE, EditorError } from "./EditorError.js";
 import { cellKind } from "./columnValidate.js";
 import { prepareCellValue, type EditPolicy } from "../editing/cellValue.js";
-import { readFormBinding, type GridFormBinding } from "../form/binding.js";
+import { HISTORY_LIMIT, readFormBinding, type GridFormBinding } from "../form/binding.js";
+import type { GridHistoryOutcome } from "../form/useGridForm.js";
 import { copySelection, cutSelection, type ClipboardTable } from "../clipboard/clipboard.js";
 import { pasteTsv } from "../clipboard/paste.js";
 import { ColumnMenu } from "../columns/ColumnMenu.js";
@@ -97,9 +98,6 @@ const DEFAULT_OVERSCAN = 5;
 
 /** Default scroll container height in pixels; also the first-render window for a CSS-string height. */
 const DEFAULT_HEIGHT = 400;
-
-/** Undo steps kept per grid; the oldest are dropped. */
-const HISTORY_LIMIT = 100;
 
 /** Row shown when the column filters hide every data row. */
 const EMPTY_MESSAGE = "No matching rows";
@@ -196,6 +194,8 @@ export function GridCore<TData extends RowData>({
   defaultColumnOrder,
   onColumnOrderChange,
   form,
+  "aria-label": ariaLabel,
+  "aria-labelledby": ariaLabelledBy,
 }: {
   data: TData[];
   columns: GridColumnDef<TData>[];
@@ -253,6 +253,10 @@ export function GridCore<TData extends RowData>({
   onColumnOrderChange?: (next: GridColumnOrderState) => void;
   /** Set by `useGridForm` through `gridProps`: invalid edits are kept and reported as errors. */
   form?: GridFormBinding;
+  /** Accessible name of the grid. Use it, or `aria-labelledby`, so a screen reader can tell grids apart. */
+  "aria-label"?: string;
+  /** ID of the element that names the grid. Wins over `aria-label`. */
+  "aria-labelledby"?: string;
 }): ReactNode {
   const formState = readFormBinding(form);
   // Edits need a form: it keeps invalid values and reports them as errors.
@@ -378,7 +382,9 @@ export function GridCore<TData extends RowData>({
   /** Cell dismissed with Escape: no longer active, but it keeps DOM focus and stays mounted. */
   const [dismissedCell, setDismissedCell] = useState<CellAddress | null>(null);
 
-  const [history] = useState(() => new TransactionHistory<TData>({ limit: HISTORY_LIMIT }));
+  const [ownHistory] = useState(() => new TransactionHistory<TData>({ limit: HISTORY_LIMIT }));
+  // A form keeps the history, so `form.undo` and its buttons can see it.
+  const history = (formState?.history() as TransactionHistory<TData> | undefined) ?? ownHistory;
 
   /** Every source row in `data` order, read from the table so it is never stale. */
   const sourceRows = (): SourceRow<TData>[] =>
@@ -401,7 +407,10 @@ export function GridCore<TData extends RowData>({
     const result = writeCells(rows, columns, edits);
     if (result === null) return false;
     if (onDataChange === undefined) return true;
-    if (result.transaction.changes.length > 0) history.commit(result.transaction);
+    if (result.transaction.changes.length > 0) {
+      history.commit(result.transaction);
+      formState?.historyChanged();
+    }
     if (keepSelection) filledData.add(result.nextData);
     proposeData(rows, result.nextData);
     return true;
@@ -721,18 +730,20 @@ export function GridCore<TData extends RowData>({
   });
   useLayoutEffect(() => {
     if (formState === undefined) return;
-    formState.register({ goToCell });
+    formState.register({ goToCell, stepHistory });
     return () => formState.register(null);
   });
 
   /** Undo or redo one step, then go to the top-left visible cell it changed. */
-  const stepHistory = (direction: HistoryDirection) => {
+  const stepHistory = (direction: HistoryDirection): GridHistoryOutcome => {
     const rows = sourceRows();
     const step = replayHistory(history, direction, toCoreRows(rows), toCoreColumns(columns));
-    if (step.status === "empty") return;
+    // Skipped and dropped entries change what can be undone, too.
+    formState?.historyChanged();
+    if (step.status === "empty") return { status: "empty" };
     if (step.status === "conflict") {
       reportError(`${direction === "undo" ? "Undo" : "Redo"} unavailable: the data has changed`);
-      return;
+      return { status: "conflict" };
     }
     proposeData(
       rows,
@@ -749,6 +760,7 @@ export function GridCore<TData extends RowData>({
       const cell = origin === null ? null : cellElement(origin);
       if (cell !== null) revealCell(cell);
     }
+    return { status: "applied" };
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -1167,6 +1179,8 @@ export function GridCore<TData extends RowData>({
       <table
         className="gridly-table"
         role="grid"
+        aria-label={ariaLabel}
+        aria-labelledby={ariaLabelledBy}
         aria-multiselectable="true"
         style={{ tableLayout: "fixed", width: "100%", minWidth: layout.totalWidth }}
         aria-rowcount={headerRowCount + (showEmptyRow ? 1 : displayedRows.length)}

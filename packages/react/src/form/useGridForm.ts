@@ -1,11 +1,17 @@
 "use client";
 
-import { diffRows } from "@niano/gridly-core";
+import { diffRows, TransactionHistory } from "@niano/gridly-core";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { GridColumnDef } from "../components/types.js";
 import { toCoreColumns } from "../data/writeCells.js";
 import { prepareCellValue } from "../editing/cellValue.js";
-import { cellKey, createFormBinding, type GridFormBinding, type GridNavigator } from "./binding.js";
+import {
+  cellKey,
+  createFormBinding,
+  HISTORY_LIMIT,
+  type GridFormBinding,
+  type GridNavigator,
+} from "./binding.js";
 import { cellKind } from "../components/columnValidate.js";
 import { AsyncChecks, type ColumnChecks } from "./asyncChecks.js";
 
@@ -87,6 +93,17 @@ export type GridSubmitOutcome =
   /** `onSubmit` threw or rejected; the draft is kept. */
   | { status: "failed"; error: unknown };
 
+/** How a call to `undo` or `redo` ended. */
+export type GridHistoryOutcome =
+  /** One step was undone or redone and the new rows went to the form. */
+  | { status: "applied" }
+  /** Nothing to undo or redo. */
+  | { status: "empty" }
+  /** The rows changed since the edit, so that step was dropped and nothing was written. */
+  | { status: "conflict" }
+  /** No grid shows the form, so there is no history to step through. */
+  | { status: "unmounted" };
+
 /** Props to spread on `Grid`. */
 export interface GridFormGridProps<TData> {
   data: TData[];
@@ -130,6 +147,20 @@ export interface GridForm<TData> {
    * the cell is not in the data, or the filters stay.
    */
   goToCell: (address: { rowId: string; columnId: string }) => boolean;
+  /**
+   * Undoes the last edit made in the grid, as Ctrl+Z does. The outcome says
+   * whether anything happened.
+   */
+  undo: () => GridHistoryOutcome;
+  /** Redoes the last undone edit, as Ctrl+Shift+Z does. */
+  redo: () => GridHistoryOutcome;
+  /**
+   * Whether the history holds an edit to undo. `reset` and new data keep the
+   * history, so `undo` can still end as `conflict` or `empty` when the step no longer fits.
+   */
+  canUndo: boolean;
+  /** Whether there is an undone edit to redo. */
+  canRedo: boolean;
   /** Drops the draft. With `nextData`, also makes those rows the new original data. */
   reset: (nextData?: TData[]) => void;
 }
@@ -172,6 +203,10 @@ export function useGridForm<TData>({
   const onDataChange = useCallback((nextData: TData[]) => {
     setState((current) => ({ ...current, data: nextData }));
   }, []);
+
+  // The grid records into this history; the form keeps it so buttons can read it.
+  const [history] = useState(() => new TransactionHistory<unknown>({ limit: HISTORY_LIMIT }));
+  const [, historyChanged] = useReducer((version: number) => version + 1, 0);
 
   const reset = useCallback((nextData?: TData[]) => {
     setState((current) => {
@@ -233,6 +268,14 @@ export function useGridForm<TData>({
     [],
   );
 
+  const step = useCallback(
+    (direction: "undo" | "redo"): GridHistoryOutcome =>
+      navigator.current?.stepHistory(direction) ?? { status: "unmounted" },
+    [],
+  );
+  const undo = useCallback(() => step("undo"), [step]);
+  const redo = useCallback(() => step("redo"), [step]);
+
   const binding = useMemo(() => {
     const rows = new Map(base.map((row, index) => [getRowId(row, index), row]));
     const fields = new Map(columns.map((column) => [column.id, column.accessorKey ?? column.id]));
@@ -251,6 +294,8 @@ export function useGridForm<TData>({
       errorOf: (rowId, columnId) => messages.get(cellKey(rowId, columnId)),
       isPending: (rowId, columnId) => pending.has(cellKey(rowId, columnId)),
       register,
+      history: () => history,
+      historyChanged,
     });
   }, [base, columns, getRowId, changes, errors, pendingCells, register]);
 
@@ -333,6 +378,10 @@ export function useGridForm<TData>({
     pendingCells,
     isValidating: pendingCells.length > 0,
     goToCell,
+    undo,
+    redo,
+    canUndo: history.canUndo(),
+    canRedo: history.canRedo(),
     reset,
   };
 }

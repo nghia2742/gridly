@@ -16,6 +16,7 @@ export function ColumnsDemo() {
         columns={peopleColumns}
         getRowId={(row) => row.id}
         actions={false}
+        aria-label="People with pinned columns"
         defaultColumnPinning={initialPinning}
         className="demo-grid"
       />

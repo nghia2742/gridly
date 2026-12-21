@@ -83,8 +83,9 @@ export default function FillUndoDocsPage() {
           you could redo.
         </p>
         <p>
-          While an editor is open, the shortcuts belong to its input. There are no undo buttons or
-          props yet.
+          While an editor is open, the shortcuts belong to its input. To offer buttons, call{" "}
+          <code>form.undo()</code> and <code>form.redo()</code> from <code>useGridForm</code>; see{" "}
+          <Link href="/docs/bulk-edit">Build a bulk-edit table</Link>.
         </p>
       </DocsSection>
 
