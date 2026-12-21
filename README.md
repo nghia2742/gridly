@@ -116,4 +116,4 @@ Issues and pull requests are welcome. [`CONTRIBUTING.md`](CONTRIBUTING.md) cover
 
 ## License
 
-[MIT](LICENSE) © 2026 nghia2742
+[MIT](LICENSE) © 2026 Noah
