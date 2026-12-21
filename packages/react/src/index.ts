@@ -17,7 +17,7 @@ export type {
   GridSort,
   GridSortingState,
 } from "./components/types.js";
-export type { CellAddress } from "@gridly/core";
+export type { CellAddress } from "@niano/gridly-core";
 export { exportCsv, importCsv } from "./csv/csv.js";
 export type {
   CsvImportError,

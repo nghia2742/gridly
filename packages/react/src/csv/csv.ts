@@ -1,4 +1,4 @@
-import { parseCsv, serializeCsv } from "@gridly/core";
+import { parseCsv, serializeCsv } from "@niano/gridly-core";
 import type { GridColumnMeta } from "../components/types.js";
 
 /**

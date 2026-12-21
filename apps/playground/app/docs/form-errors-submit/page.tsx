@@ -10,7 +10,7 @@ export const metadata: Metadata = {
     "List every error of a Gridly form, go to its cell, and submit all changes once with server errors.",
 };
 
-const errorListCode = `import { Grid, GridErrorList, useGridForm } from "@gridly/react";
+const errorListCode = `import { Grid, GridErrorList, useGridForm } from "@niano/gridly";
 
 const form = useGridForm({ initialData, columns, getRowId });
 

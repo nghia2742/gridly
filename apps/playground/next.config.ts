@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  transpilePackages: ["@gridly/core", "@gridly/react", "@gridly/themes"],
+  transpilePackages: ["@niano/gridly-core", "@niano/gridly", "@niano/gridly-themes"],
 };
 
 export default nextConfig;

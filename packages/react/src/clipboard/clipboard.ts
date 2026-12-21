@@ -1,4 +1,4 @@
-import { serializeTsv, type BatchCellEdit } from "@gridly/core";
+import { serializeTsv, type BatchCellEdit } from "@niano/gridly-core";
 import type { GridColumnMeta } from "../components/types.js";
 import type { WriteEdits } from "../data/writeCells.js";
 

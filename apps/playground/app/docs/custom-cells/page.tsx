@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   description: "Typed Gridly cell renderers and renderEditor custom editors.",
 };
 
-const cellCode = `import type { GridColumnDef } from "@gridly/react";
+const cellCode = `import type { GridColumnDef } from "@niano/gridly";
 
 type Member = { id: string; status: "active" | "pending" | "paused" };
 

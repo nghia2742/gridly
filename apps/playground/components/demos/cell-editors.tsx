@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import type { GridEditorContext } from "@gridly/react";
+import type { GridEditorContext } from "@niano/gridly";
 import {
   Select,
   SelectContent,

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Grid, type CellAddress, type GridColumnDef } from "@gridly/react";
+import { Grid, type CellAddress, type GridColumnDef } from "@niano/gridly";
 import { HeroChecklist } from "./hero-checklist";
 
 type Ability = {

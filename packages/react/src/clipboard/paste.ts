@@ -1,4 +1,4 @@
-import { parseTsv, type BatchCellEdit } from "@gridly/core";
+import { parseTsv, type BatchCellEdit } from "@niano/gridly-core";
 import type { GridColumnMeta } from "../components/types.js";
 import type { WriteEdits } from "../data/writeCells.js";
 import { prepareCellValue, type EditPolicy } from "../editing/cellValue.js";

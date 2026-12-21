@@ -1,4 +1,4 @@
-import { importCsv, type GridColumnDef } from "@gridly/react";
+import { importCsv, type GridColumnDef } from "@niano/gridly";
 import { CheckboxEditor, DateEditor, SelectEditor } from "@/components/demos/cell-editors";
 import { LineIcon } from "@/components/line-icon";
 import { rowStatuses, StatusBadge, type RowStatus } from "@/components/demos/status-badge";

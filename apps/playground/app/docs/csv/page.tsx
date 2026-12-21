@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   description: "Export rows to CSV and import CSV previews with Gridly helpers.",
 };
 
-const csvCode = `import { exportCsv, importCsv, type GridColumnDef } from "@gridly/react";
+const csvCode = `import { exportCsv, importCsv, type GridColumnDef } from "@niano/gridly";
 
 type Member = { id: string; name: string; role: string; score: number };
 
@@ -32,7 +32,7 @@ export default function CsvDocsPage() {
   return (
     <DocsPage
       title="CSV import and export"
-      lead="Serialize rows to a spreadsheet-friendly CSV file or validate CSV input into a preview. The helpers are framework-independent in core and re-exported from @gridly/react."
+      lead="Serialize rows to a spreadsheet-friendly CSV file or validate CSV input into a preview. The helpers are framework-independent in core and re-exported from @niano/gridly."
     >
       <DocsSection title="Try it">
         <DemoCaption>

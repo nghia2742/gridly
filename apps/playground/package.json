@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "pnpm --filter \"@gridly/*\" run build && next dev",
+    "dev": "pnpm --filter \"./packages/*\" run build && next dev",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc -p tsconfig.json",
@@ -12,9 +12,9 @@
   },
   "dependencies": {
     "@base-ui/react": "1.10.0",
-    "@gridly/core": "workspace:*",
-    "@gridly/react": "workspace:*",
-    "@gridly/themes": "workspace:*",
+    "@niano/gridly-core": "workspace:*",
+    "@niano/gridly": "workspace:*",
+    "@niano/gridly-themes": "workspace:*",
     "class-variance-authority": "0.7.1",
     "cn": "0.5.2",
     "next": "16.5.3",

@@ -111,7 +111,7 @@ describe("package manifests", () => {
       expect(pkg.version, name).toBe(latest);
     }
     // pnpm publish turns this into the exact version of the release.
-    expect(manifest("react").dependencies?.["@gridly/core"]).toBe("workspace:*");
+    expect(manifest("react").dependencies?.["@niano/gridly-core"]).toBe("workspace:*");
   });
 
   it("never publish the workspace root or the playground", () => {
@@ -164,7 +164,7 @@ describe("a consumer TypeScript project", () => {
   it("resolves the declarations under strict ESM resolution and sees real types", () => {
     const consumer = join(root, "apps", "playground", "consumer-check.mts").replaceAll("\\", "/");
     const source = `
-import { Grid, useGridForm, exportCsv, type GridColumnDef } from "@gridly/react";
+import { Grid, useGridForm, exportCsv, type GridColumnDef } from "@niano/gridly";
 
 type Row = { id: string; name: string };
 const columns: GridColumnDef<Row>[] = [{ id: "name", header: "Name", editable: true }];

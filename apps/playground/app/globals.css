@@ -5,7 +5,7 @@
 /* Dark inside the .dark root or a data-gridly-theme="dark" wrapper, unless a light wrapper is closer. */
 @custom-variant dark (&:is(.dark *, [data-gridly-theme="dark"] *):not([data-gridly-theme="light"] *));
 
-/* Playground and docs shell styles. Gridly itself is styled by @gridly/themes/styles.css. */
+/* Playground and docs shell styles. Gridly itself is styled by @niano/gridly-themes/styles.css. */
 
 :root {
   --tile-radius: 8px;

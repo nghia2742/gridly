@@ -15,7 +15,7 @@ import {
   type CellAddress,
   type GridCellSelectionState,
   type GridColumnDef,
-} from "@gridly/react";
+} from "@niano/gridly";
 
 type Member = { id: string; name: string };
 

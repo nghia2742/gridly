@@ -33,7 +33,7 @@ import {
   type CellPosition,
   type HistoryDirection,
   type RangeBounds,
-} from "@gridly/core";
+} from "@niano/gridly-core";
 import type {
   GridCellSelectionState,
   GridColumnDef,

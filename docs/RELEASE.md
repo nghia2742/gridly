@@ -34,5 +34,5 @@ Follow these steps for every release. Run every command from the repository root
 
 ## 5. After publishing
 
-- [ ] In a new project, `npm install @gridly/react @gridly/themes react react-dom` and render the README quick start.
-- [ ] Check that the production playground on Vercel shows the release.
+- [ ] In a new project, `npm install @niano/gridly @niano/gridly-themes react react-dom` and render the README quick start.
+- [ ] Check that the production playground (<https://gridly-beta.vercel.app>) shows the release.

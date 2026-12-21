@@ -1,6 +1,6 @@
 "use client";
 
-import type { GridAsyncValidate, GridColumnDef, GridSubmission } from "@gridly/react";
+import type { GridAsyncValidate, GridColumnDef, GridSubmission } from "@niano/gridly";
 import { z } from "zod";
 import { DateEditor } from "@/components/demos/cell-editors";
 import { wait } from "@/components/demos/form-demo";

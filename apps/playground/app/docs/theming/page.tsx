@@ -20,9 +20,9 @@ const themeCssCode = `.my-grid {
   --gridly-border-radius: 8px;
 }`;
 
-const themeUsageCode = `import "@gridly/themes/styles.css";
+const themeUsageCode = `import "@niano/gridly-themes/styles.css";
 import "./my-grid.css";
-import { Grid, type GridColumnDef } from "@gridly/react";
+import { Grid, type GridColumnDef } from "@niano/gridly";
 
 type Member = { id: string; name: string };
 
@@ -99,7 +99,7 @@ export default function ThemingDocsPage() {
 
       <DocsSection title="Import and override">
         <p>
-          Import <code>@gridly/themes/styles.css</code> once in your app, then pass a consumer class
+          Import <code>@niano/gridly-themes/styles.css</code> once in your app, then pass a consumer class
           through <code>className</code> or define tokens on <code>:root</code>, any ancestor
           wrapper or a class applied to the Grid root. Defaults are declared with zero specificity
           so your overrides do not need <code>!important</code>.

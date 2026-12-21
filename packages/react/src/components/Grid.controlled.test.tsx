@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeAll, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import { createElement } from "react";
-import type { CellAddress } from "@gridly/core";
+import type { CellAddress } from "@niano/gridly-core";
 import { filterInput } from "../testing/columnMenu.js";
 import { EditGrid as Grid } from "../testing/editGrid.js";
 import type {

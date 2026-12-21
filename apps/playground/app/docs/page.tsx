@@ -12,8 +12,8 @@ export const metadata: Metadata = {
 const quickStartCode = `"use client";
 
 import { useState } from "react";
-import { Grid, type GridColumnDef } from "@gridly/react";
-import "@gridly/themes/styles.css";
+import { Grid, type GridColumnDef } from "@niano/gridly";
+import "@niano/gridly-themes/styles.css";
 
 type Member = { id: string; name: string; score: number };
 
@@ -33,7 +33,7 @@ export function MembersGrid({ initialMembers }: { initialMembers: Member[] }) {
   );
 }`;
 
-const installCode = `npm install @gridly/react @gridly/themes`;
+const installCode = `npm install @niano/gridly @niano/gridly-themes`;
 
 export default function DocsGettingStartedPage() {
   return (

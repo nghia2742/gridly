@@ -1,4 +1,4 @@
-import type { CellPosition } from "@gridly/core";
+import type { CellPosition } from "@niano/gridly-core";
 
 /** Distance from the edge of the visible cells where a drag starts scrolling. */
 const EDGE = 24;

@@ -1,5 +1,5 @@
 import { useEffect, useRef, type DependencyList, type MouseEvent } from "react";
-import type { CellPosition } from "@gridly/core";
+import type { CellPosition } from "@niano/gridly-core";
 import { cellAtPoint, startEdgeScroll, type GridElements, type Point } from "./pointer.js";
 
 /**

@@ -28,7 +28,7 @@ packages/react/    React components, hooks and adapters
 packages/themes/   Optional default styles
 ```
 
-Inside the repository, the playground uses the packages through workspace dependencies. `@gridly/core`, `@gridly/react` and `@gridly/themes` are published to npm; the workspace root and the playground are private.
+Inside the repository, the playground uses the packages through workspace dependencies. `@niano/gridly-core`, `@niano/gridly` and `@niano/gridly-themes` are published to npm; the workspace root and the playground are private.
 
 ## Scripts
 
@@ -61,7 +61,7 @@ pnpm vitest run packages/react/src/components/Grid.sort.test.tsx -t "part of tes
 pnpm --filter playground dev
 ```
 
-The `dev` script builds the workspace packages first, because packages resolve each other through `dist/`, not `src/`. After changing a package while the server runs, rebuild with `pnpm --filter "./packages/*" run build`. The exception is `@gridly/themes/styles.css`, which is served from `src/`.
+The `dev` script builds the workspace packages first, because packages resolve each other through `dist/`, not `src/`. After changing a package while the server runs, rebuild with `pnpm --filter "./packages/*" run build`. The exception is `@niano/gridly-themes/styles.css`, which is served from `src/`.
 
 The playground imports the library through workspace package exports, as a real consumer would:
 
@@ -73,7 +73,7 @@ The playground uses shadcn/ui (Base UI preset) and Tailwind CSS for its own UI o
 
 ### Deploying the playground
 
-The public playground runs on Vercel. `apps/playground/vercel.json` holds the install and build commands, which run from the repository root: they install the workspace, build the three packages, then build the playground. To connect the repository once:
+The public playground runs on Vercel at <https://gridly-beta.vercel.app>. `apps/playground/vercel.json` holds the install and build commands, which run from the repository root: they install the workspace, build the three packages, then build the playground. To connect the repository once:
 
 1. In Vercel, choose **Add New → Project** and import the GitHub repository.
 2. Set **Root Directory** to `apps/playground`. Vercel detects Next.js and uses the commands from `vercel.json`. Keep **Include files outside the root directory** on, since the build needs `packages/`.

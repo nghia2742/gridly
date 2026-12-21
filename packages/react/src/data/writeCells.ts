@@ -4,7 +4,7 @@ import {
   type GridColumn,
   type GridRow,
   type Transaction,
-} from "@gridly/core";
+} from "@niano/gridly-core";
 import type { GridColumnMeta } from "../components/types.js";
 
 /** One source row with its stable ID, in the order of the consumer's `data`. */

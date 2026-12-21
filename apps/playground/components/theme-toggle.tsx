@@ -21,7 +21,7 @@ function readChoice(): ThemeChoice {
   }
 }
 
-/** Puts the choice on the root: `dark` or `light`, which @gridly/themes and the site both follow. */
+/** Puts the choice on the root: `dark` or `light`, which @niano/gridly-themes and the site both follow. */
 export function applyTheme(choice: ThemeChoice) {
   const dark =
     choice === "dark" ||

@@ -14,8 +14,8 @@
 ## 2. Basic usage
 
 ```tsx
-import { Grid } from "@gridly/react";
-import "@gridly/themes/styles.css";
+import { Grid } from "@niano/gridly";
+import "@niano/gridly-themes/styles.css";
 
 type User = {
   id: string;
@@ -100,7 +100,7 @@ Before the first public release:
 
 ## 8. Core identity contract (GRID-004)
 
-Framework-independent types live in `@gridly/core` and are exported from its entry point.
+Framework-independent types live in `@niano/gridly-core` and are exported from its entry point.
 
 - **Cell address** is `{ rowId: string; columnId: string }`. Cells are never identified by a persistent row index: sorting and filtering change visual positions but must not change identity. `isSameCell(a, b)` compares structurally.
 - **Stable row ID** is supplied by `getRowId(row, index)` when provided; otherwise the documented default is `gridly-row-<ingestIndex>`, where `ingestIndex` is the row's position when data enters Gridly. The ID is captured once and does not follow sorting or filtering.
@@ -110,7 +110,7 @@ Framework-independent types live in `@gridly/core` and are exported from its ent
 
 ## 9. Core data update contract (GRID-005)
 
-Immutable update operations in `@gridly/core` return a discriminated result `{ status: "updated"; rows } | { status: "rejected"; reason }` and never mutate consumer-owned input; rejected updates leave the input untouched (no partial writes).
+Immutable update operations in `@niano/gridly-core` return a discriminated result `{ status: "updated"; rows } | { status: "rejected"; reason }` and never mutate consumer-owned input; rejected updates leave the input untouched (no partial writes).
 
 - `updateCell(rows, { rowId, columnId }, value, columns?)` updates one cell by stable IDs. The target field resolves through the column's `accessorKey`, falling back to the column ID. Invalid addresses (`unknown-row`, `unknown-column`, `invalid-address` for malformed IDs) reject explicitly.
 - `updateRowData(rows, rowId, data)` replaces one row's data immutably; `updateRowFields(rows, rowId, patch)` replaces only top-level fields listed in `patch`. Unknown row IDs reject with `unknown-row`.
@@ -125,7 +125,7 @@ Immutable update operations in `@gridly/core` return a discriminated result `{ s
 
 ## 11. Undo/redo history contract (GRID-007)
 
-`TransactionHistory` in `@gridly/core` records committed transactions (which already carry per-cell previous and next values) and drives undo/redo:
+`TransactionHistory` in `@niano/gridly-core` records committed transactions (which already carry per-cell previous and next values) and drives undo/redo:
 
 - `commit(transaction)` records it as undoable and **clears the redo branch** — a new transaction after an undo discards the redo path.
 - `undo(rows, columns)` applies the inverted transaction immutably; on success the undone transaction moves to the redo stack and the step returns `{ rows, transaction }`. Empty stack or a failed application returns `null` with stacks and input untouched.
@@ -137,7 +137,7 @@ Immutable update operations in `@gridly/core` return a discriminated result `{ s
 
 ## 12. TSV clipboard contract (GRID-008)
 
-Framework-independent TSV in `@gridly/core`; no browser clipboard APIs are used (core stays importable in server environments).
+Framework-independent TSV in `@niano/gridly-core`; no browser clipboard APIs are used (core stays importable in server environments).
 
 - `parseTsv(text): string[][]` — TAB separates fields, LF separates rows; CRLF and lone CR normalize to LF first. A single trailing LF does not produce an extra empty row; further empty lines yield rows with one empty field. Empty text yields zero rows; empty cells between tabs are preserved.
 - Quoted fields: a field starting with `"` reads quoted; TAB/LF inside quotes are literal; `""` is one literal quote; after the closing quote remaining characters until the separator append literally. Mid-field quotes are literal.
@@ -155,7 +155,7 @@ TanStack Table V9 `cellSelectionFeature` is the authoritative selection owner (c
 
 ## 14. Grid component initial props (GRID-010)
 
-The public `Grid<TData extends RowData>` component from `@gridly/react` (client boundary; `"use client"` directive preserved in the build) renders headers and rows through TanStack Table V9 core features.
+The public `Grid<TData extends RowData>` component from `@niano/gridly` (client boundary; `"use client"` directive preserved in the build) renders headers and rows through TanStack Table V9 core features.
 
 Initial props (editing, selection, sorting, clipboard and controlled-state props are documented by their own sections):
 
@@ -251,32 +251,32 @@ Selection's single authoritative owner is TanStack Table V9 `cellSelectionFeatur
 - **Native text selection is off on data cells** (inline `user-select: none`), so a drag highlights cells and not their text. It works without the stylesheet. Editors and filter inputs keep normal text selection; a cell renderer can set `user-select: text` on its own content.
 - Sorting/filtering/column reorder keep corners pinned by stable ids and recompute what sits between (V9); hiding a corner column makes the range inert until reshown. A new `data` array resets the selection (V9 default), except after a drag to fill (section 28). `Grid` has no prop to turn this off; a controlled `cellSelection` can reject the reset. Controlled/uncontrolled ownership is documented in section 26.
 
-Row IDs stable; sorting/filtering later issues reorder without changing identity. Playground homepage imports `Grid` through package exports (`@gridly/react` ".") and renders sample data SSR (verified: Name/Age headers plus Alpha/Beta/Gamma rows in prerendered HTML).
+Row IDs stable; sorting/filtering later issues reorder without changing identity. Playground homepage imports `Grid` through package exports (`@niano/gridly` ".") and renders sample data SSR (verified: Name/Age headers plus Alpha/Beta/Gamma rows in prerendered HTML).
 
 ## 23. CSV import and export contract (GRID-020)
 
-Basic CSV import/export, not full Excel compatibility: no formulas, no type inference, no workbook semantics. The dialect is framework-independent in `@gridly/core` (`parseCsv` / `serializeCsv` exported standalone); the React helpers build on it. Cells are treated as data only — Gridly never interprets or executes cell content (CSV-injection cells such as `=cmd|...` export and import verbatim as text; consumers are responsible when opening exports in spreadsheet apps).
+Basic CSV import/export, not full Excel compatibility: no formulas, no type inference, no workbook semantics. The dialect is framework-independent in `@niano/gridly-core` (`parseCsv` / `serializeCsv` exported standalone); the React helpers build on it. Cells are treated as data only — Gridly never interprets or executes cell content (CSV-injection cells such as `=cmd|...` export and import verbatim as text; consumers are responsible when opening exports in spreadsheet apps).
 
-Dialect (`parseCsv` / `serializeCsv` in `@gridly/core`, mirroring the TSV clipboard module):
+Dialect (`parseCsv` / `serializeCsv` in `@niano/gridly-core`, mirroring the TSV clipboard module):
 - Fields separated by comma, rows by LF; CRLF and lone CR normalize to LF first (including CR inside quoted fields), so fields containing CR do not round-trip byte-identically; a leading UTF-8 BOM (U+FEFF) is stripped.
 - Quoting (RFC 4180-style, minimal): a field starting with `"` is quoted; comma and LF inside quotes are literal; `""` is one literal quote; characters after the closing quote append literally until the separator; mid-field quotes are literal; an unterminated quote consumes the rest of the input deterministically.
 - Empty text yields zero rows; a single trailing LF does not produce an extra empty row; further empty lines yield rows with one empty field; empty cells between commas are preserved.
 - Rows may be ragged and parse without error at the dialect level; trailing empty rows are not representable (single trailing LF stripped on parse); a zero-field row serializes as an empty line and re-parses as one empty field.
 - `serializeCsv` wraps fields containing comma, LF, CR, `"`, or leading/trailing whitespace in doubled quotes; rows join with LF, no trailing LF; `parseCsv(serializeCsv(x))` round-trips supported values (fields containing CR excepted, see normalization above).
 
-React helpers exported from `@gridly/react`:
+React helpers exported from `@niano/gridly`:
 - `exportCsv(rows, columns, options?)` exports exactly the rows passed, in order — pass the source `data` prop to export source data, or a displayed snapshot to export the currently displayed rows (explicit semantics: the argument is the row set). The header row (column `header` text falling back to the column id; empty-string headers also fall back) is included by default; `includeHeader: false` omits it. Cells serialize null/undefined as empty, plain objects as JSON, everything else as `String(value)`; fields resolve through `accessorKey` falling back to the column id. Limitations: `Date` serializes as its JSON string, `Map`/`Set` as `{}` (unsupported shapes), circular objects serialize as empty.
 - `importCsv(text, columns, options?)` returns a preview instead of throwing: `{ ok, errors, rows, header }`. With `hasHeaderRow: true` the first row is validated against the column count (error at row 1) and excluded from data rows; a header-only document imports zero rows; an empty document imports zero rows unless a header row is required (document-level error, `row: null`). Every data row must have exactly `columns.length` fields; ragged rows are rejected all-or-nothing (`ok: false`, `rows: null`) with row-indexed errors carrying `expected N fields, found M`. Error `row` numbers are 1-based logical CSV rows (header row counted when present); quoted cells containing newlines mean the number is the logical row, not a byte line offset. Cells map positionally to columns in declaration order and stay strings keyed by the column field (`accessorKey` falling back to column id); type conversion is the consumer's responsibility (documented limitation, no type inference). Duplicate column fields collapse last-wins in the mapped records. Quoted commas and escaped quotes survive import.
 
 ## 24. Styling and theme tokens contract (GRID-021)
 
-Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exposes semantic class names; the default stylesheet in `@gridly/themes/styles.css` is optional and opt-in.
+Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exposes semantic class names; the default stylesheet in `@niano/gridly-themes/styles.css` is optional and opt-in.
 
-- **Opt-in default stylesheet**: `import "@gridly/themes/styles.css";` once in the consumer app. Without it, the Grid still renders and scrolls (the scroll container keeps its inline height/overflow), but is otherwise unstyled. The stylesheet is isolated under `.gridly-grid` / Gridly class names and does not style bare global elements; it only declares `--gridly-*` default custom properties on `:where(:root)` and rules scoped to Gridly classes.
+- **Opt-in default stylesheet**: `import "@niano/gridly-themes/styles.css";` once in the consumer app. Without it, the Grid still renders and scrolls (the scroll container keeps its inline height/overflow), but is otherwise unstyled. The stylesheet is isolated under `.gridly-grid` / Gridly class names and does not style bare global elements; it only declares `--gridly-*` default custom properties on `:where(:root)` and rules scoped to Gridly classes.
 - **Sticky header:** the stylesheet makes `gridly-header` sticky and uses `border-collapse: separate`, because collapsed borders do not stay with a sticky header. Override `position` on `gridly-header` to opt out; scrolling adapts.
 - **Customization hooks**: pass a consumer class through `Grid`'s `className` (appended after `gridly-grid`), or set `--gridly-*` variables on `:root`, any ancestor wrapper, or a consumer class on the Grid root. Token defaults are declared in `:where(:root)` with zero specificity, so consumer overrides win without `!important`. Semantic class rules can also be overridden in consumer CSS.
 - **Row height**: virtualization starts from the `rowHeight` prop (default 35px) and then measures each rendered row, so spacing, font, or line-height tokens do not cause drift. A `rowHeight` close to the real height keeps the scrollbar steadier.
-- **No runtime CSS-in-JS and no new dependency**: styling is plain CSS shipped through the existing `@gridly/themes` package export.
+- **No runtime CSS-in-JS and no new dependency**: styling is plain CSS shipped through the existing `@niano/gridly-themes` package export.
 
 ### Semantic class names
 
@@ -336,7 +336,7 @@ Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exp
 
 ### CSS variables (theme tokens)
 
-Defaults live in `@gridly/themes/styles.css` and can be overridden on `:root`, on any ancestor wrapper, on the Grid root via a consumer class passed to `className`, or through an override rule targeting `.gridly-grid`.
+Defaults live in `@niano/gridly-themes/styles.css` and can be overridden on `:root`, on any ancestor wrapper, on the Grid root via a consumer class passed to `className`, or through an override rule targeting `.gridly-grid`.
 
 | Category | Token | Default |
 | --- | --- | --- |
@@ -397,7 +397,7 @@ Example override (playground demonstrates this pattern with a theme toggle):
 ```
 
 ```tsx
-import "@gridly/themes/styles.css";
+import "@niano/gridly-themes/styles.css";
 import "./my-grid.css";
 
 <Grid className="my-grid" data={rows} columns={columns} />;
@@ -405,7 +405,7 @@ import "./my-grid.css";
 
 ## 25. Custom cell renderer and editor contract (GRID-022)
 
-Public types exported from `@gridly/react`:
+Public types exported from `@niano/gridly`:
 
 - `GridColumnDef<TData = unknown>` extends `GridColumnMeta` and adds:
   - `cell?: (context: GridCellContext<TData>) => ReactNode` — custom cell content; when absent the raw cell value renders as before.
@@ -477,9 +477,9 @@ Gridly supports predictable single-owner control for seven state domains. Each d
 | Pinned columns | `columnPinning?: GridColumnPinningState` | `defaultColumnPinning?: GridColumnPinningState` | `onColumnPinningChange?: (next: GridColumnPinningState) => void` | `{ left: [], right: [] }` |
 | Column order | `columnOrder?: GridColumnOrderState` | `defaultColumnOrder?: GridColumnOrderState` | `onColumnOrderChange?: (next: GridColumnOrderState) => void` | `[]` |
 
-Public state types exported from `@gridly/react`:
+Public state types exported from `@niano/gridly`:
 
-- `CellAddress = { rowId: string; columnId: string }` (re-exported from `@gridly/core`).
+- `CellAddress = { rowId: string; columnId: string }` (re-exported from `@niano/gridly-core`).
 - `GridSort = { id: string; desc: boolean }`; `GridSortingState = GridSort[]`.
 - `GridColumnFilter = { id: string; value: unknown }`; `GridColumnFiltersState = GridColumnFilter[]`.
 - `GridColumnSizingState = Record<string, number>`; `GridColumnPinningState = { left: string[]; right: string[] }`; `GridColumnOrderState = string[]`.
@@ -504,7 +504,7 @@ import {
   Grid,
   type GridColumnFiltersState,
   type GridSortingState,
-} from "@gridly/react";
+} from "@niano/gridly";
 
 function ControlledGrid({ users, columns }: Props) {
   const [sorting, setSorting] = useState<GridSortingState>([]);
@@ -586,7 +586,7 @@ function ControlledGrid({ users, columns }: Props) {
 `useGridForm` holds the draft of a bulk-edit table, so the consumer does not have to wire `data` and `onDataChange` by hand. `Grid` stays controlled and keeps no copy of the data: the hook owns `data` in place of the consumer.
 
 ```tsx
-import { Grid, useGridForm } from "@gridly/react";
+import { Grid, useGridForm } from "@niano/gridly";
 
 function ProductsForm({ products }: { products: Product[] }) {
   const form = useGridForm({ initialData: products, columns, getRowId: (row) => row.id });
@@ -609,7 +609,7 @@ function ProductsForm({ products }: { products: Product[] }) {
 - **`gridProps.form`** connects the grid to the form (section 31). Its contents are not public API.
 - **`reset()`** drops the draft. `reset(nextData)` also makes `nextData` the new original data. Undo history in the grid is not cleared; a step that no longer fits the data is skipped as in section 27.
 - **Limits:** rows cannot be added or removed through the form, and the draft is not kept across page reloads.
-- **Core:** `diffRows(base, current, columns)` in `@gridly/core` does the comparison and returns `CellChange` entries.
+- **Core:** `diffRows(base, current, columns)` in `@niano/gridly-core` does the comparison and returns `CellChange` entries.
 
 ## 31. Invalid values in a form (GRID-033)
 
@@ -714,28 +714,28 @@ This is what an install from npm contains. Each package sets `publishConfig.acce
 
 | Package | Entry points | Ships |
 |---|---|---|
-| `@gridly/react` | `.` | `dist/` (JavaScript and `.d.ts`) |
-| `@gridly/core` | `.` | `dist/` |
-| `@gridly/themes` | `./styles.css` only | `src/styles.css` |
+| `@niano/gridly` | `.` | `dist/` (JavaScript and `.d.ts`) |
+| `@niano/gridly-core` | `.` | `dist/` |
+| `@niano/gridly-themes` | `./styles.css` only | `src/styles.css` |
 
-- **Module format: ESM only.** `exports` has an `import` condition and no `require`, so a CommonJS `require("@gridly/react")` fails; use `import`, or a bundler. Declarations are `.d.ts` files next to the JavaScript, listed under the `types` condition (first, so TypeScript finds it). They resolve under `moduleResolution` `Bundler` (the playground) and `NodeNext` (`tests/package-contract.test.ts`); `Node16` and the legacy `node10` are not tested.
-- **Only the entry points are importable.** `exports` blocks deep imports such as `@gridly/react/dist/...`. `@gridly/react`'s runtime API is `Grid`, `GridErrorList`, `useGridForm`, `exportCsv` and `importCsv`, plus types; a test keeps it that way. `@gridly/core` is the engine `@gridly/react` builds on; use it directly only for headless data, selection and history logic.
-- **CSS entry point:** `import "@gridly/themes/styles.css"` once in the app, as in section 2. It is a plain stylesheet, so any bundler that handles CSS imports works. It is the only side effect: `@gridly/react` and `@gridly/core` are marked `"sideEffects": false` and tree-shake, and `@gridly/themes` marks only `**/*.css`.
-- **React is a peer.** `@gridly/react` needs `react` and `react-dom` `^19.0.0` from the app and bundles neither (the build only compiles TypeScript, so no copy of React can end up in `dist/`). `react-dom` is a peer because `@tanstack/react-virtual` requires it. Everything else the package imports (`@gridly/core`, TanStack Table and Virtual, React Hook Form, Zod) is a regular dependency, and a test checks that every package imported from `dist/` is declared.
+- **Module format: ESM only.** `exports` has an `import` condition and no `require`, so a CommonJS `require("@niano/gridly")` fails; use `import`, or a bundler. Declarations are `.d.ts` files next to the JavaScript, listed under the `types` condition (first, so TypeScript finds it). They resolve under `moduleResolution` `Bundler` (the playground) and `NodeNext` (`tests/package-contract.test.ts`); `Node16` and the legacy `node10` are not tested.
+- **Only the entry points are importable.** `exports` blocks deep imports such as `@niano/gridly/dist/...`. `@niano/gridly`'s runtime API is `Grid`, `GridErrorList`, `useGridForm`, `exportCsv` and `importCsv`, plus types; a test keeps it that way. `@niano/gridly-core` is the engine `@niano/gridly` builds on; use it directly only for headless data, selection and history logic.
+- **CSS entry point:** `import "@niano/gridly-themes/styles.css"` once in the app, as in section 2. It is a plain stylesheet, so any bundler that handles CSS imports works. It is the only side effect: `@niano/gridly` and `@niano/gridly-core` are marked `"sideEffects": false` and tree-shake, and `@niano/gridly-themes` marks only `**/*.css`.
+- **React is a peer.** `@niano/gridly` needs `react` and `react-dom` `^19.0.0` from the app and bundles neither (the build only compiles TypeScript, so no copy of React can end up in `dist/`). `react-dom` is a peer because `@tanstack/react-virtual` requires it. Everything else the package imports (`@niano/gridly-core`, TanStack Table and Virtual, React Hook Form, Zod) is a regular dependency, and a test checks that every package imported from `dist/` is declared.
 - **Zod:** `GridColumnDef.schema` accepts a Zod schema, and `zod` is a dependency, so an app on another Zod major version can see type mismatches. Declaring it as a peer is not decided.
 
 ## 38. Installing outside the monorepo, SSR and import constraints (GRID-029)
 
-`pnpm consumer` (`scripts/consumer-fixture.mjs`, the `consumer` job in CI) packs the three packages with `pnpm pack`, installs the tarballs with npm into a new project in the OS temp folder and uses them from there. The project has no workspace, no path aliases and no hoisted `node_modules` from the repo. `@gridly/core` is unpublished, so the project points `@gridly/react`'s dependency on it at its tarball through npm `overrides`. The run checks:
+`pnpm consumer` (`scripts/consumer-fixture.mjs`, the `consumer` job in CI) packs the three packages with `pnpm pack`, installs the tarballs with npm into a new project in the OS temp folder and uses them from there. The project has no workspace, no path aliases and no hoisted `node_modules` from the repo. `@niano/gridly-core` is unpublished, so the project points `@niano/gridly`'s dependency on it at its tarball through npm `overrides`. The run checks:
 
-- **Install:** the packages are installed, not linked, and `@gridly/react` resolves the app's own `react`; there is one copy of React.
+- **Install:** the packages are installed, not linked, and `@niano/gridly` resolves the app's own `react`; there is one copy of React.
 - **Types:** a `.tsx` file using `Grid`, `useGridForm`, `GridErrorList`, a Zod `schema`, `exportCsv` and `parseCsv` compiles under `strict`, `exactOptionalPropertyTypes` and `noUncheckedIndexedAccess`, with `moduleResolution` `NodeNext` and with `Bundler`, and with `skipLibCheck: false`, so every shipped declaration compiles. Two `@ts-expect-error` lines check that the types are real and not `any`.
-- **Server:** in plain Node, with no DOM, `@gridly/core` imports and runs, and `renderToString` renders a `Grid` (headers and rows) and a `useGridForm` grid. The stylesheet resolves through `exports`.
+- **Server:** in plain Node, with no DOM, `@niano/gridly-core` imports and runs, and `renderToString` renders a `Grid` (headers and rows) and a `useGridForm` grid. The stylesheet resolves through `exports`.
 - **Hydration:** the server markup hydrates in jsdom with the same props without a hydration error, and the rows are still there afterwards.
 
 Constraints for apps:
 
-- **SSR works; interaction is client-only.** `@gridly/react` and `@gridly/core` touch no browser API when imported or rendered on the server. The first render, on the server and when hydrating, shows the row window the virtualizer assumes before it can measure (section 14). Editing, selection, keyboard, clipboard and fill start after hydration. Render the server and the client with the same `data` and `columns`, or React reports a hydration mismatch.
-- **React Server Components:** the modules with hooks or event handlers (`Grid`, `useGridForm`, `GridErrorList` and their internals) start with `"use client"`. Columns hold functions (`getRowId`, `cell`, `validate`, a Zod `schema`), which cannot be passed from a Server Component, so define the grid in a client component (`"use client"`, as in the README) and pass it serializable `data`. `exportCsv`, `importCsv` and `@gridly/core` have no such directive and work in Server Components and route handlers.
-- **CSS is a bundler import.** Node cannot import `.css`; `import "@gridly/themes/styles.css"` belongs in code a bundler processes. `import.meta.resolve("@gridly/themes/styles.css")` gives its path.
+- **SSR works; interaction is client-only.** `@niano/gridly` and `@niano/gridly-core` touch no browser API when imported or rendered on the server. The first render, on the server and when hydrating, shows the row window the virtualizer assumes before it can measure (section 14). Editing, selection, keyboard, clipboard and fill start after hydration. Render the server and the client with the same `data` and `columns`, or React reports a hydration mismatch.
+- **React Server Components:** the modules with hooks or event handlers (`Grid`, `useGridForm`, `GridErrorList` and their internals) start with `"use client"`. Columns hold functions (`getRowId`, `cell`, `validate`, a Zod `schema`), which cannot be passed from a Server Component, so define the grid in a client component (`"use client"`, as in the README) and pass it serializable `data`. `exportCsv`, `importCsv` and `@niano/gridly-core` have no such directive and work in Server Components and route handlers.
+- **CSS is a bundler import.** Node cannot import `.css`; `import "@niano/gridly-themes/styles.css"` belongs in code a bundler processes. `import.meta.resolve("@niano/gridly-themes/styles.css")` gives its path.
 - **Not tested:** CommonJS (`require` fails, section 37), `Node16` and `node10` resolution, Bun, Deno and edge runtimes, and npm or Yarn workspaces as installers of the packages themselves.

@@ -338,7 +338,7 @@ export default function ApiReferencePage() {
   return (
     <DocsPage
       title="API reference"
-      lead="The public surface exported from @gridly/react: the Grid component, column definitions, renderer contexts, controlled state types, CSV helpers and styling hooks."
+      lead="The public surface exported from @niano/gridly: the Grid component, column definitions, renderer contexts, controlled state types, CSV helpers and styling hooks."
     >
       <DocsSection title="Grid props" id="props">
         <div className="table-scroll table-stack">
@@ -451,7 +451,7 @@ export default function ApiReferencePage() {
 
       <DocsSection title="Styling" id="styling">
         <p>
-          Import <code>@gridly/themes/styles.css</code> once, then override semantic classes or CSS
+          Import <code>@niano/gridly-themes/styles.css</code> once, then override semantic classes or CSS
           custom properties. Tailwind and shadcn/ui are never required.
         </p>
         <div className="table-scroll">
@@ -498,7 +498,7 @@ export default function ApiReferencePage() {
         </div>
         <p>
           See <Link href="/docs/theming">Theming</Link> for an override example. These tokens are
-          defined in <code>@gridly/themes/styles.css</code> under <code>:where(:root)</code>.
+          defined in <code>@niano/gridly-themes/styles.css</code> under <code>:where(:root)</code>.
         </p>
       </DocsSection>
     </DocsPage>

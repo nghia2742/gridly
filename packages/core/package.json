@@ -1,5 +1,5 @@
 {
-  "name": "@gridly/core",
+  "name": "@niano/gridly-core",
   "version": "0.1.0",
   "description": "Framework-independent data, selection, clipboard and history logic for Gridly.",
   "license": "MIT",
@@ -8,7 +8,7 @@
     "url": "git+https://github.com/nghia2742/gridly.git",
     "directory": "packages/core"
   },
-  "homepage": "https://github.com/nghia2742/gridly#readme",
+  "homepage": "https://gridly-beta.vercel.app/docs",
   "bugs": {
     "url": "https://github.com/nghia2742/gridly/issues"
   },

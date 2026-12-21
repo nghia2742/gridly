@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type DependencyList, type PointerEvent } from "react";
-import { fillTarget, type RangeBounds } from "@gridly/core";
+import { fillTarget, type RangeBounds } from "@niano/gridly-core";
 import { cellAtPoint, startEdgeScroll, type GridElements, type Point } from "../drag/pointer.js";
 
 /** Pointer travel before a press on the handle counts as a drag, in pixels. */

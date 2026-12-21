@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Grid, type GridColumnPinningState } from "@gridly/react";
+import { Grid, type GridColumnPinningState } from "@niano/gridly";
 import { createPeople, peopleColumns } from "@/components/demos/people";
 
 const pinning: GridColumnPinningState = { left: ["name"], right: [] };

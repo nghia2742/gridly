@@ -1,5 +1,5 @@
 {
-  "name": "@gridly/themes",
+  "name": "@niano/gridly-themes",
   "version": "0.1.0",
   "description": "The optional default stylesheet for Gridly.",
   "license": "MIT",
@@ -8,7 +8,7 @@
     "url": "git+https://github.com/nghia2742/gridly.git",
     "directory": "packages/themes"
   },
-  "homepage": "https://github.com/nghia2742/gridly#readme",
+  "homepage": "https://gridly-beta.vercel.app/docs",
   "bugs": {
     "url": "https://github.com/nghia2742/gridly/issues"
   },
