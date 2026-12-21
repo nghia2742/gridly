@@ -35,8 +35,6 @@ pnpm --filter "./packages/*" run build
 
 ## Architecture
 
-Branches: `develop` is the default and takes every task PR; `main` takes only `release/*` PRs (`.github/workflows/branch-policy.yml`, see `docs/agents/git-workflow.md`).
-
 Dependency direction: `apps/playground` → `@niano/gridly` → `@niano/gridly-core`. `@niano/gridly-themes` is standalone CSS. The three packages are published to npm (from 0.1.0); the root and the playground are private.
 
 ### Edits and data flow

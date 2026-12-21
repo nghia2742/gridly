@@ -39,8 +39,8 @@ The normal path is:
 
 - **Todo**: scope, acceptance criteria and dependencies have been reviewed; the issue is ready to be picked up.
 - **In Progress**: assigned to one agent and one branch; implementation is underway, and verification (unit tests, integration tests, E2E where applicable, playground checks) runs before the PR is opened.
-- **In Review**: PR into `develop` is open; CI must be green and human review is required.
-- **Done**: PR is merged into `develop`, acceptance criteria are met, and docs/`docs/API.md` are updated if behavior or public API changed.
+- **In Review**: PR is open; CI must be green and human review is required.
+- **Done**: PR is merged, acceptance criteria are met, and docs/`docs/API.md` are updated if behavior or public API changed.
 
 Regression transitions are allowed:
 - `In Review → In Progress` when review requests changes; verification reruns before reopening the PR.

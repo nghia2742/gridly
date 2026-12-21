@@ -8,7 +8,7 @@
 
 ## Checklist
 
-- [ ] One task on its own branch, from the latest `develop`, and this pull request targets `develop` (only `release/*` targets `main`)
+- [ ] One task on its own branch, from the latest `main`
 - [ ] `pnpm lint`, `pnpm typecheck` and `pnpm test` pass
 - [ ] `pnpm build` and `pnpm e2e` pass, if UI behavior changed
 - [ ] Tests cover the change
