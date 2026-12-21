@@ -131,11 +131,9 @@ describe("playground", () => {
     expect(document.querySelector(".gridly-cell-editing")).toBeNull();
   });
 
-  it("toggles the custom theme", () => {
+  it("switches to the custom theme", () => {
     render(createElement(PlaygroundPage));
-    const toggle = screen.getByRole("button", { name: "Use custom theme" });
-    fireEvent.click(toggle);
-    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.change(screen.getByLabelText("Theme"), { target: { value: "custom" } });
     expect(document.querySelector(".gridly-grid")?.className).toContain("demo-grid--custom");
   });
 

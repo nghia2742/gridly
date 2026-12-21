@@ -5,7 +5,7 @@ import { Glyph, type GlyphName } from "@/components/glyph";
 export const metadata: Metadata = {
   title: "Playground",
   description:
-    "Every Gridly feature in one 10,000-row grid: editing, selection, clipboard, fill, undo, sorting, filtering, pinning, resizing, moving columns, theming and CSV.",
+    "Every Gridly feature in one grid you can configure: editing, selection, clipboard, fill, undo, sorting, filtering, pinning, resizing, moving columns, theming, CSV and bulk-edit forms with async validation.",
 };
 
 const features: Array<[GlyphName, string, string]> = [
@@ -22,7 +22,27 @@ const features: Array<[GlyphName, string, string]> = [
   ["resize", "Resize", "Drag the right edge of a header. Double-click it to reset."],
   ["move", "Move columns", "Drag a header, or use Move left and Move right in its menu."],
   ["download", "CSV", "Export all rows. Import a file with the same columns to replace them."],
-  ["rows", "Virtual rows", "10,000 rows in the data, only the visible ones in the DOM."],
+  ["rows", "Virtual rows", "Up to 10,000 rows in the data, only the visible ones in the DOM."],
+  [
+    "sliders",
+    "Settings",
+    "Switch column features, row height, theme and panels. The link keeps them.",
+  ],
+  [
+    "form",
+    "Form mode",
+    "Paste values with errors: they stay, marked, and the list under the grid finds them.",
+  ],
+  [
+    "check",
+    "Async checks",
+    'In form mode, an email with "taken" in it is refused by the pretend server.',
+  ],
+  [
+    "send",
+    "Save once",
+    "Save changes sends every change at once. Salaries over $500,000 are rejected.",
+  ],
 ];
 
 export default function PlaygroundPage() {
@@ -33,7 +53,8 @@ export default function PlaygroundPage() {
           Playground
         </h1>
         <p className="max-w-[62ch] text-[1.0625rem] leading-relaxed text-muted-foreground">
-          One table with every Gridly feature and 10,000 rows.
+          One table with every Gridly feature. Switch features on and off, edit it as a form, and
+          copy the code for what you set up.
         </p>
       </header>
 
