@@ -140,6 +140,7 @@ The packages are ESM only, and `react` and `react-dom` are peer dependencies. Gr
 
 ## Known limitations
 
+- **Copy and cut need the Clipboard API** (HTTPS or `localhost`), with a `document.execCommand("copy")` fallback. Paste uses the browser `paste` event and has no such limit.
 - **Columns are virtualized only past a threshold.** Column virtualization turns on automatically for wide grids (`columnVirtualization`, `columnOverscan`); see `docs/API.md` section 14.
 - **Not built in:** row grouping, formulas and a date editor. Select and checkbox editors are built in; use a custom editor for anything else.
 - **Zod is optional.** Install `zod` (3.25 or 4) only if you use `schema`.
