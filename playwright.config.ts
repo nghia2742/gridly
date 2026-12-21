@@ -47,16 +47,16 @@ export default defineConfig({
       name: "firefox",
       use: { ...devices["Desktop Firefox"], contextOptions },
       testIgnore: clipboardSpecs,
-      // Both load the 10,000-row page several times slower than Chromium on a
-      // busy machine; the same journeys pass with room to spare at 60 s.
+      // Slower than Chromium at loading the 10,000-row page on a
+      // busy machine; the journeys pass with room to spare at 60 s.
       timeout: 60_000,
     },
     {
       name: "webkit",
       use: { ...devices["Desktop Safari"], contextOptions },
       testIgnore: clipboardSpecs,
-      // Both load the 10,000-row page several times slower than Chromium on a
-      // busy machine; the same journeys pass with room to spare at 60 s.
+      // Slower than Chromium at loading the 10,000-row page on a
+      // busy machine; the journeys pass with room to spare at 60 s.
       timeout: 60_000,
     },
   ],

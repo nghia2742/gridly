@@ -97,7 +97,7 @@ From official docs; supersede V8-shaped assumptions:
 | Vitest 5.1.2 | Unit tests (jsdom environment for DOM tests) |
 | React Testing Library 16.3.3 | React integration tests (peer React ^18 OR ^19, React 19.3.1 OK) |
 | jsdom 31.3.0 | DOM test environment (vitest peer any) |
-| Playwright 1.61.0 (`@playwright/test`, Chromium) | Browser-level user flows and consumer integration |
+| Playwright 1.61.0 (`@playwright/test`; Chromium, Firefox, WebKit) | Browser-level user flows and consumer integration |
 | React Profiler / browser performance tools | Rendering and interaction profiling |
 
 ## Build and distribution
