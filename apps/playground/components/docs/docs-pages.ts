@@ -65,6 +65,42 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         ],
       },
       {
+        href: "/docs/validation",
+        label: "Validation examples",
+        icon: "status",
+        sections: [
+          {
+            id: "built-in-defaults",
+            title: "Built-in defaults",
+            keywords: "text number empty undefined invalid number editor kind",
+          },
+          {
+            id: "validate-function",
+            title: "Validate function",
+            keywords: "validate email regex range min length oneOf required",
+          },
+          { id: "zod-schema", title: "Zod schema", keywords: "schema zod optional enum int" },
+          { id: "precedence", title: "Precedence", keywords: "order validate schema wins" },
+          {
+            id: "custom-editors",
+            title: "Custom editors",
+            keywords: "renderEditor commit date weekday",
+          },
+          {
+            id: "paste-cut-and-fill",
+            title: "Paste, cut and fill",
+            keywords: "clipboard tsv invalid keep errors save blocked",
+          },
+          { id: "async-checks", title: "Async checks", keywords: "validateAsync unique username" },
+          { id: "server-errors", title: "Server errors", keywords: "onSubmit 422 reject" },
+          {
+            id: "error-sources-and-limits",
+            title: "Error sources and limits",
+            keywords: "source validation async server cross-field row",
+          },
+        ],
+      },
+      {
         href: "/docs/selection-clipboard",
         label: "Selection & clipboard",
         icon: "select",
