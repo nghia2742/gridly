@@ -86,6 +86,10 @@ export default function EditingDocsPage() {
           Paste, cut and fill use the same rules and write every value. An invalid one stays in its
           cell and is marked, so write messages that make sense there too.
         </p>
+        <p>
+          Every rule has a live example in{" "}
+          <Link href="/docs/validation">Validation examples</Link>.
+        </p>
       </DocsSection>
 
       <DocsSection title="Commit and cancel">
@@ -98,8 +102,9 @@ export default function EditingDocsPage() {
             <Keys>Escape</Keys> closes the editor without saving.
           </li>
           <li>
-            Leaving the cell, with <Keys>Tab</Keys> or a click elsewhere, also closes it without
-            saving.
+            Leaving the cell, with <Keys>Tab</Keys> or a click elsewhere, saves the value as it is,
+            valid or not. An invalid one stays in the cell as an error. An unchanged value saves
+            nothing.
           </li>
           <li>
             After <Keys>Enter</Keys> or <Keys>Escape</Keys>, focus returns to the cell, so the arrow

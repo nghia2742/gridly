@@ -118,7 +118,9 @@ export default function BulkEditWalkthroughPage() {
         <p>
           A column is editable with <code>editable</code>. Its <code>validate</code> runs on every
           change, including pastes. Give the grid <code>getRowId</code>: changes and errors are
-          matched to rows by ID, so they survive sorting and filtering.
+          matched to rows by ID, so they survive sorting and filtering. For other kinds of rules,
+          such as a Zod <code>schema</code>, see{" "}
+          <Link href="/docs/validation">Validation examples</Link>.
         </p>
         <CodeBlock title="columns.ts" code={columnsCode} />
       </DocsSection>

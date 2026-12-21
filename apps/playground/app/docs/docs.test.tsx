@@ -29,6 +29,7 @@ import BulkEditDocsPage from "./bulk-edit/page.js";
 import FormsDocsPage from "./forms/page.js";
 import FormErrorsSubmitDocsPage from "./form-errors-submit/page.js";
 import AsyncValidationDocsPage from "./async-validation/page.js";
+import ValidationDocsPage from "./validation/page.js";
 
 const route = vi.hoisted(() => ({ pathname: "/docs/editing" }));
 
@@ -54,6 +55,7 @@ beforeAll(() => {
 const docsPages: Array<[string, string, ComponentType]> = [
   ["/docs", "Getting started with Gridly", DocsGettingStartedPage],
   ["/docs/editing", "Editing and validation", EditingDocsPage],
+  ["/docs/validation", "Validation examples", ValidationDocsPage],
   ["/docs/selection-clipboard", "Selection and clipboard", SelectionClipboardDocsPage],
   ["/docs/fill-undo", "Fill and undo", FillUndoDocsPage],
   ["/docs/custom-cells", "Custom cells and editors", CustomCellsDocsPage],
@@ -183,7 +185,7 @@ describe("documentation site", () => {
       Array.from(render(createElement(DocsPager)).container.querySelectorAll("a"), (link) =>
         link.getAttribute("href"),
       );
-    expect(pagerLinks()).toEqual(["/docs", "/docs/selection-clipboard"]);
+    expect(pagerLinks()).toEqual(["/docs", "/docs/validation"]);
     cleanup();
     route.pathname = "/docs/api";
     expect(pagerLinks()).toEqual(["/docs/keyboard"]);

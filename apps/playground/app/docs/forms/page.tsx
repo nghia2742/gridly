@@ -110,7 +110,8 @@ export default function FormsDocsPage() {
           value is written, and the invalid ones become errors on their cells. Users fix them in
           place instead of starting over. Errors use the same rules as{" "}
           <Link href="/docs/editing">Editing &amp; validation</Link>: <code>validate</code>, then{" "}
-          <code>schema</code>, then the default for the cell kind.
+          <code>schema</code>, then the default for the cell kind. Each has a live example in{" "}
+          <Link href="/docs/validation">Validation examples</Link>.
         </p>
         <ul>
           <li>
