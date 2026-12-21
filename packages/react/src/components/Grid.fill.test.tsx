@@ -3,10 +3,10 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createElement, useState, type ComponentProps } from "react";
-import { z } from "zod";
 import { COLUMN, HEIGHT, ROW, stubGridLayout } from "../testing/gridLayout.js";
 import { filterInput } from "../testing/columnMenu.js";
-import { GridCore as Grid } from "./GridCore.js";
+import { GridCore } from "./GridCore.js";
+import { EditGrid as Grid } from "../testing/editGrid.js";
 import type { GridCellSelectionState, GridColumnDef } from "./types.js";
 
 beforeAll(stubGridLayout);
@@ -109,7 +109,7 @@ describe("fill handle", () => {
     fireEvent.doubleClick(cell(0, 0));
     expect(handle()).toBeNull();
     cleanup();
-    render(createElement(Grid<Row>, { data: rows, columns }));
+    render(createElement(GridCore<Row>, { data: rows, columns }));
     select([0, 0]);
     expect(handle()).toBeNull();
   });
@@ -153,9 +153,8 @@ describe("drag to fill", () => {
     expect(values("name").slice(0, 6)).toEqual(["n0", "n5", "n4", "n5", "n4", "n5"]);
     select([7, 2]);
     fill([7, 0]);
-    // Qty holds numbers, so the text is rejected as a whole.
-    expect(screen.getByRole("alert").textContent).toMatch(/^Fill rejected/);
-    expect(current[7]).toEqual(rows[7]);
+    // Qty holds numbers: the text is kept, and the form reports it as an error.
+    expect(current[7]?.qty).toBe(rows[7]?.note);
     cleanup();
     show({ columns: [columns[0]!, columns[2]!] });
     select([0, 0]);
@@ -261,16 +260,6 @@ describe("fill rules", () => {
     fill([0, 3]);
     expect(screen.getByRole("alert").textContent).toMatch(/read-only/);
     expect(changed).not.toHaveBeenCalled();
-  });
-
-  it("rejects the whole fill when one value fails validation", () => {
-    const note = { ...columns[2]!, schema: z.string().startsWith("t", "Must start with t") };
-    show({ columns: [columns[0]!, note] });
-    select([0, 0]);
-    fill([0, 1]);
-    expect(screen.getByRole("alert").textContent).toBe("Fill rejected: Must start with t");
-    expect(changed).not.toHaveBeenCalled();
-    expect(document.querySelectorAll(".gridly-cell-selected")).toHaveLength(1);
   });
 
   it("fills a number into an empty cell of a column without an editor kind", () => {

@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { useState, type ComponentProps } from "react";
 import { chooseInMenu, filterInput, menuButton } from "../testing/columnMenu.js";
 import { HEIGHT, ROW, stubGridLayout } from "../testing/gridLayout.js";
-import { GridCore as Grid } from "./GridCore.js";
+import { EditGrid as Grid } from "../testing/editGrid.js";
 import type { GridColumnDef } from "./types.js";
 
 type Item = { id: string; name: string; team: string; score: number };

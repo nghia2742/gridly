@@ -1,5 +1,4 @@
 import { serializeTsv, type BatchCellEdit } from "@gridly/core";
-import { prepareCellValue, STRICT_POLICY, type EditPolicy } from "../editing/cellValue.js";
 import type { GridColumnMeta } from "../components/types.js";
 import type { WriteEdits } from "../data/writeCells.js";
 
@@ -61,14 +60,13 @@ export interface CutResult {
 /**
  * Cut semantics: copy the selection, then clear its editable cells to an empty
  * string in one immutable next-data commit. Cells in read-only columns are
- * copied but kept. Every clear is validated before anything happens
- * (all-or-nothing), so a rejected cut leaves both data and clipboard alone.
+ * copied but kept. The cleared values are not validated: the form keeps them
+ * and reports any that are invalid.
  */
 export async function cutSelection<TData>(
   table: ClipboardTable<TData>,
   columns: readonly GridColumnMeta[],
   write: WriteEdits,
-  policy: EditPolicy = STRICT_POLICY,
 ): Promise<CutResult> {
   const edits: BatchCellEdit[] = [];
   for (const row of table.getRowModel().rows) {
@@ -76,14 +74,6 @@ export async function cutSelection<TData>(
       if (!cell.getIsSelected()) continue;
       const column = columns.find((entry) => entry.id === cell.column.id);
       if (column?.editable !== true) continue;
-      const field = column.accessorKey ?? column.id;
-      const original = cell.row.original;
-      const current = (original as Record<string, unknown>)[field];
-      const kindValue = policy.kindValue(cell.row.id, column.id, current);
-      const prepared = prepareCellValue(column, kindValue, "");
-      if (!prepared.ok && !policy.keepInvalid) {
-        return { ok: false, error: `Cut rejected: ${prepared.message}` };
-      }
       edits.push({ rowId: cell.row.id, columnId: column.id, value: "" });
     }
   }

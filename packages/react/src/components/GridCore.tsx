@@ -46,7 +46,7 @@ import type {
 import { EditorCell } from "./EditorCell.js";
 import { CellError, EDITOR_STYLE, EditorError } from "./EditorError.js";
 import { cellKind } from "./columnValidate.js";
-import { prepareCellValue, STRICT_POLICY, type EditPolicy } from "../editing/cellValue.js";
+import { prepareCellValue, type EditPolicy } from "../editing/cellValue.js";
 import { readFormBinding, type GridFormBinding } from "../form/binding.js";
 import { copySelection, cutSelection, type ClipboardTable } from "../clipboard/clipboard.js";
 import { pasteTsv } from "../clipboard/paste.js";
@@ -172,7 +172,7 @@ export function GridCore<TData extends RowData>({
   className,
   overscan = DEFAULT_OVERSCAN,
   rowHeight = DEFAULT_ROW_HEIGHT,
-  onDataChange,
+  onDataChange: onDataChangeProp,
   activeCell: activeCellProp,
   defaultActiveCell,
   onActiveCellChange,
@@ -204,7 +204,7 @@ export function GridCore<TData extends RowData>({
   overscan?: number;
   /** Estimated row height in pixels before measurement. Default 35. */
   rowHeight?: number;
-  /** Called with immutable next data when an editor commits; absent means edits are not persisted. */
+  /** Called with immutable next data on every edit. Only read together with `form`: without a form the grid is read-only. */
   onDataChange?: (nextData: TData[]) => void;
   /** Controlled active cell; when provided, the consumer's value is authoritative. */
   activeCell?: CellAddress | null;
@@ -252,15 +252,12 @@ export function GridCore<TData extends RowData>({
   form?: GridFormBinding;
 }): ReactNode {
   const formState = readFormBinding(form);
+  // Edits need a form: it keeps invalid values and reports them as errors.
+  const onDataChange = formState === undefined ? undefined : onDataChangeProp;
   const errorIdPrefix = useId();
-  const policy: EditPolicy =
-    formState === undefined
-      ? STRICT_POLICY
-      : {
-          keepInvalid: true,
-          kindValue: (rowId, columnId, current) =>
-            formState.originalValue(rowId, columnId) ?? current,
-        };
+  const policy: EditPolicy = {
+    kindValue: (rowId, columnId, current) => formState?.originalValue(rowId, columnId) ?? current,
+  };
   const scrollRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLTableSectionElement>(null);
   const bodyRef = useRef<HTMLTableSectionElement>(null);
@@ -779,7 +776,7 @@ export function GridCore<TData extends RowData>({
         return;
       }
       const origin = selectionOrigin();
-      cutSelection(table as unknown as ClipboardTable<TData>, columns, writeEdits, policy)
+      cutSelection(table as unknown as ClipboardTable<TData>, columns, writeEdits)
         .then((result) => {
           if (!result.ok) {
             reportError(result.error ?? "Clipboard cut failed");
@@ -1003,7 +1000,6 @@ export function GridCore<TData extends RowData>({
       columns,
       displayedRows: displayedRows.map((row) => ({ id: row.id, original: row.original as TData })),
       write: (edits) => writeEdits(edits, !rowsMayMove),
-      policy,
     });
     if (!result.ok) {
       reportError(result.error ?? "Fill failed");

@@ -35,20 +35,20 @@ Dependency direction: `apps/playground` → `@gridly/react` → `@gridly/core`. 
 
 ### Edits and data flow
 
-`data` is always consumer-owned. The public `Grid` (`components/Grid.tsx`) picks its mode from its columns: read-only with no `editable` column, a form (it runs `useGridForm` itself and takes `onSubmit`) with one, and a form you run yourself when given `useGridForm`'s `gridProps`. The engine is `GridCore` (`components/GridCore.tsx`), internal: every edit builds a new array and calls `onDataChange(nextData)`, which the form supplies. Engine tests import it as `GridCore`. See `docs/API.md` section 36.
+`data` is always consumer-owned. The public `Grid` (`components/Grid.tsx`) picks its mode from its columns: read-only with no `editable` column, a form (it runs `useGridForm` itself and takes `onSubmit`) with one, and a form you run yourself when given `useGridForm`'s `gridProps`. The engine is `GridCore` (`components/GridCore.tsx`), internal: every edit builds a new array and calls `onDataChange(nextData)`, which the form supplies; without a form binding it is read-only. Engine tests that edit use `EditGrid` (`packages/react/src/testing/editGrid.tsx`), which runs it inside a real `useGridForm`; read-only tests import `GridCore`. See `docs/API.md` section 36.
 
 Every edit goes through `writeEdits` in `packages/react/src/components/GridCore.tsx`. It applies the edits all-or-nothing with `writeCells` (`packages/react/src/data/writeCells.ts`, built on core's `applyBatch`), records one undo step and calls `onDataChange`. Put new commit behavior there, and send any new kind of edit through it.
 
-`writeEdits` does not validate; each caller validates first, so a change to validation has to cover all of them:
+`writeEdits` does not validate; each caller prepares its values first, so a change to validation or conversion has to cover all of them:
 
 - Editor commit: `commitEditor` in `GridCore.tsx`. Custom editors (`renderEditor`) validate in `commitCustomEditor` first; the built-in `EditorCell` validates itself.
-- Cut: `cutSelection` in `packages/react/src/clipboard/clipboard.ts`.
-- Paste: `pasteTsv` in `packages/react/src/clipboard/paste.ts`.
-- Drag to fill: `fillCells` in `packages/react/src/fill/fillCells.ts`.
+- Cut: `cutSelection` in `packages/react/src/clipboard/clipboard.ts` writes empty strings.
+- Paste: `pasteTsv` in `packages/react/src/clipboard/paste.ts` converts text with `prepareCellValue`.
+- Drag to fill: `fillCells` in `packages/react/src/fill/fillCells.ts` copies values unchanged.
 
-Cut, paste and fill skip read-only columns, and one invalid value rejects the whole operation.
+Cut, paste and fill skip read-only columns and keep invalid values; the form reports them as cell errors.
 
-Undo and redo (`stepHistory` in `GridCore.tsx`) use core's `TransactionHistory` and `replayHistory`. They compare the recorded values with the current `data` first, because the consumer may have rejected or changed an edit, and they do not validate again. See `docs/API.md` section 27.
+Undo and redo (`stepHistory` in `GridCore.tsx`) use core's `TransactionHistory` and `replayHistory`. They compare the recorded values with the current `data` first, because `reset` or a new `data` array may have replaced the rows, and they do not validate again. See `docs/API.md` section 27.
 
 A column's data field is always `accessorKey ?? id`. Validation precedence is `validate`, then `schema` (Zod), then the default for the editor kind.
 

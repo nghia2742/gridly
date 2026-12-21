@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import { createElement } from "react";
-import { GridCore as Grid } from "./GridCore.js";
+import { EditGrid as Grid } from "../testing/editGrid.js";
 import type { GridColumnDef } from "./types.js";
 
 beforeAll(() => {
@@ -109,30 +109,11 @@ describe("active-cell editor lifecycle", () => {
     );
     fireEvent.doubleClick(tdOf("30"));
     const editor = document.querySelector("td.gridly-cell-editing input") as HTMLInputElement;
-    expect(editor?.getAttribute("type")).toBe("number");
+    expect(editor?.getAttribute("inputmode")).toBe("decimal");
     fireEvent.change(editor, { target: { value: "31" } });
     fireEvent.keyDown(editor, { key: "Enter" });
     await waitFor(() => expect(document.querySelector("td.gridly-cell-editing")).toBeNull());
     expect(committed[0]?.[0]?.age).toBe(31);
-    cleanup();
-  });
-
-  it("blur cancels the editor", async () => {
-    const committed: User[][] = [];
-    render(
-      createElement(Grid<User>, {
-        data: users,
-        columns,
-        getRowId: (row) => row.id,
-        onDataChange: (next) => committed.push(next),
-      }),
-    );
-    fireEvent.doubleClick(tdOf("Alpha"));
-    const editor = document.querySelector("td.gridly-cell-editing input") as HTMLInputElement;
-    fireEvent.change(editor, { target: { value: "BLUR" } });
-    fireEvent.blur(editor);
-    await waitFor(() => expect(document.querySelector("td.gridly-cell-editing")).toBeNull());
-    expect(committed.length).toBe(0);
     cleanup();
   });
 
