@@ -374,8 +374,9 @@ Derived defaults: `selection-bg`, `active-bg`, `fill-target-bg` and `invalid-bg`
 
 - Automatically, when the system prefers dark (`@media (prefers-color-scheme: dark)`), unless the root element has `data-gridly-theme="light"` or class `light`.
 - Forced, on the root or on any wrapper, with `data-gridly-theme="dark"` or class `dark`.
+- Forced light, on the root or on any wrapper, with `data-gridly-theme="light"` or class `light`. On the root it also stops the system-dark rule; on a wrapper it restores the light palette inside a dark page.
 
-The dark rules use `:where()`, so they have zero specificity and your overrides still win. A forced light palette is only supported on the root; a light wrapper inside a dark page needs its own token overrides. The dark block also sets `color-scheme: dark`, so native controls and scrollbars follow. A theme you write has to cover dark mode itself (the playground themes declare a `.dark` variant).
+The dark rules use `:where()`, so they have zero specificity and your overrides still win. The dark block also sets `color-scheme: dark`, so native controls and scrollbars follow. A theme you write has to cover dark mode itself (the playground themes declare a `.dark` variant).
 
 Example override (playground demonstrates this pattern with a theme toggle):
 

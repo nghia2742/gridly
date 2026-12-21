@@ -35,6 +35,7 @@ const mediaBlock = styles.slice(
   styles.indexOf("@media (prefers-color-scheme: dark)"),
   styles.indexOf(':where([data-gridly-theme="dark"], .dark) {'),
 );
+const lightWrapperBlock = blockAfter(':where([data-gridly-theme="light"], .light):not(:root) {');
 const themes = { light: declarations(lightBlock), dark: declarations(darkBlock) };
 
 const toLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
@@ -124,6 +125,15 @@ describe("default theme palette", () => {
     expect([...themes.dark.keys()].filter((k) => k.startsWith("--gridly-color-")).sort()).toEqual(
       [...themes.light.keys()].filter((k) => k.startsWith("--gridly-color-")).sort(),
     );
+  });
+
+  it("repeats the light palette for a light wrapper inside a dark page", () => {
+    const wrapper = declarations(lightWrapperBlock);
+    for (const [name, value] of themes.light) {
+      if (name.startsWith("--gridly-color-") || name === "--gridly-focus-ring-color") {
+        expect(wrapper.get(name), name).toBe(value);
+      }
+    }
   });
 
   it("applies the dark palette from the system unless the root is forced light", () => {

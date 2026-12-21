@@ -30,7 +30,7 @@ const abilities: Ability[] = [
   { verb: "reorder", how: "Drag a header to its new place", guide: columnsGuide },
   {
     verb: "theme",
-    how: "Set a few CSS variables",
+    how: "Set a few CSS variables, or go dark",
     guide: { href: "/docs/theming", label: "Theming" },
   },
 ].map((ability) => ({ ...ability, id: ability.verb, score: null }));

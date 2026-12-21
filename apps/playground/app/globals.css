@@ -2,7 +2,8 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+/* Dark inside the .dark root or a data-gridly-theme="dark" wrapper, unless a light wrapper is closer. */
+@custom-variant dark (&:is(.dark *, [data-gridly-theme="dark"] *):not([data-gridly-theme="light"] *));
 
 /* Playground and docs shell styles. Gridly itself is styled by @gridly/themes/styles.css. */
 
@@ -144,6 +145,29 @@ body {
   --gridly-spacing-cell-x: 1rem;
   --gridly-spacing-cell-y: 0.5rem;
   --gridly-border-radius: 8px;
+}
+
+/* A grid forced to a palette on its own, whatever the page is. */
+.demo-grid.demo-grid--dark {
+  --demo-accent: #8b95ff;
+  --gridly-color-selection-bg: color-mix(in oklab, var(--demo-accent) 28%, var(--gridly-color-bg));
+  --gridly-color-active-bg: color-mix(in oklab, var(--demo-accent) 8%, var(--gridly-color-bg));
+  --gridly-color-fill-target-bg: color-mix(
+    in oklab,
+    var(--demo-accent) 16%,
+    var(--gridly-color-bg)
+  );
+}
+
+.demo-grid.demo-grid--light {
+  --demo-accent: #1f2de6;
+  --gridly-color-selection-bg: color-mix(in oklab, var(--demo-accent) 20%, var(--gridly-color-bg));
+  --gridly-color-active-bg: color-mix(in oklab, var(--demo-accent) 6%, var(--gridly-color-bg));
+  --gridly-color-fill-target-bg: color-mix(
+    in oklab,
+    var(--demo-accent) 11%,
+    var(--gridly-color-bg)
+  );
 }
 
 .dark .demo-grid--custom {

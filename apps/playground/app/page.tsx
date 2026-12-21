@@ -117,8 +117,9 @@ export default function HomePage() {
             Looks like your app
           </h2>
           <p className="mt-6 max-w-[40ch] text-lg leading-normal">
-            Colours, spacing, borders and type are CSS variables. Cells render your own components,
-            like these status badges. The library needs no Tailwind.
+            Colours, spacing, borders and type are CSS variables. Light and dark mode are built in,
+            and you can force either one. Cells render your own components, like these status
+            badges. The library needs no Tailwind.
           </p>
           <p className="mt-4 text-lg">
             <Link href="/docs/theming" className={textLink}>
@@ -127,7 +128,11 @@ export default function HomePage() {
           </p>
         </div>
         <div className="min-w-0 lg:col-span-8">
-          <DirectoryGridDemo defaultCustomTheme showThemeToggle className="bg-(--gridly-color-bg) p-0" />
+          <DirectoryGridDemo
+            defaultCustomTheme
+            showThemeToggle
+            className="bg-(--gridly-color-bg) p-0"
+          />
         </div>
       </section>
 

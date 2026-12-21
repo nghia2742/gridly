@@ -164,6 +164,47 @@
   --gridly-focus-ring-color: var(--gridly-color-active-ring);
 }
 
+/* Light palette again, for a light wrapper inside a dark page (or a dark system). */
+:where([data-gridly-theme="light"], .light):not(:root) {
+  color-scheme: light;
+  --gridly-color-bg: #ffffff;
+  --gridly-color-text: #25292f;
+  --gridly-color-muted: #5f646a;
+  --gridly-color-border: #d9dfe6;
+  --gridly-color-header-bg: #e6ecf3;
+  --gridly-color-header-text: #12161b;
+  --gridly-color-row-hover-bg: #edf3fb;
+  --gridly-color-selection-bg: color-mix(
+    in oklab,
+    var(--gridly-color-active-ring) 20%,
+    var(--gridly-color-bg)
+  );
+  --gridly-color-active-bg: color-mix(
+    in oklab,
+    var(--gridly-color-active-ring) 6%,
+    var(--gridly-color-bg)
+  );
+  --gridly-color-active-ring: #2c57cd;
+  --gridly-color-fill-target-bg: color-mix(
+    in oklab,
+    var(--gridly-color-active-ring) 11%,
+    var(--gridly-color-bg)
+  );
+  --gridly-color-fill-target-border: var(--gridly-color-active-ring);
+  --gridly-color-fill-handle: var(--gridly-color-active-ring);
+  --gridly-color-control-bg: #ffffff;
+  --gridly-color-control-border: #b2b8bf;
+  --gridly-color-error: #b71824;
+  --gridly-color-pin-shadow: rgb(31 42 56 / 18%);
+  --gridly-color-changed-marker: #c8800d;
+  --gridly-color-invalid-bg: color-mix(
+    in oklab,
+    var(--gridly-color-error) 8%,
+    var(--gridly-color-bg)
+  );
+  --gridly-focus-ring-color: var(--gridly-color-active-ring);
+}
+
 .gridly-grid {
   box-sizing: border-box;
   color: var(--gridly-color-text);

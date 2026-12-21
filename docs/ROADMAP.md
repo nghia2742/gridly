@@ -24,12 +24,12 @@ Phases run in order and take precedence over the MVP lists and week plan below. 
 **Exit criteria:** findings are written down, and the goal is confirmed or revised before Phase 2 starts.
 
 ### Phase 2 — Table as a form
-All items: no issue yet.
-- Track changed cells and collect edits until submit.
-- Keep a grid-wide error list that stays attached to the right rows through sorting and filtering.
-- Define submit behavior, including errors in rows hidden by a filter.
-- Add async validation per column.
-- Define how multi-cell paste and drag to fill treat invalid values; today one invalid value rejects the whole paste.
+GRID-031 (shared validation) comes first; GRID-038 verifies the exit criteria.
+- Track changed cells and collect edits until submit (GRID-032).
+- Keep a grid-wide error list that stays attached to the right rows through sorting and filtering (GRID-034, GRID-035).
+- Define submit behavior, including errors in rows hidden by a filter (GRID-036).
+- Add async validation per column (GRID-037).
+- Define how multi-cell paste and drag to fill treat invalid values; today one invalid value rejects the whole paste (GRID-033).
 
 **Exit criteria:** a user can paste a block containing errors, find and fix them, and submit all changes once.
 
