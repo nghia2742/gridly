@@ -127,16 +127,14 @@ test("Chinese composition on a cell: arrows inside a composition do not move the
   await expect(input(page)).toBeFocused();
   await compose(cdp, "zhong");
   await page.evaluate(() => {
-    document
-      .querySelector(".gridly-editor-input")
-      ?.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: "ArrowDown",
-          keyCode: 229,
-          isComposing: true,
-          bubbles: true,
-        }),
-      );
+    document.querySelector(".gridly-editor-input")?.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "ArrowDown",
+        keyCode: 229,
+        isComposing: true,
+        bubbles: true,
+      }),
+    );
   });
   await expect(input(page)).toBeVisible();
   await confirm(cdp, "中");
