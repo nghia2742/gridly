@@ -34,6 +34,27 @@ describe("CI contract", () => {
     expect(scripts.consumer).toMatch(/run build && node scripts\/consumer-fixture\.mjs$/);
   });
 
+  it("runs on pushes to main and develop", () => {
+    const workflow = readFileSync(workflowPath, "utf8");
+    expect(workflow).toMatch(/push:\n\s+branches: \[main, develop\]/);
+  });
+
+  it("lets only release/* branches merge into main", () => {
+    const policyPath = join(process.cwd(), ".github", "workflows", "branch-policy.yml");
+    expect(existsSync(policyPath)).toBe(true);
+    const policy = readFileSync(policyPath, "utf8");
+    // The main ruleset requires this job by name.
+    expect(policy).toContain("release-branch-only:");
+    expect(policy).toMatch(/pull_request:\n\s+branches: \[main\]/);
+    // Re-run when someone retargets an open pull request to main.
+    expect(policy).toContain("edited");
+    expect(policy).toContain("release/*)");
+    expect(policy).toContain("exit 1");
+    // The branch name reaches the script through the environment, never spliced in.
+    expect(policy).toContain("HEAD_REF: ${{ github.head_ref }}");
+    expect(policy.split("run: |")[1]).not.toContain("${{");
+  });
+
   it("runs the end-to-end journeys against a build", () => {
     const workflow = readFileSync(workflowPath, "utf8");
     expect(workflow).toContain("playwright install");

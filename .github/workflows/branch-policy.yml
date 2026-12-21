@@ -1,0 +1,28 @@
+name: branch-policy
+
+# main only takes release branches: feature, fix and docs branches go to develop,
+# and develop reaches main through release/<version>. GitHub cannot restrict the
+# source branch of a pull request on its own, so the main ruleset requires this check.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited]
+
+permissions: {}
+
+jobs:
+  release-branch-only:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Only release/* may merge into main
+        env:
+          # Passed through the environment, never spliced into the script.
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          case "$HEAD_REF" in
+            release/*) echo "OK: $HEAD_REF -> main" ;;
+            *)
+              echo "::error::Only release/* branches can merge into main (this one is '$HEAD_REF'). Open the pull request against develop."
+              exit 1
+              ;;
+          esac

@@ -80,7 +80,7 @@ The public playground runs on Vercel at <https://gridly-beta.vercel.app>. `apps/
 3. Add the environment variable `ENABLE_EXPERIMENTAL_COREPACK=1`, so Vercel uses the pnpm version in the root `packageManager` field.
 4. Set the Node.js version to 22.x and deploy.
 
-After that, every push to `main` deploys to production, and every pull request gets a preview URL. No secrets are needed: the GitHub star count is fetched without a token and cached for an hour.
+Keep **Settings → Git → Production Branch** on `main`. Then a release, which merges into `main`, deploys to production; `develop` and every pull request get a preview URL. No secrets are needed: the GitHub star count is fetched without a token and cached for an hour.
 
 ## Tests
 
@@ -91,15 +91,17 @@ After that, every push to `main` deploys to production, and every pull request g
 
 ## Branches, commits and pull requests
 
-1. Branch from the latest `main`, named `feat/<issue-id>-<short-description>`, `fix/...` or `refactor/...`, for example `feat/grid-001-pnpm-workspace`. One task per branch.
+`develop` is the default branch, where work comes together; `main` only holds released code and takes pull requests from `release/*` branches alone (see [`docs/RELEASE.md`](docs/RELEASE.md)).
+
+1. Branch from the latest `develop`, named `feat/<issue-id>-<short-description>`, `fix/...`, `refactor/...` or `docs/...`, for example `feat/grid-001-pnpm-workspace`. One task per branch.
 2. Keep commits focused on that task. Do not add a dependency without agreeing it in the issue first.
 3. Before you open the pull request, run `pnpm lint`, `pnpm typecheck` and `pnpm test`, plus `pnpm build` and `pnpm e2e` when you change UI behavior.
 4. Update `docs/API.md` and the documentation pages when public behavior changes.
-5. Open the pull request against `main` and fill in the template. A maintainer reviews and merges it.
+5. Open the pull request against `develop` and fill in the template. A maintainer reviews and merges it. A pull request into `main` from anything but a `release/*` branch fails the `branch-policy` check.
 
 ## CI
 
-GitHub Actions run on pull requests and on pushes to `main`: install with a frozen lockfile, lint, typecheck, test, build and the end-to-end journeys. Any failing job fails CI. Dependencies are cached through `actions/setup-node` with `cache: pnpm`.
+GitHub Actions run on pull requests and on pushes to `main` and `develop`: install with a frozen lockfile, lint, typecheck, test, build, the clean-consumer install and the end-to-end journeys. Pull requests into `main` also run `branch-policy`, which passes only for `release/*` branches. Any failing job fails CI. Dependencies are cached through `actions/setup-node` with `cache: pnpm`.
 
 ## License
 
