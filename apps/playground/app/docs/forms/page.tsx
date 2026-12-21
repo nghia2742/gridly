@@ -36,6 +36,13 @@ export function ProductForm({ products }: { products: Product[] }) {
   );
 }`;
 
+const shortCode = `<Grid
+  data={products}
+  columns={columns}
+  getRowId={(row) => row.id}
+  onSubmit={({ changedRows }) => saveProducts(changedRows)}
+/>`;
+
 const changesCode = `form.changes;
 // [{ rowId: "r2", columnId: "stock", previous: 80, next: 95 }]
 
@@ -63,9 +70,20 @@ export default function FormsDocsPage() {
         <FormDemo />
       </DocsSection>
 
+      <DocsSection title="The short way">
+        <p>
+          A grid with at least one <code>editable</code> column is already a form. Declare{" "}
+          <code>onSubmit</code> and you get change tracking, error marks, undo, and a bar with the
+          changed-cell count, Discard, Save and the error list. A grid with no editable column is a
+          read-only table. Hide the bar with <code>actions={"{false}"}</code> or replace it with{" "}
+          <code>renderActions</code>.
+        </p>
+        <CodeBlock title="product-form.tsx" code={shortCode} />
+      </DocsSection>
+
       <DocsSection title="Set up a form">
         <p>
-          <code>useGridForm</code> holds the draft of the table. Spread its <code>gridProps</code>{" "}
+          To build your own toolbar, run the form yourself. <code>useGridForm</code> holds the draft of the table. Spread its <code>gridProps</code>{" "}
           onto <code>Grid</code>: they pass <code>data</code>, <code>columns</code>,{" "}
           <code>getRowId</code>, <code>onDataChange</code> and the <code>form</code> binding.
           <code> getRowId</code> is required, because changes are matched to rows by ID.

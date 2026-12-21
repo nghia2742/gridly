@@ -16,8 +16,7 @@ export interface PlaygroundSettings {
   inspector: boolean;
   csv: boolean;
   code: boolean;
-  // Form mode and what it pretends the server does.
-  form: boolean;
+  // What the form pretends the server does.
   asyncEmail: boolean;
   latency: number;
   failRate: number;
@@ -39,7 +38,6 @@ export const defaultSettings: PlaygroundSettings = {
   inspector: true,
   csv: true,
   code: false,
-  form: false,
   asyncEmail: true,
   latency: 800,
   failRate: 0,

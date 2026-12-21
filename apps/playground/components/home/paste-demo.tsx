@@ -61,7 +61,7 @@ const firstPriceSelected: GridCellSelectionState = [
 
 /** A spreadsheet range to copy, and a grid to paste it into with the real clipboard. */
 export function PasteDemo() {
-  const [products, setProducts] = useState(initialProducts);
+  const [products] = useState(initialProducts);
   const [activeCell, setActiveCell] = useState<typeof firstPrice | null>(firstPrice);
   const [selection, setSelection] = useState(firstPriceSelected);
   const [withMistake, setWithMistake] = useState(false);
@@ -134,7 +134,7 @@ export function PasteDemo() {
             : copied === "failed"
               ? "The browser did not allow copying. Select cells in any spreadsheet and copy those."
               : withMistake
-                ? "Copy and paste again. One bad price stops the whole paste, so nothing is half updated."
+                ? "Copy and paste again. A bad price stays in its cell, marked, so you can fix it."
                 : "Then paste them into the table. Ctrl+Z takes the whole paste back in one step."}
         </p>
       </div>
@@ -147,7 +147,7 @@ export function PasteDemo() {
           data={products}
           columns={columns}
           getRowId={(row) => row.id}
-          onDataChange={setProducts}
+          actions={false}
           activeCell={activeCell}
           onActiveCellChange={setActiveCell}
           cellSelection={selection}

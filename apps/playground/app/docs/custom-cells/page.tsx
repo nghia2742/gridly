@@ -118,13 +118,13 @@ export default function CustomCellsDocsPage() {
         <ul>
           <li>
             <code>commit(value)</code> validates through <code>validate</code>, <code>schema</code>,
-            then the default; a valid value builds immutable next data, calls{" "}
-            <code>onDataChange</code>, and closes the editor.
+            then the default; a valid value is written to the form draft and the editor
+            closes.
           </li>
           <li>
             An invalid commit keeps the editor open, exposes the message through <code>error</code>,
             and renders an accessible <code>role=&quot;alert&quot;</code> message.{" "}
-            <code>onDataChange</code> is not called.
+            Nothing is written to the draft.
           </li>
           <li>
             <code>cancel()</code> closes without committing. The custom editor owns Enter, Escape,

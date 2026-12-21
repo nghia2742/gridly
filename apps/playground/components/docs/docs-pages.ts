@@ -30,7 +30,7 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
           {
             id: "render-your-first-grid",
             title: "Render your first grid",
-            keywords: "quick start data columns getRowId onDataChange next.js use client",
+            keywords: "quick start data columns getRowId onSubmit next.js use client",
           },
           { id: "current-limits", title: "Current limits", keywords: "height async dark hide" },
           { id: "next-steps", title: "Next steps" },
@@ -60,7 +60,7 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
           {
             id: "commit-and-cancel",
             title: "Commit and cancel",
-            keywords: "enter escape tab blur save onDataChange",
+            keywords: "enter escape tab blur save onSubmit",
           },
         ],
       },
@@ -187,6 +187,11 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         icon: "form",
         sections: [
           { id: "try-it", title: "Try it", keywords: "demo example" },
+          {
+            id: "the-short-way",
+            title: "The short way",
+            keywords: "onSubmit actions renderActions editable read-only",
+          },
           {
             id: "set-up-a-form",
             title: "Set up a form",
@@ -324,7 +329,7 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
           {
             id: "props",
             title: "Grid props",
-            keywords: "data columns getRowId className overscan rowHeight onDataChange",
+            keywords: "data columns getRowId className overscan rowHeight onSubmit actions",
           },
           {
             id: "columns",

@@ -24,7 +24,7 @@ return (
     data={rows}
     columns={columns}
     getRowId={(row) => row.id}
-    onDataChange={setRows}
+    onSubmit={({ data }) => setRows(data)}
   />
 );`;
 
@@ -55,16 +55,15 @@ export default function FillUndoDocsPage() {
             left alone.
           </li>
           <li>
-            Every value is validated first. One invalid value rejects the whole fill and shows the
-            reason in the grid.
+            Every value is written. Cells that reject it are marked as errors with their reason.
           </li>
           <li>
-            Releasing the pointer makes one <code>onDataChange</code> call and one undo step.{" "}
+            Releasing the pointer makes one change to the draft and one undo step.{" "}
             <Keys>Escape</Keys> cancels the drag.
           </li>
         </ul>
         <p>
-          The handle appears only when the grid has <code>onDataChange</code>, one range is
+          The handle appears only when the grid has an editable column, one range is
           selected, that range has an editable column, and no editor is open. It needs a pointer;
           from the keyboard, copy and paste do the same work.
         </p>
@@ -78,7 +77,7 @@ export default function FillUndoDocsPage() {
           recorded.
         </p>
         <p>
-          Both build new data and call <code>onDataChange</code>, like any other edit. They also
+          Both change the draft like any other edit. They also
           reach rows that a filter hides now. Afterwards the first visible cell of the step becomes
           active. The grid keeps the last 100 steps, and a new edit after an undo clears the steps
           you could redo.

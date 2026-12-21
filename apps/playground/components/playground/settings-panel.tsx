@@ -99,7 +99,7 @@ export function SettingsPanel({
   settings: PlaygroundSettings;
   onChange: Change;
 }) {
-  const offForm = !settings.form;
+  const offForm = !settings.editable;
   return (
     <div
       role="group"
@@ -143,13 +143,7 @@ export function SettingsPanel({
         ))}
       </Group>
 
-      <Group title="Form mode">
-        <Toggle
-          name="form"
-          label="Edit as a form (useGridForm)"
-          settings={settings}
-          onChange={onChange}
-        />
+      <Group title="Save and server checks">
         <Toggle
           name="asyncEmail"
           label="Check emails on the server"

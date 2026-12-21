@@ -47,7 +47,7 @@ export default function SelectionClipboardDocsPage() {
       <DocsSection title="Try it">
         <DemoCaption>
           Drag across a few cells and press <Keys>Ctrl/Cmd + C</Keys>, then paste them elsewhere. To
-          try cut, use Team cells: the other columns reject an empty value.
+          try cut, use any cell; a column that needs a value marks the emptied cell as an error.
         </DemoCaption>
         <DirectoryGridDemo />
       </DocsSection>
@@ -89,7 +89,7 @@ export default function SelectionClipboardDocsPage() {
       <DocsSection title="Copy, cut and paste">
         <p>
           The clipboard holds tab-separated text (TSV), the format spreadsheets use. Cut and paste
-          change your data through one <code>onDataChange</code> call and are one undo step each.
+          change the draft in one step and are one undo step each.
         </p>
         <ul>
           <li>
@@ -99,11 +99,11 @@ export default function SelectionClipboardDocsPage() {
           </li>
           <li>
             <strong>Paste checks every value first.</strong> Text for a number column is turned into
-            a number. If one value is invalid, nothing is pasted and the grid shows the reason.
+            a number. An invalid value is still pasted, marked as an error with its reason, so a block can be fixed cell by cell.
           </li>
           <li>
             <strong>Cut</strong> replaces the cells with an empty string. If a column rejects an
-            empty value, the whole cut is rejected, so number columns usually cannot be cut.
+            empty value, the cell is marked as an error until it is filled.
           </li>
           <li>
             <strong>Read-only columns</strong> are copied but never changed. If no cell in the
