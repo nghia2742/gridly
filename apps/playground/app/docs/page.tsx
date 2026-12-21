@@ -33,7 +33,9 @@ export function MembersGrid({ initialMembers }: { initialMembers: Member[] }) {
   );
 }`;
 
-const installCode = `npm install @niano/gridly @niano/gridly-themes`;
+const installCode = `npm install @niano/gridly @niano/gridly-themes
+# only if you pass a Zod schema to a column:
+npm install zod`;
 
 export default function DocsGettingStartedPage() {
   return (

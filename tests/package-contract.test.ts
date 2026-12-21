@@ -94,9 +94,23 @@ describe("package manifests", () => {
 
   it("declares React and React DOM as peers and never as dependencies", () => {
     const react = manifest("react");
-    expect(react.peerDependencies).toEqual({ react: "^19.0.0", "react-dom": "^19.0.0" });
+    expect(react.peerDependencies).toEqual({
+      react: "^19.0.0",
+      "react-dom": "^19.0.0",
+      zod: "^3.25.0 || ^4",
+    });
     expect(Object.keys(react.dependencies ?? {})).not.toContain("react");
     expect(Object.keys(react.dependencies ?? {})).not.toContain("react-dom");
+    expect(manifest("core").peerDependencies).toBeUndefined();
+  });
+
+  it("declares Zod as an optional peer for the column schema, never as a dependency", () => {
+    const pkg = JSON.parse(readFileSync(join(packageDir("react"), "package.json"), "utf8"));
+    expect(pkg.peerDependencies.zod).toBe("^3.25.0 || ^4");
+    expect(pkg.peerDependenciesMeta).toEqual({ zod: { optional: true } });
+    expect(Object.keys(pkg.dependencies ?? {})).not.toContain("zod");
+    // The repo's own tests and the playground still use it.
+    expect(pkg.devDependencies.zod).toBeDefined();
     expect(manifest("core").peerDependencies).toBeUndefined();
   });
 
@@ -125,7 +139,7 @@ describe("built packages", () => {
   it("export only the intended runtime API", async () => {
     const react = await import(join(packageDir("react"), "dist/index.js"));
     expect(Object.keys(react).sort()).toEqual(
-      ["Grid", "GridErrorList", "exportCsv", "importCsv", "useGridForm"].sort(),
+      ["Grid", "GridErrorList", "exportCsv", "importCsv", "csvParsers", "useGridForm"].sort(),
     );
   });
 
@@ -147,6 +161,16 @@ describe("built packages", () => {
     }
     // React itself is imported, so it must be declared as a peer.
     expect(manifest("react").peerDependencies).toHaveProperty("react");
+  });
+
+  it("never import zod from dist: schemas are matched by shape, so Zod is optional", () => {
+    for (const name of ["react", "core"]) {
+      const dist = join(packageDir(name), "dist");
+      for (const file of [...filesUnder(dist, ".js"), ...filesUnder(dist, ".d.ts")]) {
+        expect(importedPackages(file), relative(root, file)).not.toContain("zod");
+        expect(readFileSync(file, "utf8"), relative(root, file)).not.toMatch(/["']zod["']/);
+      }
+    }
   });
 
   it("contain no test or test-helper files", () => {

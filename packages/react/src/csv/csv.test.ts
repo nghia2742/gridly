@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { exportCsv, importCsv } from "./csv.js";
+import { exportCsv, importCsv, csvParsers } from "./csv.js";
 import type { GridColumnDef } from "../components/types.js";
 
 type User = { id: string; name: string; age: number };
@@ -184,5 +184,152 @@ describe("csv round-trips through the grid helpers", () => {
     const result = importCsv(csv, columns, { hasHeaderRow: true });
     expect(result.ok).toBe(true);
     expect(result.rows).toEqual([{ name: 'He said "hi", ok', age: "30" }]);
+  });
+});
+
+describe("importCsv typed conversion", () => {
+  const typed: GridColumnDef[] = [
+    { id: "name", accessorKey: "name", header: "Name" },
+    { id: "age", accessorKey: "age", header: "Age", editor: "number" },
+  ];
+
+  it("keeps text columns as strings", () => {
+    const result = importCsv("1,2", [{ id: "a" }, { id: "b" }]);
+    expect(result.rows).toEqual([{ a: "1", b: "2" }]);
+  });
+
+  it("converts number-editor columns by default, like paste", () => {
+    const result = importCsv("Ada, 36 \nBob,4.5", typed);
+    expect(result.ok).toBe(true);
+    expect(result.errors).toEqual([]);
+    expect(result.rows).toEqual([
+      { name: "Ada", age: 36 },
+      { name: "Bob", age: 4.5 },
+    ]);
+  });
+
+  it("keeps raw text and reports row and column for text that is not a number", () => {
+    const result = importCsv("Name,Age\nAda,abc\nBob,\nCy,7", typed, { hasHeaderRow: true });
+    expect(result.ok).toBe(true);
+    expect(result.rows).toEqual([
+      { name: "Ada", age: "abc" },
+      { name: "Bob", age: "" },
+      { name: "Cy", age: 7 },
+    ]);
+    expect(result.errors).toEqual([
+      { row: 2, column: "age", message: "Row 2, column Age: Invalid number" },
+      { row: 3, column: "age", message: "Row 3, column Age: Invalid number" },
+    ]);
+  });
+
+  it("does not report a value the column validator rejects (the form does)", () => {
+    const columns: GridColumnDef[] = [
+      { id: "age", editor: "number", validate: (v) => ((v as number) < 0 ? "Too small" : null) },
+    ];
+    const result = importCsv("-1", columns);
+    expect(result.errors).toEqual([]);
+    expect(result.rows).toEqual([{ age: -1 }]);
+  });
+
+  it("uses a parser over the default and keys values by accessorKey", () => {
+    const columns: GridColumnDef[] = [
+      { id: "when", accessorKey: "joined", editor: "number" },
+      { id: "ok", accessorKey: "active" },
+    ];
+    const result = importCsv("2024-05-01,TRUE", columns, {
+      parsers: { when: csvParsers.isoDate, ok: csvParsers.boolean },
+    });
+    expect(result.errors).toEqual([]);
+    expect(result.rows).toEqual([{ joined: new Date("2024-05-01"), active: true }]);
+  });
+
+  it("reports a throwing parser and keeps the text", () => {
+    const columns: GridColumnDef[] = [{ id: "ok" }, { id: "when" }];
+    const result = importCsv("yes,2024-13-45\ntrue,2024-05-01", columns, {
+      parsers: { ok: csvParsers.boolean, when: csvParsers.isoDate },
+    });
+    expect(result.ok).toBe(true);
+    expect(result.rows?.[0]).toEqual({ ok: "yes", when: "2024-13-45" });
+    expect(result.errors.map((e) => [e.row, e.column, e.message])).toEqual([
+      [1, "ok", "Row 1, column ok: Invalid boolean"],
+      [1, "when", "Row 1, column when: Invalid ISO date"],
+    ]);
+  });
+
+  it("reports a parser that throws a non-Error", () => {
+    const result = importCsv("x", [{ id: "a" }], {
+      parsers: {
+        a: () => {
+          throw "boom";
+        },
+      },
+    });
+    expect(result.errors[0]?.message).toBe("Row 1, column a: Invalid value");
+    expect(result.rows).toEqual([{ a: "x" }]);
+  });
+
+  it("passes blank text to parsers and keeps null/undefined results", () => {
+    const result = importCsv(",", [{ id: "a" }, { id: "b" }], {
+      parsers: {
+        a: (t) => (t === "" ? null : t),
+        b: (t) => (t === "" ? undefined : t),
+        zzz: () => 1,
+      },
+    });
+    expect(result.errors).toEqual([]);
+    expect(result.rows).toEqual([{ a: null, b: undefined }]);
+  });
+
+  it("ignores inherited parser names", () => {
+    const result = importCsv("x", [{ id: "toString" }], { parsers: {} });
+    expect(result.rows).toEqual([{ toString: "x" }]);
+  });
+
+  it("still rejects ragged rows without converting", () => {
+    const result = importCsv("a\nAda,1", typed);
+    expect(result.ok).toBe(false);
+    expect(result.rows).toBeNull();
+  });
+});
+
+describe("csvParsers", () => {
+  it("number accepts finite numbers only", () => {
+    expect(csvParsers.number(" 1.5 ")).toBe(1.5);
+    for (const bad of ["", " ", "x", "Infinity"]) expect(() => csvParsers.number(bad)).toThrow();
+  });
+
+  it("isoDate requires an ISO shape", () => {
+    expect(csvParsers.isoDate("2024-05-01T10:30:00Z").toISOString()).toBe(
+      "2024-05-01T10:30:00.000Z",
+    );
+    for (const bad of [
+      "",
+      "May 1 2024",
+      "2024-02-31x",
+      "2024-13-01",
+      "2024-02-31",
+      "2024-02-30T10:00:00Z",
+      "2024-05-01T10:00",
+    ]) {
+      expect(() => csvParsers.isoDate(bad)).toThrow();
+    }
+  });
+});
+
+describe("typed round trip", () => {
+  it("exports Date as ISO text and boolean as true/false, and imports them back", () => {
+    const rows = [{ when: new Date("2024-05-01T10:30:00Z"), ok: false, n: 3 }];
+    const columns: GridColumnDef[] = [{ id: "when" }, { id: "ok" }, { id: "n", editor: "number" }];
+    const csv = exportCsv(rows, columns, { includeHeader: false });
+    expect(csv).toBe("2024-05-01T10:30:00.000Z,false,3");
+    const back = importCsv(csv, columns, {
+      parsers: { when: csvParsers.isoDate, ok: csvParsers.boolean },
+    });
+    expect(back.errors).toEqual([]);
+    expect(back.rows).toEqual(rows);
+  });
+
+  it("exports an invalid Date as empty", () => {
+    expect(exportCsv([{ d: new Date("x") }], [{ id: "d" }], { includeHeader: false })).toBe("");
   });
 });

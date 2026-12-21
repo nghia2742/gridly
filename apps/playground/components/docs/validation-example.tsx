@@ -102,7 +102,7 @@ export function ValidationExample<TData extends object>({
         <strong>Try this:</strong> {hint}
       </p>
       <div data-ui className="site-ui-fragment min-w-0 bg-background p-2">
-        <Grid<TData> {...form.gridProps} className="demo-grid" />
+        <Grid<TData> {...form.gridProps} aria-label={`${label} grid`} className="demo-grid" />
       </div>
       {children}
       <div className="flex flex-wrap items-start gap-2">

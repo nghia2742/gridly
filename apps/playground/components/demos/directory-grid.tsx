@@ -166,6 +166,7 @@ export function DirectoryGridDemo({
         data={rows}
         columns={memberColumns}
         getRowId={(row) => row.id}
+        aria-label="Member directory"
         className={cn(
           "demo-grid",
           customTheme && "demo-grid--custom",

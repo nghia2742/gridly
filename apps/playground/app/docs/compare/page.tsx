@@ -216,7 +216,7 @@ export default function CompareDocsPage() {
         </ul>
         <p>
           These are the main ones. The full, current list, which also covers CSV values staying
-          strings and Zod version mismatches, is in the README&apos;s{" "}
+          strings, is in the README&apos;s{" "}
           <Ext href={sources.gridlyReadme}>Known limitations</Ext>. See also the Current limits section of{" "}
           <Link href="/docs">Getting started</Link>.
         </p>

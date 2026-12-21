@@ -129,3 +129,41 @@ test("a server error lands on its cell and clears once the value is fixed", asyn
   await page.keyboard.press("Enter");
   await expect(bar(page)).toContainText("Saved.");
 });
+
+test("the Undo and Redo buttons step through edits through form.undo and form.redo", async ({
+  page,
+}) => {
+  const undoButton = page.getByRole("button", { name: "Undo", exact: true });
+  const redoButton = page.getByRole("button", { name: "Redo", exact: true });
+  const original = await cell(page, 0, COL.name).innerText();
+  await expect(undoButton).toBeDisabled();
+  await expect(redoButton).toBeDisabled();
+
+  await cell(page, 0, COL.name).click();
+  await typeInto(page, "First");
+  await cell(page, 1, COL.name).click();
+  await typeInto(page, "Second");
+  await expect(undoButton).toBeEnabled();
+  await expect(redoButton).toBeDisabled();
+  await expect(bar(page)).toContainText("2 changed cells");
+
+  await undoButton.click();
+  await expect(cell(page, 1, COL.name)).not.toHaveText("Second");
+  await expect(cell(page, 0, COL.name)).toHaveText("First");
+  await expect(redoButton).toBeEnabled();
+  // The click leaves focus on the button.
+  await expect(undoButton).toBeFocused();
+
+  await undoButton.click();
+  await expect(cell(page, 0, COL.name)).toHaveText(original);
+  await expect(undoButton).toBeDisabled();
+  await expect(bar(page)).toContainText("No changes");
+
+  await redoButton.click();
+  await expect(cell(page, 0, COL.name)).toHaveText("First");
+  await redoButton.click();
+  await expect(cell(page, 1, COL.name)).toHaveText("Second");
+  await expect(redoButton).toBeDisabled();
+  // The grid has the accessible name the demo gives it.
+  await expect(page.getByRole("grid", { name: "Products" })).toBeVisible();
+});

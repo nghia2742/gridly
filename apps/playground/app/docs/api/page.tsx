@@ -14,6 +14,11 @@ const gridProps = [
   ["columns", "GridColumnDef<TData>[]", "Typed column definitions (required)."],
   ["getRowId", "(row, index) => string", "Stable row ID. Default: gridly-row-<ingestIndex>."],
   ["className", "string", "Appended after the semantic gridly-grid root class."],
+  [
+    "aria-label / aria-labelledby",
+    "string",
+    "Accessible name of the grid: a text, or the ID of the element that names it. Without one the grid has no name.",
+  ],
   ["overscan", "number", "Rows rendered above and below the visible window. Default 5."],
   ["rowHeight", "number", "Estimated row height in px before measurement. Default 35."],
   [
@@ -131,7 +136,7 @@ const columnProps = [
   ["width", "number", "Initial width in px. Default 160."],
   ["minWidth / maxWidth", "number", "Limits for resizing in px. Default 60 and unlimited."],
   ["editor", '"text" | "number"', "Built-in editor kind; inferred from value when omitted."],
-  ["schema", "ZodTypeAny", "Zod schema overriding default validation."],
+  ["schema", "GridColumnSchema", "Zod schema (3.25+ or 4, or any safeParse-shaped validator) overriding default validation. Install zod yourself to use it."],
   [
     "validate",
     "(value: unknown) => string | null",
@@ -199,12 +204,17 @@ interface GridEditorContext<TData> {
 
 const csvCode = `exportCsv(rows, columns, { includeHeader?: boolean }) : string
 
-importCsv(text, columns, { hasHeaderRow?: boolean }) : {
-  ok: boolean;
-  errors: Array<{ row: number | null; message: string }>;
-  rows: Array<Record<string, string>> | null;
+importCsv(text, columns, {
+  hasHeaderRow?: boolean;
+  parsers?: Record<columnId, (text: string) => unknown>; // throw to reject a cell
+}) : {
+  ok: boolean; // false only for a malformed document
+  errors: Array<{ row: number | null; message: string; column?: string }>;
+  rows: Array<Record<string, unknown>> | null;
   header: string[] | null;
-}`;
+}
+
+csvParsers.number | csvParsers.boolean | csvParsers.isoDate`;
 
 const formCode = `useGridForm<TData>(options: {
   initialData: TData[];
@@ -225,6 +235,10 @@ interface GridForm<TData> {
   pendingCells: CellAddress[];
   isValidating: boolean;
   goToCell: (address: CellAddress) => boolean;
+  undo: () => GridHistoryOutcome;      // { status: "applied" | "empty" | "conflict" | "unmounted" }
+  redo: () => GridHistoryOutcome;
+  canUndo: boolean;
+  canRedo: boolean;
   reset: (nextData?: TData[]) => void;
 }
 
@@ -252,6 +266,7 @@ const exportedTypes = [
   "CsvImportError",
   "CsvImportOptions",
   "CsvImportResult",
+  "CsvParser",
   "GridAsyncCell",
   "GridAsyncValidate",
   "GridCellChange",
@@ -260,6 +275,7 @@ const exportedTypes = [
   "GridForm",
   "GridFormBinding",
   "GridFormGridProps",
+  "GridHistoryOutcome",
   "GridServerError",
   "GridSubmission",
   "GridSubmitOutcome",
@@ -388,6 +404,11 @@ export default function ApiReferencePage() {
           container is 400px high unless you pass <code>height</code>, and accepts a consumer class hook. Controlled and
           uncontrolled ownership is documented in{" "}
           <Link href="/docs/controlled-state">Controlled state</Link>.
+        </p>
+        <p>
+          The grid is a <code>role=&quot;grid&quot;</code> table. Give it a name with{" "}
+          <code>aria-label</code>, or point <code>aria-labelledby</code> at a visible heading, so a
+          screen reader can tell several grids on a page apart. Gridly sets no default name.
         </p>
       </DocsSection>
 

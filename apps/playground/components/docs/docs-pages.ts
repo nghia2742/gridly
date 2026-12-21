@@ -215,6 +215,11 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
             title: "Export and import helpers",
             keywords: "exportCsv importCsv file",
           },
+          {
+            id: "typed-import",
+            title: "Typed import",
+            keywords: "csvParsers parsers number boolean date convert",
+          },
         ],
       },
     ],
@@ -248,6 +253,11 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
             id: "step-5-check-on-the-server",
             title: "Step 5: Check on the server",
             keywords: "validateAsync unique",
+          },
+          {
+            id: "undo-and-redo-buttons",
+            title: "Undo and redo buttons",
+            keywords: "form.undo form.redo canUndo canRedo toolbar history",
           },
           {
             id: "large-pastes",

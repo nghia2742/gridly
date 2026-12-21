@@ -85,6 +85,13 @@ const form = useGridForm({ initialData: products, columns, getRowId, onSubmit: s
 const outcome = await form.submit();
 // outcome.status: "submitted" | "unchanged" | "busy" | "blocked" | "rejected" | "failed"`;
 
+const undoCode = `const form = useGridForm({ initialData: products, columns, getRowId });
+
+<button disabled={!form.canUndo} onClick={() => form.undo()}>Undo</button>
+<button disabled={!form.canRedo} onClick={() => form.redo()}>Redo</button>
+
+// undo() and redo() return { status } : "applied" | "empty" | "conflict" | "unmounted"`;
+
 const asyncCode = `const checkSkus: GridAsyncValidate<Product> = async (cells, { signal }) => {
   const response = await fetch("/api/skus/check", {
     method: "POST",
@@ -111,7 +118,7 @@ export default function BulkEditWalkthroughPage() {
           to jump to its cell, fix it, then Save. A price over $100 comes back from the pretend
           server as an error.
         </DemoCaption>
-        <FormDemo errorList submit asyncSku />
+        <FormDemo errorList submit asyncSku undoRedo />
       </DocsSection>
 
       <DocsSection title="Step 1: Describe the columns">
@@ -162,6 +169,16 @@ export default function BulkEditWalkthroughPage() {
           until the check returns. See <Link href="/docs/async-validation">Async validation</Link>.
         </p>
         <CodeBlock title="async-sku.ts" code={asyncCode} />
+      </DocsSection>
+
+      <DocsSection title="Undo and redo buttons">
+        <p>
+          <Keys>Ctrl/Cmd + Z</Keys> already undoes edits in the grid. To offer buttons, call{" "}
+          <code>form.undo()</code> and <code>form.redo()</code>; <code>canUndo</code> and{" "}
+          <code>canRedo</code> say when to enable them. They step through the same history as the
+          shortcuts. The demo above has both buttons.
+        </p>
+        <CodeBlock title="undo-redo.tsx" code={undoCode} />
       </DocsSection>
 
       <DocsSection title="Large pastes">

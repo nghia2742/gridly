@@ -1,6 +1,16 @@
 import type { ReactNode } from "react";
-import type { ZodTypeAny } from "zod";
 import type { GridAsyncValidate } from "../form/asyncChecks.js";
+
+/**
+ * What Gridly calls on a column `schema`: the `safeParse` shape of Zod 4. Any validator that
+ * returns `{ success, error?: { issues: [{ message }] } }` works; Zod itself is not imported.
+ */
+export interface GridColumnSchema {
+  safeParse(value: unknown): {
+    readonly success: boolean;
+    readonly error?: { readonly issues: readonly { readonly message: string }[] } | undefined;
+  };
+}
 
 /** One column sort entry in the controlled/uncontrolled sorting state. */
 export interface GridSort {
@@ -99,8 +109,11 @@ export interface GridColumnMeta {
   maxWidth?: number;
   /** Built-in editor kind; defaults to number for numeric values, text otherwise. */
   editor?: "text" | "number";
-  /** Optional Zod schema overriding the default editor validation. */
-  schema?: ZodTypeAny;
+  /**
+   * Optional schema overriding the default editor validation: a Zod 4 schema, or anything
+   * with a compatible `safeParse`. Gridly does not import Zod; install it only if you use it.
+   */
+  schema?: GridColumnSchema;
   /** Optional plain validator (value) => error message or null; takes precedence over schema. */
   validate?: (value: unknown) => string | null;
 }

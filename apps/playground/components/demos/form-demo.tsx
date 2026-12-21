@@ -111,16 +111,20 @@ const getRowId = (row: Product) => row.id;
 
 /**
  * A product list edited as a form. `errorList` adds the error list, `submit`
- * a Save button with a pretend server, `asyncSku` a server check on SKU.
+ * a Save button with a pretend server, `asyncSku` a server check on SKU,
+ * `undoRedo` Undo and Redo buttons.
  */
 export function FormDemo({
   errorList = false,
   submit = false,
   asyncSku = false,
+  undoRedo = false,
 }: {
   errorList?: boolean;
   submit?: boolean;
   asyncSku?: boolean;
+  /** Buttons wired to `form.undo()` and `form.redo()`. */
+  undoRedo?: boolean;
 }) {
   const [message, setMessage] = useState<string | null>(null);
   const form = useGridForm({
@@ -154,6 +158,26 @@ export function FormDemo({
           {asyncSku && form.isValidating ? " · checking SKUs…" : ""}
           {message !== null ? ` · ${message}` : ""}
         </p>
+        {undoRedo ? (
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={!form.canUndo}
+              onClick={() => form.undo()}
+            >
+              Undo
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={!form.canRedo}
+              onClick={() => form.redo()}
+            >
+              Redo
+            </Button>
+          </>
+        ) : null}
         <Button
           type="button"
           variant="secondary"
@@ -172,7 +196,7 @@ export function FormDemo({
         ) : null}
       </div>
       <div data-ui className="site-ui-fragment min-w-0 bg-background p-2">
-        <Grid<Product> {...form.gridProps} className="demo-grid" />
+        <Grid<Product> {...form.gridProps} aria-label="Products" className="demo-grid" />
       </div>
       {errorList ? <GridErrorList form={form} className="rounded-lg bg-secondary p-3" /> : null}
     </div>

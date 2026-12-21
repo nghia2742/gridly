@@ -171,6 +171,7 @@ export function HomeHero() {
           columns={columns}
           getRowId={(row) => row.id}
           actions={false}
+          aria-label="Features"
           activeCell={activeCell}
           onActiveCellChange={(cell) => {
             setActiveCell(cell);

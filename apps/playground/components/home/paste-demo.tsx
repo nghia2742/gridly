@@ -148,6 +148,7 @@ export function PasteDemo() {
           columns={columns}
           getRowId={(row) => row.id}
           actions={false}
+          aria-label="Products"
           activeCell={activeCell}
           onActiveCellChange={setActiveCell}
           cellSelection={selection}

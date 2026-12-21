@@ -11,6 +11,7 @@ export type {
   GridColumnMeta,
   GridColumnOrderState,
   GridColumnPinningState,
+  GridColumnSchema,
   GridColumnSizingState,
   GridColumnVisibilityState,
   GridEditorContext,
@@ -19,11 +20,12 @@ export type {
   GridSortingState,
 } from "./components/types.js";
 export type { CellAddress } from "@niano/gridly-core";
-export { exportCsv, importCsv } from "./csv/csv.js";
+export { exportCsv, importCsv, csvParsers } from "./csv/csv.js";
 export type {
   CsvImportError,
   CsvImportResult,
   CsvImportOptions,
+  CsvParser,
   CsvExportOptions,
 } from "./csv/csv.js";
 export { useGridForm } from "./form/useGridForm.js";
@@ -35,6 +37,7 @@ export type {
   GridCellError,
   GridServerError,
   GridSubmission,
+  GridHistoryOutcome,
   GridSubmitOutcome,
   GridSubmitResult,
   GridForm,
