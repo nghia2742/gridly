@@ -76,12 +76,19 @@ export function cellAtPoint(elements: GridElements, point: Point): CellPosition 
   const row = nearest(rows, (rect) => distance(y, rect.top, rect.bottom - 1));
   if (row === null) return null;
   // Pinned cells come first: they cover the cells that scroll under them.
-  const cells = Array.from(row.cells).sort(
-    (a, b) => Number(b.dataset.pinned !== undefined) - Number(a.dataset.pinned !== undefined),
-  );
+  const cells = Array.from(row.cells)
+    .filter((cell) => !cell.classList.contains("gridly-spacer"))
+    .sort(
+      (a, b) => Number(b.dataset.pinned !== undefined) - Number(a.dataset.pinned !== undefined),
+    );
   const cell = nearest(cells, (rect) => distance(x, rect.left, rect.right - 1));
   if (cell === null) return null;
-  return { rowIndex: Number(row.dataset.index), columnIndex: cell.cellIndex };
+  // Columns left out of the DOM make the position in the row useless as an index.
+  const columnIndex = cell.dataset.columnIndex;
+  return {
+    rowIndex: Number(row.dataset.index),
+    columnIndex: columnIndex === undefined ? cell.cellIndex : Number(columnIndex),
+  };
 }
 
 /** Scroll step along one axis; `moved` is the pointer travel since the drag began. */

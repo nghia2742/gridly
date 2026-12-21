@@ -51,6 +51,7 @@ Only `id` is required in a column definition. A column is read-only until it set
 | Props | Documented in |
 | --- | --- |
 | `data`, `columns`, `getRowId`, `className`, `overscan`, `rowHeight`, `height` | Section 14 |
+| `columnVirtualization`, `columnOverscan` | Section 14 (column virtualization) |
 | `onSubmit`, `actions`, `renderActions` | Section 36 |
 | `form`, `onDataChange` | Only through `useGridForm(...).gridProps` (section 30); section 36 says why you do not pass them yourself |
 | `activeCell`, `cellSelection`, `sorting`, `columnFilters`, `columnSizing`, `columnPinning`, `columnOrder`, `columnVisibility`, each with its `default*` and `on*Change` props | Section 26 |
@@ -165,9 +166,20 @@ Initial props (editing, selection, sorting, clipboard and controlled-state props
 - `className?: string` — root div class hook appended to the semantic `gridly-grid` root class; the scroll container is the root div itself (`overflow: auto`, height from the `height` prop, default 400px) and the table always renders `class="gridly-table"` with semantic `table/thead/tbody/tr/th/td` markup.
 - `overscan?: number` — rows rendered above and below the visible window; default 5.
 - `rowHeight?: number` — estimated row height in pixels before measurement; default 35.
+- `columnVirtualization?: boolean` — whether the grid mounts only the columns in view. Default: automatic, on from 30 shown columns (hidden columns do not count) and off below, so a grid of fewer than 30 columns renders exactly as before. `true` forces it on and `false` forces it off, whatever the number of columns.
+- `columnOverscan?: number` — columns mounted on each side of the visible ones when columns are virtualized; default 3.
 - `height?: number | string` — height of the scroll container: a number is pixels, a string any CSS length (`"60vh"`, `"100%"`); default 400. The virtualizer measures the real container once it is laid out, so a CSS-string height scrolls and virtualizes like a pixel height; the first (server) render assumes 400px. A percentage needs a parent with a definite height.
 
 Row virtualization (GRID-011): only visible rows plus overscan are in the DOM; the virtual range connects to the final displayed row model (`table.getRowModel().rows`), so sorting/filtering re-maps stable row IDs to new visual positions without identity changes. Row keys are stable row IDs; `aria-hidden` spacer rows carry scroll offsets inside `tbody`. The first render (SSR and hydration) shows the same visible window via the virtualizer's `initialRect` fallback.
+
+Column virtualization: with it on, the grid uses TanStack Virtual along the horizontal axis too. Per row, only the scrolling columns in view plus `columnOverscan` on each side are in the DOM. The rest are replaced by one `aria-hidden` `gridly-spacer` cell (and `<col>`) per run of skipped columns, as wide as the run, so mounted cells keep their position and `table-layout: fixed`, the `minWidth` and the scroll width are unchanged. The rules:
+
+- **Pinned columns are always mounted**, left and right, and their sticky `left`/`right` offsets come from the layout, not from the DOM, so they stay right while the other columns scroll.
+- **Data, not DOM.** Keyboard navigation, shift-extend, selection, copy, cut, paste, drag to fill, undo and CSV work on the displayed rows and visible columns, so they reach columns that are not mounted. Cells that are not mounted have no DOM focus: the column of the tab stop (the active cell, or the first cell), of an open editor, of the last selection corner, of an open column menu and of a column being resized or dragged is kept mounted, so moving the active cell mounts its cell in the same render, focuses it and scrolls it into view between the pinned columns.
+- **Screen readers.** With virtualization on the table has `aria-colcount` set to the number of shown columns, and every mounted header and data cell has `aria-colindex` (1-based) and `data-column-index` (0-based). Neither is set with it off, because every column is then in the DOM. The count follows hiding and moving columns.
+- **Widths.** Column widths come from the layout (`width`, `minWidth`, `maxWidth`, resizing), not from measuring the DOM, so resizing, moving, pinning and hiding columns work as they do without it.
+- **Without layout.** If the grid has no width yet (jsdom without stubbed sizes), every column is mounted. The first render, on the server and in the browser, assumes a 1200 px wide grid, as rows assume a height.
+- **Custom DOM code.** With virtualization on, a cell's position in its `<tr>` is no longer its column index; use `data-column-index`.
 
 ## 15. Active-cell focus contract (GRID-012)
 
@@ -193,23 +205,23 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 - Enter moves focus down one row (spreadsheet-style); Escape clears focus and resets cell selection (`table.resetCellSelection(true)`); Tab/Shift+Tab pass through to browser focus by default.
 - Shift+Arrow extends selection (GRID-013 contract) and takes precedence over focus movement.
 - With nothing selected, Shift+Arrow starts the range at the active cell. The grid scrolls to show the extended edge (#62); the active cell stays where it is.
-- Guards: all grid shortcuts skip when an IME composition is active (`nativeEvent.isComposing`; section 39) or when the event target is a text input (`INPUT`/`TEXTAREA`/`SELECT`/contenteditable), so editors are never hijacked.
+- Guards: all grid shortcuts skip when an IME composition is active (`nativeEvent.isComposing`; section 40) or when the event target is a text input (`INPUT`/`TEXTAREA`/`SELECT`/contenteditable), so editors are never hijacked.
 - First/last row/column: movement stops at the edge; no wrap-around.
 
 ## 18. Active-cell editor lifecycle (GRID-015)
 
-- Double-clicking an editable column cell mounts one editor inside that cell only (`td class="gridly-cell-editing"`); non-editable columns never open an editor. `GridColumnDef.editable` opts in (default false); `renderEditor` takes precedence over the built-in `editor` kind (custom editor contract in section 25); otherwise `editor` forces `text`/`number` and numeric values use the number editor.
+- Double-clicking an editable column cell mounts one editor inside that cell only (`td class="gridly-cell-editing"`); non-editable columns never open an editor. `GridColumnDef.editable` opts in (default false); `renderEditor` takes precedence over the built-in `editor` kind (custom editor contract in section 25); otherwise `editor` forces `text`, `number`, `select` or `checkbox` (section 40) and numeric values use the number editor.
 - Exactly one React Hook Form session per active editing cell (`react-hook-form` 7.94.0, peer React 19 OK); no form instance is created for any other cell.
 - Enter commits the edited value; the Grid builds immutable next data (row object cloned, field via `accessorKey` falling back to column ID) and calls the optional `onDataChange(nextData)` prop; editor closes. Escape cancels without calling `onDataChange`; blur (including Tab moving focus out) cancels and restores the original value.
 - Editing is separate from focus and selection: the editing cell carries `gridly-cell-editing`, not `gridly-cell-active`/`gridly-cell-selected`; grid-level shortcuts skip text inputs so editor keys are never hijacked.
-- Double-click, F2, typing a character on the active cell, or the key that starts an IME composition opens the editor and moves focus into it; touch also opens it (section 39). Enter and Escape that belong to an IME composition do not commit or cancel the editor (section 39).
+- Double-click, F2, typing a character on the active cell, or the key that starts an IME composition opens the editor and moves focus into it; touch also opens it (section 40). Enter and Escape that belong to an IME composition do not commit or cancel the editor (section 40).
 - Double-click or F2 opens the editor and moves focus into it. After a commit or cancel, focus returns to the cell, unless the user had already moved focus elsewhere. If the edit filters its own row out, focus goes to the tab stop.
 - Without a form (a read-only `Grid`): commits still close the editor but are not persisted; the consumer owns the data source (controlled mode).
 
 ## 20. Clipboard copy and cut contract (GRID-017)
 
 - Ctrl+C (or Cmd+C) copies the current cell selection as TSV through core `serializeTsv`; selection regions join with a blank line between disjoint rectangles; null values serialize as empty cells. No selection is a no-op.
-- Ctrl+X (Cmd+X) cut semantics: copy, then clear every selected cell in an `editable` column to an empty string in one immutable next-data commit through `onDataChange`; the selection resets after a successful cut. Clipboard failure aborts the cut (no data cleared) and shows an accessible error (`role="alert"` cleared after 3s).
+- Ctrl+X (Cmd+X) cut semantics: copy, then clear every selected cell in an `editable` column to an empty string (`false` in a `checkbox` column) in one immutable next-data commit through `onDataChange`; the selection resets after a successful cut. Clipboard failure aborts the cut (no data cleared) and shows an accessible error (`role="alert"` cleared after 3s).
 - Clipboard permission failures fall back gracefully: `navigator.clipboard.writeText` when available, legacy `document.execCommand("copy")` otherwise; failures surface the error instead of throwing.
 - Browser APIs are touched only inside handlers, never during module initialization; grid shortcuts skip text inputs and IME composition (GRID-014 guards).
 
@@ -223,7 +235,7 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 - After a successful cut or paste the selection resets and the top-left cell of the range becomes active, so a following paste starts at the same cell.
 - Cells in read-only columns are skipped, and the other values keep their position; if every target is read-only, the paste is rejected with an error.
 - Pasted rows beyond the last row and columns beyond the last column clip at grid edges; the grid never extends or wraps pasted data.
-- Every pasted value is converted before the write (number parsing per column editor kind, inferred from the cell's value in the original data when `editor` is not set, as in the editor; blank text is not a number). Invalid values are written anyway and reported as errors by the form (section 31); no paste is rejected for its values.
+- Every pasted value is converted before the write (number, checkbox and select text conversion per column editor kind (section 39), inferred from the cell's value in the original data when `editor` is not set, as in the editor; blank text is not a number). Invalid values are written anyway and reported as errors by the form (section 31); no paste is rejected for its values.
 - The whole paste commits as one immutable next-data change through `onDataChange` and is one undo step (section 27).
 
 ## 22. Sorting and filtering contract (GRID-019)
@@ -236,7 +248,7 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 
 ## 19. Editor parsing and validation contract (GRID-016)
 
-- Column-level contract: `GridColumnDef.schema` overrides default editor validation. It is typed as `GridColumnSchema`, the structural `safeParse(value) => { success, error?: { issues: [{ message }] } }` shape that Zod 4 schemas satisfy, so any validator with that shape works and `@niano/gridly` never imports Zod. `validate(value) => string | null` plain override takes precedence; otherwise defaults are built in (text accepts strings; number accepts finite numbers; the messages match Zod 4's, e.g. `Invalid input: expected number, received string`). Zod is needed only if you pass a Zod `schema` (install `zod` ^4 yourself).
+- Column-level contract: `GridColumnDef.schema` overrides default editor validation. It is typed as `GridColumnSchema`, the structural `safeParse(value) => { success, error?: { issues: [{ message }] } }` shape that Zod 4 schemas satisfy, so any validator with that shape works and `@niano/gridly` never imports Zod. `validate(value) => string | null` plain override takes precedence; otherwise defaults are built in (text accepts strings; number accepts finite numbers; select accepts an option or empty; checkbox accepts booleans (section 39); the messages match Zod 4's, e.g. `Invalid input: expected number, received string`). Zod is needed only if you pass a Zod `schema` (install `zod` ^4 yourself).
 - Invalid values are never committed: Enter with an invalid parsed value shows an accessible error (`role="alert"`, `aria-live="polite"`, input `aria-invalid`) inside the editing cell; the editor stays open and `onDataChange` is not called. Typing clears the error; a valid Enter commits through the data boundary.
 - Number parsing: non-numeric input reports "Invalid number"; empty clears to `undefined` (rejected by `z.number()` unless a schema allows it).
 - Core engine stays independent of Zod and RHF UI details: `packages/core` has no zod/react-hook-form imports (grep verified); validation lives in the React editor layer.
@@ -331,12 +343,15 @@ Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exp
 | `gridly-fill-handle` | Fill handle in the bottom-right cell of the selection (#57) |
 | `gridly-cell-editing` | Editing cell `<td>` modifier (GRID-015) |
 | `gridly-editor-form` | Active editor wrapper inside the editing cell (`<form>` for the default editor, wrapper `<div>` for a custom editor) |
-| `gridly-editor-input` | Active editor `<input>` |
+| `gridly-editor-input` | Active editor `<input>`, or `<select>` for a select editor |
+| `gridly-editor-select` | Active `<select>` of a `select` editor (also has `gridly-editor-input`) |
+| `gridly-editor-checkbox` | Active `<input type="checkbox">` of a `checkbox` editor (also has `gridly-editor-input`) |
+| `gridly-checkbox` | Built-in display of a boolean in a `checkbox` column; `data-checked="true"` when ticked |
 | `gridly-editor-error` | Validation error message inside the editing cell |
 | `gridly-clipboard-error` | Alert for a failed copy, cut, paste, fill, undo or redo |
 | `gridly-empty-row` | Row shown when filters match nothing |
 | `gridly-empty-cell` | Its single cell, spanning all columns |
-| `gridly-spacer` | `aria-hidden` virtualizer spacer rows |
+| `gridly-spacer` | `aria-hidden` virtualizer spacers: rows above and below the mounted rows, and header and body cells that stand in for columns that are not mounted |
 
 ### CSS variables (theme tokens)
 
@@ -754,7 +769,28 @@ Constraints for apps:
 - **CSS is a bundler import.** Node cannot import `.css`; `import "@niano/gridly-themes/styles.css"` belongs in code a bundler processes. `import.meta.resolve("@niano/gridly-themes/styles.css")` gives its path.
 - **Not tested:** CommonJS (`require` fails, section 37), `Node16` and `node10` resolution, Bun, Deno and edge runtimes, and npm or Yarn workspaces as installers of the packages themselves.
 
-## 39. Touch and IME input (#108)
+## 39. Select and checkbox editors
+
+`GridColumnMeta.editor` accepts `"text" | "number" | "select" | "checkbox"` (type `GridEditorKind`). Both new kinds need `editable: true`, like the others, and `renderEditor` still takes precedence.
+
+**Select.** `editor: "select"` with `options: readonly GridSelectOption[]`. An option is a string, a number, or `{ value: string | number; label?: string }`; the cell holds the value, never the label. Without a `cell` renderer the cell shows the label of the option, or the raw value when no option has it.
+
+- Editor: a native `<select class="gridly-editor-input gridly-editor-select" aria-label="Cell editor">` with a blank first option (no choice) and one option per entry. Enter saves the chosen value; Escape cancels; choosing with the pointer saves at once; leaving the select (Tab, click elsewhere) saves a changed value and cancels an unchanged one. It does not use a React Hook Form session. An invalid value (for example from a `validate` rule) keeps the editor open with the usual alert.
+- Default validation: the value is one of the options (strict equality, so `3` is not `"3"`), or empty (`""`, `null`, `undefined`: no choice). The message is `Invalid option: expected one of a|b|c`. Use `validate` or `schema` to make a choice required; they take precedence as everywhere (section 19).
+- Copy writes the value, not the label. Paste and CSV import read text as a value, else a label, else either ignoring case and surrounding blanks (`prepareCellValue` with the paste parse); empty text is no choice. Text no option has is written anyway and reported by the form as an invalid cell, like any rejected paste. Cut writes `""`. Fill copies values unchanged.
+
+**Checkbox.** `editor: "checkbox"`; the value is a boolean. Without a `cell` renderer a boolean shows as `<span class="gridly-checkbox" role="img" aria-label="Checked|Unchecked" data-checked>`; any other value shows as it is.
+
+- Editor: `<input type="checkbox" class="gridly-editor-input gridly-editor-checkbox" aria-label="Cell editor">` showing the current state. Space toggles it; Enter saves; Escape cancels; leaving it saves a changed box. F2 or double-click opens it, as for every editor.
+- **Space on the active cell** of an editable checkbox column toggles it directly through the same write, without opening the editor: one undo step. It acts on the active cell only and skips cells with a custom `renderEditor`, read-only columns, focused buttons and links, and anything inside `[data-gridly-editor]` or a text input, like the other grid shortcuts.
+- Default validation: a boolean. The message is `Invalid input: expected boolean, received <type>`.
+- Copy writes `true` or `false`. Paste and CSV import read `true`, `yes`, `y`, `1`, `checked` as true and `false`, `no`, `n`, `0`, `unchecked` or empty text as false, ignoring case and blanks; other text is reported as `Invalid boolean` (paste keeps the text so the form marks the cell; CSV import keeps it and lists the error with its `column`). Cut writes `false`. Fill copies values unchanged.
+
+Every path writes through `writeEdits` (section 36), so each edit is one undo step (section 27). Filtering and sorting use the raw value (`"wip"`, `true`), not the label.
+
+Theme: no new tokens. The checkbox uses `--gridly-color-active-ring` for its tick fill and `--gridly-color-control-bg`, `--gridly-color-control-border` for the box.
+
+## 40. Touch and IME input (#108)
 
 **Verification limit.** No real phone, tablet or operating-system input method was available. Touch is checked with Playwright's touch emulation (`hasTouch`, `touchscreen.tap`, and DevTools `Input.dispatchTouchEvent` for holds, swipes and drags), IME with synthetic composition events and DevTools `Input.imeSetComposition` / `Input.insertText`, both in Chromium only. These go through the browser's own input pipeline but not through iOS Safari, Android keyboards, Gboard, Microsoft/Google IME, macOS input sources or a real Telex engine. The manual device checklist is in `docs/agents/testing.md`.
 
@@ -762,7 +798,7 @@ Constraints for apps:
 
 Mouse and pen keep the mouse behavior. A touch pointer on a data cell does the following:
 
-- **Tap** selects the cell and makes it active. A tap on the cell that was already active opens its editor. A second tap on the same cell within 400 ms does too (double tap). A tap on a read-only cell never opens an editor.
+- **Tap** selects the cell and makes it active. A tap on the cell that was already active opens its editor. A second tap on the same cell within 400 ms does too (double tap). A tap on a read-only cell never opens an editor. On a checkbox column the same tap toggles the box instead (like Space), and on a select column it opens the select editor; the native picker then opens with the next tap, because browsers do not open one on programmatic focus.
 - **Swipe** scrolls the grid natively and selects nothing. A finger that moves more than 10 px within 450 ms is a scroll, and the press is dropped. Cells set `touch-action: manipulation`, so scrolling and pinch zoom stay and the browser does not wait to see a double tap.
 - **Long press** (450 ms without moving more than 10 px) starts a range selection at that cell. Dragging then moves the range's far corner; near or beyond an edge the grid scrolls (as for the mouse, #62). Lifting the finger ends it, and the selection stays. While it is selecting, the browser's pan is cancelled and the context menu is suppressed. The press does not open an editor.
 - **Fill handle and column resize** work with touch: both handles set `touch-action: none` and use pointer events, so dragging them does not pan the grid. With a coarse pointer (`@media (pointer: coarse)`) the fill handle's hit area is 44 by 44 px, the resize handle's is 44 px wide, and cells and header cells are at least 44 px high. The row height of a grid with `rowHeight` below 44 grows under a coarse pointer; the virtualizer measures rows, so scrolling is unaffected.
@@ -773,5 +809,5 @@ Mouse and pen keep the mouse behavior. A touch pointer on a data cell does the f
 
 - **In the editor,** a key event with `isComposing`, `keyCode` 229 or `key` `"Process"` does nothing: Enter confirms the composition and Escape cancels it, neither commits or cancels the cell. Safari fires `compositionend` before the Enter that confirmed the text, with `isComposing: false`; the `keyCode` 229 check covers it. The next Enter commits.
 - **On a cell,** all grid shortcuts (arrows, Enter, F2, clipboard, undo) stay off during a composition, as before.
-- **Typing on a cell.** With an editable active cell focused, a printable character (one character, no Ctrl, Meta or Alt) or the key that starts an IME composition opens the editor with an empty value and focus in it. The key is not cancelled: the browser delivers the character, or the whole composition, to the editor that now has focus (Vietnamese Telex, Japanese, Chinese; checked with simulated compositions only). Typing replaces the old value; Escape, or leaving the editor without typing, keeps it, also in a form with commit-on-blur. A custom editor (`renderEditor`) opens the same way and receives the value it always gets; the first character reaches it if it focuses an input on mount. Keys on a control inside a cell (a button, a link) and read-only cells do nothing.
+- **Typing on a cell.** With an editable active cell focused, a printable character (one character, no Ctrl, Meta or Alt) or the key that starts an IME composition opens the editor with an empty value and focus in it. The key is not cancelled: the browser delivers the character, or the whole composition, to the editor that now has focus (Vietnamese Telex, Japanese, Chinese; checked with simulated compositions only). Typing replaces the old value; Escape, or leaving the editor without typing, keeps it, also in a form with commit-on-blur. A custom editor (`renderEditor`) opens the same way and receives the value it always gets; the first character reaches it if it focuses an input on mount. Keys on a control inside a cell (a button, a link), read-only cells, and checkbox and select columns do nothing (Space still toggles a checkbox).
 - Number editors open empty as well; a letter typed into a `type="number"` input is dropped by the browser.

@@ -156,6 +156,36 @@ export default function ColumnsDocsPage() {
         </p>
       </DocsSection>
 
+      <DocsSection title="Wide grids">
+        <p>
+          From 30 shown columns the grid mounts only the columns in view, plus{" "}
+          <code>columnOverscan</code> (default 3) on each side, the way it already does for rows.
+          Pinned columns are always mounted. A grid with fewer columns renders every column, as
+          before. Set <code>columnVirtualization</code> to <code>true</code> or <code>false</code>{" "}
+          to decide yourself.
+        </p>
+        <p>
+          Keyboard, selection, copy, paste, fill and undo work on the data, so they reach columns
+          that are not in the DOM; moving to one mounts it and scrolls it into view. For screen
+          readers the table sets <code>aria-colcount</code> and every cell{" "}
+          <code>aria-colindex</code>, so the position is right although most columns are missing.
+          With virtualization on, use <code>data-column-index</code> on a cell instead of its place
+          in the row. Try 1,000 rows by 120 columns in the{" "}
+          <Link href="/playground/wide">wide grid</Link>.
+        </p>
+        <CodeBlock
+          title="wide-grid.tsx"
+          code={`<Grid
+  data={rows}
+  columns={manyColumns}
+  getRowId={(row) => row.id}
+  defaultColumnPinning={{ left: ["name"], right: [] }}
+  columnOverscan={5} // default 3
+  columnVirtualization={false} // default: automatic from 30 columns
+/>`}
+        />
+      </DocsSection>
+
       <DocsSection title="Keep the layout in your app">
         <p>
           Order, widths, pinning and visibility are plain objects and arrays, so you can save them with the

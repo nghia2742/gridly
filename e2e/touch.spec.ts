@@ -153,3 +153,34 @@ test("the resize and fill handles have finger-sized hit areas", async ({ page })
   expect(sizes.fill.h).toBeGreaterThanOrEqual(44);
   expect(sizes.resize.w).toBeGreaterThanOrEqual(44);
 });
+
+test("touch works with virtualized columns on the wide grid", async ({ page }) => {
+  await page.goto("/playground/wide");
+  await expect(page.getByTestId("wide-summary")).toContainText("Column virtualization is");
+  const cellAt = (row: number, column: number) =>
+    page.locator(`tbody tr[data-index="${row}"] td[data-column-index="${column}"]`);
+  const target = cellAt(1, 1);
+  await target.scrollIntoViewIfNeeded();
+  await target.tap();
+  await expect(page.locator("td.gridly-cell-active")).toHaveCount(1);
+  // Scroll sideways so the first columns unmount, then select a range by long press.
+  await scroller(page).evaluate((element) => {
+    element.scrollLeft = 6000;
+  });
+  const mounted = page.locator("tbody tr[data-index='1'] td[data-column-index]");
+  // Column 0 is pinned and stays; the scrolling ones before the view are gone.
+  await expect(cellAt(1, 2)).toHaveCount(0);
+  // Two neighbours well inside the view, clear of the pinned columns.
+  const inView = await mounted.evaluateAll((cells) =>
+    cells
+      .filter(
+        (el) => el.getBoundingClientRect().left > 400 && el.getBoundingClientRect().right < 900,
+      )
+      .map((el) => Number((el as HTMLElement).dataset.columnIndex)),
+  );
+  const first = inView[0] as number;
+  const from = await center(cellAt(1, first));
+  const to = await center(cellAt(2, first + 1));
+  await gesture(page, from, [from, to, { x: to.x, y: to.y + 1 }], 650);
+  await expect(selected(page)).toHaveCount(4);
+});

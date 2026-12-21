@@ -205,3 +205,59 @@ describe("long press", () => {
     expect(editor()).toBeNull();
   });
 });
+
+describe("choice editors", () => {
+  type Task = { id: string; status: string; done: boolean };
+  const tasks: Task[] = [{ id: "t1", status: "open", done: false }];
+  const choiceColumns: GridColumnDef<Task>[] = [
+    {
+      id: "status",
+      header: "Status",
+      editable: true,
+      editor: "select",
+      options: ["open", "closed"],
+    },
+    { id: "done", header: "Done", editable: true, editor: "checkbox" },
+  ];
+  const showTasks = () => {
+    const onDataChange = vi.fn();
+    render(
+      createElement(Grid<Task>, {
+        data: tasks,
+        columns: choiceColumns,
+        getRowId: (row) => row.id,
+        onDataChange,
+      }),
+    );
+    return onDataChange;
+  };
+
+  it("a second tap on a checkbox cell toggles it without opening an editor", async () => {
+    vi.useRealTimers();
+    const onDataChange = showTasks();
+    tap(0, 1);
+    await new Promise((resolve) => setTimeout(resolve, DOUBLE_TAP_MS + 100));
+    tap(0, 1);
+    await vi.waitFor(() => expect(onDataChange).toHaveBeenCalledTimes(1));
+    expect(onDataChange.mock.calls[0]?.[0][0].done).toBe(true);
+    expect(editor()).toBeNull();
+  });
+
+  it("a second tap on a select cell opens its select editor", () => {
+    showTasks();
+    tap(0, 0);
+    vi.advanceTimersByTime(DOUBLE_TAP_MS * 3);
+    tap(0, 0);
+    expect(document.querySelector("td.gridly-cell-editing select")).not.toBeNull();
+  });
+
+  it("typing does not open an editor on a checkbox or select cell", () => {
+    showTasks();
+    for (const column of [0, 1]) {
+      tap(0, column);
+      fireEvent.keyDown(cell(0, column), { key: "x" });
+      fireEvent.keyDown(cell(0, column), { key: "Process", keyCode: 229 });
+    }
+    expect(document.querySelector("td.gridly-cell-editing")).toBeNull();
+  });
+});

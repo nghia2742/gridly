@@ -101,6 +101,22 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         ],
       },
       {
+        href: "/docs/choice-editors",
+        label: "Select & checkbox",
+        icon: "check",
+        sections: [
+          { id: "try-it", title: "Try it", keywords: "demo example" },
+          { id: "columns", title: "Columns", keywords: "editor select checkbox options label value" },
+          { id: "keys", title: "Keys", keywords: "space toggle enter escape tab f2" },
+          { id: "validation", title: "Validation", keywords: "option required empty boolean" },
+          {
+            id: "paste-cut-and-fill",
+            title: "Paste, cut and fill",
+            keywords: "clipboard csv true false yes no label",
+          },
+        ],
+      },
+      {
         href: "/docs/selection-clipboard",
         label: "Selection & clipboard",
         icon: "select",
@@ -180,6 +196,11 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
             id: "hiding",
             title: "Hiding",
             keywords: "hide show columnVisibility hideable checklist",
+          },
+          {
+            id: "wide-grids",
+            title: "Wide grids",
+            keywords: "column virtualization columnVirtualization columnOverscan aria-colcount many columns",
           },
           {
             id: "keep-the-layout-in-your-app",
@@ -438,7 +459,7 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
           {
             id: "props",
             title: "Grid props",
-            keywords: "data columns getRowId className overscan rowHeight onSubmit actions",
+            keywords: "data columns getRowId className overscan columnVirtualization columnOverscan rowHeight onSubmit actions",
           },
           {
             id: "columns",
