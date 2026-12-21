@@ -23,7 +23,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "e2e": "playwright test",
-    "perf": "playwright test -c playwright.perf.config.ts"
+    "perf": "playwright test -c playwright.perf.config.ts",
+    "consumer": "pnpm --filter \"./packages/*\" run build && node scripts/consumer-fixture.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

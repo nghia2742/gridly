@@ -92,9 +92,9 @@ commit/cancel/error callbacks. No internal React state, stores or table instance
 
 Before the first public release:
 - Add compile-tested examples.
-- Test the package from a clean consumer project.
+- Test the package from a clean consumer project (section 38).
 - Document supported React versions.
-- Document browser support and SSR behavior.
+- Document browser support and SSR behavior (SSR: section 38).
 - Mark experimental APIs clearly.
 - Use semantic versioning and a changelog.
 
@@ -723,3 +723,19 @@ The packages are still unpublished (`private: true`); this is what a published i
 - **CSS entry point:** `import "@gridly/themes/styles.css"` once in the app, as in section 2. It is a plain stylesheet, so any bundler that handles CSS imports works. It is the only side effect: `@gridly/react` and `@gridly/core` are marked `"sideEffects": false` and tree-shake, and `@gridly/themes` marks only `**/*.css`.
 - **React is a peer.** `@gridly/react` needs `react` and `react-dom` `^19.0.0` from the app and bundles neither (the build only compiles TypeScript, so no copy of React can end up in `dist/`). `react-dom` is a peer because `@tanstack/react-virtual` requires it. Everything else the package imports (`@gridly/core`, TanStack Table and Virtual, React Hook Form, Zod) is a regular dependency, and a test checks that every package imported from `dist/` is declared.
 - **Zod:** `GridColumnDef.schema` accepts a Zod schema, and `zod` is a dependency, so an app on another Zod major version can see type mismatches. Declaring it as a peer is not decided.
+
+## 38. Installing outside the monorepo, SSR and import constraints (GRID-029)
+
+`pnpm consumer` (`scripts/consumer-fixture.mjs`, the `consumer` job in CI) packs the three packages with `pnpm pack`, installs the tarballs with npm into a new project in the OS temp folder and uses them from there. The project has no workspace, no path aliases and no hoisted `node_modules` from the repo. `@gridly/core` is unpublished, so the project points `@gridly/react`'s dependency on it at its tarball through npm `overrides`. The run checks:
+
+- **Install:** the packages are installed, not linked, and `@gridly/react` resolves the app's own `react`; there is one copy of React.
+- **Types:** a `.tsx` file using `Grid`, `useGridForm`, `GridErrorList`, a Zod `schema`, `exportCsv` and `parseCsv` compiles under `strict`, `exactOptionalPropertyTypes` and `noUncheckedIndexedAccess`, with `moduleResolution` `NodeNext` and with `Bundler`, and with `skipLibCheck: false`, so every shipped declaration compiles. Two `@ts-expect-error` lines check that the types are real and not `any`.
+- **Server:** in plain Node, with no DOM, `@gridly/core` imports and runs, and `renderToString` renders a `Grid` (headers and rows) and a `useGridForm` grid. The stylesheet resolves through `exports`.
+- **Hydration:** the server markup hydrates in jsdom with the same props without a hydration error, and the rows are still there afterwards.
+
+Constraints for apps:
+
+- **SSR works; interaction is client-only.** `@gridly/react` and `@gridly/core` touch no browser API when imported or rendered on the server. The first render, on the server and when hydrating, shows the row window the virtualizer assumes before it can measure (section 14). Editing, selection, keyboard, clipboard and fill start after hydration. Render the server and the client with the same `data` and `columns`, or React reports a hydration mismatch.
+- **React Server Components:** the modules with hooks or event handlers (`Grid`, `useGridForm`, `GridErrorList` and their internals) start with `"use client"`. Columns hold functions (`getRowId`, `cell`, `validate`, a Zod `schema`), which cannot be passed from a Server Component, so define the grid in a client component (`"use client"`, as in the README) and pass it serializable `data`. `exportCsv`, `importCsv` and `@gridly/core` have no such directive and work in Server Components and route handlers.
+- **CSS is a bundler import.** Node cannot import `.css`; `import "@gridly/themes/styles.css"` belongs in code a bundler processes. `import.meta.resolve("@gridly/themes/styles.css")` gives its path.
+- **Not tested:** CommonJS (`require` fails, section 37), `Node16` and `node10` resolution, Bun, Deno and edge runtimes, and npm or Yarn workspaces as installers of the packages themselves.

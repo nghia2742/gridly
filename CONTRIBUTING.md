@@ -43,6 +43,7 @@ Run these from the repository root; some tests resolve files from the current di
 | Build        | `pnpm build`        | Run `build` in every workspace package                                     |
 | End to end   | `pnpm e2e`          | Real-browser journeys with Playwright; run `pnpm build` first              |
 | Performance  | `pnpm perf`         | The 10,000-row benchmark; see [`docs/performance.md`](docs/performance.md) |
+| Consumer     | `pnpm consumer`     | Install the packed packages into a clean project; see `docs/API.md` §38    |
 | Format       | `pnpm format`       | Format files with Prettier                                                 |
 | Check format | `pnpm format:check` | Verify formatting without writing                                          |
 
