@@ -1,11 +1,12 @@
-import type { GridColumnMeta } from "../components/types.js";
+import type { GridColumnMeta, GridEditorKind } from "../components/types.js";
+import { normalizeOptions, parseBoolean, parseOption } from "./options.js";
 import {
   cellKind,
   defaultColumnValidate,
   type EditorValidate,
 } from "../components/columnValidate.js";
 
-export type CellKind = "text" | "number";
+export type CellKind = GridEditorKind;
 
 /** How text typed or pasted into a number cell is read. */
 export type TextParse =
@@ -46,7 +47,7 @@ export function columnValidator(
   column: GridColumnMeta | undefined,
   kind: CellKind,
 ): EditorValidate {
-  return column?.validate ?? defaultColumnValidate(kind, column?.schema);
+  return column?.validate ?? defaultColumnValidate(kind, column?.schema, column?.options);
 }
 
 /**
@@ -54,7 +55,7 @@ export function columnValidator(
  * written. Every edit made in the grid is checked here first.
  *
  * `kindValue` is the value the cell kind is inferred from when the column has
- * no `editor`. `parse` reads `value` as text for number cells; leave it out
+ * no `editor`. `parse` reads `value` as text for number, checkbox and select cells; leave it out
  * for values that are written as they are (custom editors, cut, fill).
  */
 export function prepareCellValue(
@@ -76,6 +77,17 @@ export function prepareCellValue(
         return { ok: false, reason: "parse", message: "Invalid number", value };
       }
       parsed = numeric;
+    }
+  }
+  if (parse !== undefined && typeof value === "string") {
+    if (kind === "checkbox") {
+      parsed = parseBoolean(value);
+      if (parsed === undefined) {
+        return { ok: false, reason: "parse", message: "Invalid boolean", value };
+      }
+    } else if (kind === "select") {
+      // Text no option has is kept as it is; the validator rejects it.
+      parsed = parseOption(normalizeOptions(column?.options), value);
     }
   }
   const message = columnValidator(column, kind)(parsed);

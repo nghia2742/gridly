@@ -210,7 +210,7 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 
 ## 18. Active-cell editor lifecycle (GRID-015)
 
-- Double-clicking an editable column cell mounts one editor inside that cell only (`td class="gridly-cell-editing"`); non-editable columns never open an editor. `GridColumnDef.editable` opts in (default false); `renderEditor` takes precedence over the built-in `editor` kind (custom editor contract in section 25); otherwise `editor` forces `text`/`number` and numeric values use the number editor.
+- Double-clicking an editable column cell mounts one editor inside that cell only (`td class="gridly-cell-editing"`); non-editable columns never open an editor. `GridColumnDef.editable` opts in (default false); `renderEditor` takes precedence over the built-in `editor` kind (custom editor contract in section 25); otherwise `editor` forces `text`, `number`, `select` or `checkbox` (section 39) and numeric values use the number editor.
 - Exactly one React Hook Form session per active editing cell (`react-hook-form` 7.94.0, peer React 19 OK); no form instance is created for any other cell.
 - Enter commits the edited value; the Grid builds immutable next data (row object cloned, field via `accessorKey` falling back to column ID) and calls the optional `onDataChange(nextData)` prop; editor closes. Escape cancels without calling `onDataChange`; blur (including Tab moving focus out) cancels and restores the original value.
 - Editing is separate from focus and selection: the editing cell carries `gridly-cell-editing`, not `gridly-cell-active`/`gridly-cell-selected`; grid-level shortcuts skip text inputs so editor keys are never hijacked.
@@ -220,7 +220,7 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 ## 20. Clipboard copy and cut contract (GRID-017)
 
 - Ctrl+C (or Cmd+C) copies the current cell selection as TSV through core `serializeTsv`; selection regions join with a blank line between disjoint rectangles; null values serialize as empty cells. No selection is a no-op.
-- Ctrl+X (Cmd+X) cut semantics: copy, then clear every selected cell in an `editable` column to an empty string in one immutable next-data commit through `onDataChange`; the selection resets after a successful cut. Clipboard failure aborts the cut (no data cleared) and shows an accessible error (`role="alert"` cleared after 3s).
+- Ctrl+X (Cmd+X) cut semantics: copy, then clear every selected cell in an `editable` column to an empty string (`false` in a `checkbox` column) in one immutable next-data commit through `onDataChange`; the selection resets after a successful cut. Clipboard failure aborts the cut (no data cleared) and shows an accessible error (`role="alert"` cleared after 3s).
 - Clipboard permission failures fall back gracefully: `navigator.clipboard.writeText` when available, legacy `document.execCommand("copy")` otherwise; failures surface the error instead of throwing.
 - Browser APIs are touched only inside handlers, never during module initialization; grid shortcuts skip text inputs and IME composition (GRID-014 guards).
 
@@ -234,7 +234,7 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 - After a successful cut or paste the selection resets and the top-left cell of the range becomes active, so a following paste starts at the same cell.
 - Cells in read-only columns are skipped, and the other values keep their position; if every target is read-only, the paste is rejected with an error.
 - Pasted rows beyond the last row and columns beyond the last column clip at grid edges; the grid never extends or wraps pasted data.
-- Every pasted value is converted before the write (number parsing per column editor kind, inferred from the cell's value in the original data when `editor` is not set, as in the editor; blank text is not a number). Invalid values are written anyway and reported as errors by the form (section 31); no paste is rejected for its values.
+- Every pasted value is converted before the write (number, checkbox and select text conversion per column editor kind (section 39), inferred from the cell's value in the original data when `editor` is not set, as in the editor; blank text is not a number). Invalid values are written anyway and reported as errors by the form (section 31); no paste is rejected for its values.
 - The whole paste commits as one immutable next-data change through `onDataChange` and is one undo step (section 27).
 
 ## 22. Sorting and filtering contract (GRID-019)
@@ -247,7 +247,7 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 
 ## 19. Editor parsing and validation contract (GRID-016)
 
-- Column-level contract: `GridColumnDef.schema` overrides default editor validation. It is typed as `GridColumnSchema`, the structural `safeParse(value) => { success, error?: { issues: [{ message }] } }` shape that Zod 4 schemas satisfy, so any validator with that shape works and `@niano/gridly` never imports Zod. `validate(value) => string | null` plain override takes precedence; otherwise defaults are built in (text accepts strings; number accepts finite numbers; the messages match Zod 4's, e.g. `Invalid input: expected number, received string`). Zod is needed only if you pass a Zod `schema` (install `zod` ^4 yourself).
+- Column-level contract: `GridColumnDef.schema` overrides default editor validation. It is typed as `GridColumnSchema`, the structural `safeParse(value) => { success, error?: { issues: [{ message }] } }` shape that Zod 4 schemas satisfy, so any validator with that shape works and `@niano/gridly` never imports Zod. `validate(value) => string | null` plain override takes precedence; otherwise defaults are built in (text accepts strings; number accepts finite numbers; select accepts an option or empty; checkbox accepts booleans (section 39); the messages match Zod 4's, e.g. `Invalid input: expected number, received string`). Zod is needed only if you pass a Zod `schema` (install `zod` ^4 yourself).
 - Invalid values are never committed: Enter with an invalid parsed value shows an accessible error (`role="alert"`, `aria-live="polite"`, input `aria-invalid`) inside the editing cell; the editor stays open and `onDataChange` is not called. Typing clears the error; a valid Enter commits through the data boundary.
 - Number parsing: non-numeric input reports "Invalid number"; empty clears to `undefined` (rejected by `z.number()` unless a schema allows it).
 - Core engine stays independent of Zod and RHF UI details: `packages/core` has no zod/react-hook-form imports (grep verified); validation lives in the React editor layer.
@@ -342,7 +342,10 @@ Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exp
 | `gridly-fill-handle` | Fill handle in the bottom-right cell of the selection (#57) |
 | `gridly-cell-editing` | Editing cell `<td>` modifier (GRID-015) |
 | `gridly-editor-form` | Active editor wrapper inside the editing cell (`<form>` for the default editor, wrapper `<div>` for a custom editor) |
-| `gridly-editor-input` | Active editor `<input>` |
+| `gridly-editor-input` | Active editor `<input>`, or `<select>` for a select editor |
+| `gridly-editor-select` | Active `<select>` of a `select` editor (also has `gridly-editor-input`) |
+| `gridly-editor-checkbox` | Active `<input type="checkbox">` of a `checkbox` editor (also has `gridly-editor-input`) |
+| `gridly-checkbox` | Built-in display of a boolean in a `checkbox` column; `data-checked="true"` when ticked |
 | `gridly-editor-error` | Validation error message inside the editing cell |
 | `gridly-clipboard-error` | Alert for a failed copy, cut, paste, fill, undo or redo |
 | `gridly-empty-row` | Row shown when filters match nothing |
@@ -764,3 +767,24 @@ Constraints for apps:
 - **React Server Components:** the modules with hooks or event handlers (`Grid`, `useGridForm`, `GridErrorList` and their internals) start with `"use client"`. Columns hold functions (`getRowId`, `cell`, `validate`, a Zod `schema`), which cannot be passed from a Server Component, so define the grid in a client component (`"use client"`, as in the README) and pass it serializable `data`. `exportCsv`, `importCsv` and `@niano/gridly-core` have no such directive and work in Server Components and route handlers.
 - **CSS is a bundler import.** Node cannot import `.css`; `import "@niano/gridly-themes/styles.css"` belongs in code a bundler processes. `import.meta.resolve("@niano/gridly-themes/styles.css")` gives its path.
 - **Not tested:** CommonJS (`require` fails, section 37), `Node16` and `node10` resolution, Bun, Deno and edge runtimes, and npm or Yarn workspaces as installers of the packages themselves.
+
+## 39. Select and checkbox editors
+
+`GridColumnMeta.editor` accepts `"text" | "number" | "select" | "checkbox"` (type `GridEditorKind`). Both new kinds need `editable: true`, like the others, and `renderEditor` still takes precedence.
+
+**Select.** `editor: "select"` with `options: readonly GridSelectOption[]`. An option is a string, a number, or `{ value: string | number; label?: string }`; the cell holds the value, never the label. Without a `cell` renderer the cell shows the label of the option, or the raw value when no option has it.
+
+- Editor: a native `<select class="gridly-editor-input gridly-editor-select" aria-label="Cell editor">` with a blank first option (no choice) and one option per entry. Enter saves the chosen value; Escape cancels; choosing with the pointer saves at once; leaving the select (Tab, click elsewhere) saves a changed value and cancels an unchanged one. It does not use a React Hook Form session. An invalid value (for example from a `validate` rule) keeps the editor open with the usual alert.
+- Default validation: the value is one of the options (strict equality, so `3` is not `"3"`), or empty (`""`, `null`, `undefined`: no choice). The message is `Invalid option: expected one of a|b|c`. Use `validate` or `schema` to make a choice required; they take precedence as everywhere (section 19).
+- Copy writes the value, not the label. Paste and CSV import read text as a value, else a label, else either ignoring case and surrounding blanks (`prepareCellValue` with the paste parse); empty text is no choice. Text no option has is written anyway and reported by the form as an invalid cell, like any rejected paste. Cut writes `""`. Fill copies values unchanged.
+
+**Checkbox.** `editor: "checkbox"`; the value is a boolean. Without a `cell` renderer a boolean shows as `<span class="gridly-checkbox" role="img" aria-label="Checked|Unchecked" data-checked>`; any other value shows as it is.
+
+- Editor: `<input type="checkbox" class="gridly-editor-input gridly-editor-checkbox" aria-label="Cell editor">` showing the current state. Space toggles it; Enter saves; Escape cancels; leaving it saves a changed box. F2 or double-click opens it, as for every editor.
+- **Space on the active cell** of an editable checkbox column toggles it directly through the same write, without opening the editor: one undo step. It acts on the active cell only and skips cells with a custom `renderEditor`, read-only columns, focused buttons and links, and anything inside `[data-gridly-editor]` or a text input, like the other grid shortcuts.
+- Default validation: a boolean. The message is `Invalid input: expected boolean, received <type>`.
+- Copy writes `true` or `false`. Paste and CSV import read `true`, `yes`, `y`, `1`, `checked` as true and `false`, `no`, `n`, `0`, `unchecked` or empty text as false, ignoring case and blanks; other text is reported as `Invalid boolean` (paste keeps the text so the form marks the cell; CSV import keeps it and lists the error with its `column`). Cut writes `false`. Fill copies values unchanged.
+
+Every path writes through `writeEdits` (section 36), so each edit is one undo step (section 27). Filtering and sorting use the raw value (`"wip"`, `true`), not the label.
+
+Theme: no new tokens. The checkbox uses `--gridly-color-active-ring` for its tick fill and `--gridly-color-control-bg`, `--gridly-color-control-border` for the box.
