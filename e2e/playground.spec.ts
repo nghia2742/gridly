@@ -18,7 +18,11 @@ test("the playground route renders the grid a consumer would build", async ({ pa
 test("only the visible rows of the 10,000 are in the DOM", async ({ page }) => {
   await page.goto("/playground");
   await expect(page.locator("tbody tr[data-index]").first()).toBeVisible();
-  expect(await page.locator("tbody tr[data-index]").count()).toBeLessThan(100);
+  // Viewport rows plus the overscan above and below (5 each), with a little slack.
+  const viewportRows = await page.evaluate(() =>
+    Math.ceil((document.querySelector(".gridly-grid") as HTMLElement).clientHeight / 35),
+  );
+  expect(await page.locator("tbody tr[data-index]").count()).toBeLessThanOrEqual(viewportRows + 12);
 });
 
 test("scrolling brings later rows into the DOM", async ({ page }) => {

@@ -17,6 +17,7 @@ pnpm typecheck                      # builds packages first
 pnpm test                           # builds packages first, then vitest run
 pnpm build
 pnpm e2e                            # real-browser journeys; needs pnpm build first and Chromium (see docs/agents/testing.md)
+pnpm perf                           # 10,000-row benchmark, not in CI; see docs/performance.md
 pnpm format:check                   # not run by CI; skips docs/, backlogs/ and AGENTS.md
 pnpm --filter playground dev        # Builds packages, then starts the Next.js playground
 
