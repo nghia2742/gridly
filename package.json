@@ -24,6 +24,7 @@
     "format:check": "prettier --check .",
     "e2e": "playwright test",
     "perf": "playwright test -c playwright.perf.config.ts",
+    "demo:video": "playwright test -c playwright.demo.config.ts",
     "consumer": "pnpm --filter \"./packages/*\" run build && node scripts/consumer-fixture.mjs"
   },
   "devDependencies": {

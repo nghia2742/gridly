@@ -8,6 +8,8 @@
 
 ![The Gridly home page: an editable grid of what Gridly can do, beside a checklist of its features](docs/assets/readme-hero.png)
 
+**[Watch the 30-second demo](docs/assets/gridly-demo.webm)**: sort, filter, edit, drag to fill and undo in a 10,000-row grid, then paste a block with errors, fix them from the error list and save.
+
 > **Status: pre-release.** Gridly is not on npm yet. Until the first release you use it as workspace packages inside this repository, and the API can still change.
 
 ## Features
@@ -93,6 +95,8 @@ In the repository:
 - [`docs/performance.md`](docs/performance.md): 10,000-row measurements and how to repeat them.
 - [`docs/ROADMAP.md`](docs/ROADMAP.md): what is done and what comes next.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): how the packages fit together.
+- [`CHANGELOG.md`](CHANGELOG.md): what each release contains.
+- [`docs/RELEASE.md`](docs/RELEASE.md): the release checklist.
 
 ## Packages
 
@@ -104,11 +108,25 @@ In the repository:
 
 The packages are ESM only, and `react` and `react-dom` are peer dependencies. Gridly is built on [TanStack Table](https://tanstack.com/table) and [TanStack Virtual](https://tanstack.com/virtual).
 
-## Current limits
+## Supported environments
 
-- The grid is always 400 px high and scrolls inside; there is no height prop yet.
-- Rows are virtualized, columns are not.
-- No column hiding, row grouping or formulas.
+| What              | Supported                                                                                                                                                                        |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| React             | 19 (`react` and `react-dom` `^19.0.0`, as peer dependencies)                                                                                                                     |
+| Modules           | ESM only; `require()` does not work. TypeScript resolves the types with `moduleResolution` `Bundler` or `NodeNext`                                                               |
+| Server rendering  | Renders on the server and hydrates; interaction starts after hydration ([`docs/API.md` §38](docs/API.md#38-installing-outside-the-monorepo-ssr-and-import-constraints-grid-029)) |
+| Browsers          | Current evergreen browsers. The end-to-end tests run in Chromium only                                                                                                            |
+| Developing Gridly | Node 22 or later, pnpm 10                                                                                                                                                        |
+
+## Known limitations
+
+- **Paste needs the Clipboard API.** Ctrl+V reads the clipboard with `navigator.clipboard.readText`, which only works on HTTPS or `localhost`, and the browser may ask the user for permission. Copy and cut fall back to `document.execCommand("copy")` where the Clipboard API is missing.
+- **Fixed height.** The grid is always 400 px high and scrolls inside; there is no height prop yet.
+- **Rows are virtualized, columns are not.** Very wide grids render every column.
+- **Not built in:** column hiding, row grouping, formulas, and editors other than text and number (use a custom editor).
+- **CSV** keeps every cell as a string; converting types is up to you.
+- **Zod** is a dependency of `@gridly/react`, so an app on another Zod major version can see type mismatches in `schema`.
+- **Not covered by tests:** IME composition, touch input, pasting from a real spreadsheet application, and Firefox and Safari.
 
 ## Contributing
 
