@@ -25,6 +25,7 @@
     "e2e": "playwright test",
     "perf": "playwright test -c playwright.perf.config.ts",
     "demo:video": "playwright test -c playwright.demo.config.ts",
+    "demo:convert": "node scripts/demo-convert.mjs",
     "consumer": "pnpm --filter \"./packages/*\" run build && node scripts/consumer-fixture.mjs"
   },
   "devDependencies": {
