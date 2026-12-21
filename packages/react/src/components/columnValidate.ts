@@ -1,4 +1,4 @@
-import { z } from "zod";
+import type { GridColumnSchema } from "./types.js";
 
 export type EditorValidate = (value: unknown) => string | null;
 
@@ -14,36 +14,34 @@ export function cellKind(
 }
 
 /**
- * Default Zod-backed column validation for supported editors (GRID-016).
+ * Default column validation for the built-in editors (GRID-016).
  *
- * Text editors accept strings; number editors accept numbers. A column can
- * pass its own Zod schema to override the default, or a plain validate
- * function. Invalid values are never committed.
+ * Text editors accept strings; number editors accept finite numbers. A column
+ * can pass a `schema` (anything with Zod's `safeParse` shape) to override the
+ * default, or a plain validate function. Invalid values are never committed.
+ * Gridly does not import Zod: the default messages match Zod 4's.
  */
 export function defaultColumnValidate(
   kind: "text" | "number",
-  schema?: z.ZodTypeAny,
+  schema?: GridColumnSchema,
 ): EditorValidate {
   return (value: unknown) => {
-    let result: { success: boolean; error?: { issues: { message: string }[] } };
     if (schema !== undefined) {
-      result = schema.safeParse(value) as {
-        success: boolean;
-        error?: { issues: { message: string }[] };
-      };
-    } else if (kind === "number") {
-      result = z.number().safeParse(value) as {
-        success: boolean;
-        error?: { issues: { message: string }[] };
-      };
-    } else {
-      result = z.string().safeParse(value) as {
-        success: boolean;
-        error?: { issues: { message: string }[] };
-      };
+      const result = schema.safeParse(value);
+      if (result.success) return null;
+      return result.error?.issues[0]?.message ?? "Invalid value";
     }
-    if (result.success) return null;
-    const issue = result.error?.issues[0];
-    return issue?.message ?? "Invalid value";
+    if (kind === "number") {
+      if (typeof value === "number" && Number.isFinite(value)) return null;
+      return `Invalid input: expected number, received ${describe(value)}`;
+    }
+    if (typeof value === "string") return null;
+    return `Invalid input: expected string, received ${describe(value)}`;
   };
+}
+
+function describe(value: unknown): string {
+  if (value === null) return "null";
+  if (typeof value === "number") return Number.isFinite(value) ? "number" : String(value);
+  return typeof value === "object" ? (Array.isArray(value) ? "array" : "object") : typeof value;
 }

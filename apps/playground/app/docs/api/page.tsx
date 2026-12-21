@@ -120,7 +120,7 @@ const columnProps = [
   ["width", "number", "Initial width in px. Default 160."],
   ["minWidth / maxWidth", "number", "Limits for resizing in px. Default 60 and unlimited."],
   ["editor", '"text" | "number"', "Built-in editor kind; inferred from value when omitted."],
-  ["schema", "ZodTypeAny", "Zod schema overriding default validation."],
+  ["schema", "GridColumnSchema", "Zod 4 schema (or any safeParse-shaped validator) overriding default validation. Install zod yourself to use it."],
   [
     "validate",
     "(value: unknown) => string | null",
