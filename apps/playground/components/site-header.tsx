@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { DocsSearch } from "@/components/docs/docs-search";
+import { GitHubLink } from "@/components/github-link";
 import { Glyph } from "@/components/glyph";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/utils";
@@ -14,7 +15,8 @@ const links: Array<{ href: string; label: string; className?: string }> = [
   { href: "/playground", label: "Playground" },
 ];
 
-export function SiteHeader() {
+/** `githubStars` comes from the server layout; `null` shows the GitHub link without a count. */
+export function SiteHeader({ githubStars = null }: { githubStars?: number | null }) {
   const pathname = usePathname();
   const inDocs = pathname === "/docs" || pathname.startsWith("/docs/");
 
@@ -48,6 +50,7 @@ export function SiteHeader() {
           );
         })}
       </nav>
+      <GitHubLink stars={githubStars} variant="header" />
       <ThemeToggle />
     </header>
   );
