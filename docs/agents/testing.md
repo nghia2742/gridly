@@ -35,3 +35,8 @@ Read this when adding or changing behavior, writing tests, or evaluating whether
 - Chromium on Windows turns line feeds on the clipboard into CRLF. Tests compare normalized text. Gridly itself writes the text from `serializeTsv`.
 - Not covered: IME composition (automation cannot drive it), pasting from a real spreadsheet application, and touch.
 - A drag (fill, selection) needs its target inside the viewport, so those specs set a taller viewport.
+
+### Bulk-edit journeys and paste timing (GRID-038)
+
+- `e2e/bulk-edit.spec.ts` runs the Phase 2 exit criteria on `/docs/bulk-edit`: paste a block with errors, reach each error with Tab and Enter, fix it with F2 and Enter, save with Enter. Only the first click (to put focus in the grid) and the filter setup use the mouse. It also covers an error in a row a filter hides, one undo after a paste, and a server error.
+- `e2e/paste-performance.spec.ts` pastes 5,000 cells (1,000 rows by 5 text columns) into the playground's 10,000 rows and fails above 3 s. Measured on 2026-12-21, Chromium 1228 through Playwright 1.61.0, `next start` production build, Intel Core i5-10210U (8 threads, 16 GB), Windows 11, three runs: the pasted values showed after 127 to 149 ms, the change summary updated after 172 to 198 ms, and the longest main-thread task was 54 to 62 ms (one task over 50 ms). With the whole suite running in parallel the same paste took 477 ms and the longest task was 168 ms. That is not a noticeable freeze, so no follow-up issue. Asynchronous email checks start afterwards and are not part of the number. The full 10,000-row report stays with GRID-027.

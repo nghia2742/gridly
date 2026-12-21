@@ -19,14 +19,14 @@ Phases run in order and take precedence over the MVP lists and week plan below. 
 **Exit criteria:** verified in a real browser, a user can click a cell, then navigate, edit, paste and undo using only the keyboard; they can also drag to fill a range and undo it in one step.
 
 ### Phase 2 — Table as a form
-GRID-031 to GRID-037 are implemented and documented in `docs/API.md` sections 30 to 35 (`useGridForm`, `GridErrorList`); GRID-038 still has to verify the exit criteria in a real browser.
+GRID-031 to GRID-038 are done. The forms are documented in `docs/API.md` sections 30 to 35 (`useGridForm`, `GridErrorList`), the exit criteria run in a real browser in `e2e/bulk-edit.spec.ts`, and `/docs/bulk-edit` builds the flow step by step.
 - Track changed cells and collect edits until submit (GRID-032).
 - Keep a grid-wide error list that stays attached to the right rows through sorting and filtering (GRID-034, GRID-035).
 - Define submit behavior, including errors in rows hidden by a filter (GRID-036).
 - Add async validation per column (GRID-037).
 - Define how multi-cell paste and drag to fill treat invalid values; today one invalid value rejects the whole paste (GRID-033).
 
-**Exit criteria:** a user can paste a block containing errors, find and fix them, and submit all changes once.
+**Exit criteria (met, GRID-038):** a user can paste a block containing errors, find and fix them, and submit all changes once.
 
 ### Phase 3 — Into users' hands
 - Default theme with its own palette and dark mode (GRID-039; done, see `docs/API.md` section 24). Matching shadcn tokens is no longer planned.
