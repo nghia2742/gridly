@@ -563,7 +563,9 @@ export default function ApiReferencePage() {
       <DocsSection title="Styling" id="styling">
         <p>
           Import <code>@niano/gridly-themes/styles.css</code> once, then override semantic classes or CSS
-          custom properties. Tailwind and shadcn/ui are never required.
+          custom properties. Tailwind and shadcn/ui are never required;
+          apps that use shadcn/ui can add{" "}
+          <Link href="/docs/theming#shadcn-ui">a stylesheet that follows its tokens</Link>.
         </p>
         <div className="table-scroll">
           <table>

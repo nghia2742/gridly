@@ -285,7 +285,7 @@ React helpers exported from `@niano/gridly`:
 
 ## 24. Styling and theme tokens contract (GRID-021)
 
-Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exposes semantic class names; the default stylesheet in `@niano/gridly-themes/styles.css` is optional and opt-in.
+Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exposes semantic class names; the default stylesheet in `@niano/gridly-themes/styles.css` is optional and opt-in. Apps on shadcn/ui can add `@niano/gridly-themes/shadcn.css` (below).
 
 - **Opt-in default stylesheet**: `import "@niano/gridly-themes/styles.css";` once in the consumer app. Without it, the Grid still renders and scrolls (the scroll container keeps its inline height/overflow), but is otherwise unstyled. The stylesheet is isolated under `.gridly-grid` / Gridly class names and does not style bare global elements; it only declares `--gridly-*` default custom properties on `:where(:root)` and rules scoped to Gridly classes.
 - **Sticky header:** the stylesheet makes `gridly-header` sticky and uses `border-collapse: separate`, because collapsed borders do not stay with a sticky header. Override `position` on `gridly-header` to opt out; scrolling adapts.
@@ -404,6 +404,27 @@ Derived defaults: `selection-bg`, `active-bg`, `fill-target-bg` and `invalid-bg`
 - Forced light, on the root or on any wrapper, with `data-gridly-theme="light"` or class `light`. On the root it also stops the system-dark rule; on a wrapper it restores the light palette inside a dark page.
 
 The dark rules use `:where()`, so they have zero specificity and your overrides still win. The dark block also sets `color-scheme: dark`, so native controls and scrollbars follow. A theme you write has to cover dark mode itself (the playground themes declare a `.dark` variant).
+
+**shadcn/ui theme.** `@niano/gridly-themes/shadcn.css` is a second optional stylesheet for apps that define the shadcn/ui tokens. Import it next to `styles.css`, in any order. It sets no layout and imports neither shadcn/ui nor Tailwind.
+
+| Gridly tokens | shadcn/ui token |
+| --- | --- |
+| `bg` | `--background` |
+| `text`, `header-text` | `--foreground` |
+| `muted` | `--muted-foreground` |
+| `header-bg`; `row-hover-bg` at 50% on `--background` | `--muted` |
+| `border` | `--border` |
+| `active-ring`, `fill-target-border`, `fill-handle`, `focus-ring-color`; the tints `selection-bg`, `active-bg`, `fill-target-bg` | `--primary` |
+| `control-bg` | `--popover` |
+| `control-border` | `--input` |
+| `error`; the tint `invalid-bg` | `--destructive` |
+| `--gridly-border-radius` | `--radius` minus 4px, at least 0 |
+
+- Text on the primary color (the default Save button, the size shown while resizing, the tick) uses `--primary-foreground`. The font, spacing, changed marker and pin shadow stay Gridly's.
+- **Values:** the tokens must be complete colors, as in shadcn/ui for Tailwind CSS v4. The v3 templates store bare HSL channels (`0 0% 100%`); there, set the `--gridly-*` tokens yourself with `hsl(var(--background))`.
+- **Mode:** it follows the class `dark` on the root or a wrapper, not the system, and sets `color-scheme` on the root to match. A wrapper with `data-gridly-theme` or class `light` gets Gridly's own palette.
+- **Overrides:** its selectors have the specificity of one type selector, so a rule on `:root` or a class wins in any order.
+- **Contrast:** it is as good as the app's tokens. `e2e/shadcn-theme.spec.ts` checks the shadcn/ui neutral default in both modes. With a dark `--primary` in dark mode, set a lighter `--gridly-color-active-ring`.
 
 Example override (playground demonstrates this pattern with a theme toggle):
 

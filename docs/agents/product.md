@@ -20,7 +20,7 @@ Approved 2026-12-20. Delivery order is in `docs/ROADMAP.md`.
 ## Product decisions
 
 - **Ready-made UI, not headless.** Gridly ships a `Grid` component that works out of the box. There is no public headless API.
-- **shadcn/ui is the default look, not a runtime dependency.** The default theme reads shadcn design tokens, with fallback values. Packages must not import shadcn/ui or require Tailwind.
+- **Gridly has its own default look; shadcn/ui is an optional theme.** Packages must not import shadcn/ui or require Tailwind. An opt-in stylesheet, `@niano/gridly-themes/shadcn.css`, maps shadcn design tokens to `--gridly-*` tokens. The docs site and playground use shadcn/ui as their design system.
 - **Behavior and editors ship through npm, in the Gridly component.** Text, number, select and checkbox editors are built into `Grid` and chosen with a column's `editor`; a date editor will follow the same way. There is no shadcn registry. `renderEditor` stays the way to plug in anything else, including shadcn/ui controls.
 - **Collect changes, then submit once.** This is the default editing model. `data` stays consumer-owned.
 

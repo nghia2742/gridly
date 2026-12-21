@@ -42,10 +42,10 @@ function importedPackages(file: string): string[] {
 }
 
 describe("package manifests", () => {
-  it("ship only built files, plus the stylesheet for themes", () => {
+  it("ship only built files, plus the stylesheets for themes", () => {
     expect(manifest("react").files).toEqual(["dist"]);
     expect(manifest("core").files).toEqual(["dist"]);
-    expect(manifest("themes").files).toEqual(["src/styles.css"]);
+    expect(manifest("themes").files).toEqual(["src/styles.css", "src/shadcn.css"]);
   });
 
   it("npm packs no sources, tests or configs", { timeout: 60_000 }, () => {
@@ -58,7 +58,8 @@ describe("package manifests", () => {
         }),
       ) as Array<{ files: Array<{ path: string }> }>;
       const paths = packed[0]!.files.map((file) => file.path);
-      const allowed = name === "themes" ? ["package.json", "src/styles.css"] : null;
+      const allowed =
+        name === "themes" ? ["package.json", "src/shadcn.css", "src/styles.css"] : null;
       if (allowed) expect(paths.sort()).toEqual(allowed);
       else {
         expect(
@@ -74,7 +75,7 @@ describe("package manifests", () => {
   it("exposes one entry point per package and every target exists", () => {
     expect(Object.keys(manifest("react").exports)).toEqual(["."]);
     expect(Object.keys(manifest("core").exports)).toEqual(["."]);
-    expect(Object.keys(manifest("themes").exports)).toEqual(["./styles.css"]);
+    expect(Object.keys(manifest("themes").exports)).toEqual(["./styles.css", "./shadcn.css"]);
     for (const name of ["react", "core"]) {
       const entry = manifest(name).exports["."] as Record<string, string>;
       // "types" must come first, or TypeScript never reaches it.
@@ -83,10 +84,12 @@ describe("package manifests", () => {
         expect(existsSync(join(packageDir(name), target)), `${name}: ${target}`).toBe(true);
       }
     }
-    expect(existsSync(join(packageDir("themes"), "src/styles.css"))).toBe(true);
+    for (const target of Object.values(manifest("themes").exports)) {
+      expect(existsSync(join(packageDir("themes"), String(target))), String(target)).toBe(true);
+    }
   });
 
-  it("marks the libraries free of side effects and the stylesheet as the only one with any", () => {
+  it("marks the libraries free of side effects and the stylesheets as the only ones with any", () => {
     expect(manifest("react").sideEffects).toBe(false);
     expect(manifest("core").sideEffects).toBe(false);
     expect(manifest("themes").sideEffects).toEqual(["**/*.css"]);

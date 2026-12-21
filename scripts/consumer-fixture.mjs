@@ -182,7 +182,7 @@ export const wrongRow = <Grid data={products} columns={columns} getRowId={(row) 
   // A bundler resolves the stylesheet through the exports map; this only has to type-check.
   writeFileSync(
     join(app, "bundler", "entry.ts"),
-    `import "@niano/gridly-themes/styles.css";\nexport { ProductTable } from "../src/app.js";\n`,
+    `import "@niano/gridly-themes/styles.css";\nimport "@niano/gridly-themes/shadcn.css";\nexport { ProductTable } from "../src/app.js";\n`,
   );
 
   writeFileSync(
@@ -211,6 +211,8 @@ console.log("server render: ok");
 
 const css = fileURLToPath(import.meta.resolve("@niano/gridly-themes/styles.css"));
 assert.match(readFileSync(css, "utf8"), /\\.gridly-grid/);
+const shadcn = fileURLToPath(import.meta.resolve("@niano/gridly-themes/shadcn.css"));
+assert.match(readFileSync(shadcn, "utf8"), /--gridly-color-bg: var\\(--background\\)/);
 console.log("stylesheet export: ok");
 
 // Installed from tarballs, not linked from a workspace, with one copy of React.

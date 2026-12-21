@@ -47,7 +47,7 @@ Gridly is young (0.x) and lacks features a mature suite has; read [Known limitat
 - **10,000 rows.** Rows are virtualized; see the [performance report](docs/performance.md).
 - **Any height.** Set `height` to a number of pixels or a CSS length such as `"60vh"`; the default is 400 px (`height` is new in 0.2.0).
 - **Keyboard and screen readers.** Arrow keys, Enter, F2, Escape and clipboard shortcuts, with grid semantics.
-- **Theming without Tailwind.** One optional stylesheet with `--gridly-*` CSS variables, semantic class names, and a light and a dark theme.
+- **Theming without Tailwind.** One optional stylesheet with `--gridly-*` CSS variables, semantic class names, and a light and a dark theme. On shadcn/ui, a second stylesheet takes your app's colors.
 
 ## Quick start
 
@@ -126,7 +126,7 @@ In the repository:
 | ---------------------- | -------------------------------------------------------------------- |
 | `@niano/gridly`        | The `Grid` component, `useGridForm`, `GridErrorList` and CSV helpers |
 | `@niano/gridly-core`   | Framework-independent data, selection, clipboard and history logic   |
-| `@niano/gridly-themes` | The optional default stylesheet                                      |
+| `@niano/gridly-themes` | The optional default stylesheet, and one for shadcn/ui apps          |
 
 The packages are ESM only, and `react` and `react-dom` are peer dependencies. Gridly is built on [TanStack Table](https://tanstack.com/table) and [TanStack Virtual](https://tanstack.com/virtual).
 

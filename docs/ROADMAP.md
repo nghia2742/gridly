@@ -29,7 +29,8 @@ GRID-031 to GRID-038 are done. The forms are documented in `docs/API.md` section
 **Exit criteria (met, GRID-038):** a user can paste a block containing errors, find and fix them, and submit all changes once.
 
 ### Phase 3 — Into users' hands
-- Default theme with its own palette and dark mode (GRID-039; done, see `docs/API.md` section 24). Matching shadcn tokens is no longer planned.
+- Default theme with its own palette and dark mode (GRID-039; done, see `docs/API.md` section 24).
+- Optional `shadcn.css` that maps shadcn/ui tokens to the grid's (done; see `docs/API.md` section 24). It does not replace the default theme.
 - Select and checkbox editors built into `@niano/gridly` (done; see `docs/API.md` section 39).
 - Date editor built into `@niano/gridly` (no issue yet). Until then, a custom `renderEditor` covers dates.
 - 10,000-row performance report (GRID-027; done, see `docs/performance.md`).

@@ -165,6 +165,27 @@ describe("themes styling contract", () => {
     }
   });
 
+  it("maps every color token to shadcn/ui tokens, for the root and for a .dark wrapper", () => {
+    const shadcn = readFileSync(
+      join(process.cwd(), "packages", "themes", "src", "shadcn.css"),
+      "utf8",
+    ).replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(shadcn).not.toMatch(/@import|@tailwind|@theme|!important/);
+    const block = (selector: string) => {
+      const start = shadcn.indexOf(`${selector} {`);
+      expect(start, selector).toBeGreaterThanOrEqual(0);
+      return tokensIn(shadcn.slice(start, shadcn.indexOf("}", start)));
+    };
+    const shared = block(":not(gridly-none):where(:root, .dark)");
+    const colors = [...new Set(tokensIn(styles))]
+      .filter((token) => token.includes("-color"))
+      .sort();
+    for (const mode of [":root:not(.dark)", ".dark"]) {
+      const mapped = [...shared, ...block(`:not(gridly-none):where(${mode})`)];
+      expect(mapped.filter((token) => token.includes("-color")).sort()).toEqual(colors);
+    }
+  });
+
   it("lets consumer overrides win on the root class and an ancestor wrapper", () => {
     const style = document.createElement("style");
     style.textContent = [

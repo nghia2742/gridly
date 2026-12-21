@@ -445,6 +445,11 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
             keywords: "dark light mode theme prefers-color-scheme night toggle",
           },
           {
+            id: "shadcn-ui",
+            title: "Use with shadcn/ui",
+            keywords: "shadcn tailwind design tokens css background primary",
+          },
+          {
             id: "selected-tokens",
             title: "Selected tokens",
             keywords: "variables color custom properties",

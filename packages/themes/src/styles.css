@@ -464,6 +464,10 @@
   cursor: pointer;
 }
 
+.gridly-column-menu-check input {
+  accent-color: var(--gridly-color-active-ring);
+}
+
 .gridly-column-menu-check:hover {
   background-color: var(--gridly-color-row-hover-bg);
 }
