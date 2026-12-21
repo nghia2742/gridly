@@ -45,8 +45,11 @@ Run these from the repository root; some tests resolve files from the current di
 | Performance  | `pnpm perf`         | The 10,000-row benchmark; see [`docs/performance.md`](docs/performance.md) |
 | Consumer     | `pnpm consumer`     | Install the packed packages into a clean project; see `docs/API.md` §38    |
 | Demo video   | `pnpm demo:video`   | Record `docs/assets/gridly-demo.webm`; run `pnpm build` first              |
+| Demo convert | `pnpm demo:convert` | Make `gridly-demo.mp4` and `.gif` from the webm; needs ffmpeg (see below)  |
 | Format       | `pnpm format`       | Format files with Prettier                                                 |
 | Check format | `pnpm format:check` | Verify formatting without writing                                          |
+
+`pnpm demo:convert` turns the recorded webm into an H.264 MP4 and a GIF under 10 MB, because a `.webm` does not render inline on GitHub, Reddit or X. Install ffmpeg first (`winget install Gyan.FFmpeg`, `brew install ffmpeg` or `apt install ffmpeg`); the script exits with that hint if it is missing. To use only part of the recording, pass `-- --start <s> --duration <s>`; the other flags are listed at the top of `scripts/demo-convert.mjs`.
 
 Run one test file, or one test by name:
 
