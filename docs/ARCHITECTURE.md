@@ -255,6 +255,8 @@ Playwright:
 - Validation errors.
 - Importing the package through the playground consumer.
 
+These run from `e2e/` (see `docs/agents/testing.md`).
+
 ## 13. Release boundary
 
 Before publishing:

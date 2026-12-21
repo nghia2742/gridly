@@ -7,16 +7,19 @@
     "node": ">=22"
   },
   "scripts": {
-    "typecheck": "pnpm --filter \"./packages/*\" run build && pnpm -r typecheck",
+    "typecheck": "pnpm --filter \"./packages/*\" run build && pnpm -r typecheck && tsc -p e2e/tsconfig.json",
     "lint": "eslint .",
     "test": "pnpm --filter \"./packages/*\" run build && vitest run",
     "build": "pnpm -r build",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "e2e": "playwright test"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.61.0",
     "@testing-library/react": "16.3.3",
+    "@types/node": "22.20.8",
     "eslint": "10.17.0",
     "jsdom": "31.3.0",
     "prettier": "3.10.3",

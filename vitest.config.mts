@@ -13,6 +13,6 @@ export default defineConfig({
   test: {
     environment: "node",
     // Agent worktrees under .claude hold copies of the repo; do not run their tests.
-    exclude: [...configDefaults.exclude, ".claude/**"],
+    exclude: [...configDefaults.exclude, ".claude/**", "e2e/**"],
   },
 });

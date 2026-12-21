@@ -16,6 +16,7 @@ pnpm lint
 pnpm typecheck                      # builds packages first
 pnpm test                           # builds packages first, then vitest run
 pnpm build
+pnpm e2e                            # real-browser journeys; needs pnpm build first and Chromium (see docs/agents/testing.md)
 pnpm format:check                   # not run by CI; skips docs/, backlogs/ and AGENTS.md
 pnpm --filter playground dev        # Builds packages, then starts the Next.js playground
 
@@ -66,4 +67,4 @@ A column's data field is always `accessorKey ?? id`. Validation precedence is `v
 - jsdom has no layout, so most tests rendering `Grid` stub `clientHeight`/`clientWidth` on `HTMLElement.prototype` to make the virtualizer render rows.
 - `tests/themes-contract.test.ts` requires every `--gridly-*` token to have a default in the `:where(:root)` block of `packages/themes/src/styles.css` and to be documented in `docs/API.md`. It also checks a hard-coded list of semantic classes; add new classes there.
 - `tests/ci-contract.test.ts` asserts on the contents of `.github/workflows/ci.yml`.
-- Playwright is named in the docs but not set up yet (GRID-026).
+- Playwright journeys live in `e2e/` and run against the built playground (`playwright.config.ts` starts `next start` on port 3100). `pnpm build` first, then `pnpm e2e`. Vitest excludes `e2e/`. See `docs/agents/testing.md` for browser limits.

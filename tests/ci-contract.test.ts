@@ -24,4 +24,13 @@ describe("CI contract", () => {
     expect(workflow).toContain("pnpm lint");
     expect(workflow).toContain("pnpm build");
   });
+
+  it("runs the end-to-end journeys against a build", () => {
+    const workflow = readFileSync(workflowPath, "utf8");
+    expect(workflow).toContain("playwright install");
+    expect(workflow).toContain("pnpm e2e");
+    expect(workflow.indexOf("pnpm build", workflow.indexOf("e2e:"))).toBeLessThan(
+      workflow.indexOf("pnpm e2e"),
+    );
+  });
 });
