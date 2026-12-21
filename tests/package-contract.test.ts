@@ -94,7 +94,11 @@ describe("package manifests", () => {
 
   it("declares React and React DOM as peers and never as dependencies", () => {
     const react = manifest("react");
-    expect(react.peerDependencies).toEqual({ react: "^19.0.0", "react-dom": "^19.0.0", zod: "^4" });
+    expect(react.peerDependencies).toEqual({
+      react: "^19.0.0",
+      "react-dom": "^19.0.0",
+      zod: "^3.25.0 || ^4",
+    });
     expect(Object.keys(react.dependencies ?? {})).not.toContain("react");
     expect(Object.keys(react.dependencies ?? {})).not.toContain("react-dom");
     expect(manifest("core").peerDependencies).toBeUndefined();
@@ -102,7 +106,7 @@ describe("package manifests", () => {
 
   it("declares Zod as an optional peer for the column schema, never as a dependency", () => {
     const pkg = JSON.parse(readFileSync(join(packageDir("react"), "package.json"), "utf8"));
-    expect(pkg.peerDependencies.zod).toBe("^4");
+    expect(pkg.peerDependencies.zod).toBe("^3.25.0 || ^4");
     expect(pkg.peerDependenciesMeta).toEqual({ zod: { optional: true } });
     expect(Object.keys(pkg.dependencies ?? {})).not.toContain("zod");
     // The repo's own tests and the playground still use it.

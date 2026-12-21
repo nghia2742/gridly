@@ -34,7 +34,7 @@ The playground demonstrates the library; it is not the library itself. The archi
 |---|---|---|
 | Table model | TanStack Table V9, subject to verification | Row/column models and supported table features |
 | Virtualization | TanStack Virtual, subject to compatibility verification | Visible row rendering |
-| Validation | Built-in checks; optional Zod ^4 peer (4.6.7 in the repo) | Editor-layer validation of cell values (core independent). A column `schema` is any `safeParse`-shaped validator; Zod is needed only when the app passes a Zod schema |
+| Validation | Built-in checks; optional Zod peer (`^3.25.0 || ^4`; 4.6.7 in the repo) | Editor-layer validation of cell values (core independent). A column `schema` is any `safeParse`-shaped validator; Zod is needed only when the app passes a Zod schema |
 | Form handling | React Hook Form 7.94.0 (peer React ^16.8 \|\| ^17 \|\| ^18 \|\| ^19) | Active cell editing session only |
 | App-specific state | No global store by default | Add a store only when a concrete state domain requires it |
 | Data operations | Gridly core | Updates, batch operations and transactions |

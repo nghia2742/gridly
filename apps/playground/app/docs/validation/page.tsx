@@ -50,7 +50,7 @@ export default function ValidationDocsPage() {
         <p>
           <code>schema</code> takes a Zod schema. The first failing check gives the message. Add{" "}
           <code>.optional()</code> to let a number cell be empty. Zod is optional: Gridly does not
-          import it, so install <code>zod</code> (version 4) in your app only when you use{" "}
+          import it, so install <code>zod</code> (3.25 or 4) in your app only when you use{" "}
           <code>schema</code>. The editor defaults and <code>validate</code> need no Zod. Any
           object with a Zod-style <code>safeParse</code> also works.
         </p>

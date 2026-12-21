@@ -6,7 +6,7 @@
 - TanStack Table V9 only if its stable release and APIs are verified against official documentation at implementation time.
 - TanStack Virtual for row virtualization, after verifying compatible versions and APIs.
 - React Hook Form for the active cell editor/session only; never create a form instance for every cell or register all 10,000 rows.
-- Zod is an optional peer (`^4`) and a devDependency for tests and the playground; the published package must not import it. Column `schema` is matched by its `safeParse` shape.
+- Zod is an optional peer (`^3.25.0 || ^4`) and a devDependency for tests and the playground; the published package must not import it. Column `schema` is matched by its `safeParse` shape.
 - Choose one owner for each state domain. Do not add Zustand and TanStack Store together by default.
 - Tailwind CSS may be used in the playground. The published library must not require consumers to use Tailwind.
 - Default library styling must be opt-in or clearly documented, customizable, and isolated.
