@@ -370,6 +370,13 @@ The default palette (GRID-039) is one cool neutral (hue 255) for `text`, `muted`
 
 Derived defaults: `selection-bg`, `active-bg`, `fill-target-bg` and `invalid-bg` are `color-mix` tints, and `fill-target-border`, `fill-handle` and `focus-ring-color` follow `active-ring`. A custom property resolves its `var()` where it is declared, so overriding `--gridly-color-active-ring` on `:root` re-tints all of them, but an override on a wrapper or the Grid root must also set each derived token it wants to change (the playground themes do this). Vertical cell borders are the `border` color mixed 45% into `bg`; there is no separate token. Data cells use `font-variant-numeric: tabular-nums`, so digits line up.
 
+**Dark palette.** The stylesheet declares the same color tokens a second time for dark mode (neutral hue 255 at low lightness, a lighter accent, and the same contrast ratios as above, which the test also checks). It applies in two ways:
+
+- Automatically, when the system prefers dark (`@media (prefers-color-scheme: dark)`), unless the root element has `data-gridly-theme="light"` or class `light`.
+- Forced, on the root or on any wrapper, with `data-gridly-theme="dark"` or class `dark`.
+
+The dark rules use `:where()`, so they have zero specificity and your overrides still win. A forced light palette is only supported on the root; a light wrapper inside a dark page needs its own token overrides. The dark block also sets `color-scheme: dark`, so native controls and scrollbars follow. A theme you write has to cover dark mode itself (the playground themes declare a `.dark` variant).
+
 Example override (playground demonstrates this pattern with a theme toggle):
 
 ```css

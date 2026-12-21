@@ -51,9 +51,9 @@ body {
   max-width: 1376px;
   height: 48px;
   border-radius: 12px;
-  background: rgb(208 215 235 / 60%);
+  background: var(--glass-bg);
   box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 38%),
+    inset 0 0 0 1px var(--glass-edge),
     0 8px 24px -10px rgb(11 12 14 / 30%);
   backdrop-filter: blur(16px) saturate(160%);
 }
@@ -66,14 +66,14 @@ body {
 
 @media (prefers-reduced-transparency: reduce) {
   .site-header {
-    background: #dde2ee;
+    background: var(--glass-solid);
     backdrop-filter: none;
   }
 }
 
 @supports not (backdrop-filter: blur(1px)) {
   .site-header {
-    background: #dde2ee;
+    background: var(--glass-solid);
   }
 }
 
@@ -102,19 +102,36 @@ body {
 .demo-grid {
   width: 100%;
   /* The site's primary instead of the library accent. The derived tokens resolve where they are declared, so they are repeated here. */
-  --gridly-color-active-ring: #1f2de6;
-  --gridly-color-fill-target-border: #1f2de6;
-  --gridly-color-fill-handle: #1f2de6;
-  --gridly-focus-ring-color: #1f2de6;
-  --gridly-color-selection-bg: color-mix(in oklab, #1f2de6 20%, var(--gridly-color-bg));
-  --gridly-color-active-bg: color-mix(in oklab, #1f2de6 6%, var(--gridly-color-bg));
-  --gridly-color-fill-target-bg: color-mix(in oklab, #1f2de6 11%, var(--gridly-color-bg));
+  --demo-accent: #1f2de6;
+  --gridly-color-active-ring: var(--demo-accent);
+  --gridly-color-fill-target-border: var(--demo-accent);
+  --gridly-color-fill-handle: var(--demo-accent);
+  --gridly-focus-ring-color: var(--demo-accent);
+  --gridly-color-selection-bg: color-mix(in oklab, var(--demo-accent) 20%, var(--gridly-color-bg));
+  --gridly-color-active-bg: color-mix(in oklab, var(--demo-accent) 6%, var(--gridly-color-bg));
+  --gridly-color-fill-target-bg: color-mix(
+    in oklab,
+    var(--demo-accent) 11%,
+    var(--gridly-color-bg)
+  );
   /* Whole pixels, so the lines between pinned cells are not rounded away. */
   --gridly-line-height: 20px;
 }
 
+.dark .demo-grid {
+  --demo-accent: #8b95ff;
+  --gridly-color-selection-bg: color-mix(in oklab, var(--demo-accent) 28%, var(--gridly-color-bg));
+  --gridly-color-active-bg: color-mix(in oklab, var(--demo-accent) 8%, var(--gridly-color-bg));
+  --gridly-color-fill-target-bg: color-mix(
+    in oklab,
+    var(--demo-accent) 16%,
+    var(--gridly-color-bg)
+  );
+}
+
 /* A calm alternative: a green-grey neutral and one teal accent, a light header. */
 .demo-grid--custom {
+  --demo-accent: #006d69;
   --gridly-color-bg: #f6fbfb;
   --gridly-color-text: #182b28;
   --gridly-color-muted: #506965;
@@ -122,17 +139,24 @@ body {
   --gridly-color-header-bg: #ddf0ed;
   --gridly-color-header-text: #081f1c;
   --gridly-color-row-hover-bg: #e9f5f3;
+  --gridly-color-control-bg: #ffffff;
   --gridly-color-control-border: #aabcb9;
-  --gridly-color-active-ring: #006d69;
-  --gridly-color-fill-target-border: #006d69;
-  --gridly-color-fill-handle: #006d69;
-  --gridly-focus-ring-color: #006d69;
-  --gridly-color-selection-bg: color-mix(in oklab, #006d69 20%, var(--gridly-color-bg));
-  --gridly-color-active-bg: color-mix(in oklab, #006d69 6%, var(--gridly-color-bg));
-  --gridly-color-fill-target-bg: color-mix(in oklab, #006d69 11%, var(--gridly-color-bg));
   --gridly-spacing-cell-x: 1rem;
   --gridly-spacing-cell-y: 0.5rem;
   --gridly-border-radius: 8px;
+}
+
+.dark .demo-grid--custom {
+  --demo-accent: #5fd0c8;
+  --gridly-color-bg: #0f1a19;
+  --gridly-color-text: #d8e8e5;
+  --gridly-color-muted: #9bb3af;
+  --gridly-color-border: #2a3d3a;
+  --gridly-color-header-bg: #1a2a28;
+  --gridly-color-header-text: #ecf8f6;
+  --gridly-color-row-hover-bg: #172423;
+  --gridly-color-control-bg: #142120;
+  --gridly-color-control-border: #4a625e;
 }
 
 /* Real product fragment: the grid keeps its own borders and cells. */
@@ -149,6 +173,10 @@ body {
 body:has(.home-page) {
   background-image: url("/home-cells.svg");
   background-position: top center;
+}
+
+.dark body:has(.home-page) {
+  background-image: url("/home-cells-dark.svg");
 }
 
 /* Cells in the top right corner of a home section, tinted by the section. */
@@ -220,7 +248,7 @@ body:has(.home-page) {
 .sheet-range {
   width: 100%;
   border-collapse: collapse;
-  background: #ffffff;
+  background: var(--gridly-color-bg);
   font-size: 1.125rem;
   font-variant-numeric: tabular-nums;
 }
@@ -257,7 +285,7 @@ body:has(.home-page) {
 }
 
 .sheet-range tbody td {
-  background: color-mix(in srgb, var(--primary) 8%, #ffffff);
+  background: color-mix(in srgb, var(--primary) 8%, var(--gridly-color-bg));
 }
 
 .docs-prose {
@@ -325,7 +353,7 @@ body:has(.home-page) {
 }
 
 .docs-prose a {
-  color: var(--primary);
+  color: var(--link);
   font-weight: 500;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -437,6 +465,10 @@ body:has(.home-page) {
 }
 
 @theme inline {
+  --color-link: var(--link);
+  --color-ink: var(--ink);
+  --color-ink-raised: var(--ink-raised);
+  --color-paper: var(--paper);
   --font-heading: var(--font-geist-sans);
   --font-sans: var(--font-geist-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -512,40 +544,62 @@ body:has(.home-page) {
   --sidebar-accent-foreground: #0b0c0e;
   --sidebar-border: #cbd0d8;
   --sidebar-ring: #1f2de6;
+  /* Surfaces that stay dark, and the translucent layers of the header, in both modes. */
+  --link: #1f2de6;
+  --ink: #0b0c0e;
+  --ink-raised: #17181c;
+  --paper: #eef0f3;
+  --glass-hi: rgb(255 255 255 / 45%);
+  --glass-lo: rgb(255 255 255 / 25%);
+  --glass-key: rgb(255 255 255 / 60%);
+  --glass-bg: rgb(208 215 235 / 60%);
+  --glass-solid: #dde2ee;
+  --glass-edge: rgb(255 255 255 / 38%);
+  color-scheme: light;
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  color-scheme: dark;
+  --background: #0e1014;
+  --foreground: #e8ebf0;
+  --card: #151820;
+  --card-foreground: #e8ebf0;
+  --popover: #1a1d26;
+  --popover-foreground: #e8ebf0;
+  --primary: #4f5bff;
+  --primary-foreground: #ffffff;
+  --secondary: #1f232d;
+  --secondary-foreground: #e8ebf0;
+  --muted: #1f232d;
+  --muted-foreground: #a3abb8;
+  --accent: #1f232d;
+  --accent-foreground: #e8ebf0;
+  --destructive: #f97770;
+  --border: #2b303b;
+  --input: #2b303b;
+  --ring: #8b95ff;
+  --chart-1: #8b95ff;
+  --chart-2: #a3abb8;
+  --chart-3: #e8ebf0;
+  --chart-4: #5d6470;
+  --chart-5: #2b303b;
+  --sidebar: #151820;
+  --sidebar-foreground: #e8ebf0;
+  --sidebar-primary: #4f5bff;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #1f232d;
+  --sidebar-accent-foreground: #e8ebf0;
+  --sidebar-border: #2b303b;
+  --sidebar-ring: #8b95ff;
+  --link: #9aa4ff;
+  --ink: #07080a;
+  --ink-raised: #101218;
+  --glass-hi: rgb(255 255 255 / 12%);
+  --glass-lo: rgb(255 255 255 / 7%);
+  --glass-key: rgb(255 255 255 / 16%);
+  --glass-bg: rgb(30 34 48 / 62%);
+  --glass-solid: #1a1e2a;
+  --glass-edge: rgb(255 255 255 / 10%);
 }
 
 @layer base {

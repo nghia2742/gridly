@@ -84,7 +84,7 @@ const columns: GridColumnDef<Ability>[] = [
     cell: ({ row }) => (
       <Link
         href={row.guide.href}
-        className="font-medium text-primary underline underline-offset-2 hover:no-underline"
+        className="font-medium text-link underline underline-offset-2 hover:no-underline"
       >
         {row.guide.label}
       </Link>
@@ -134,7 +134,7 @@ export function HomeHero() {
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             <Link
               href="/docs"
-              className="inline-flex min-h-12 items-center rounded-lg bg-white px-5 text-base font-semibold text-primary transition-colors hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:translate-y-px"
+              className="inline-flex min-h-12 items-center rounded-lg bg-white px-5 text-base font-semibold text-primary transition-colors hover:bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:translate-y-px"
             >
               Get started
             </Link>
@@ -147,7 +147,10 @@ export function HomeHero() {
           </div>
         </div>
       </div>
-      <div data-ui className="site-enter site-enter-delay-2 site-ui-fragment min-w-0 bg-white">
+      <div
+        data-ui
+        className="site-enter site-enter-delay-2 site-ui-fragment min-w-0 bg-(--gridly-color-bg)"
+      >
         <Grid
           data={rows}
           columns={columns}

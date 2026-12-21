@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { DocsSearch } from "@/components/docs/docs-search";
 import { Glyph } from "@/components/glyph";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/utils";
 
 const links: Array<{ href: string; label: string; className?: string }> = [
@@ -38,7 +39,7 @@ export function SiteHeader() {
               aria-current={active ? "page" : undefined}
               className={cn(
                 "flex h-9 items-center rounded-lg px-2 font-medium sm:px-3 text-foreground transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                active ? "bg-white/45" : "hover:bg-white/25",
+                active ? "bg-(--glass-hi)" : "hover:bg-(--glass-lo)",
                 link.className,
               )}
             >
@@ -47,6 +48,7 @@ export function SiteHeader() {
           );
         })}
       </nav>
+      <ThemeToggle />
     </header>
   );
 }

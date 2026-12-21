@@ -23,7 +23,7 @@ export function RowsDemo() {
         Scroll the table: only the rows you can see, and a few around them, are in the document.
         Sorting and filtering still use all of them.
       </p>
-      <div data-ui className="site-ui-fragment min-w-0 bg-white">
+      <div data-ui className="site-ui-fragment min-w-0 bg-(--gridly-color-bg)">
         <Grid
           data={rows}
           columns={peopleColumns}

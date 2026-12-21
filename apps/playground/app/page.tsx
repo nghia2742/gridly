@@ -46,7 +46,7 @@ export function ProductTable({ initial }: { initial: Product[] }) {
 
 const h2 = "text-[clamp(2rem,5vw,4.5rem)] leading-none font-bold tracking-[-0.045em]";
 const textLink =
-  "rounded-sm font-semibold text-primary underline underline-offset-4 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
+  "rounded-sm font-semibold text-link underline underline-offset-4 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
 
 export default function HomePage() {
   return (
@@ -69,7 +69,7 @@ export default function HomePage() {
 
       <section
         aria-labelledby="data-heading"
-        className="grid cell-corner items-center gap-x-10 gap-y-8 rounded-lg bg-[#17181c] [--cell-opacity:0.05] px-3 py-12 text-background sm:px-5 lg:grid-cols-12 lg:py-20"
+        className="grid cell-corner items-center gap-x-10 gap-y-8 rounded-lg bg-ink [--cell-opacity:0.05] px-3 py-12 text-paper sm:px-5 lg:grid-cols-12 lg:py-20"
       >
         <div className="site-scroll-enter lg:col-span-5">
           <h2 id="data-heading" className={h2}>
@@ -89,7 +89,7 @@ export default function HomePage() {
             <p>
               <Link
                 href="/docs/controlled-state"
-                className="rounded-sm font-semibold underline underline-offset-4 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-background"
+                className="rounded-sm font-semibold underline underline-offset-4 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-paper"
               >
                 How controlled state works
               </Link>
@@ -127,7 +127,7 @@ export default function HomePage() {
           </p>
         </div>
         <div className="min-w-0 lg:col-span-8">
-          <DirectoryGridDemo defaultCustomTheme showThemeToggle className="bg-white p-0" />
+          <DirectoryGridDemo defaultCustomTheme showThemeToggle className="bg-(--gridly-color-bg) p-0" />
         </div>
       </section>
 
@@ -147,7 +147,7 @@ export default function HomePage() {
                   <li key={page.href}>
                     <Link
                       href={page.href}
-                      className="inline-flex min-h-11 items-center rounded-sm text-lg font-semibold underline-offset-4 transition-colors hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      className="inline-flex min-h-11 items-center rounded-sm text-lg font-semibold underline-offset-4 transition-colors hover:text-link hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                       {page.label}
                     </Link>

@@ -25,15 +25,15 @@ function highlight(code: string) {
 
 export function CodeBlock({ code, title }: { code: string; title: string }) {
   return (
-    <figure className="my-3 overflow-hidden rounded-lg bg-foreground text-background">
-      <figcaption className="flex items-center justify-between bg-[#17181c] py-1 pr-1 pl-4 text-sm font-medium text-background/75">
+    <figure className="my-3 overflow-hidden rounded-lg bg-ink text-paper">
+      <figcaption className="flex items-center justify-between bg-ink-raised py-1 pr-1 pl-4 text-sm font-medium text-paper/75">
         {title}
         <CopyButton text={code} />
       </figcaption>
       <pre
         tabIndex={0}
         aria-label={title}
-        className="overflow-x-auto p-4 text-sm leading-relaxed focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-background"
+        className="overflow-x-auto p-4 text-sm leading-relaxed focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-paper"
       >
         <code>{highlight(code)}</code>
       </pre>

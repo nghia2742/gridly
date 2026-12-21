@@ -80,8 +80,11 @@ export default function ThemingDocsPage() {
           lives in the <Link href="/docs/api#styling">API reference styling section</Link>.
         </p>
         <p>
-          The default theme is light and does not react to <code>prefers-color-scheme</code>. For a
-          dark grid, override the color tokens under your own dark-mode selector.
+          The stylesheet also ships a dark palette. It follows <code>prefers-color-scheme</code>.
+          Put <code>class=&quot;dark&quot;</code> or <code>data-gridly-theme=&quot;dark&quot;</code>{" "}
+          on the root, or on any wrapper, to force it, and <code>class=&quot;light&quot;</code> or{" "}
+          <code>data-gridly-theme=&quot;light&quot;</code> on the root to keep the light palette
+          when the system is dark. The toggle in the header of this site sets that class.
         </p>
       </DocsSection>
 
