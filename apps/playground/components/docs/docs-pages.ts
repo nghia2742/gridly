@@ -182,6 +182,11 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
             keywords: "hide show columnVisibility hideable checklist",
           },
           {
+            id: "wide-grids",
+            title: "Wide grids",
+            keywords: "column virtualization columnVirtualization columnOverscan aria-colcount many columns",
+          },
+          {
             id: "keep-the-layout-in-your-app",
             title: "Keep the layout in your app",
             keywords: "controlled save state",
@@ -438,7 +443,7 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
           {
             id: "props",
             title: "Grid props",
-            keywords: "data columns getRowId className overscan rowHeight onSubmit actions",
+            keywords: "data columns getRowId className overscan columnVirtualization columnOverscan rowHeight onSubmit actions",
           },
           {
             id: "columns",

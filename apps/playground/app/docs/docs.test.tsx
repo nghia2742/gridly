@@ -74,7 +74,7 @@ const docsPages: Array<[string, string, ComponentType]> = [
   ["/docs/api", "API reference", ApiReferencePage],
 ];
 
-const knownRoutes = new Set(["/", "/playground", ...docsPages.map(([href]) => href)]);
+const knownRoutes = new Set(["/", "/playground", "/playground/wide", ...docsPages.map(([href]) => href)]);
 
 function assertKnownInternalLinks(container: HTMLElement) {
   const links = Array.from(container.querySelectorAll<HTMLAnchorElement>("a[href^='/']"));

@@ -73,3 +73,26 @@ No bottleneck is severe at the target scale (10,000 rows, a 5,000-cell paste), s
 - Undo and sorting after a very large paste vary the most between runs.
 
 Not measured: scrolling frame rates (no unsupported FPS claim is made), memory growth over a long session, other browsers, slower or mobile devices, and rows with custom cell renderers.
+
+## Wide grids: column virtualization
+
+`/playground/wide` is 1,000 rows by 120 columns (or 300 with `?columns=300`), the first column pinned left and the last pinned right, every column editable. `?virtual=0` turns column virtualization off, so one build gives both sides of the comparison. `pnpm perf` runs `e2e/perf/wide-columns.spec.ts` after the 10,000-row benchmark and writes `test-results/performance-wide.json`. Five runs per measurement, each from a fresh page load, median shown. Viewport 1440 x 900.
+
+Conditions: Chromium 158.0.8127.88 through Playwright 1.61.0, headless, `next start` of the production build, 4 vCPU Xeon @ 2.3 GHz Linux container, 16 GB, 2026-12-21. This is a different machine from the table above, so compare rows within this table only.
+
+| Grid | Cells in `tbody` | Navigation to first row (ms) | Scroll to the middle column (ms) | Longest task while scrolling (ms) | 30 arrow presses (ms) |
+|---|---|---|---|---|---|
+| 120 columns, virtualization on | 357 | 124 | 150 | 67 | 1,536 |
+| 120 columns, virtualization off | 2,520 | 243 | 302 | 148 | 2,663 |
+| 300 columns, virtualization on | 357 | 188 | 138 | 80 | 2,164 |
+| 300 columns, virtualization off | 6,300 | 246 | 515 | 265 | 8,653 |
+
+"30 arrow presses" is 30 key presses through Playwright (each adds its round trip, so it is not the cost of a single move) until the 31st column is active. The first run of the same benchmark on this machine gave the same picture (for example 1,583 and 2,963 ms for 120 columns, 2,208 and 8,392 ms for 300).
+
+What it says:
+
+- **The DOM no longer grows with the column count.** 357 cells (17 mounted rows by 21 mounted columns, the pinned two included) for 120 and for 300 columns, against 2,520 and 6,300.
+- **Moving and scrolling stay roughly flat from 120 to 300 columns** with virtualization on; with it off, 30 arrow presses grow from 2.7 s to 8.7 s.
+- **Per-render work still grows with the column count** (layout and header lookups run for every column on each render). The longest main-thread task during the key presses was 125 and 189 ms for 120 columns and 297 and 708 ms for 300 columns in two runs, against 90 to 105 ms and 249 to 291 ms with virtualization off, where a key press only moves a CSS class. That is the least steady number here, and a follow-up if wide grids of 300 columns or more matter. Not measured: scroll frame rates, memory, rows with custom renderers.
+
+The 12-column playground of the 10,000-row benchmark is below the threshold, so column virtualization is off there. Its medians before and after this change are within the run-to-run noise described above (for example sort by name 177 and 175 ms, paste of 5,000 cells 143 and 157 ms, edit one cell in 10,000 rows 143 and 169 ms).

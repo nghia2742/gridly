@@ -51,6 +51,7 @@ Only `id` is required in a column definition. A column is read-only until it set
 | Props | Documented in |
 | --- | --- |
 | `data`, `columns`, `getRowId`, `className`, `overscan`, `rowHeight`, `height` | Section 14 |
+| `columnVirtualization`, `columnOverscan` | Section 14 (column virtualization) |
 | `onSubmit`, `actions`, `renderActions` | Section 36 |
 | `form`, `onDataChange` | Only through `useGridForm(...).gridProps` (section 30); section 36 says why you do not pass them yourself |
 | `activeCell`, `cellSelection`, `sorting`, `columnFilters`, `columnSizing`, `columnPinning`, `columnOrder`, `columnVisibility`, each with its `default*` and `on*Change` props | Section 26 |
@@ -165,9 +166,20 @@ Initial props (editing, selection, sorting, clipboard and controlled-state props
 - `className?: string` — root div class hook appended to the semantic `gridly-grid` root class; the scroll container is the root div itself (`overflow: auto`, height from the `height` prop, default 400px) and the table always renders `class="gridly-table"` with semantic `table/thead/tbody/tr/th/td` markup.
 - `overscan?: number` — rows rendered above and below the visible window; default 5.
 - `rowHeight?: number` — estimated row height in pixels before measurement; default 35.
+- `columnVirtualization?: boolean` — whether the grid mounts only the columns in view. Default: automatic, on from 30 shown columns (hidden columns do not count) and off below, so a grid of fewer than 30 columns renders exactly as before. `true` forces it on and `false` forces it off, whatever the number of columns.
+- `columnOverscan?: number` — columns mounted on each side of the visible ones when columns are virtualized; default 3.
 - `height?: number | string` — height of the scroll container: a number is pixels, a string any CSS length (`"60vh"`, `"100%"`); default 400. The virtualizer measures the real container once it is laid out, so a CSS-string height scrolls and virtualizes like a pixel height; the first (server) render assumes 400px. A percentage needs a parent with a definite height.
 
 Row virtualization (GRID-011): only visible rows plus overscan are in the DOM; the virtual range connects to the final displayed row model (`table.getRowModel().rows`), so sorting/filtering re-maps stable row IDs to new visual positions without identity changes. Row keys are stable row IDs; `aria-hidden` spacer rows carry scroll offsets inside `tbody`. The first render (SSR and hydration) shows the same visible window via the virtualizer's `initialRect` fallback.
+
+Column virtualization: with it on, the grid uses TanStack Virtual along the horizontal axis too. Per row, only the scrolling columns in view plus `columnOverscan` on each side are in the DOM. The rest are replaced by one `aria-hidden` `gridly-spacer` cell (and `<col>`) per run of skipped columns, as wide as the run, so mounted cells keep their position and `table-layout: fixed`, the `minWidth` and the scroll width are unchanged. The rules:
+
+- **Pinned columns are always mounted**, left and right, and their sticky `left`/`right` offsets come from the layout, not from the DOM, so they stay right while the other columns scroll.
+- **Data, not DOM.** Keyboard navigation, shift-extend, selection, copy, cut, paste, drag to fill, undo and CSV work on the displayed rows and visible columns, so they reach columns that are not mounted. Cells that are not mounted have no DOM focus: the column of the tab stop (the active cell, or the first cell), of an open editor, of the last selection corner, of an open column menu and of a column being resized or dragged is kept mounted, so moving the active cell mounts its cell in the same render, focuses it and scrolls it into view between the pinned columns.
+- **Screen readers.** With virtualization on the table has `aria-colcount` set to the number of shown columns, and every mounted header and data cell has `aria-colindex` (1-based) and `data-column-index` (0-based). Neither is set with it off, because every column is then in the DOM. The count follows hiding and moving columns.
+- **Widths.** Column widths come from the layout (`width`, `minWidth`, `maxWidth`, resizing), not from measuring the DOM, so resizing, moving, pinning and hiding columns work as they do without it.
+- **Without layout.** If the grid has no width yet (jsdom without stubbed sizes), every column is mounted. The first render, on the server and in the browser, assumes a 1200 px wide grid, as rows assume a height.
+- **Custom DOM code.** With virtualization on, a cell's position in its `<tr>` is no longer its column index; use `data-column-index`.
 
 ## 15. Active-cell focus contract (GRID-012)
 
@@ -335,7 +347,7 @@ Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exp
 | `gridly-clipboard-error` | Alert for a failed copy, cut, paste, fill, undo or redo |
 | `gridly-empty-row` | Row shown when filters match nothing |
 | `gridly-empty-cell` | Its single cell, spanning all columns |
-| `gridly-spacer` | `aria-hidden` virtualizer spacer rows |
+| `gridly-spacer` | `aria-hidden` virtualizer spacers: rows above and below the mounted rows, and header and body cells that stand in for columns that are not mounted |
 
 ### CSS variables (theme tokens)
 

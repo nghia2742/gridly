@@ -27,6 +27,8 @@ export interface HeaderCellProps {
   header: ReactNode;
   icon: ReactNode;
   layout: ColumnLayout | undefined;
+  /** Position among all columns; set when some columns are not in the DOM. */
+  columnIndex: number | undefined;
   sorted: "asc" | "desc" | false;
   filtered: boolean;
   /** Undefined when the column cannot be sorted. */
@@ -55,6 +57,7 @@ export function HeaderCell({
   header,
   icon,
   layout,
+  columnIndex,
   sorted,
   filtered,
   onSort,
@@ -97,6 +100,8 @@ export function HeaderCell({
       className={pinned ? "gridly-header-cell gridly-header-cell-pinned" : "gridly-header-cell"}
       data-pin-edge={layout?.pinEdge ? (pinned ?? undefined) : undefined}
       data-column-id={id}
+      data-column-index={columnIndex}
+      aria-colindex={columnIndex === undefined ? undefined : columnIndex + 1}
       data-dragging={dragging ? "" : undefined}
       style={{
         position: "relative",

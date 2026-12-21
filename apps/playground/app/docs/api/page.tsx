@@ -20,6 +20,16 @@ const gridProps = [
     "Accessible name of the grid: a text, or the ID of the element that names it. Without one the grid has no name.",
   ],
   ["overscan", "number", "Rows rendered above and below the visible window. Default 5."],
+  [
+    "columnVirtualization",
+    "boolean",
+    "Mount only the columns in view and the pinned ones. Default: on from 30 shown columns.",
+  ],
+  [
+    "columnOverscan",
+    "number",
+    "Columns mounted on each side of the visible ones when columns are virtualized. Default 3.",
+  ],
   ["rowHeight", "number", "Estimated row height in px before measurement. Default 35."],
   [
     "height",
@@ -400,7 +410,8 @@ export default function ApiReferencePage() {
           </table>
         </div>
         <p>
-          Rows are virtualized: only visible rows plus overscan mount in the DOM. The scroll
+          Rows are virtualized: only visible rows plus overscan mount in the DOM. From 30 columns
+          the columns are too (see <Link href="/docs/columns">Columns</Link>). The scroll
           container is 400px high unless you pass <code>height</code>, and accepts a consumer class hook. Controlled and
           uncontrolled ownership is documented in{" "}
           <Link href="/docs/controlled-state">Controlled state</Link>.
