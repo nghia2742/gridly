@@ -56,6 +56,18 @@ export default function DocsGettingStartedPage() {
         </p>
         <CodeBlock title="Terminal" code={installCode} />
         <p>
+          Want to try it before you install anything?{" "}
+          <a
+            href="https://stackblitz.com/github/nghia2742/gridly/tree/main/examples/stackblitz?file=src/App.tsx"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Open the example in StackBlitz
+          </a>
+          : a small editable grid with validation, an error list and a save button, built from the
+          published package.
+        </p>
+        <p>
           Gridly is at 0.x: until 1.0, a minor version can change the API. The changelog is in the
           repository.
         </p>

@@ -17,6 +17,8 @@
 
 > **Status: 0.x.** Gridly is in early development. Until 1.0, a minor version (0.1 → 0.2) can change the API; see the [changelog](CHANGELOG.md).
 
+[![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/nghia2742/gridly/tree/main/examples/stackblitz?file=src/App.tsx)
+
 ## Why Gridly
 
 Most React grids sit at one of two extremes. Headless libraries such as TanStack Table leave editing, clipboard and validation for you to build. Full suites bring them, but some spreadsheet features (range selection, fill handle) are paid add-ons in AG Grid.
