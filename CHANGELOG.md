@@ -4,6 +4,10 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Added
+
+- **`height` prop on `Grid`.** `height?: number | string` sets the height of the scroll container: a number is pixels, a string any CSS length such as `"60vh"` or `"100%"`. The default stays 400, so this is an additive API change planned for 0.2.0.
+
 ## [0.1.0] - 2026-12-21
 
 The first release.

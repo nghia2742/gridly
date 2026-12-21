@@ -95,7 +95,7 @@ const DEFAULT_ROW_HEIGHT = 35;
 /** Default overscan rows rendered above and below the visible window. */
 const DEFAULT_OVERSCAN = 5;
 
-/** Default scroll container height in pixels. */
+/** Default scroll container height in pixels; also the first-render window for a CSS-string height. */
 const DEFAULT_HEIGHT = 400;
 
 /** Undo steps kept per grid; the oldest are dropped. */
@@ -172,6 +172,7 @@ export function GridCore<TData extends RowData>({
   className,
   overscan = DEFAULT_OVERSCAN,
   rowHeight = DEFAULT_ROW_HEIGHT,
+  height = DEFAULT_HEIGHT,
   onDataChange: onDataChangeProp,
   activeCell: activeCellProp,
   defaultActiveCell,
@@ -204,6 +205,8 @@ export function GridCore<TData extends RowData>({
   overscan?: number;
   /** Estimated row height in pixels before measurement. Default 35. */
   rowHeight?: number;
+  /** Height of the scroll container: a number is pixels, a string any CSS length (`"60vh"`, `"100%"`). Default 400. */
+  height?: number | string;
   /** Called with immutable next data on every edit. Only read together with `form`: without a form the grid is read-only. */
   onDataChange?: (nextData: TData[]) => void;
   /** Controlled active cell; when provided, the consumer's value is authoritative. */
@@ -445,7 +448,9 @@ export function GridCore<TData extends RowData>({
       measureElement(element, entry, instance) || rowHeight,
     // SSR / pre-measure fallback so the first render (server and hydration)
     // shows the same visible window instead of an empty body.
-    initialRect: { width: 0, height: DEFAULT_HEIGHT },
+    // A CSS-string height cannot be resolved before layout; the real container
+    // is measured on mount, so the fallback only covers the first render.
+    initialRect: { width: 0, height: typeof height === "number" ? height : DEFAULT_HEIGHT },
   });
   const virtualItems = rowVirtualizer.getVirtualItems();
 
@@ -1151,7 +1156,7 @@ export function GridCore<TData extends RowData>({
       ref={scrollRef}
       className={rootClasses}
       style={{
-        height: `${DEFAULT_HEIGHT}px`,
+        height: typeof height === "number" ? `${height}px` : height,
         overflow: "auto",
         // The container has the pointer during a column drag, and so sets the cursor.
         ...(columnDrag.drag ? { cursor: "grabbing" } : {}),

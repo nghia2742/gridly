@@ -11,6 +11,8 @@ export interface PlaygroundSettings {
   // Grid.
   rowHeight: number;
   overscan: number;
+  /** "400" is the default 400 px; the others are CSS lengths. */
+  height: "400" | "60vh" | "80vh";
   theme: "default" | "custom";
   // Panels.
   inspector: boolean;
@@ -34,6 +36,7 @@ export const defaultSettings: PlaygroundSettings = {
   reorderable: true,
   rowHeight: 35,
   overscan: 5,
+  height: "400",
   theme: "default",
   inspector: true,
   csv: true,
@@ -48,6 +51,7 @@ export const defaultSettings: PlaygroundSettings = {
 export const rowCounts = [100, 1_000, 10_000] as const;
 export const rowHeights = [28, 35, 44] as const;
 export const overscans = [2, 5, 20] as const;
+export const heights = ["400", "60vh", "80vh"] as const;
 export const latencies = [200, 800, 2_000] as const;
 export const failRates = [0, 20, 50] as const;
 
@@ -68,6 +72,7 @@ const choices: Partial<Record<keyof PlaygroundSettings, readonly (number | strin
   rows: rowCounts,
   rowHeight: rowHeights,
   overscan: overscans,
+  height: heights,
   latency: latencies,
   failRate: failRates,
   theme: ["default", "custom"],

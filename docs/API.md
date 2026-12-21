@@ -50,7 +50,7 @@ Only `id` is required in a column definition. A column is read-only until it set
 
 | Props | Documented in |
 | --- | --- |
-| `data`, `columns`, `getRowId`, `className`, `overscan`, `rowHeight` | Section 14 |
+| `data`, `columns`, `getRowId`, `className`, `overscan`, `rowHeight`, `height` | Section 14 |
 | `onSubmit`, `actions`, `renderActions` | Section 36 |
 | `form`, `onDataChange` | Only through `useGridForm(...).gridProps` (section 30); section 36 says why you do not pass them yourself |
 | `activeCell`, `cellSelection`, `sorting`, `columnFilters`, `columnSizing`, `columnPinning`, `columnOrder`, each with its `default*` and `on*Change` props | Section 26 |
@@ -162,9 +162,10 @@ Initial props (editing, selection, sorting, clipboard and controlled-state props
 - `data: TData[]` — consumer-owned rows; never mutated.
 - `columns: GridColumnDef<TData>[]` — typed adapter `{ id (required), accessorKey?, header?, cell?, renderEditor?, ... }`; `accessorKey` falls back to the column ID as the object-key accessor; `header` renders in `<th scope="col">`.
 - `getRowId?: (row, index) => string` — optional; absent uses the documented default `gridly-row-<ingestIndex>` (GRID-004 contract); invalid IDs throw `RowIdContractError` at ingest.
-- `className?: string` — root div class hook appended to the semantic `gridly-grid` root class; the scroll container is the root div itself (`overflow: auto`, default height 400px) and the table always renders `class="gridly-table"` with semantic `table/thead/tbody/tr/th/td` markup.
+- `className?: string` — root div class hook appended to the semantic `gridly-grid` root class; the scroll container is the root div itself (`overflow: auto`, height from the `height` prop, default 400px) and the table always renders `class="gridly-table"` with semantic `table/thead/tbody/tr/th/td` markup.
 - `overscan?: number` — rows rendered above and below the visible window; default 5.
 - `rowHeight?: number` — estimated row height in pixels before measurement; default 35.
+- `height?: number | string` — height of the scroll container: a number is pixels, a string any CSS length (`"60vh"`, `"100%"`); default 400. The virtualizer measures the real container once it is laid out, so a CSS-string height scrolls and virtualizes like a pixel height; the first (server) render assumes 400px. A percentage needs a parent with a definite height.
 
 Row virtualization (GRID-011): only visible rows plus overscan are in the DOM; the virtual range connects to the final displayed row model (`table.getRowModel().rows`), so sorting/filtering re-maps stable row IDs to new visual positions without identity changes. Row keys are stable row IDs; `aria-hidden` spacer rows carry scroll offsets inside `tbody`. The first render (SSR and hydration) shows the same visible window via the virtualizer's `initialRect` fallback.
 
