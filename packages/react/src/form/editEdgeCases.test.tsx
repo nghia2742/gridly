@@ -30,7 +30,8 @@ describe("sorting while a cell is being edited", () => {
     const input = typeInto(0, 0, "Zed");
     sortByName();
     sortByName();
-    expect(names()).toContain("Cherry");
+    // The edited row shows its editor, so only the other two names are text.
+    expect(names().slice(0, 2)).toEqual(["Cherry", "Banana"]);
     fireEvent.keyDown(editor() ?? input, { key: "Enter" });
     await waitFor(() => expect(editor()).toBeNull());
     expect(latest.form.data.map((row) => row.name)).toEqual(["Zed", "Banana", "Cherry"]);
@@ -43,14 +44,18 @@ describe("sorting while a cell is being edited", () => {
     showForm();
     typeInto(0, 0, "Zed");
     sortByName();
+    sortByName();
+    expect(names()[0]).toBe("Cherry");
     expect(editor()?.value).toBe("Zed");
   });
 
   it("undoes an edit made after a sort in one step", async () => {
     showForm();
     sortByName();
+    sortByName();
+    expect(names()[0]).toBe("Cherry");
     await edit(0, 1, "50");
-    expect(latest.form.isDirty).toBe(true);
+    expect(latest.form.changes.map((change) => change.rowId)).toEqual(["p3"]);
     undo();
     expect(latest.form.data).toEqual(products);
   });
