@@ -11,6 +11,7 @@ export type {
   GridColumnMeta,
   GridColumnOrderState,
   GridColumnPinningState,
+  GridColumnSchema,
   GridColumnSizingState,
   GridEditorContext,
   GridEditorRenderer,

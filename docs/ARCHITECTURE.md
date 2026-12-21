@@ -153,7 +153,7 @@ A typical edit follows this flow:
 2. User enters edit mode.
 3. React mounts the active editor.
 4. RHF manages the active editor's input lifecycle.
-5. Zod or a column-provided validator checks the proposed value.
+5. A built-in check, a column `validate` function or a column `schema` (Zod 4 or any `safeParse`-shaped validator) checks the proposed value.
 6. Gridly turns the edit into immutable next data and one transaction.
 7. History records the transaction as one undo step.
 8. Gridly calls `onDataChange` with the next data; in a grid with an editable column that callback belongs to the form, which keeps the draft until `onSubmit`.
