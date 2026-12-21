@@ -4,7 +4,7 @@ import { describe, it, expect, beforeAll } from "vitest";
 import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import { createElement } from "react";
 import { z } from "zod";
-import { Grid } from "./Grid.js";
+import { GridCore as Grid } from "./GridCore.js";
 import type { GridColumnDef } from "./types.js";
 
 beforeAll(() => {

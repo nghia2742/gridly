@@ -6,7 +6,7 @@ import { createElement, useState, type ComponentProps } from "react";
 import { z } from "zod";
 import { COLUMN, HEIGHT, ROW, stubGridLayout } from "../testing/gridLayout.js";
 import { filterInput } from "../testing/columnMenu.js";
-import { Grid } from "./Grid.js";
+import { GridCore as Grid } from "./GridCore.js";
 import type { GridCellSelectionState, GridColumnDef } from "./types.js";
 
 beforeAll(stubGridLayout);

@@ -1,1495 +1,163 @@
 "use client";
 
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { GridErrorList } from "../form/GridErrorList.js";
+import type { GridFormBinding } from "../form/binding.js";
 import {
-  cellSelectionFeature,
-  columnFilteringFeature,
-  columnOrderingFeature,
-  columnPinningFeature,
-  createFilteredRowModel,
-  createSortedRowModel,
-  filterFns,
-  rowSortingFeature,
-  sortFns,
-  tableFeatures,
-  useTable,
-  type ColumnDef,
-  type RowData,
-} from "@tanstack/react-table";
-import {
-  defaultRangeExtractor,
-  measureElement,
-  useVirtualizer,
-  type Range,
-} from "@tanstack/react-virtual";
-import type { CSSProperties, FocusEvent, MouseEvent, ReactNode } from "react";
-import { Fragment, useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import {
-  rangeBounds,
-  replayHistory,
-  resolveRowId,
-  TransactionHistory,
-  type BatchCellEdit,
-  type CellAddress,
-  type CellPosition,
-  type HistoryDirection,
-  type RangeBounds,
-} from "@gridly/core";
-import type {
-  GridCellSelectionState,
-  GridColumnDef,
-  GridColumnFiltersState,
-  GridColumnOrderState,
-  GridColumnPinningState,
-  GridColumnSizingState,
-  GridSortingState,
-} from "./types.js";
-import { EditorCell } from "./EditorCell.js";
-import { CellError, EDITOR_STYLE, EditorError } from "./EditorError.js";
-import { cellKind } from "./columnValidate.js";
-import { prepareCellValue, STRICT_POLICY, type EditPolicy } from "../editing/cellValue.js";
-import { readFormBinding, type GridFormBinding } from "../form/binding.js";
-import { copySelection, cutSelection, type ClipboardTable } from "../clipboard/clipboard.js";
-import { pasteTsv } from "../clipboard/paste.js";
-import { ColumnMenu } from "../columns/ColumnMenu.js";
-import { columnName, HeaderCell } from "../columns/HeaderCell.js";
-import {
-  clampWidth,
-  columnLayout,
-  fullColumnOrder,
-  moveColumn,
-  pinColumn,
-  pinStyle,
-} from "../columns/layout.js";
-import { useColumnDrag } from "../columns/useColumnDrag.js";
-import { useColumnResize } from "../columns/useColumnResize.js";
-import { toCoreColumns, toCoreRows, writeCells, type SourceRow } from "../data/writeCells.js";
-import { useSelectionScroll } from "../drag/useSelectionScroll.js";
-import { fillCells } from "../fill/fillCells.js";
-import { useFillDrag } from "../fill/useFillDrag.js";
-import { focusIsVisible, moveFocus, type FocusDirection } from "../focus/activeCell.js";
-import {
-  focusWithin,
-  isFocusTarget,
-  isInteractiveTarget,
-  scrollCellIntoView,
-  scrollColumnIntoView,
-} from "../focus/domFocus.js";
-import { useActiveCell } from "../focus/useActiveCell.js";
-import { useControllableState } from "../state/useControllableState.js";
+  useGridForm,
+  type GridForm,
+  type GridSubmission,
+  type GridSubmitOutcome,
+  type GridSubmitResult,
+} from "../form/useGridForm.js";
+import { GridCore } from "./GridCore.js";
 
-const features = tableFeatures({
-  cellSelectionFeature,
-  rowSortingFeature,
-  columnFilteringFeature,
-  columnOrderingFeature,
-  columnPinningFeature,
-  sortedRowModel: createSortedRowModel(),
-  filteredRowModel: createFilteredRowModel(),
-  sortFns,
-  filterFns,
-});
+type CoreProps<TData> = Parameters<typeof GridCore<TData & object>>[0];
 
-/** Default estimated row height in pixels before measurement. */
-const DEFAULT_ROW_HEIGHT = 35;
-
-/** Default overscan rows rendered above and below the visible window. */
-const DEFAULT_OVERSCAN = 5;
-
-/** Default scroll container height in pixels. */
-const DEFAULT_HEIGHT = 400;
-
-/** Undo steps kept per grid; the oldest are dropped. */
-const HISTORY_LIMIT = 100;
-
-/** Row shown when the column filters hide every data row. */
-const EMPTY_MESSAGE = "No matching rows";
-
-/**
- * Dragging over data cells selects a Gridly range, so the browser's own text
- * selection is turned off. Inline so it also works without the stylesheet;
- * editing cells never get it.
- */
-const CELL_STYLE: CSSProperties = { userSelect: "none", WebkitUserSelect: "none" };
-
-/** Inline so the handle also works without the stylesheet; its color is a theme token. */
-const FILL_HANDLE_STYLE: CSSProperties = {
-  position: "absolute",
-  right: 0,
-  bottom: 0,
-  width: 8,
-  height: 8,
-  cursor: "crosshair",
-  // Dragging the handle by touch must not pan the grid.
-  touchAction: "none",
-  background: "var(--gridly-color-fill-handle, #2563eb)",
+type SharedProps<TData> = Omit<CoreProps<TData>, "data" | "onDataChange" | "form"> & {
+  data: TData[];
 };
 
-const NO_PINNING: GridColumnPinningState = { left: [], right: [] };
-
-const NO_ORDER: GridColumnOrderState = [];
-
-const NO_SIZES: GridColumnSizingState = {};
-
-const stopEvent = (event: MouseEvent) => event.stopPropagation();
-
-function inBounds(bounds: RangeBounds | null, rowIndex: number, columnIndex: number): boolean {
-  return (
-    bounds !== null &&
-    rowIndex >= bounds.minRowIndex &&
-    rowIndex <= bounds.maxRowIndex &&
-    columnIndex >= bounds.minColumnIndex &&
-    columnIndex <= bounds.maxColumnIndex
-  );
+/** Props of the default form: every column kind of the table is edited in one draft. */
+interface FormModeProps<TData> {
+  /**
+   * Called when the user saves, with every change, once no cell has an error.
+   * Return or resolve `{ errors }` to reject cells; throw to report a failure.
+   */
+  onSubmit?: (
+    submission: GridSubmission<TData>,
+  ) => void | GridSubmitResult | Promise<void | GridSubmitResult>;
+  /** Show the bar with the changed-cell count, Discard, Save and the error list. Default true. */
+  actions?: boolean;
+  /** Replaces the default bar. Receives the form that `Grid` runs. */
+  renderActions?: (form: GridForm<TData>) => ReactNode;
+  form?: undefined;
+  onDataChange?: undefined;
 }
 
-function sameCell(a: CellAddress | null, b: CellAddress | null): boolean {
-  return a !== null && b !== null && a.rowId === b.rowId && a.columnId === b.columnId;
+/** Props that `useGridForm` returns in `gridProps`, for a form you run yourself. */
+interface ExternalFormProps<TData> {
+  /** From `form.gridProps`: spread them and `Grid` follows your `useGridForm`. */
+  form: GridFormBinding;
+  onDataChange: (nextData: TData[]) => void;
+  onSubmit?: undefined;
+  actions?: undefined;
+  renderActions?: undefined;
 }
 
-/** Ctrl/Cmd+Z undoes; Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo. */
-function historyShortcut(event: React.KeyboardEvent): HistoryDirection | undefined {
-  // AltGr reports Ctrl+Alt while typing characters on some keyboard layouts.
-  if (!(event.ctrlKey || event.metaKey) || event.altKey) return undefined;
-  const key = event.key.toLowerCase();
-  if (key === "z") return event.shiftKey ? "redo" : "undo";
-  return key === "y" && !event.shiftKey ? "redo" : undefined;
-}
+export type GridProps<TData> = SharedProps<TData> &
+  (FormModeProps<TData> | ExternalFormProps<TData>);
+
+const outcomeText: Record<GridSubmitOutcome["status"], string> = {
+  submitted: "Saved",
+  unchanged: "Nothing to save",
+  busy: "Already saving",
+  blocked: "Fix the errors first",
+  rejected: "Some cells were rejected",
+  failed: "Saving failed",
+};
 
 /**
- * Public React Grid component with row virtualization.
- *
- * Renders headers always and only the visible rows plus a configurable
- * overscan through TanStack Virtual; the scroll container is the root div.
- * The virtual range is connected to the final displayed row model
- * (`table.getRowModel().rows`), so sorting or filtering that reorders rows
- * re-maps the same stable row IDs to new visual positions without identity
- * changes. Row keys are stable row IDs.
+ * The grid. With at least one `editable` column it is a form: edits are kept
+ * as a draft, invalid values stay in their cells as errors, and `onSubmit`
+ * receives every change at once. With no editable column it is a read-only
+ * table. Pass `useGridForm`'s `gridProps` to run the form yourself.
  */
-export function Grid<TData extends RowData>({
+export function Grid<TData extends object>(props: GridProps<TData>): ReactNode {
+  if (props.form !== undefined) {
+    // `form` and `onDataChange` come together from `gridProps`.
+    return <GridCore<TData> {...(props as CoreProps<TData>)} />;
+  }
+  if (props.columns.some((column) => column.editable === true)) {
+    return <FormGrid {...props} />;
+  }
+  const { onSubmit, actions, renderActions, form, onDataChange, ...view } = props;
+  void [onSubmit, actions, renderActions, form, onDataChange];
+  return <GridCore<TData> {...(view as CoreProps<TData>)} />;
+}
+
+function FormGrid<TData extends object>({
   data,
   columns,
   getRowId,
-  className,
-  overscan = DEFAULT_OVERSCAN,
-  rowHeight = DEFAULT_ROW_HEIGHT,
-  onDataChange,
-  activeCell: activeCellProp,
-  defaultActiveCell,
-  onActiveCellChange,
-  cellSelection: cellSelectionProp,
-  defaultCellSelection,
-  onCellSelectionChange,
-  sorting: sortingProp,
-  defaultSorting,
-  onSortingChange,
-  columnFilters: columnFiltersProp,
-  defaultColumnFilters,
-  onColumnFiltersChange,
-  columnSizing: columnSizingProp,
-  defaultColumnSizing,
-  onColumnSizingChange,
-  columnPinning: columnPinningProp,
-  defaultColumnPinning,
-  onColumnPinningChange,
-  columnOrder: columnOrderProp,
-  defaultColumnOrder,
-  onColumnOrderChange,
-  form,
-}: {
-  data: TData[];
-  columns: GridColumnDef<TData>[];
-  getRowId?: (row: TData, index: number) => string;
-  className?: string;
-  /** Overscan rows rendered above and below the visible window. Default 5. */
-  overscan?: number;
-  /** Estimated row height in pixels before measurement. Default 35. */
-  rowHeight?: number;
-  /** Called with immutable next data when an editor commits; absent means edits are not persisted. */
-  onDataChange?: (nextData: TData[]) => void;
-  /** Controlled active cell; when provided, the consumer's value is authoritative. */
-  activeCell?: CellAddress | null;
-  /** Initial active cell when uncontrolled. Default null. */
-  defaultActiveCell?: CellAddress | null;
-  /** Called with the proposed next active cell (also reports uncontrolled changes). */
-  onActiveCellChange?: (next: CellAddress | null) => void;
-  /** Controlled cell selection ranges; when provided, the consumer's value is authoritative. */
-  cellSelection?: GridCellSelectionState;
-  /** Initial cell selection when uncontrolled. Default empty. */
-  defaultCellSelection?: GridCellSelectionState;
-  /** Called with the proposed next cell selection (also reports uncontrolled changes). */
-  onCellSelectionChange?: (next: GridCellSelectionState) => void;
-  /** Controlled sorting state; when provided, the consumer's value is authoritative. */
-  sorting?: GridSortingState;
-  /** Initial sorting state when uncontrolled. Default empty. */
-  defaultSorting?: GridSortingState;
-  /** Called with the proposed next sorting state (also reports uncontrolled changes). */
-  onSortingChange?: (next: GridSortingState) => void;
-  /** Controlled column filters; when provided, the consumer's value is authoritative. */
-  columnFilters?: GridColumnFiltersState;
-  /** Initial column filters when uncontrolled. Default empty. */
-  defaultColumnFilters?: GridColumnFiltersState;
-  /** Called with the proposed next column filters (also reports uncontrolled changes). */
-  onColumnFiltersChange?: (next: GridColumnFiltersState) => void;
-  /** Controlled widths of resized columns; when provided, the consumer's value is authoritative. */
-  columnSizing?: GridColumnSizingState;
-  /** Initial widths of resized columns when uncontrolled. Default empty. */
-  defaultColumnSizing?: GridColumnSizingState;
-  /** Called with the proposed next widths, also while a column is being dragged. */
-  onColumnSizingChange?: (next: GridColumnSizingState) => void;
-  /** Controlled pinned columns; when provided, the consumer's value is authoritative. */
-  columnPinning?: GridColumnPinningState;
-  /** Initial pinned columns when uncontrolled. Default none. */
-  defaultColumnPinning?: GridColumnPinningState;
-  /** Called with the proposed next pinned columns (also reports uncontrolled changes). */
-  onColumnPinningChange?: (next: GridColumnPinningState) => void;
-  /** Controlled column order; when provided, the consumer's value is authoritative. */
-  columnOrder?: GridColumnOrderState;
-  /** Initial column order when uncontrolled. Default empty: the order of `columns`. */
-  defaultColumnOrder?: GridColumnOrderState;
-  /** Called with the proposed next order of all columns (also reports uncontrolled changes). */
-  onColumnOrderChange?: (next: GridColumnOrderState) => void;
-  /** Set by `useGridForm` through `gridProps`: invalid edits are kept and reported as errors. */
-  form?: GridFormBinding;
-}): ReactNode {
-  const formState = readFormBinding(form);
-  const errorIdPrefix = useId();
-  const policy: EditPolicy =
-    formState === undefined
-      ? STRICT_POLICY
-      : {
-          keepInvalid: true,
-          kindValue: (rowId, columnId, current) =>
-            formState.originalValue(rowId, columnId) ?? current,
-        };
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const headerRef = useRef<HTMLTableSectionElement>(null);
-  const bodyRef = useRef<HTMLTableSectionElement>(null);
-  /** Cell a key press asked to activate; it gets DOM focus once it is active. */
-  const pendingFocus = useRef<CellAddress | null>(null);
-  /** Cell whose editor closed while it had focus; it gets DOM focus back. */
-  const returnFocusTo = useRef<CellAddress | null>(null);
-  /** Set while Gridly itself focuses a cell, so `onFocus` does not re-activate it. */
-  const focusingCell = useRef(false);
-  /** Cell under the pointer: already in view, and scrolling it would disturb a drag. */
-  const skipScrollFor = useRef<CellAddress | null>(null);
-  const editorHasFocus = useRef(false);
-  // Default row IDs (no consumer getRowId) are captured per row object at first
-  // sight so reordering the same rows never changes their identities.
-  const rowIdCache = useRef(new WeakMap<object, string>());
-  const [sorting, setSorting] = useControllableState<GridSortingState>({
-    value: sortingProp,
-    defaultValue: defaultSorting ?? [],
-    onChange: onSortingChange,
+  onSubmit,
+  actions = true,
+  renderActions,
+  form: _form,
+  onDataChange: _onDataChange,
+  ...view
+}: SharedProps<TData> & FormModeProps<TData>): ReactNode {
+  void [_form, _onDataChange];
+  if (getRowId === undefined) {
+    throw new Error("Grid needs getRowId when a column is editable.");
+  }
+  const form = useGridForm<TData>({
+    initialData: data,
+    columns,
+    getRowId,
+    ...(onSubmit !== undefined ? { onSubmit } : {}),
   });
-  const [columnFilters, setColumnFilters] = useControllableState<GridColumnFiltersState>({
-    value: columnFiltersProp,
-    defaultValue: defaultColumnFilters ?? [],
-    onChange: onColumnFiltersChange,
-  });
-  const [cellSelection, setCellSelection] = useControllableState<GridCellSelectionState>({
-    value: cellSelectionProp,
-    defaultValue: defaultCellSelection ?? [],
-    onChange: onCellSelectionChange,
-  });
-  const [columnSizing, setColumnSizing] = useControllableState<GridColumnSizingState>({
-    value: columnSizingProp,
-    defaultValue: defaultColumnSizing ?? NO_SIZES,
-    onChange: onColumnSizingChange,
-  });
-  const [columnPinning, setColumnPinning] = useControllableState<GridColumnPinningState>({
-    value: columnPinningProp,
-    defaultValue: defaultColumnPinning ?? NO_PINNING,
-    onChange: onColumnPinningChange,
-  });
-  const [columnOrder, setColumnOrder] = useControllableState<GridColumnOrderState>({
-    value: columnOrderProp,
-    defaultValue: defaultColumnOrder ?? NO_ORDER,
-    onChange: onColumnOrderChange,
-  });
-  const tablePinning = useMemo(
-    () => ({ start: columnPinning.left, end: columnPinning.right }),
-    [columnPinning],
-  );
-  // A drag spans many renders, so its handlers need the selection of the last one.
-  const latestSelection = useRef(cellSelection);
-  latestSelection.current = cellSelection;
-  /** Set by Shift+Arrow: the extended edge of the selection has to become visible. */
-  const revealSelectionEdge = useRef(false);
-  const tableColumns = columns.map(
-    (column) =>
-      ({
-        accessorKey: column.accessorKey ?? column.id,
-        id: column.id,
-        header: column.header,
-        enableSorting: column.sortable !== false,
-        // Typed text has to match numbers too, not only strings.
-        ...(typeof columnFilters.find(({ id }) => id === column.id)?.value === "string"
-          ? { filterFn: "includesString" }
-          : {}),
-      }) as ColumnDef<typeof features, RowData, unknown>,
-  );
-  /** Next data made by a fill: its new selection must survive the reset on data changes. */
-  const [filledData] = useState(() => new WeakSet<object>());
-  const table = useTable({
-    features,
-    columns: tableColumns as ColumnDef<typeof features, RowData, unknown>[],
-    data,
-    state: { sorting, columnFilters, cellSelection, columnPinning: tablePinning, columnOrder },
-    autoResetCellSelection: !filledData.has(data),
-    onSortingChange: setSorting,
-    onColumnFiltersChange: setColumnFilters,
-    onCellSelectionChange: setCellSelection,
-    getRowId: (row: RowData, index: number) => {
-      const resolved = resolveRowId(row as TData, index, getRowId);
-      if (getRowId === undefined) {
-        const cache = rowIdCache.current;
-        const key = row as object;
-        if (!cache.has(key)) cache.set(key, resolved);
-        return cache.get(key) ?? resolved;
-      }
-      return resolved;
-    },
-  });
-
-  const displayedRows = table.getRowModel().rows;
-  const columnIds = table
-    .getHeaderGroups()
-    .flatMap((group) => group.headers.map((header) => header.column.id));
-  const layout = columnLayout(columnIds, columns, columnSizing, columnPinning);
-  const focusOrders = {
-    rowIds: displayedRows.map((row) => row.id),
-    columnIds,
-  };
-  const { activeCell, activate, clear } = useActiveCell(focusOrders, {
-    activeCell: activeCellProp,
-    defaultActiveCell,
-    onActiveCellChange,
-  });
-  /** Height of the cell before its editor opened; undefined where there is no layout. */
-  const [editingHeight, setEditingHeight] = useState<number | undefined>(undefined);
-  const [menuColumnId, setMenuColumnId] = useState<string | null>(null);
-  const [editingCell, setEditingCell] = useState<{ rowId: string; columnId: string } | null>(null);
-  const [editorError, setEditorError] = useState<string | null>(null);
-  const [clipboardError, setClipboardError] = useState<string | null>(null);
-  const reportError = (message: string) => {
-    setClipboardError(message);
-    setTimeout(() => setClipboardError(null), 3000);
-  };
-  /** Cell dismissed with Escape: no longer active, but it keeps DOM focus and stays mounted. */
-  const [dismissedCell, setDismissedCell] = useState<CellAddress | null>(null);
-
-  const [history] = useState(() => new TransactionHistory<TData>({ limit: HISTORY_LIMIT }));
-
-  /** Every source row in `data` order, read from the table so it is never stale. */
-  const sourceRows = (): SourceRow<TData>[] =>
-    table.getCoreRowModel().rows.map((row) => ({ id: row.id, original: row.original as TData }));
-
-  /** Hands next data to the consumer. Replaced row objects keep their default row IDs. */
-  const proposeData = (rows: SourceRow<TData>[], nextData: TData[]) => {
-    if (getRowId === undefined) {
-      rows.forEach((row, index) => {
-        const next = nextData[index];
-        if (next !== row.original) rowIdCache.current.set(next as object, row.id);
-      });
-    }
-    onDataChange?.(nextData);
-  };
-
-  /** Every edit made in the grid goes through here and becomes one undo step. */
-  const writeEdits = (edits: BatchCellEdit[], keepSelection = false): boolean => {
-    const rows = sourceRows();
-    const result = writeCells(rows, columns, edits);
-    if (result === null) return false;
-    if (onDataChange === undefined) return true;
-    if (result.transaction.changes.length > 0) history.commit(result.transaction);
-    if (keepSelection) filledData.add(result.nextData);
-    proposeData(rows, result.nextData);
-    return true;
-  };
-
-  const firstRowId = focusOrders.rowIds[0];
-  const firstColumnId = focusOrders.columnIds[0];
-  const firstCell: CellAddress | null =
-    firstRowId !== undefined && firstColumnId !== undefined
-      ? { rowId: firstRowId, columnId: firstColumnId }
-      : null;
-  const visibleActiveCell =
-    activeCell !== null && focusIsVisible(activeCell, focusOrders) ? activeCell : null;
-  /** The one cell Tab reaches: the active cell, or the first cell without one. */
-  const tabStop = visibleActiveCell ?? firstCell;
-
-  // Rows that must stay mounted outside the visible window, because they hold
-  // the tab stop, DOM focus, or an open editor.
-  const pinnedRows = [tabStop?.rowId, editingCell?.rowId, dismissedCell?.rowId]
-    .map((rowId) => (rowId == null ? -1 : focusOrders.rowIds.indexOf(rowId)))
-    .filter((index) => index !== -1);
-  const pinnedKey = [...new Set(pinnedRows)].sort((a, b) => a - b).join(",");
-  const rangeExtractor = useCallback(
-    (range: Range) => {
-      const pinned = pinnedKey === "" ? [] : pinnedKey.split(",").map(Number);
-      return [...new Set([...defaultRangeExtractor(range), ...pinned])].sort((a, b) => a - b);
-    },
-    [pinnedKey],
-  );
-  // Measured heights belong to rows, not positions, so they survive a sort.
-  const getItemKey = useCallback(
-    (index: number) => displayedRows[index]?.id ?? index,
-    [displayedRows],
-  );
-  const rowVirtualizer = useVirtualizer<HTMLDivElement, HTMLTableRowElement>({
-    count: displayedRows.length,
-    getScrollElement: () => scrollRef.current,
-    estimateSize: () => rowHeight,
-    overscan,
-    rangeExtractor,
-    getItemKey,
-    // Environments without layout report 0; keep the estimate there.
-    measureElement: (element, entry, instance) =>
-      measureElement(element, entry, instance) || rowHeight,
-    // SSR / pre-measure fallback so the first render (server and hydration)
-    // shows the same visible window instead of an empty body.
-    initialRect: { width: 0, height: DEFAULT_HEIGHT },
-  });
-  const virtualItems = rowVirtualizer.getVirtualItems();
-
-  const totalSize = rowVirtualizer.getTotalSize();
-  const lastEnd = virtualItems.length > 0 ? (virtualItems[virtualItems.length - 1]?.end ?? 0) : 0;
-  const bottomOffset = Math.max(0, totalSize - lastEnd);
-
-  const cellElement = (address: CellAddress): HTMLTableCellElement | null => {
-    const rowIndex = focusOrders.rowIds.indexOf(address.rowId);
-    const columnIndex = focusOrders.columnIds.indexOf(address.columnId);
-    if (rowIndex === -1 || columnIndex === -1) return null;
-    const rows = Array.from(bodyRef.current?.rows ?? []);
-    const row = rows.find((entry) => entry.dataset.index === String(rowIndex));
-    return row?.cells[columnIndex] ?? null;
-  };
-
-  const focusCell = (cell: HTMLTableCellElement) => {
-    if (focusWithin(cell)) return;
-    focusingCell.current = true;
-    cell.focus({ preventScroll: true });
-    focusingCell.current = false;
-  };
-
-  const revealCell = (cell: HTMLTableCellElement) => {
-    if (scrollRef.current) {
-      scrollCellIntoView(scrollRef.current, headerRef.current, cell, layout.pinnedWidth);
-    }
-  };
-
-  // Keep DOM focus and scroll position on the active cell. Focus moves only
-  // when the user acted in the grid or a cell already had focus, so a consumer
-  // changing `activeCell` never steals focus from elsewhere on the page.
-  const activeKey = visibleActiveCell
-    ? JSON.stringify([visibleActiveCell.rowId, visibleActiveCell.columnId])
-    : null;
-  useLayoutEffect(() => {
-    const requested = sameCell(pendingFocus.current, visibleActiveCell);
-    const keepScroll = sameCell(skipScrollFor.current, visibleActiveCell);
-    pendingFocus.current = null;
-    skipScrollFor.current = null;
-    if (visibleActiveCell === null) return;
-    const cell = cellElement(visibleActiveCell);
-    if (cell === null) return;
-    if (!keepScroll) revealCell(cell);
-    const focused = cell.ownerDocument.activeElement;
-    const focusOnCell =
-      focused instanceof HTMLTableCellElement && bodyRef.current?.contains(focused) === true;
-    if (requested || focusOnCell) focusCell(cell);
-    // Runs only when the active cell changes; everything else is read as of that render.
-  }, [activeKey]);
-
-  // Opening an editor puts focus inside it; closing one gives focus back to
-  // its cell, unless the user had already moved focus somewhere else.
-  const editingKey = editingCell ? JSON.stringify([editingCell.rowId, editingCell.columnId]) : null;
-  useLayoutEffect(() => {
-    if (editingCell !== null) {
-      const cell = cellElement(editingCell);
-      if (cell === null) return;
-      revealCell(cell);
-      if (editorHasFocus.current) return;
-      const target = Array.from(cell.querySelectorAll<HTMLElement>("*")).find(isFocusTarget);
-      target?.focus({ preventScroll: true });
-      return;
-    }
-    const address = returnFocusTo.current;
-    returnFocusTo.current = null;
-    if (address === null) return;
-    // The edit itself can filter the row out; stay in the grid then.
-    const cell = cellElement(address) ?? (tabStop ? cellElement(tabStop) : null);
-    if (cell === null) return;
-    revealCell(cell);
-    focusCell(cell);
-  }, [editingKey]);
-
-  useLayoutEffect(() => {
-    const range = cellSelection.at(-1);
-    if (!revealSelectionEdge.current || range === undefined) return;
-    revealSelectionEdge.current = false;
-    const cell = cellElement({ rowId: range.focusRowId, columnId: range.focusColumnId });
-    if (cell !== null) {
-      revealCell(cell);
-      return;
-    }
-    // The user scrolled away from the edge. Centering keeps it clear of the sticky header.
-    const index = focusOrders.rowIds.indexOf(range.focusRowId);
-    if (index !== -1) rowVirtualizer.scrollToIndex(index, { align: "center" });
-  }, [cellSelection]);
-
-  const selectOnly = (address: CellAddress) => {
-    const current = cellSelection[0];
-    if (
-      cellSelection.length === 1 &&
-      current !== undefined &&
-      current.operation !== "exclude" &&
-      current.anchorRowId === address.rowId &&
-      current.focusRowId === address.rowId &&
-      current.anchorColumnId === address.columnId &&
-      current.focusColumnId === address.columnId
-    ) {
-      return;
-    }
-    setCellSelection([
-      {
-        anchorRowId: address.rowId,
-        anchorColumnId: address.columnId,
-        focusRowId: address.rowId,
-        focusColumnId: address.columnId,
-      },
-    ]);
-  };
-
-  /** Keyboard movement: the active cell, the selection and DOM focus move together. */
-  const navigate = (direction: FocusDirection) => {
-    const next =
-      visibleActiveCell === null ? firstCell : moveFocus(visibleActiveCell, direction, focusOrders);
-    if (next === null) return;
-    setDismissedCell(null);
-    skipScrollFor.current = null;
-    selectOnly(next);
-    if (sameCell(next, visibleActiveCell)) {
-      const cell = cellElement(next);
-      if (cell === null) return;
-      revealCell(cell);
-      focusCell(cell);
-      return;
-    }
-    pendingFocus.current = next;
-    activate(next);
-  };
-
-  /** Pointer activation, on press (so a drag activates its first cell) or on a bare click. */
-  const activateFromPointer = (
-    event: MouseEvent<HTMLTableCellElement>,
-    address: CellAddress,
-  ): void => {
-    const cell = event.currentTarget;
-    // React also delivers events from portals rendered inside the cell.
-    if (!(event.target instanceof Element) || !cell.contains(event.target)) return;
-    if (!isInteractiveTarget(event.target, cell)) focusCell(cell);
-    if (sameCell(address, activeCell)) return;
-    setDismissedCell(null);
-    skipScrollFor.current = address;
-    activate(address);
-  };
-
-  /**
-   * Focus arriving by Tab or assistive technology makes the cell active, also
-   * when it lands on a control inside the cell (which keeps the focus).
-   */
-  const activateFromFocus = (
-    event: FocusEvent<HTMLTableCellElement>,
-    address: CellAddress,
-  ): void => {
-    // Containment leaves out portals rendered inside the cell.
-    if (focusingCell.current || !event.currentTarget.contains(event.target)) return;
-    // Returning to the window refocuses a dismissed cell; that is not a new visit.
-    if (sameCell(address, activeCell) || sameCell(address, dismissedCell)) return;
-    setDismissedCell(null);
-    // Without an active cell, keep a selection the consumer provided; otherwise
-    // copy, cut and paste must act on the cell that now has focus.
-    if (visibleActiveCell !== null || cellSelection.length === 0) selectOnly(address);
-    activate(address);
-  };
-
-  const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
-    // When the whole window loses focus the element stays `activeElement`.
-    if (event.target.ownerDocument.activeElement === event.target) return;
-    setDismissedCell(null);
-    const next = event.relatedTarget;
-    if (next instanceof Node && bodyRef.current?.contains(next) === true) return;
-    // The user left the cells: a move the consumer accepts later must not pull focus back.
-    pendingFocus.current = null;
-    skipScrollFor.current = null;
-  };
-
-  const isTextInput = (target: EventTarget | null): boolean => {
-    if (!target || !(target instanceof HTMLElement)) return false;
-    const tag = target.tagName;
-    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
-    return target.isContentEditable === true;
-  };
-
-  const readClipboardText = async (): Promise<string | null> => {
-    const clipboard = typeof navigator !== "undefined" ? navigator.clipboard : undefined;
-    if (clipboard !== undefined && typeof clipboard.readText === "function") {
-      try {
-        return await clipboard.readText();
-      } catch {
-        return null;
-      }
-    }
-    return null;
-  };
-
-  /** Top-left cell of the most recent selected range: where a paste starts. */
-  const selectionOrigin = (): CellAddress | null => {
-    const { rowIds, columnIds: visibleColumnIds } = focusOrders;
-    for (const range of [...cellSelection].reverse()) {
-      if (range.operation === "exclude") continue;
-      const row = Math.min(rowIds.indexOf(range.anchorRowId), rowIds.indexOf(range.focusRowId));
-      const column = Math.min(
-        visibleColumnIds.indexOf(range.anchorColumnId),
-        visibleColumnIds.indexOf(range.focusColumnId),
-      );
-      // -1 from either corner means the range is not fully visible; a later
-      // Ctrl+click can also have deselected it.
-      const rowId = rowIds[row];
-      const columnId = visibleColumnIds[column];
-      const cells = displayedRows[row]?.getAllCells();
-      const selected = cells?.find((cell) => cell.column.id === columnId)?.getIsSelected();
-      if (rowId !== undefined && columnId !== undefined && selected) return { rowId, columnId };
-    }
-    return null;
-  };
-
-  /** A cut or paste resets the selection; the next paste must start at the same cell. */
-  const finishClipboardEdit = (origin: CellAddress | null) => {
-    table.resetCellSelection(true);
-    if (origin === null || sameCell(origin, activeCell)) return;
-    // The focused cell can unmount as soon as it is no longer the tab stop, so
-    // whether focus should follow has to be decided now.
-    if (bodyRef.current !== null && focusWithin(bodyRef.current)) pendingFocus.current = origin;
-    activate(origin);
-  };
-
-  /** Selects a visible cell, makes it active and focuses it, scrolling it into view. */
-  const goToVisibleCell = (address: CellAddress) => {
-    setDismissedCell(null);
-    skipScrollFor.current = null;
-    selectOnly(address);
-    if (sameCell(address, visibleActiveCell)) {
-      const cell = cellElement(address);
-      if (cell === null) return;
-      revealCell(cell);
-      focusCell(cell);
-      return;
-    }
-    pendingFocus.current = address;
-    activate(address);
-  };
-
-  /** Cell `form.goToCell` asked for while clearing the filters that hid its row. */
-  const pendingGoTo = useRef<CellAddress | null>(null);
-  const isVisible = (address: CellAddress) =>
-    focusOrders.rowIds.includes(address.rowId) && focusOrders.columnIds.includes(address.columnId);
-  const goToCell = (address: CellAddress): boolean => {
-    if (isVisible(address)) {
-      goToVisibleCell(address);
-      return true;
-    }
-    const known =
-      sourceRows().some((row) => row.id === address.rowId) &&
-      focusOrders.columnIds.includes(address.columnId);
-    if (!known || columnFilters.length === 0) return false;
-    pendingGoTo.current = address;
-    setColumnFilters([]);
-    // A controlled owner can keep its filters, and then nothing renders again.
-    setTimeout(() => {
-      if (pendingGoTo.current === address) pendingGoTo.current = null;
-    }, 0);
-    return true;
-  };
-  useLayoutEffect(() => {
-    const address = pendingGoTo.current;
-    if (address === null) return;
-    pendingGoTo.current = null;
-    if (isVisible(address)) goToVisibleCell(address);
-  });
-  useLayoutEffect(() => {
-    if (formState === undefined) return;
-    formState.register({ goToCell });
-    return () => formState.register(null);
-  });
-
-  /** Undo or redo one step, then go to the top-left visible cell it changed. */
-  const stepHistory = (direction: HistoryDirection) => {
-    const rows = sourceRows();
-    const step = replayHistory(history, direction, toCoreRows(rows), toCoreColumns(columns));
-    if (step.status === "empty") return;
-    if (step.status === "conflict") {
-      reportError(`${direction === "undo" ? "Undo" : "Redo"} unavailable: the data has changed`);
-      return;
-    }
-    proposeData(
-      rows,
-      step.rows.map((row) => row.data),
-    );
-    const changedRows = new Set(step.transaction.changes.map(({ address }) => address.rowId));
-    const changedColumns = new Set(step.transaction.changes.map(({ address }) => address.columnId));
-    const rowId = focusOrders.rowIds.find((id) => changedRows.has(id));
-    const columnId = focusOrders.columnIds.find((id) => changedColumns.has(id));
-    const origin = rowId !== undefined && columnId !== undefined ? { rowId, columnId } : null;
-    setDismissedCell(null);
-    finishClipboardEdit(origin);
-    if (sameCell(origin, visibleActiveCell)) {
-      const cell = origin === null ? null : cellElement(origin);
-      if (cell !== null) revealCell(cell);
-    }
-  };
-
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if ((event.nativeEvent as KeyboardEvent).isComposing) return;
-    // Handled by a control in a cell, or sent from a portal such as its menu.
-    if (event.defaultPrevented) return;
-    if (!(event.target instanceof Node) || !event.currentTarget.contains(event.target)) return;
-    if (isTextInput(event.target)) return;
-    if (event.target instanceof Element && event.target.closest("[data-gridly-editor]") !== null) {
-      return;
-    }
-    // Caps Lock reports "C"; Ctrl+Shift+C/V stay with the browser.
-    const shortcut =
-      (event.ctrlKey || event.metaKey) && !event.shiftKey ? event.key.toLowerCase() : undefined;
-    const historyStep = historyShortcut(event);
-    if (historyStep !== undefined && onDataChange !== undefined) {
-      event.preventDefault();
-      stepHistory(historyStep);
-      return;
-    }
-    if (shortcut === "c" || shortcut === "x") {
-      event.preventDefault();
-      if (table.getSelectedCellCount() === 0) return;
-      if (shortcut === "c") {
-        copySelection(table as unknown as ClipboardTable)
-          .then((ok) => {
-            if (!ok) reportError("Clipboard copy failed");
-          })
-          .catch(() => reportError("Clipboard copy failed"));
-        return;
-      }
-      const origin = selectionOrigin();
-      cutSelection(table as unknown as ClipboardTable<TData>, columns, writeEdits, policy)
-        .then((result) => {
-          if (!result.ok) {
-            reportError(result.error ?? "Clipboard cut failed");
-            return;
-          }
-          finishClipboardEdit(origin);
-        })
-        .catch(() => reportError("Clipboard cut failed"));
-      return;
-    }
-    if (shortcut === "v") {
-      event.preventDefault();
-      readClipboardText()
-        .then((text) => {
-          if (text === null || text === undefined) {
-            reportError("Clipboard paste failed");
-            return;
-          }
-          const anchor = selectionOrigin() ?? activeCell ?? firstCell;
-          if (anchor === null) return;
-          const result = pasteTsv({
-            tsv: text,
-            anchor,
-            orders: focusOrders,
-            columns,
-            displayedRows: displayedRows.map((row) => ({
-              id: row.id,
-              original: row.original as TData,
-            })),
-            write: writeEdits,
-            policy,
-          });
-          if (!result.ok) {
-            reportError(result.error ?? "Clipboard paste failed");
-            return;
-          }
-          finishClipboardEdit(anchor);
-        })
-        .catch(() => reportError("Clipboard paste failed"));
-      return;
-    }
-    const direction =
-      event.key === "ArrowUp"
-        ? "up"
-        : event.key === "ArrowDown"
-          ? "down"
-          : event.key === "ArrowLeft"
-            ? "left"
-            : event.key === "ArrowRight"
-              ? "right"
-              : undefined;
-    if (event.shiftKey) {
-      if (direction === undefined) return;
-      event.preventDefault();
-      revealSelectionEdge.current = true;
-      const focus =
-        visibleActiveCell !== null && cellSelection.length === 0
-          ? moveFocus(visibleActiveCell, direction, focusOrders)
-          : null;
-      if (visibleActiveCell !== null && focus !== null) {
-        // Nothing selected yet (for example after an edit): start at the active cell.
-        setCellSelection([
-          {
-            anchorRowId: visibleActiveCell.rowId,
-            anchorColumnId: visibleActiveCell.columnId,
-            focusRowId: focus.rowId,
-            focusColumnId: focus.columnId,
-          },
-        ]);
-        return;
-      }
-      table.extendCellSelection(direction);
-      return;
-    }
-    if (direction !== undefined) {
-      event.preventDefault();
-      navigate(direction);
-      return;
-    }
-    if (event.key === "Enter") {
-      // Enter belongs to a focused button or link: sort control, cell renderer.
-      if (event.target instanceof Element && isInteractiveTarget(event.target)) return;
-      event.preventDefault();
-      navigate("down");
-      return;
-    }
-    if (event.key === "F2") {
-      if (visibleActiveCell === null) return;
-      event.preventDefault();
-      openEditor(visibleActiveCell);
-      return;
-    }
-    if (event.key === "Escape") {
-      event.preventDefault();
-      setDismissedCell(visibleActiveCell);
-      clear();
-      table.resetCellSelection(true);
-      return;
-    }
-  };
-
-  const openEditor = (address: { rowId: string; columnId: string }) => {
-    const column = columns.find((entry) => entry.id === address.columnId);
-    if (!column?.editable) return;
-    editorHasFocus.current = false;
-    setEditorError(null);
-    setEditingHeight(cellElement(address)?.getBoundingClientRect().height || undefined);
-    setEditingCell(address);
-  };
-
-  const closeEditor = () => {
-    // A select editor can commit and then cancel as its menu closes; the second
-    // call must not undo the focus return of the first.
-    if (editorHasFocus.current) returnFocusTo.current = editingCell;
-    editorHasFocus.current = false;
-    setEditorError(null);
-    setEditingCell(null);
-  };
-
-  const commitEditor = (address: { rowId: string; columnId: string }, value: unknown) => {
-    closeEditor();
-    writeEdits([{ ...address, value }]);
-  };
-
-  const commitCustomEditor = (address: { rowId: string; columnId: string }, value: unknown) => {
-    const column = columns.find((entry) => entry.id === address.columnId);
-    if (!column) return;
-    const row = displayedRows.find((entry) => entry.id === address.rowId);
-    if (!row) return;
-    const field = column.accessorKey ?? column.id;
-    const initialValue = (row.original as Record<string, unknown>)[field];
-    const prepared = prepareCellValue(
-      column,
-      policy.kindValue(address.rowId, address.columnId, initialValue),
-      value,
-    );
-    if (!prepared.ok) {
-      setEditorError(prepared.message);
-      return;
-    }
-    commitEditor(address, value);
-  };
-
-  // React focus events also cover portals opened by the editor (for example a
-  // select popup), which DOM containment would miss.
-  const editorFocusHandlers = {
-    onFocusCapture: () => {
-      editorHasFocus.current = true;
-    },
-    onBlurCapture: (event: FocusEvent<HTMLTableCellElement>) => {
-      // When the whole window loses focus the element stays `activeElement`.
-      editorHasFocus.current = event.target.ownerDocument.activeElement === event.target;
-    },
-  };
-
-  const dragElements = () =>
-    scrollRef.current !== null && bodyRef.current !== null
-      ? { container: scrollRef.current, header: headerRef.current, body: bodyRef.current }
-      : null;
-  const columnKey = JSON.stringify(columnIds);
-  const dragCancelledBy = [data, sorting, columnFilters, columnPinning, columnKey];
-  const fillDrag = useFillDrag(dragElements, dragCancelledBy);
-  const startSelectionScroll = useSelectionScroll(dragElements, dragCancelledBy);
-  const columnDrag = useColumnDrag(dragElements, dragCancelledBy);
-  const startResize = useColumnResize();
-  const [resizingColumnId, setResizingColumnId] = useState<string | null>(null);
-
-  /** From the top of the header to the last row or the bottom of the grid. */
-  const [viewHeight, setViewHeight] = useState(0);
-  // Every render, since rows, filters and the scrollbar all change it. The
-  // virtualizer renders again when the grid itself gets another size.
-  useLayoutEffect(() => {
-    setViewHeight(
-      Math.min(
-        scrollRef.current?.clientHeight ?? 0,
-        headerRef.current?.closest("table")?.offsetHeight ?? 0,
-      ),
-    );
-  });
-  const hasScrollingColumn = layout.columns.some((column) => column.pinned === null);
-
-  /** Moves the free corner of the range being dragged; its anchor may be unmounted by now. */
-  const extendSelectionTo = ({ rowIndex, columnIndex }: CellPosition) => {
-    const focusRowId = focusOrders.rowIds[rowIndex];
-    const focusColumnId = focusOrders.columnIds[columnIndex];
-    const range = latestSelection.current.at(-1);
-    if (focusRowId === undefined || focusColumnId === undefined || range === undefined) return;
-    if (range.focusRowId === focusRowId && range.focusColumnId === focusColumnId) return;
-    setCellSelection((ranges) => [...ranges.slice(0, -1), { ...range, focusRowId, focusColumnId }]);
-  };
-
-  /** The range the fill handle belongs to; null when there is nothing to fill from. */
-  const fillSource = ((): RangeBounds | null => {
-    const range = cellSelection[0];
-    if (onDataChange === undefined || editingCell !== null) return null;
-    if (range === undefined || cellSelection.length > 1 || range.operation === "exclude") {
-      return null;
-    }
-    const bounds = rangeBounds(
-      { rowId: range.anchorRowId, columnId: range.anchorColumnId },
-      { rowId: range.focusRowId, columnId: range.focusColumnId },
-      focusOrders.rowIds,
-      focusOrders.columnIds,
-    );
-    if (bounds === undefined) return null;
-    const editable = columnIds
-      .slice(bounds.minColumnIndex, bounds.maxColumnIndex + 1)
-      .some((id) => columns.find((column) => column.id === id)?.editable === true);
-    return editable ? bounds : null;
-  })();
-
-  const fillRange = (source: RangeBounds, target: RangeBounds) => {
-    const filledColumns = columnIds.slice(target.minColumnIndex, target.maxColumnIndex + 1);
-    // New values in a sorted or filtered column can move rows, and the range
-    // between the old corners would then cover other cells.
-    const rowsMayMove = [...sorting, ...columnFilters].some(({ id }) => filledColumns.includes(id));
-    const result = fillCells({
-      source,
-      target,
-      columnIds,
-      columns,
-      displayedRows: displayedRows.map((row) => ({ id: row.id, original: row.original as TData })),
-      write: (edits) => writeEdits(edits, !rowsMayMove),
-      policy,
-    });
-    if (!result.ok) {
-      reportError(result.error ?? "Fill failed");
-      return;
-    }
-    if (rowsMayMove) {
-      table.resetCellSelection(true);
-      return;
-    }
-    const firstRow = focusOrders.rowIds[Math.min(source.minRowIndex, target.minRowIndex)];
-    const lastRow = focusOrders.rowIds[Math.max(source.maxRowIndex, target.maxRowIndex)];
-    const firstColumn = columnIds[Math.min(source.minColumnIndex, target.minColumnIndex)];
-    const lastColumn = columnIds[Math.max(source.maxColumnIndex, target.maxColumnIndex)];
-    if (!firstRow || !lastRow || !firstColumn || !lastColumn) return;
-    setCellSelection([
-      {
-        anchorRowId: firstRow,
-        anchorColumnId: firstColumn,
-        focusRowId: lastRow,
-        focusColumnId: lastColumn,
-      },
-    ]);
-  };
-
-  const resetWidth = (columnId: string) =>
-    setColumnSizing((sizes) =>
-      Object.fromEntries(Object.entries(sizes).filter(([id]) => id !== columnId)),
-    );
-  const setWidth = (columnId: string, width: number) => {
-    const column = columns.find((entry) => entry.id === columnId);
-    setColumnSizing((sizes) => ({ ...sizes, [columnId]: clampWidth(width, column) }));
-  };
-
-  const headerCell = (columnId: string): HTMLElement | null =>
-    Array.from(headerRef.current?.querySelectorAll<HTMLElement>("th[data-column-id]") ?? []).find(
-      (cell) => cell.dataset.columnId === columnId,
-    ) ?? null;
-
-  /** Columns on the same side as this one. A move never pins or unpins a column. */
-  const columnGroup = (columnId: string): string[] => {
-    const pinned = layout.columns.find((entry) => entry.id === columnId)?.pinned ?? null;
-    return layout.columns.filter((entry) => entry.pinned === pinned).map((entry) => entry.id);
-  };
-
-  /** Gives a column the place of another one in its group. */
-  const placeColumn = (columnId: string, targetId: string) => {
-    const side = layout.columns.find((entry) => entry.id === columnId)?.pinned ?? null;
-    if (side === null) {
-      setColumnOrder((order) => moveColumn(fullColumnOrder(order, columns), columnId, targetId));
-      return;
-    }
-    setColumnPinning((pinning) => ({
-      ...pinning,
-      [side]: moveColumn(pinning[side], columnId, targetId),
-    }));
-  };
-
-  /** Column moved from its menu, which has to stay in view. */
-  const revealColumn = useRef<string | null>(null);
-  useLayoutEffect(() => {
-    const columnId = revealColumn.current;
-    revealColumn.current = null;
-    const cell = columnId === null ? null : headerCell(columnId);
-    if (cell === null || scrollRef.current === null) return;
-    scrollColumnIntoView(scrollRef.current, cell, layout.pinnedWidth);
-  }, [columnKey]);
-
-  const menuButton = (columnId: string): HTMLElement | null =>
-    Array.from(headerRef.current?.querySelectorAll<HTMLElement>("[data-column-menu]") ?? []).find(
-      (button) => button.dataset.columnMenu === columnId,
-    ) ?? null;
-
-  /** Column whose menu closed and gives focus back to its button. */
-  const focusMenuButton = useRef<string | null>(null);
-  useLayoutEffect(() => {
-    const columnId = focusMenuButton.current;
-    focusMenuButton.current = null;
-    // Runs after the render, because pinning moves the button somewhere else.
-    if (columnId !== null) menuButton(columnId)?.focus();
-  }, [menuColumnId]);
-
-  const columnMenu = (columnId: string): ReactNode => {
-    const column = columns.find((entry) => entry.id === columnId);
-    const tableColumn = table.getColumn(columnId);
-    const menuLayout = layout.columns.find((entry) => entry.id === columnId);
-    if (!column || !tableColumn || !menuLayout) return null;
-    const group = columnGroup(columnId);
-    const groupIndex = group.indexOf(columnId);
-    const filterValue = columnFilters.find(({ id }) => id === columnId)?.value;
-    return (
-      <ColumnMenu
-        key={columnId}
-        name={columnName(column.header, columnId)}
-        getAnchor={() => menuButton(columnId)}
-        onClose={(returnFocus) => {
-          if (returnFocus) focusMenuButton.current = columnId;
-          setMenuColumnId(null);
-        }}
-        {...(column.sortable !== false && {
-          sort: {
-            value: tableColumn.getIsSorted() || null,
-            onChange: (value) =>
-              setSorting(value === null ? [] : [{ id: columnId, desc: value === "desc" }]),
-          },
-        })}
-        {...(column.filterable === true && {
-          filter: {
-            value: filterValue == null ? "" : String(filterValue),
-            onChange: (value) => tableColumn.setFilterValue(value),
-          },
-        })}
-        {...(column.pinnable !== false && {
-          pin: {
-            value: menuLayout.pinned,
-            onChange: (side) => setColumnPinning((pinning) => pinColumn(pinning, columnId, side)),
-          },
-        })}
-        {...(column.reorderable !== false && {
-          move: {
-            index: groupIndex,
-            count: group.length,
-            onMove: (step) => {
-              const targetId = group[groupIndex + step];
-              if (targetId === undefined) return;
-              // A pinned column is always in view.
-              if (menuLayout.pinned === null) revealColumn.current = columnId;
-              placeColumn(columnId, targetId);
-            },
-          },
-        })}
-        {...(column.resizable !== false && {
-          width: {
-            value: menuLayout.width,
-            onChange: (width) => setWidth(columnId, width),
-            onReset: () => resetWidth(columnId),
-          },
-        })}
-      />
-    );
-  };
-
-  const headerRowCount = table.getHeaderGroups().length;
-  const showEmptyRow = data.length > 0 && displayedRows.length === 0;
-
-  const rootClasses = ["gridly-grid", className].filter(Boolean).join(" ");
-
+  // A new `data` array from the consumer starts the form again from those rows.
+  const seen = useRef(data);
+  const { reset } = form;
+  useEffect(() => {
+    if (seen.current === data) return;
+    seen.current = data;
+    reset(data);
+  }, [data, reset]);
   return (
-    <div
-      ref={scrollRef}
-      className={rootClasses}
-      style={{
-        height: `${DEFAULT_HEIGHT}px`,
-        overflow: "auto",
-        // The container has the pointer during a column drag, and so sets the cursor.
-        ...(columnDrag.drag ? { cursor: "grabbing" } : {}),
-      }}
-      onKeyDown={handleKeyDown}
-      onBlur={handleBlur}
-    >
-      <table
-        className="gridly-table"
-        role="grid"
-        aria-multiselectable="true"
-        style={{ tableLayout: "fixed", width: "100%", minWidth: layout.totalWidth }}
-        aria-rowcount={headerRowCount + (showEmptyRow ? 1 : displayedRows.length)}
-      >
-        <colgroup>
-          {layout.columns.map((column) => (
-            <col key={column.id} style={column.stretch ? undefined : { width: column.width }} />
-          ))}
-        </colgroup>
-        <thead ref={headerRef} className="gridly-header">
-          {table.getHeaderGroups().map((group, groupIndex) => (
-            <tr
-              key={group.id}
-              role="row"
-              aria-rowindex={groupIndex + 1}
-              className="gridly-header-row"
-            >
-              {group.headers.map((header) => {
-                const columnId = header.column.id;
-                const column = columns.find((entry) => entry.id === columnId);
-                const sortable = column?.sortable !== false;
-                const resizable = column?.resizable !== false;
-                const reorderable = column?.reorderable !== false;
-                const hasMenu =
-                  sortable ||
-                  resizable ||
-                  reorderable ||
-                  column?.pinnable !== false ||
-                  column?.filterable;
-                const headerLayout = layout.columns.find((entry) => entry.id === columnId);
-                return (
-                  <HeaderCell
-                    key={header.id}
-                    id={columnId}
-                    header={column?.header}
-                    icon={column?.icon}
-                    layout={headerLayout}
-                    sorted={header.column.getIsSorted()}
-                    filtered={columnFilters.some(({ id }) => id === columnId)}
-                    onSort={sortable ? () => header.column.toggleSorting() : undefined}
-                    onToggleMenu={
-                      hasMenu
-                        ? () => setMenuColumnId(menuColumnId === columnId ? null : columnId)
-                        : undefined
-                    }
-                    menuOpen={menuColumnId === columnId}
-                    viewHeight={viewHeight}
-                    pinShadow={hasScrollingColumn && headerLayout?.pinEdge === true}
-                    resizing={resizingColumnId === columnId}
-                    dragging={columnDrag.drag?.columnId === columnId}
-                    dropSide={
-                      columnDrag.drag?.targetId === columnId ? columnDrag.drag.side : undefined
-                    }
-                    onDragStart={
-                      reorderable
-                        ? (event) =>
-                            columnDrag.start(event, {
-                              columnId,
-                              group: columnGroup(columnId),
-                              getCell: headerCell,
-                              pinnedWidth: headerLayout?.pinned ? null : layout.pinnedWidth,
-                              onDrop: (targetId) => placeColumn(columnId, targetId),
-                            })
-                        : undefined
-                    }
-                    onResizeStart={
-                      resizable
-                        ? (event, cell) => {
-                            const before = columnSizing[columnId];
-                            const started = startResize(event, {
-                              width: cell.getBoundingClientRect().width,
-                              direction: headerLayout?.pinned === "right" ? -1 : 1,
-                              onResize: (width) => setWidth(columnId, width),
-                              onCancel: () =>
-                                before === undefined
-                                  ? resetWidth(columnId)
-                                  : setWidth(columnId, before),
-                              onEnd: () => setResizingColumnId(null),
-                            });
-                            if (started) setResizingColumnId(columnId);
-                          }
-                        : undefined
-                    }
-                    onResetWidth={() => resetWidth(columnId)}
-                  />
-                );
-              })}
-            </tr>
-          ))}
-        </thead>
-        <tbody ref={bodyRef}>
-          {showEmptyRow ? (
-            <tr role="row" aria-rowindex={headerRowCount + 1} className="gridly-empty-row">
-              <td role="gridcell" className="gridly-empty-cell" colSpan={columnIds.length}>
-                {EMPTY_MESSAGE}
-              </td>
-            </tr>
-          ) : null}
-          {virtualItems.map((virtualItem, position) => {
-            const row = displayedRows[virtualItem.index];
-            if (!row) return null;
-            // A pinned row can sit apart from the visible window, so there may
-            // be a gap (and a spacer) before any row, not just the first.
-            const gap = virtualItem.start - (virtualItems[position - 1]?.end ?? 0);
-            const rowElement = (
-              <tr
-                key={row.id}
-                ref={rowVirtualizer.measureElement}
-                data-index={virtualItem.index}
-                role="row"
-                aria-rowindex={headerRowCount + virtualItem.index + 1}
-                className="gridly-row"
-              >
-                {columnIds.map((columnId, columnIndex) => {
-                  const cell = row.getAllCellsByColumnId()[columnId];
-                  if (!cell) return null;
-                  const cellLayout = layout.columns[columnIndex];
-                  const pinned = cellLayout?.pinned ?? undefined;
-                  const pinProps = {
-                    "data-pinned": pinned,
-                    "data-pin-edge": cellLayout?.pinEdge ? pinned : undefined,
-                  };
-                  const column = columns.find((entry) => entry.id === cell.column.id);
-                  const rowData = row.original as TData;
-                  const isActive =
-                    activeCell !== null &&
-                    activeCell.rowId === row.id &&
-                    activeCell.columnId === cell.column.id;
-                  const isSelected = cell.getIsSelected();
-                  const isEditing =
-                    editingCell !== null &&
-                    editingCell.rowId === row.id &&
-                    editingCell.columnId === cell.column.id;
-                  if (isEditing) {
-                    const editingProps = {
-                      ...pinProps,
-                      ...editorFocusHandlers,
-                      role: "gridcell",
-                      className: [
-                        "gridly-cell",
-                        pinned && "gridly-cell-pinned",
-                        "gridly-cell-editing",
-                      ]
-                        .filter(Boolean)
-                        .join(" "),
-                      style: {
-                        position: "relative",
-                        ...pinStyle(cellLayout),
-                        // Above the next rows, so a validation message stays readable.
-                        zIndex: pinned ? 2 : 0,
-                        height: editingHeight,
-                        boxSizing: "border-box",
-                        overflow: "visible",
-                      } satisfies CSSProperties,
-                    };
-                    const initial = cell.getValue();
-                    if (column?.renderEditor) {
-                      return (
-                        <td key={cell.id} {...editingProps} data-gridly-editor="">
-                          <div
-                            className="gridly-editor-form"
-                            data-gridly-editor=""
-                            style={EDITOR_STYLE}
-                            onKeyDown={(event) => event.stopPropagation()}
-                          >
-                            {column.renderEditor({
-                              value: initial,
-                              row: rowData,
-                              rowId: row.id,
-                              columnId: cell.column.id,
-                              column,
-                              error: editorError,
-                              commit: (value) =>
-                                commitCustomEditor(
-                                  { rowId: row.id, columnId: cell.column.id },
-                                  value,
-                                ),
-                              cancel: closeEditor,
-                            })}
-                            {editorError !== null ? <EditorError message={editorError} /> : null}
-                          </div>
-                        </td>
-                      );
-                    }
-                    const kindValue = policy.kindValue(row.id, cell.column.id, initial);
-                    return (
-                      <td key={cell.id} {...editingProps}>
-                        <EditorCell
-                          initial={initial}
-                          kind={cellKind(column, kindValue)}
-                          prepare={(raw) => prepareCellValue(column, kindValue, raw, "editor")}
-                          commitOnBlur={formState !== undefined}
-                          onCommit={(value) =>
-                            commitEditor({ rowId: row.id, columnId: cell.column.id }, value)
-                          }
-                          onCancel={closeEditor}
-                        />
-                      </td>
-                    );
-                  }
-                  const changed = formState?.isChanged(row.id, cell.column.id) === true;
-                  const cellError = formState?.errorOf(row.id, cell.column.id);
-                  const pending = formState?.isPending(row.id, cell.column.id) === true;
-                  const errorId =
-                    cellError !== undefined && isActive
-                      ? `${errorIdPrefix}-error-${virtualItem.index}-${columnIndex}`
-                      : undefined;
-                  const classes = [
-                    "gridly-cell",
-                    pinned ? "gridly-cell-pinned" : undefined,
-                    changed ? "gridly-cell-changed" : undefined,
-                    cellError !== undefined ? "gridly-cell-invalid" : undefined,
-                    pending ? "gridly-cell-pending" : undefined,
-                    isActive ? "gridly-cell-active" : undefined,
-                    isSelected ? "gridly-cell-selected" : undefined,
-                    inBounds(fillDrag.target, virtualItem.index, columnIndex)
-                      ? "gridly-cell-fill-target"
-                      : undefined,
-                  ]
-                    .filter(Boolean)
-                    .join(" ");
-                  const content = column?.cell
-                    ? column.cell({
-                        value: cell.getValue(),
-                        row: rowData,
-                        rowId: row.id,
-                        columnId: cell.column.id,
-                        column,
-                        isActive,
-                        isSelected,
-                      })
-                    : (cell.getValue() as ReactNode);
-                  const address = { rowId: row.id, columnId: cell.column.id };
-                  const hasFillHandle =
-                    fillSource !== null &&
-                    fillSource.maxRowIndex === virtualItem.index &&
-                    fillSource.maxColumnIndex === columnIndex;
-                  const startSelection = cell.getSelectionStartHandler();
-                  return (
-                    <td
-                      key={cell.id}
-                      role="gridcell"
-                      className={classes}
-                      {...pinProps}
-                      style={{
-                        ...CELL_STYLE,
-                        // The fill handle and the error message are positioned against their cell.
-                        ...(hasFillHandle || errorId !== undefined ? { position: "relative" } : {}),
-                        // Above the next rows, so the error message stays readable.
-                        ...(errorId !== undefined
-                          ? { overflow: "visible", zIndex: pinned ? 2 : 1 }
-                          : {}),
-                        ...pinStyle(cellLayout),
-                      }}
-                      tabIndex={sameCell(tabStop, address) ? 0 : -1}
-                      aria-current={isActive ? "true" : undefined}
-                      aria-selected={isSelected}
-                      aria-invalid={cellError !== undefined ? true : undefined}
-                      aria-describedby={errorId}
-                      aria-busy={pending ? true : undefined}
-                      onFocus={(event) => activateFromFocus(event, address)}
-                      onMouseDown={(event) => {
-                        revealSelectionEdge.current = false;
-                        startSelection(event);
-                        startSelectionScroll(event, extendSelectionTo);
-                        activateFromPointer(event, address);
-                      }}
-                      onMouseEnter={cell.getSelectionExtendHandler()}
-                      onClick={(event) => activateFromPointer(event, address)}
-                      onDoubleClick={() => openEditor(address)}
-                    >
-                      {content}
-                      {errorId !== undefined ? (
-                        <CellError id={errorId} message={cellError ?? ""} />
-                      ) : null}
-                      {hasFillHandle ? (
-                        <span
-                          className="gridly-fill-handle"
-                          style={FILL_HANDLE_STYLE}
-                          aria-hidden="true"
-                          onPointerDown={(event) =>
-                            fillDrag.start(event, fillSource, (target) =>
-                              fillRange(fillSource, target),
-                            )
-                          }
-                          // Keeps DOM focus where it is, and the press from selecting this cell.
-                          onMouseDown={(event) => {
-                            event.preventDefault();
-                            event.stopPropagation();
-                          }}
-                          onClick={stopEvent}
-                          onDoubleClick={stopEvent}
-                        />
-                      ) : null}
-                    </td>
-                  );
-                })}
-              </tr>
-            );
-            return (
-              <Fragment key={row.id}>
-                {position === 0 || gap > 0 ? (
-                  <tr className="gridly-spacer" style={{ height: `${gap}px` }} aria-hidden="true" />
-                ) : null}
-                {rowElement}
-              </Fragment>
-            );
-          })}
-          {virtualItems.length > 0 ? (
-            <tr
-              key="gridly-spacer-bottom"
-              className="gridly-spacer"
-              style={{ height: `${bottomOffset}px` }}
-              aria-hidden="true"
-            />
-          ) : null}
-        </tbody>
-      </table>
-      {menuColumnId !== null ? columnMenu(menuColumnId) : null}
-      {clipboardError !== null ? (
-        <span role="alert" aria-live="polite" className="gridly-clipboard-error">
-          {clipboardError}
-        </span>
+    <>
+      {renderActions !== undefined ? (
+        renderActions(form)
+      ) : actions ? (
+        <FormActions form={form} />
       ) : null}
+      <GridCore<TData>
+        {...(view as unknown as Omit<CoreProps<TData>, "data" | "columns" | "getRowId">)}
+        {...(form.gridProps as unknown as CoreProps<TData>)}
+      />
+      {actions && renderActions === undefined ? <GridErrorList form={form} /> : null}
+    </>
+  );
+}
+
+function FormActions<TData>({ form }: { form: GridForm<TData> }): ReactNode {
+  const [message, setMessage] = useState<string | null>(null);
+  const changed = form.changes.length;
+  const summary =
+    (changed === 0
+      ? "No changes"
+      : `${changed.toLocaleString("en-US")} changed ${changed === 1 ? "cell" : "cells"}`) +
+    (form.isValidating ? " · checking" : "") +
+    (message !== null ? ` · ${message}` : "");
+  return (
+    <div className="gridly-form-actions">
+      <p role="status" className="gridly-form-summary">
+        {summary}
+      </p>
+      <button
+        type="button"
+        className="gridly-form-button"
+        disabled={!form.isDirty}
+        onClick={() => {
+          form.reset();
+          setMessage(null);
+        }}
+      >
+        Discard changes
+      </button>
+      <button
+        type="button"
+        className="gridly-form-button gridly-form-button-primary"
+        disabled={form.isSubmitting}
+        onClick={async () => {
+          setMessage(null);
+          const outcome = await form.submit();
+          setMessage(outcomeText[outcome.status]);
+        }}
+      >
+        {form.isSubmitting ? "Saving…" : "Save changes"}
+      </button>
     </div>
   );
 }

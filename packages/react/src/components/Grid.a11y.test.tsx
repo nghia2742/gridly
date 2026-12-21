@@ -6,7 +6,7 @@ import { createElement, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { CellAddress } from "@gridly/core";
 import { filterInput } from "../testing/columnMenu.js";
-import { Grid } from "./Grid.js";
+import { GridCore as Grid } from "./GridCore.js";
 import type { GridCellSelectionState, GridColumnDef } from "./types.js";
 
 beforeAll(() => {
