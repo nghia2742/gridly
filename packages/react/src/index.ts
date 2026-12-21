@@ -9,6 +9,8 @@ export type {
   GridColumnFilter,
   GridColumnFiltersState,
   GridColumnMeta,
+  GridEditorKind,
+  GridSelectOption,
   GridColumnOrderState,
   GridColumnPinningState,
   GridColumnSchema,

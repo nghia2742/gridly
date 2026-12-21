@@ -73,6 +73,12 @@ export type GridColumnVisibilityState = Record<string, boolean>;
 /** Ordered list of selection range operations. */
 export type GridCellSelectionState = GridCellSelectionRange[];
 
+/** Built-in cell editors. */
+export type GridEditorKind = "text" | "number" | "select" | "checkbox";
+
+/** One choice of a `select` column: a value, or a value with the label shown for it. */
+export type GridSelectOption = string | number | { value: string | number; label?: string };
+
 /**
  * Non-renderer column metadata shared by renderer/editor contexts and the CSV
  * helpers. Keeping this type free of `cell`/`renderEditor` avoids recursive
@@ -107,8 +113,17 @@ export interface GridColumnMeta {
   minWidth?: number;
   /** Largest width in pixels. Default unlimited. */
   maxWidth?: number;
-  /** Built-in editor kind; defaults to number for numeric values, text otherwise. */
-  editor?: "text" | "number";
+  /**
+   * Built-in editor kind; defaults to number for numeric values, text otherwise.
+   * `select` edits a value from `options` in a drop-down; `checkbox` edits a boolean.
+   */
+  editor?: GridEditorKind;
+  /**
+   * The choices of a `select` editor. A value is a string or a number; a plain string or
+   * number is its own label. The cell holds the value, never the label. Ignored by the
+   * other editors.
+   */
+  options?: readonly GridSelectOption[];
   /**
    * Optional schema overriding the default editor validation: a Zod 4 schema, or anything
    * with a compatible `safeParse`. Gridly does not import Zod; install it only if you use it.

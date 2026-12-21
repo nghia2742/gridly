@@ -17,6 +17,7 @@ const clipboardSpecs = [
   "**/perf/**",
   "**/demo/**",
   "**/clipboard.spec.ts",
+  "**/choice-editors.spec.ts",
   "**/form.spec.ts",
   "**/bulk-edit.spec.ts",
   "**/paste-performance.spec.ts",

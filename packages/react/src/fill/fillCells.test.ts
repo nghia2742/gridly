@@ -79,4 +79,27 @@ describe("fillCells", () => {
     expect(result.ok).toBe(false);
     expect(result.error).toMatch(/data has changed/);
   });
+
+  it("repeats checkbox and select values as they are", () => {
+    const flags = [true, false, true].map((done, i) => ({
+      id: `r${i}`,
+      original: { id: `r${i}`, done, status: ["open", "wip", "open"][i] },
+    }));
+    const written: BatchCellEdit[][] = [];
+    fillCells({
+      source: bounds(0, 1, 0, 1),
+      target: bounds(2, 2, 0, 1),
+      columnIds: ["done", "status"],
+      columns: [
+        { id: "done", editable: true, editor: "checkbox" },
+        { id: "status", editable: true, editor: "select", options: ["open", "wip"] },
+      ],
+      displayedRows: flags,
+      write: (edits) => {
+        written.push(edits);
+        return true;
+      },
+    });
+    expect(written[0]?.map((edit) => edit.value)).toEqual([true, "open"]);
+  });
 });
