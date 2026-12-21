@@ -138,8 +138,8 @@ describe("built packages", () => {
 });
 
 // Resolves through the playground's node_modules and skips the library check, so it proves
-// resolution and real types, not that every declaration compiles. The packed, clean consumer
-// of GRID-029 covers both.
+// resolution and real types, not that every declaration compiles. `pnpm consumer`
+// (scripts/consumer-fixture.mjs, GRID-029) covers both from the packed tarballs.
 describe("a consumer TypeScript project", () => {
   it("resolves the declarations under strict ESM resolution and sees real types", () => {
     const consumer = join(root, "apps", "playground", "consumer-check.mts").replaceAll("\\", "/");

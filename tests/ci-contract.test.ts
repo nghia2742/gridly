@@ -25,6 +25,15 @@ describe("CI contract", () => {
     expect(workflow).toContain("pnpm build");
   });
 
+  it("installs the packed packages into a clean consumer", () => {
+    const workflow = readFileSync(workflowPath, "utf8");
+    expect(workflow).toContain("consumer:");
+    expect(workflow).toContain("pnpm consumer");
+    const scripts = JSON.parse(readFileSync(join(process.cwd(), "package.json"), "utf8")).scripts;
+    // The script builds the packages itself, so the job needs no separate build step.
+    expect(scripts.consumer).toMatch(/run build && node scripts\/consumer-fixture\.mjs$/);
+  });
+
   it("runs the end-to-end journeys against a build", () => {
     const workflow = readFileSync(workflowPath, "utf8");
     expect(workflow).toContain("playwright install");
