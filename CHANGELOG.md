@@ -6,7 +6,18 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 
 ### Added
 
-- **`height` prop on `Grid`.** `height?: number | string` sets the height of the scroll container: a number is pixels, a string any CSS length such as `"60vh"` or `"100%"`. The default stays 400, so this is an additive API change planned for 0.2.0.
+- **`height` prop on `Grid`.** `height?: number | string` sets the height of the scroll container: a number is pixels, a string any CSS length such as `"60vh"` or `"100%"`. The default stays 400.
+- **Paste through the browser `paste` event.** Ctrl+V no longer uses `navigator.clipboard.readText`: no clipboard permission and it works on plain HTTP.
+- **Accessible name and form undo.** `aria-label` and `aria-labelledby` on `Grid`; `useGridForm` returns `undo`, `redo`, `canUndo` and `canRedo`.
+- **Typed CSV import.** `importCsv` takes per-column `parsers` and ships `csvParsers`; `exportCsv` writes dates as ISO text.
+- **Hide and show columns.** Controllable `columnVisibility`, a column menu entry and a Columns checklist; `exportCsv` skips hidden columns by default.
+- **`select` and `checkbox` editors.**
+- **Column virtualization**, automatic for wide grids (`columnVirtualization`, `columnOverscan`).
+- **Touch and IME.** Tap, double tap, long-press range selection, touch fill and resize; composition no longer fires shortcuts or commits early. Verified with Chromium emulation, not real devices.
+
+### Changed
+
+- **Zod is now an optional peer dependency** (`^3.25.0 || ^4`) of `@niano/gridly`. Apps that use `schema` must install `zod` themselves.
 
 ## [0.1.0] - 2026-12-21
 

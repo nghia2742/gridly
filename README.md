@@ -40,7 +40,8 @@ Gridly is young (0.x) and lacks features a mature suite has; read [Known limitat
 - **Drag to fill and undo.** Every edit, paste and fill is one undo step.
 - **Bulk-edit forms.** A grid with an editable column is a form: changes stay a draft, invalid cells are listed, and `onSubmit` gets every change at once.
 - **Sorting, filters and column menus.** Resize, pin and reorder columns.
-- **CSV import and export.**
+- **CSV import and export.** Typed import with per-column parsers.
+- **Hide and show columns, select and checkbox editors, touch and IME support.**
 - **10,000 rows.** Rows are virtualized; see the [performance report](docs/performance.md).
 - **Any height.** Set `height` to a number of pixels or a CSS length such as `"60vh"`; the default is 400 px (`height` is new in 0.2.0).
 - **Keyboard and screen readers.** Arrow keys, Enter, F2, Escape and clipboard shortcuts, with grid semantics.
@@ -54,7 +55,7 @@ Gridly needs React 19. Install it with the optional stylesheet:
 npm install @niano/gridly @niano/gridly-themes
 ```
 
-`@niano/gridly` brings `@niano/gridly-core`, TanStack Table and Virtual, React Hook Form and Zod with it; `react` and `react-dom` come from your app.
+`@niano/gridly` brings `@niano/gridly-core`, TanStack Table and Virtual and React Hook Form with it; `zod` is an optional peer dependency (3.25 or 4) for `schema`; `react` and `react-dom` come from your app.
 
 Pass your rows, your columns, and a function that returns a stable ID for a row:
 
@@ -139,12 +140,10 @@ The packages are ESM only, and `react` and `react-dom` are peer dependencies. Gr
 
 ## Known limitations
 
-- **Paste needs the Clipboard API.** Ctrl+V reads the clipboard with `navigator.clipboard.readText`, which only works on HTTPS or `localhost`, and the browser may ask the user for permission. Copy and cut fall back to `document.execCommand("copy")` where the Clipboard API is missing.
-- **Rows are virtualized, columns are not.** Very wide grids render every column.
-- **Not built in:** column hiding, row grouping, formulas, and editors other than text and number (use a custom editor).
-- **CSV** keeps every cell as a string; converting types is up to you.
-- **Zod** is a dependency of `@niano/gridly`, so an app on another Zod major version can see type mismatches in `schema`.
-- **Test coverage:** automated end-to-end tests run in Chromium, Firefox and WebKit (Playwright's builds, not Safari). Clipboard copy, cut and paste is covered on Chromium only. Not covered by automation: IME, pasting from a real spreadsheet application, touch input, and real Safari. A manual checklist is in [`docs/agents/testing.md`](docs/agents/testing.md).
+- **Columns are virtualized only past a threshold.** Column virtualization turns on automatically for wide grids (`columnVirtualization`, `columnOverscan`); see `docs/API.md` section 14.
+- **Not built in:** row grouping, formulas and a date editor. Select and checkbox editors are built in; use a custom editor for anything else.
+- **Zod is optional.** Install `zod` (3.25 or 4) only if you use `schema`.
+- **Test coverage:** automated end-to-end tests run in Chromium, Firefox and WebKit (Playwright's builds, not Safari). Clipboard copy, cut and paste is covered on Chromium only. Touch and IME are covered by Chromium emulation only, not real devices or input methods. Not covered by automation: pasting from a real spreadsheet application, real touch devices and IME, and real Safari. A manual checklist is in [`docs/agents/testing.md`](docs/agents/testing.md).
 
 ## Community
 
