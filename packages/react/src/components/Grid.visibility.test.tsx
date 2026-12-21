@@ -258,9 +258,9 @@ describe("hidden columns and cells", () => {
   it("pastes over the shown columns, skipping hidden ones", async () => {
     const onDataChange = vi.fn();
     render(<Example defaultColumnVisibility={{ team: false }} onDataChange={onDataChange} />);
-    clipboard = "X\tY";
     select([0, 0]);
-    fireEvent.keyDown(root(), { key: "v", ctrlKey: true });
+    // Paste reads the browser's paste event, not the clipboard API.
+    fireEvent.paste(root(), { clipboardData: { getData: () => "X\tY" } });
     await waitFor(() => expect(onDataChange).toHaveBeenCalled());
     expect(onDataChange.mock.calls[0]?.[0][0]).toMatchObject({
       name: "X",
