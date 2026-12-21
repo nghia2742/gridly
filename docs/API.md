@@ -34,8 +34,8 @@ function UsersGrid({ users }: { users: User[] }) {
       data={users}
       columns={columns}
       getRowId={(row) => row.id}
-      onDataChange={(nextData) => {
-        // Persist or update application state.
+      onSubmit={({ changedRows }) => {
+        // Save the changed rows. Without an editable column the grid is read-only.
       }}
     />
   );
@@ -51,12 +51,15 @@ Only `id` is required in a column definition. A column is read-only until it set
 | Props | Documented in |
 | --- | --- |
 | `data`, `columns`, `getRowId`, `className`, `overscan`, `rowHeight` | Section 14 |
-| `onDataChange` | Sections 18 and 26; `useGridForm` (section 30) can provide it |
+| `onSubmit`, `actions`, `renderActions` | Section 36 |
+| `form`, `onDataChange` | Only through `useGridForm(...).gridProps` (section 30); section 36 says why you do not pass them yourself |
 | `activeCell`, `cellSelection`, `sorting`, `columnFilters`, `columnSizing`, `columnPinning`, `columnOrder`, each with its `default*` and `on*Change` props | Section 26 |
 
 There are no grid-wide switches for editing, sorting, filtering or the clipboard. Editing, sorting, filtering, pinning, resizing and reordering are set per column with `editable`, `sortable`, `filterable`, `pinnable`, `resizable` and `reorderable`.
 
 Only add an option when its behavior, default, and controlled/uncontrolled semantics are documented.
+
+> **Since GRID-040,** sections 18 to 29 describe the edit engine in terms of `onDataChange`. `Grid` runs that engine inside a form (section 36), so the consumer does not pass `onDataChange`; it stays visible only through `useGridForm(...).gridProps`. The rule that one invalid value rejects a whole paste, fill or cut belongs to the engine without a form, which a public `Grid` no longer exposes: with an editable column, invalid values are kept and marked (section 31).
 
 ## 4. Controlled and uncontrolled behavior (GRID-023)
 
@@ -66,7 +69,7 @@ Implemented in GRID-023 (full prop/type contract in section 26). The controllabl
 - **No dual ownership:** when a controlled prop is provided, its `default*` counterpart is ignored. Switching a domain from uncontrolled to controlled (or back) mid-session is not supported; remount the Grid when changing mode.
 - **Callbacks:** receive the resolved next immutable value (never an updater function). Gridly resolves TanStack V9 per-slice updaters internally; arrays passed by the consumer are never mutated.
 - **Invalid/rejected updates:** Gridly never throws or mutates consumer-owned props on rejection. A controlled `activeCell` that is not visible renders no active cell and is not auto-corrected; uncontrolled focus loss resets internal state to `null` and reports it. V9 data-change selection resets are proposed through `onCellSelectionChange` so a controlled consumer decides whether to accept them.
-- **Source data** remains consumer-authoritative via `data` + `onDataChange` (no internal writable copy and no uncontrolled data mode initially). Committed edits propose immutable `nextData`; if the consumer does not update `data`, the Grid keeps rendering the previous rows.
+- **Source data** remains consumer-authoritative via `data`. Since GRID-040 edits are collected in a form draft and reach the consumer through `onSubmit` (section 36). The text below and sections 18 to 28 describe the same flow through `onDataChange`, which `Grid` now supplies itself. Committed edits propose immutable `nextData`; if the consumer does not update `data`, the Grid keeps rendering the previous rows.
 - **Editing session** (open editor/error) stays Gridly-internal and is not a controllable domain in this initial contract.
 
 Compatibility note (TanStack Table V9): the single global `onStateChange` option does not exist in V9. Gridly maps the public callbacks onto per-slice `on<Slice>Change` paired with `state.<slice>`; consumer-facing callbacks always receive the next value rather than TanStack updaters.
@@ -687,3 +690,21 @@ const columns: GridColumnDef<Product>[] = [
 - **Failures:** a call that throws or rejects, or returns something other than one string or `null` per cell, gives each of its cells the error "Couldn't check this value". The value is never treated as valid. The next `submit` checks those cells again.
 - **Submit** waits for running checks, and is blocked by their errors. `isSubmitting` is true while it waits.
 - Unmounting the form aborts running checks. Results are not shared between cells with the same value.
+
+## 36. Grid as a form (GRID-040)
+
+`Grid` chooses its mode from its columns:
+
+| Columns | Mode |
+| --- | --- |
+| At least one has `editable: true` | **Form.** Edits, pastes, fills, cuts and undo change a draft. Invalid values stay in their cells as errors (section 31). `onSubmit` receives every change when the user saves. |
+| None | **Read-only table.** No editor, no fill handle, no clipboard writes, no history. Sorting, filtering, pinning, resizing, ordering, selection and copy still work, and no callback is needed. |
+| `form` and `onDataChange` from `useGridForm(...).gridProps` | **Your own form.** `Grid` follows the hook; use it for a custom toolbar (sections 30 to 35). |
+
+- **`onSubmit(submission)`:** the contract of `useGridForm`'s `onSubmit` (section 34): `submission.changes`, `changedRows` and `data`; return or resolve `{ errors }` to reject cells, throw to report a failure. Without it, Save does nothing (the outcome is `unchanged`) and the draft stays.
+- **`getRowId`** is required when a column is editable, because changes are matched to rows by ID. `Grid` throws without it.
+- **`data`:** read as the original rows. When you pass a different array (a new reference), the draft starts again from it, so keep `data` in state and do not build it on every render. After a successful save the submitted rows become the original; passing the saved rows as `data` is the same state.
+- **`actions`** (default `true`): renders, before the grid, a bar with the changed-cell count, a Discard button and a Save button, and after the grid a `GridErrorList`. Classes: `gridly-form-actions`, `gridly-form-summary`, `gridly-form-button`, `gridly-form-button-primary`. `actions={false}` hides both.
+- **`renderActions(form)`:** replaces the bar and the error list with your own; it receives the `GridForm` that `Grid` runs (section 30).
+- **Switching mode:** adding or removing the last editable column swaps the mode and remounts the grid, which resets its selection and history. Choose the columns once.
+- **`onDataChange`** is no longer a prop to set yourself. Edits that used to arrive through it arrive through `onSubmit`.
