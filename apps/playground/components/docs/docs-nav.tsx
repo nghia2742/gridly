@@ -42,7 +42,7 @@ function DocsNavLinks({ pathname, onNavigate }: { pathname: string; onNavigate?:
                           className={cn(
                             "flex min-h-11 items-center gap-2.5 rounded-md px-3 text-sm leading-snug transition-colors md:min-h-9",
                             active
-                              ? "bg-primary/10 font-semibold text-primary"
+                              ? "bg-primary/10 font-semibold text-link"
                               : "text-muted-foreground hover:bg-secondary hover:text-foreground",
                             focusRing,
                           )}

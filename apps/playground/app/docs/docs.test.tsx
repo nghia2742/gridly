@@ -221,18 +221,22 @@ describe("documentation site", () => {
     }
   });
 
+  // A value the stylesheet wraps over several lines is one line in the docs.
+  const flat = (value: string) =>
+    value.replace(/\s+/g, " ").replace(/\( /g, "(").replace(/ \)/g, ")").trim();
+
   it("documents every theme token with the default shipped in the stylesheet", () => {
     const css = readFileSync(resolve("packages/themes/src/styles.css"), "utf8");
     const defaults = css.slice(css.indexOf(":where(:root) {"), css.indexOf("\n}"));
     const shipped = Array.from(defaults.matchAll(/(--gridly-[\w-]+):\s*([^;]+);/g), (match) => [
       match[1],
-      match[2],
+      flat(match[2] ?? ""),
     ]);
     expect(shipped.length).toBeGreaterThan(0);
 
     const { container } = render(createElement(ApiReferencePage));
     const documented = Array.from(container.querySelectorAll("#styling tbody tr"), (row) =>
-      Array.from(row.querySelectorAll("td"), (cell) => cell.textContent),
+      Array.from(row.querySelectorAll("td"), (cell) => flat(cell.textContent ?? "")),
     ).filter(([name]) => name?.startsWith("--gridly-"));
     expect(documented).toEqual(shipped);
   });

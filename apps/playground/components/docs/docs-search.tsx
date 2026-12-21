@@ -100,7 +100,7 @@ export function DocsSearch() {
         aria-label="Open docs search"
         onClick={() => setOpen(true)}
         className={cn(
-          "flex size-9 items-center justify-center rounded-lg transition-colors hover:bg-white/25 md:hidden",
+          "flex size-9 items-center justify-center rounded-lg transition-colors hover:bg-(--glass-lo) md:hidden",
           focusRing,
         )}
       >
@@ -124,14 +124,14 @@ export function DocsSearch() {
           aria-label="Search docs"
           aria-keyshortcuts="/"
           className={cn(
-            "h-full w-full rounded-xl bg-transparent pr-3 pl-11 text-base placeholder:text-foreground/75 md:h-9 md:w-44 md:rounded-lg md:bg-white/45 md:pl-9 md:text-sm md:transition-colors md:focus:bg-popover",
+            "h-full w-full rounded-xl bg-transparent pr-3 pl-11 text-base placeholder:text-foreground/75 md:h-9 md:w-44 md:rounded-lg md:bg-(--glass-hi) md:pl-9 md:text-sm md:transition-colors md:focus:bg-popover",
             focusRing,
           )}
         />
         {query === "" ? (
           <kbd
             aria-hidden="true"
-            className="pointer-events-none absolute right-2 hidden rounded-sm bg-white/60 px-1.5 font-sans text-sm md:block"
+            className="pointer-events-none absolute right-2 hidden rounded-sm bg-(--glass-key) px-1.5 font-sans text-sm md:block"
           >
             /
           </kbd>

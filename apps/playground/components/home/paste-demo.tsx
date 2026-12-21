@@ -138,7 +138,11 @@ export function PasteDemo() {
                 : "Then paste them into the table. Ctrl+Z takes the whole paste back in one step."}
         </p>
       </div>
-      <div ref={target} data-ui className="site-ui-fragment min-w-0 bg-white lg:col-span-6">
+      <div
+        ref={target}
+        data-ui
+        className="site-ui-fragment min-w-0 bg-(--gridly-color-bg) lg:col-span-6"
+      >
         <Grid
           data={products}
           columns={columns}

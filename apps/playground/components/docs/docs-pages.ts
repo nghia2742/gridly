@@ -279,6 +279,11 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
           { id: "try-it", title: "Try it", keywords: "demo example" },
           { id: "import-and-override", title: "Import and override", keywords: "css stylesheet" },
           {
+            id: "light-and-dark-mode",
+            title: "Light and dark mode",
+            keywords: "dark light mode theme prefers-color-scheme night toggle",
+          },
+          {
             id: "selected-tokens",
             title: "Selected tokens",
             keywords: "variables color custom properties",

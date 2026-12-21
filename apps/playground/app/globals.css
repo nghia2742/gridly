@@ -2,7 +2,8 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+/* Dark inside the .dark root or a data-gridly-theme="dark" wrapper, unless a light wrapper is closer. */
+@custom-variant dark (&:is(.dark *, [data-gridly-theme="dark"] *):not([data-gridly-theme="light"] *));
 
 /* Playground and docs shell styles. Gridly itself is styled by @gridly/themes/styles.css. */
 
@@ -38,10 +39,13 @@ body {
   color: var(--primary-foreground);
 }
 
-/* The default selection would disappear on blue, and in the white headline cell on it. */
-.bg-primary ::selection {
-  background: #c7ceff;
-  color: var(--primary);
+/* The default selection would disappear on the accent, and in the headline cell on the hero. */
+.bg-primary ::selection,
+.bg-brand ::selection,
+.bg-hero .headline-cell::selection,
+.bg-hero .headline-cell ::selection {
+  background: var(--on-primary-selection-bg);
+  color: var(--on-primary-selection-fg);
 }
 
 /* Floating pane of tinted glass: it takes the color of what is behind it. */
@@ -51,9 +55,9 @@ body {
   max-width: 1376px;
   height: 48px;
   border-radius: 12px;
-  background: rgb(208 215 235 / 60%);
+  background: var(--glass-bg);
   box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 38%),
+    inset 0 0 0 1px var(--glass-edge),
     0 8px 24px -10px rgb(11 12 14 / 30%);
   backdrop-filter: blur(16px) saturate(160%);
 }
@@ -66,14 +70,14 @@ body {
 
 @media (prefers-reduced-transparency: reduce) {
   .site-header {
-    background: #dde2ee;
+    background: var(--glass-solid);
     backdrop-filter: none;
   }
 }
 
 @supports not (backdrop-filter: blur(1px)) {
   .site-header {
-    background: #dde2ee;
+    background: var(--glass-solid);
   }
 }
 
@@ -101,32 +105,121 @@ body {
 /* Theme override demo: only CSS custom properties and semantic class hooks. */
 .demo-grid {
   width: 100%;
+  /* The site's navy and neutral greys instead of the library defaults. The derived tokens resolve where they are declared, so they are repeated here. */
+  --demo-accent: #1c4d8d;
+  --gridly-color-active-ring: var(--demo-accent);
+  --gridly-color-fill-target-border: var(--demo-accent);
+  --gridly-color-fill-handle: var(--demo-accent);
+  --gridly-focus-ring-color: var(--demo-accent);
+  --gridly-color-bg: #ffffff;
+  --gridly-color-text: #111111;
+  --gridly-color-muted: #55554f;
+  --gridly-color-border: #dcdcd8;
+  --gridly-color-header-bg: #ececea;
+  --gridly-color-header-text: #111111;
+  --gridly-color-row-hover-bg: #f5f5f3;
+  --gridly-color-control-bg: #ffffff;
+  --gridly-color-control-border: #cfcfca;
+  --gridly-color-selection-bg: color-mix(in oklab, var(--demo-accent) 16%, var(--gridly-color-bg));
+  --gridly-color-active-bg: color-mix(in oklab, var(--demo-accent) 5%, var(--gridly-color-bg));
+  --gridly-color-fill-target-bg: color-mix(in oklab, var(--demo-accent) 9%, var(--gridly-color-bg));
   /* Whole pixels, so the lines between pinned cells are not rounded away. */
   --gridly-line-height: 20px;
 }
 
+.dark .demo-grid {
+  --demo-accent: #6a9fd8;
+  --gridly-color-bg: #161616;
+  --gridly-color-text: #efefec;
+  --gridly-color-muted: #9b9b95;
+  --gridly-color-border: #2e2e2c;
+  --gridly-color-header-bg: #1f1f1f;
+  --gridly-color-header-text: #efefec;
+  --gridly-color-row-hover-bg: #1c1c1c;
+  --gridly-color-control-bg: #1b1b1b;
+  --gridly-color-control-border: #3a3a38;
+  --gridly-color-selection-bg: color-mix(in oklab, var(--demo-accent) 22%, var(--gridly-color-bg));
+  --gridly-color-active-bg: color-mix(in oklab, var(--demo-accent) 7%, var(--gridly-color-bg));
+  --gridly-color-fill-target-bg: color-mix(
+    in oklab,
+    var(--demo-accent) 13%,
+    var(--gridly-color-bg)
+  );
+}
+
+/* A calm alternative: a green-grey neutral and one teal accent, a light header. */
 .demo-grid--custom {
-  --gridly-color-bg: #f3fbf7;
-  --gridly-color-text: #0f2a22;
-  --gridly-color-border: #0f766e;
-  --gridly-color-header-bg: #0f2a22;
-  --gridly-color-header-text: #f0fdf9;
-  --gridly-color-row-hover-bg: #ecfdf5;
-  --gridly-color-selection-bg: #99f6e4;
-  --gridly-color-active-bg: #ccfbf1;
-  --gridly-color-active-ring: #0f766e;
-  --gridly-color-fill-target-bg: #d9fbf3;
-  --gridly-color-fill-target-border: #0f766e;
-  --gridly-color-fill-handle: #0f766e;
-  --gridly-focus-ring-color: #0f766e;
+  --demo-accent: #006d69;
+  --gridly-color-bg: #f6fbfb;
+  --gridly-color-text: #182b28;
+  --gridly-color-muted: #506965;
+  --gridly-color-border: #cedfdc;
+  --gridly-color-header-bg: #ddf0ed;
+  --gridly-color-header-text: #081f1c;
+  --gridly-color-row-hover-bg: #e9f5f3;
+  --gridly-color-control-bg: #ffffff;
+  --gridly-color-control-border: #aabcb9;
   --gridly-spacing-cell-x: 1rem;
   --gridly-spacing-cell-y: 0.5rem;
   --gridly-border-radius: 8px;
 }
 
-/* The accent is too dark on this theme's header. */
-.demo-grid--custom .gridly-header-state {
-  color: #5eead4;
+/* A grid forced to a palette on its own, whatever the page is. */
+.demo-grid.demo-grid--dark {
+  --demo-accent: #6a9fd8;
+  --gridly-color-bg: #161616;
+  --gridly-color-text: #efefec;
+  --gridly-color-muted: #9b9b95;
+  --gridly-color-border: #2e2e2c;
+  --gridly-color-header-bg: #1f1f1f;
+  --gridly-color-header-text: #efefec;
+  --gridly-color-row-hover-bg: #1c1c1c;
+  --gridly-color-control-bg: #1b1b1b;
+  --gridly-color-control-border: #3a3a38;
+  --gridly-color-selection-bg: color-mix(in oklab, var(--demo-accent) 22%, var(--gridly-color-bg));
+  --gridly-color-active-bg: color-mix(in oklab, var(--demo-accent) 7%, var(--gridly-color-bg));
+  --gridly-color-fill-target-bg: color-mix(
+    in oklab,
+    var(--demo-accent) 13%,
+    var(--gridly-color-bg)
+  );
+}
+
+.demo-grid.demo-grid--light {
+  --demo-accent: #1c4d8d;
+  --gridly-color-bg: #ffffff;
+  --gridly-color-text: #111111;
+  --gridly-color-muted: #55554f;
+  --gridly-color-border: #dcdcd8;
+  --gridly-color-header-bg: #ececea;
+  --gridly-color-header-text: #111111;
+  --gridly-color-row-hover-bg: #f5f5f3;
+  --gridly-color-control-bg: #ffffff;
+  --gridly-color-control-border: #cfcfca;
+  --gridly-color-selection-bg: color-mix(in oklab, var(--demo-accent) 16%, var(--gridly-color-bg));
+  --gridly-color-active-bg: color-mix(in oklab, var(--demo-accent) 5%, var(--gridly-color-bg));
+  --gridly-color-fill-target-bg: color-mix(in oklab, var(--demo-accent) 9%, var(--gridly-color-bg));
+}
+
+.dark .demo-grid--custom {
+  --demo-accent: #5fd0c8;
+  --gridly-color-bg: #0f1a19;
+  --gridly-color-text: #d8e8e5;
+  --gridly-color-muted: #9bb3af;
+  --gridly-color-border: #2a3d3a;
+  --gridly-color-header-bg: #1a2a28;
+  --gridly-color-header-text: #ecf8f6;
+  --gridly-color-row-hover-bg: #172423;
+  --gridly-color-control-bg: #142120;
+  --gridly-color-control-border: #4a625e;
+}
+
+/* The one navy section of the home page: code blocks inside it take the next steps of the ramp. */
+.band {
+  --ink: var(--band-code);
+  --ink-raised: var(--band-code-raised);
+  background-color: var(--band);
+  color: var(--band-foreground);
 }
 
 /* Real product fragment: the grid keeps its own borders and cells. */
@@ -143,6 +236,12 @@ body {
 body:has(.home-page) {
   background-image: url("/home-cells.svg");
   background-position: top center;
+  /* The cells are drawn in blue; keep only their lightness, so they read as greys of the page. */
+  background-blend-mode: luminosity;
+}
+
+.dark body:has(.home-page) {
+  background-image: url("/home-cells-dark.svg");
 }
 
 /* Cells in the top right corner of a home section, tinted by the section. */
@@ -179,7 +278,7 @@ body:has(.home-page) {
 .headline-cell {
   position: relative;
   display: inline-block;
-  background: #ffffff;
+  background: var(--primary-foreground);
   padding: 0 0.14em 0.06em;
   color: var(--primary);
 }
@@ -192,7 +291,7 @@ body:has(.home-page) {
   bottom: -0.07em;
   width: 0.16em;
   height: 0.16em;
-  border: 0.03em solid #ffffff;
+  border: 0.03em solid var(--primary-foreground);
   background: var(--primary);
 }
 
@@ -210,11 +309,431 @@ body:has(.home-page) {
   }
 }
 
+/* Home hero actions: the main one is drawn as an active cell, with its fill handle. */
+.hero-cta {
+  position: relative;
+  display: inline-flex;
+  min-height: 52px;
+  align-items: center;
+  gap: 10px;
+  background: var(--hero-action-bg);
+  padding: 0 22px;
+  color: var(--hero-action-fg);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  transition: background-color 150ms ease;
+}
+
+.hero-cta::after {
+  content: "";
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--hero);
+  background: var(--primary);
+  transition: transform 150ms ease;
+}
+
+.hero-cta:hover {
+  background: var(--hero-action-hover);
+}
+
+.hero-cta:hover::after {
+  transform: scale(1.25);
+}
+
+.hero-cta:focus-visible,
+.hero-cta-secondary:focus-visible {
+  outline: 2px solid var(--hero-foreground);
+  outline-offset: 4px;
+}
+
+.hero-cta:active {
+  transform: translateY(1px);
+}
+
+.hero-cta-secondary {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  border-radius: 2px;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+
+.hero-cta-secondary:hover {
+  text-decoration-color: transparent;
+}
+
+.hero-cta-arrow {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  transition: transform 150ms ease;
+}
+
+:is(.hero-cta, .hero-cta-secondary):hover .hero-cta-arrow {
+  transform: translateX(3px);
+}
+
+/*
+ * Home hero: a clipboard standing out of the hero in 3D, with what the grid handles.
+ * Light comes from the top left: edges and shadows fall to the bottom right.
+ */
+.hero-clipboard-scene {
+  --clipboard-board: #33332f;
+  --clipboard-board-hi: #4a4a45;
+  --clipboard-edge: #1d1d1b;
+  --clipboard-paper: #fafaf9;
+  --clipboard-ink: #111111;
+  --clipboard-muted: #55554f;
+  --clipboard-hover: #ffffff;
+  --clipboard-tick: #1c4d8d;
+  --clipboard-tick-edge: #0f2854;
+  --clipboard-cast: rgb(0 0 0 / 55%);
+  position: relative;
+  padding: 30px 22px 40px 26px;
+  perspective: 1400px;
+}
+
+.dark .hero-clipboard-scene {
+  --clipboard-board: #1c4d8d;
+  --clipboard-board-hi: #2b63aa;
+  --clipboard-edge: #0b1f42;
+  --clipboard-cast: rgb(2 8 20 / 70%);
+}
+
+.hero-clipboard {
+  position: relative;
+  display: block;
+  transform-style: preserve-3d;
+  transform: rotateX(calc(9deg + var(--tilt-x, 0deg))) rotateY(calc(-11deg + var(--tilt-y, 0deg)))
+    rotateZ(2.5deg);
+  transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
+  border-radius: 18px;
+  background: linear-gradient(150deg, var(--clipboard-board-hi), var(--clipboard-board) 55%);
+  padding: 34px 14px 14px;
+  /* The board's thickness, then its shadow on the hero. */
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 18%),
+    1px 1px 0 var(--clipboard-edge),
+    2px 2px 0 var(--clipboard-edge),
+    3px 3px 0 var(--clipboard-edge),
+    4px 4px 0 var(--clipboard-edge),
+    5px 5px 0 var(--clipboard-edge),
+    6px 6px 0 var(--clipboard-edge),
+    7px 7px 0 var(--clipboard-edge),
+    8px 8px 0 var(--clipboard-edge),
+    22px 34px 48px -6px var(--clipboard-cast);
+}
+
+/* Sheets under the top one, a little askew. */
+.hero-clipboard-sheet {
+  position: absolute;
+  inset: 34px 14px 14px;
+  border-radius: 6px;
+  background: #e6e6e1;
+  box-shadow: 1px 2px 0 rgb(0 0 0 / 18%);
+}
+
+.hero-clipboard-sheet--back {
+  transform: translateZ(2px) rotate(-3.5deg) translate(-6px, 6px);
+  background: #d9d9d3;
+}
+
+.hero-clipboard-sheet--middle {
+  transform: translateZ(4px) rotate(2deg) translate(5px, 3px);
+}
+
+.hero-clipboard-paper {
+  position: relative;
+  transform-style: preserve-3d;
+  transform: translateZ(7px);
+  border-radius: 6px;
+  background: var(--clipboard-paper);
+  padding: 30px 18px 16px;
+  color: var(--clipboard-ink);
+  box-shadow:
+    0 1px 0 rgb(0 0 0 / 12%),
+    2px 3px 6px rgb(0 0 0 / 22%);
+}
+
+.hero-clipboard-list,
+.hero-clipboard-list li {
+  transform-style: preserve-3d;
+}
+
+/* A line lifts off the paper under the pointer. */
+.hero-clipboard-item {
+  display: flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 12px;
+  margin: 0 -10px;
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.hero-clipboard-item:hover,
+.hero-clipboard-item:focus-visible {
+  transform: translateZ(22px);
+  background: var(--clipboard-hover);
+  box-shadow:
+    0 1px 0 rgb(0 0 0 / 8%),
+    6px 10px 22px -6px rgb(0 0 0 / 35%);
+}
+
+.hero-clipboard-item:focus-visible {
+  outline: 2px solid var(--clipboard-tick);
+  outline-offset: 0;
+}
+
+/* Each tick sits on a raised key. */
+.hero-clipboard-box {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  place-items: center;
+  border-radius: 6px;
+  background: linear-gradient(160deg, #2d64ad, var(--clipboard-tick) 60%);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 28%),
+    0 3px 0 var(--clipboard-tick-edge),
+    0 5px 6px rgb(0 0 0 / 25%);
+  animation: clipboard-press 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(560ms + var(--item-index, 0) * 80ms);
+}
+
+.hero-clipboard-box svg {
+  width: 14px;
+  height: 14px;
+  animation: clipboard-tick 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(620ms + var(--item-index, 0) * 80ms);
+}
+
+@keyframes clipboard-press {
+  0% {
+    transform: translateY(0);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 28%),
+      0 3px 0 var(--clipboard-tick-edge),
+      0 5px 6px rgb(0 0 0 / 25%);
+  }
+  35% {
+    transform: translateY(3px);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 28%),
+      0 0 0 var(--clipboard-tick-edge),
+      0 1px 2px rgb(0 0 0 / 25%);
+  }
+}
+
+@keyframes clipboard-tick {
+  from {
+    opacity: 0;
+    transform: scale(0.3) rotate(-20deg);
+  }
+}
+
+/* The metal clip, standing furthest out. */
+.hero-clipboard-clip {
+  position: absolute;
+  top: -16px;
+  left: 50%;
+  width: 132px;
+  height: 44px;
+  transform: translateX(-50%) translateZ(20px);
+  border-radius: 12px 12px 8px 8px;
+  background: linear-gradient(175deg, #f4f4f0, #c9c9c3 45%, #9a9a94);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 85%),
+    inset 0 -2px 0 rgb(0 0 0 / 14%),
+    1px 1px 0 #75756f,
+    2px 2px 0 #75756f,
+    3px 3px 0 #75756f,
+    4px 4px 0 #75756f,
+    10px 14px 18px -4px rgb(0 0 0 / 45%);
+}
+
+.hero-clipboard-clip-ring {
+  position: absolute;
+  top: 9px;
+  left: 50%;
+  width: 40px;
+  height: 12px;
+  translate: -50% 0;
+  border-radius: 999px;
+  background: var(--hero);
+  box-shadow: inset 2px 2px 3px rgb(0 0 0 / 60%);
+}
+
+/* Pieces of a grid floating in front of the board. */
+.hero-float {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+  animation: hero-float 7s ease-in-out infinite;
+}
+
+.hero-float--keys {
+  bottom: 6px;
+  left: 0;
+  animation-duration: 6s;
+}
+
+.hero-float--error {
+  right: -6px;
+  bottom: 112px;
+  flex-direction: column;
+  align-items: flex-end;
+  rotate: 4deg;
+  animation-duration: 8s;
+  animation-delay: -2s;
+}
+
+.hero-float--cell {
+  top: 8px;
+  left: 0;
+  rotate: -6deg;
+  animation-delay: -4s;
+}
+
+@keyframes hero-float {
+  50% {
+    translate: 0 -10px;
+  }
+}
+
+.hero-key {
+  display: grid;
+  min-width: 52px;
+  height: 44px;
+  place-items: center;
+  border-radius: 9px;
+  background: linear-gradient(170deg, #ffffff, #e9e9e5);
+  padding: 0 12px;
+  color: #111111;
+  font: 600 0.875rem/1 var(--font-sans);
+  box-shadow:
+    inset 0 -3px 0 #d6d6d0,
+    0 5px 0 #a9a9a3,
+    8px 14px 20px -4px var(--clipboard-cast);
+  animation: hero-key 3.2s ease-in-out infinite;
+}
+
+.hero-key--square {
+  min-width: 44px;
+  animation-delay: 0.12s;
+}
+
+/* Ctrl+Z, pressed every few seconds. */
+@keyframes hero-key {
+  0%,
+  12%,
+  100% {
+    transform: translateY(0);
+    box-shadow:
+      inset 0 -3px 0 #d6d6d0,
+      0 5px 0 #a9a9a3,
+      8px 14px 20px -4px var(--clipboard-cast);
+  }
+  6% {
+    transform: translateY(4px);
+    box-shadow:
+      inset 0 -3px 0 #d6d6d0,
+      0 1px 0 #a9a9a3,
+      4px 6px 10px -4px var(--clipboard-cast);
+  }
+}
+
+.hero-float-cell {
+  position: relative;
+  display: grid;
+  min-width: 76px;
+  height: 38px;
+  place-items: center end;
+  background: #ffffff;
+  padding: 0 12px;
+  color: #111111;
+  font: 600 0.9375rem/1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  box-shadow:
+    inset 0 0 0 2px #b71824,
+    3px 3px 0 #c9c9c3,
+    10px 16px 22px -4px var(--clipboard-cast);
+}
+
+.hero-float--error .hero-float-cell {
+  color: #b71824;
+}
+
+.hero-float-cell--active {
+  box-shadow:
+    inset 0 0 0 2px var(--clipboard-tick),
+    3px 3px 0 #c9c9c3,
+    10px 16px 22px -4px var(--clipboard-cast);
+}
+
+/* The fill handle of the active cell. */
+.hero-float-cell--active::after {
+  content: "";
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid #ffffff;
+  background: var(--clipboard-tick);
+}
+
+.hero-float-note {
+  border-radius: 6px;
+  background: #b71824;
+  padding: 6px 10px;
+  color: #ffffff;
+  font: 600 0.8125rem/1.2 var(--font-sans);
+  white-space: nowrap;
+  box-shadow:
+    0 3px 0 #7c0f17,
+    10px 16px 22px -4px var(--clipboard-cast);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-clipboard,
+  .hero-clipboard-item {
+    transition: none;
+  }
+
+  .hero-clipboard-box,
+  .hero-clipboard-box svg,
+  .hero-float,
+  .hero-key {
+    animation: none;
+  }
+}
+
 /* A copied range, as a spreadsheet shows it. */
 .sheet-range {
   width: 100%;
   border-collapse: collapse;
-  background: #ffffff;
+  background: var(--card);
   font-size: 1.125rem;
   font-variant-numeric: tabular-nums;
 }
@@ -251,7 +770,7 @@ body:has(.home-page) {
 }
 
 .sheet-range tbody td {
-  background: color-mix(in srgb, var(--primary) 8%, #ffffff);
+  background: color-mix(in srgb, var(--primary) 8%, var(--card));
 }
 
 .docs-prose {
@@ -319,7 +838,7 @@ body:has(.home-page) {
 }
 
 .docs-prose a {
-  color: var(--primary);
+  color: var(--link);
   font-weight: 500;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -431,6 +950,16 @@ body:has(.home-page) {
 }
 
 @theme inline {
+  --color-link: var(--link);
+  --color-ink: var(--ink);
+  --color-ink-raised: var(--ink-raised);
+  --color-paper: var(--paper);
+  --color-hero: var(--hero);
+  --color-hero-foreground: var(--hero-foreground);
+  --color-band: var(--band);
+  --color-band-foreground: var(--band-foreground);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
   --font-heading: var(--font-geist-sans);
   --font-sans: var(--font-geist-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -473,73 +1002,130 @@ body:has(.home-page) {
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/*
+ * Site palette: black and white, with navy as the one accent.
+ * The grid's state colours (red error, amber changed, the status badges) are the other colour on the page.
+ */
 :root {
-  --background: #eef0f3;
-  --foreground: #0b0c0e;
-  --card: #f7f8fa;
-  --card-foreground: #0b0c0e;
-  --popover: #ffffff;
-  --popover-foreground: #0b0c0e;
-  --primary: #1f2de6;
+  --background: #f2f2f0;
+  --foreground: #111111;
+  --card: #fafaf9;
+  --card-foreground: #111111;
+  --popover: #fafaf9;
+  --popover-foreground: #111111;
+  --primary: #1c4d8d;
   --primary-foreground: #ffffff;
-  --secondary: #e2e5ea;
-  --secondary-foreground: #0b0c0e;
-  --muted: #e2e5ea;
-  --muted-foreground: #464d58;
-  --accent: #e2e5ea;
-  --accent-foreground: #0b0c0e;
+  --secondary: #e6e6e3;
+  --secondary-foreground: #111111;
+  --muted: #e6e6e3;
+  --muted-foreground: #55554f;
+  --accent: #e6e6e3;
+  --accent-foreground: #111111;
   --destructive: #b42318;
-  --border: #cbd0d8;
-  --input: #cbd0d8;
-  --ring: #1f2de6;
-  --chart-1: #1f2de6;
-  --chart-2: #5d6470;
-  --chart-3: #0b0c0e;
-  --chart-4: #8993a2;
-  --chart-5: #cbd0d8;
+  --border: #cfcfca;
+  --input: #cfcfca;
+  --ring: #1c4d8d;
+  --chart-1: #1c4d8d;
+  --chart-2: #55554f;
+  --chart-3: #111111;
+  --chart-4: #8f8f89;
+  --chart-5: #cfcfca;
   --radius: 0.5rem;
-  --sidebar: #e2e5ea;
-  --sidebar-foreground: #0b0c0e;
-  --sidebar-primary: #1f2de6;
+  --sidebar: #e6e6e3;
+  --sidebar-foreground: #111111;
+  --sidebar-primary: #1c4d8d;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #d7dbe2;
-  --sidebar-accent-foreground: #0b0c0e;
-  --sidebar-border: #cbd0d8;
-  --sidebar-ring: #1f2de6;
+  --sidebar-accent: #dadad6;
+  --sidebar-accent-foreground: #111111;
+  --sidebar-border: #cfcfca;
+  --sidebar-ring: #1c4d8d;
+  --link: #1c4d8d;
+  --on-primary-selection-bg: #ffffff;
+  --on-primary-selection-fg: #1c4d8d;
+  /* Surfaces that stay dark in both modes: code blocks and the footer. */
+  --ink: #1c1c1c;
+  --ink-raised: #262626;
+  --paper: #f2f2f0;
+  /* The home hero: black here, the deep navy field in dark mode. */
+  --hero: #111111;
+  --hero-foreground: #f2f2f0;
+  --hero-action-bg: #ffffff;
+  --hero-action-fg: #1c4d8d;
+  --hero-action-hover: #e6e6e3;
+  /* The one navy section of the home page, and the code block inside it. */
+  --band: #0f2854;
+  --band-foreground: #f2f2f0;
+  --band-code: #163566;
+  --band-code-raised: #1c4d8d;
+  /* The panel that closes the footer. */
+  --brand: #1c4d8d;
+  --brand-foreground: #ffffff;
+  --glass-hi: rgb(255 255 255 / 45%);
+  --glass-lo: rgb(255 255 255 / 25%);
+  --glass-key: rgb(255 255 255 / 60%);
+  --glass-bg: rgb(226 226 222 / 62%);
+  --glass-solid: #e2e2de;
+  --glass-edge: rgb(255 255 255 / 38%);
+  color-scheme: light;
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  color-scheme: dark;
+  --background: #111111;
+  --foreground: #efefec;
+  --card: #161616;
+  --card-foreground: #efefec;
+  --popover: #161616;
+  --popover-foreground: #efefec;
+  --primary: #6a9fd8;
+  --primary-foreground: #111111;
+  --secondary: #1b1b1b;
+  --secondary-foreground: #efefec;
+  --muted: #1b1b1b;
+  --muted-foreground: #9b9b95;
+  --accent: #1b1b1b;
+  --accent-foreground: #efefec;
+  --destructive: #f97770;
+  --border: #2e2e2c;
+  --input: #2e2e2c;
+  --ring: #6a9fd8;
+  --chart-1: #6a9fd8;
+  --chart-2: #9b9b95;
+  --chart-3: #efefec;
+  --chart-4: #5f5f5a;
+  --chart-5: #2e2e2c;
+  --sidebar: #1b1b1b;
+  --sidebar-foreground: #efefec;
+  --sidebar-primary: #6a9fd8;
+  --sidebar-primary-foreground: #111111;
+  --sidebar-accent: #1b1b1b;
+  --sidebar-accent-foreground: #efefec;
+  --sidebar-border: #2e2e2c;
+  --sidebar-ring: #6a9fd8;
+  --link: #6a9fd8;
+  --on-primary-selection-bg: #111111;
+  --on-primary-selection-fg: #6a9fd8;
+  --ink: #080808;
+  --ink-raised: #161616;
+  --paper: #efefec;
+  --hero: #0f2854;
+  --hero-foreground: #efefec;
+  --hero-action-bg: #efefec;
+  --hero-action-fg: #0f2854;
+  --hero-action-hover: #d9e2ee;
+  /* In dark mode the hero carries the navy, so this section stays black. */
+  --band: #080808;
+  --band-foreground: #efefec;
+  --band-code: #080808;
+  --band-code-raised: #161616;
+  --brand: #0f2854;
+  --brand-foreground: #efefec;
+  --glass-hi: rgb(255 255 255 / 12%);
+  --glass-lo: rgb(255 255 255 / 7%);
+  --glass-key: rgb(255 255 255 / 16%);
+  --glass-bg: rgb(28 28 28 / 62%);
+  --glass-solid: #1b1b1b;
+  --glass-edge: rgb(255 255 255 / 10%);
 }
 
 @layer base {

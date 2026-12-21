@@ -34,6 +34,40 @@ export function ThemedGrid({ rows }: { rows: Member[] }) {
   );
 }`;
 
+const colorModeCode = `<!-- Follows the system: nothing to set. -->
+
+<!-- Force a palette for the whole page. -->
+<html class="dark">          <!-- or data-gridly-theme="dark" -->
+<html class="light">         <!-- keeps light when the system is dark -->
+
+<!-- Or for one grid, whatever the page is. -->
+<div data-gridly-theme="dark">
+  <Grid data={rows} columns={columns} />
+</div>`;
+
+const colorModeToggleCode = `// Your own switch: put the choice on the root.
+function applyTheme(choice: "light" | "dark" | "system") {
+  const dark =
+    choice === "dark" ||
+    (choice === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.classList.toggle("dark", dark);
+  document.documentElement.classList.toggle("light", !dark);
+}`;
+
+const customDarkCode = `/* Your own palette for both modes. A derived token is resolved
+   where it is declared, so declare the tints again in the dark rule. */
+.my-grid {
+  --gridly-color-active-ring: #0f766e;
+  --gridly-color-selection-bg: color-mix(in oklab, #0f766e 20%, var(--gridly-color-bg));
+}
+
+.dark .my-grid {
+  --gridly-color-bg: #0f1a19;
+  --gridly-color-text: #d8e8e5;
+  --gridly-color-active-ring: #5fd0c8;
+  --gridly-color-selection-bg: color-mix(in oklab, #5fd0c8 28%, var(--gridly-color-bg));
+}`;
+
 const tokens = [
   ["--gridly-color-bg", "Grid background"],
   ["--gridly-color-text", "Body text"],
@@ -80,9 +114,33 @@ export default function ThemingDocsPage() {
           lives in the <Link href="/docs/api#styling">API reference styling section</Link>.
         </p>
         <p>
-          The default theme is light and does not react to <code>prefers-color-scheme</code>. For a
-          dark grid, override the color tokens under your own dark-mode selector.
+          The stylesheet also ships a dark palette, described in{" "}
+          <a href="#light-and-dark-mode">Light and dark mode</a> below. It follows <code>prefers-color-scheme</code>.
+          Put <code>class=&quot;dark&quot;</code> or <code>data-gridly-theme=&quot;dark&quot;</code>{" "}
+          on the root, or on any wrapper, to force it, and <code>class=&quot;light&quot;</code> or{" "}
+          <code>data-gridly-theme=&quot;light&quot;</code> on the root to keep the light palette
+          when the system is dark. The toggle in the header of this site sets that class.
         </p>
+      </DocsSection>
+
+      <DocsSection title="Light and dark mode">
+        <p>
+          Gridly ships a light and a dark palette in the same stylesheet. Without any setup the grid
+          follows <code>prefers-color-scheme</code>. You can also decide the mode yourself, for the
+          whole page or for a single grid.
+        </p>
+        <DemoCaption>
+          Choose a palette for this grid only. &quot;Follow page&quot; uses the mode of the page,
+          which the toggle in the header controls.
+        </DemoCaption>
+        <DirectoryGridDemo showModeToggle />
+        <CodeBlock title="mode.html" code={colorModeCode} />
+        <CodeBlock title="theme-switch.ts" code={colorModeToggleCode} />
+        <p>
+          To use your own colors in both modes, override the tokens for light and again under your
+          dark selector, as the playground themes do.
+        </p>
+        <CodeBlock title="my-grid.css" code={customDarkCode} />
       </DocsSection>
 
       <DocsSection title="Selected tokens">

@@ -84,19 +84,31 @@ const memberColumns: GridColumnDef<Member>[] = [
   },
 ];
 
+type ColorMode = "page" | "light" | "dark";
+
+const COLOR_MODES: Array<[ColorMode, string]> = [
+  ["page", "Follow page"],
+  ["light", "Light"],
+  ["dark", "Dark"],
+];
+
 export function DirectoryGridDemo({
   defaultCustomTheme = false,
   showThemeToggle = false,
+  showModeToggle = false,
   showInspector = false,
   className,
 }: {
   defaultCustomTheme?: boolean;
   showThemeToggle?: boolean;
+  /** Adds Page, Light and Dark buttons that force the palette of this grid only. */
+  showModeToggle?: boolean;
   showInspector?: boolean;
   className?: string;
 }) {
   const [rows, setRows] = useState<Member[]>(initialMembers);
   const [customTheme, setCustomTheme] = useState(defaultCustomTheme);
+  const [mode, setMode] = useState<ColorMode>("page");
   const [sorting, setSorting] = useState<GridSortingState>([]);
   const [columnFilters, setColumnFilters] = useState<GridColumnFiltersState>([]);
   const [activeCell, setActiveCell] = useState<CellAddress | null>(null);
@@ -122,13 +134,43 @@ export function DirectoryGridDemo({
     </Button>
   ) : null;
 
+  const modeToggle = showModeToggle ? (
+    <div role="group" aria-label="Color mode of the grid" className="flex gap-1">
+      {COLOR_MODES.map(([value, label]) => (
+        <Button
+          key={value}
+          type="button"
+          variant="secondary"
+          aria-pressed={mode === value}
+          className={cn(mode === value && "ring-2 ring-ring")}
+          onClick={() => setMode(value)}
+        >
+          {label}
+        </Button>
+      ))}
+    </div>
+  ) : null;
+
+  const forced = mode === "page" ? undefined : mode;
   const grid = (
-    <div data-ui className={cn("site-ui-fragment min-w-0 bg-background p-2", className)}>
+    <div
+      data-ui
+      data-gridly-theme={forced}
+      className={cn(
+        "site-ui-fragment min-w-0 p-2",
+        forced ? "bg-(--gridly-color-bg)" : "bg-background",
+        className,
+      )}
+    >
       <Grid<Member>
         data={rows}
         columns={memberColumns}
         getRowId={(row) => row.id}
-        className={customTheme ? "demo-grid demo-grid--custom" : "demo-grid"}
+        className={cn(
+          "demo-grid",
+          customTheme && "demo-grid--custom",
+          forced && `demo-grid--${forced}`,
+        )}
         activeCell={activeCell}
         onActiveCellChange={setActiveCell}
         cellSelection={cellSelection}
@@ -145,7 +187,12 @@ export function DirectoryGridDemo({
   if (!showInspector) {
     return (
       <div className="flex min-w-0 flex-col gap-3">
-        {showThemeToggle ? <div className="flex justify-end">{themeToggle}</div> : null}
+        {showThemeToggle || showModeToggle ? (
+          <div className="flex flex-wrap justify-end gap-2">
+            {modeToggle}
+            {themeToggle}
+          </div>
+        ) : null}
         {grid}
       </div>
     );
@@ -154,6 +201,7 @@ export function DirectoryGridDemo({
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <div className="flex flex-wrap justify-end gap-2">
+        {modeToggle}
         {themeToggle}
         <Button type="button" variant="secondary" onClick={resetDemo}>
           <LineIcon name="undo" />

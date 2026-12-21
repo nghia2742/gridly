@@ -42,6 +42,20 @@ describe("landing page", () => {
     }
   });
 
+  it("lists what Gridly handles, each line linked to its guide", () => {
+    render(createElement(Home));
+    const checklist = screen.getByRole("complementary", { name: "What Gridly handles" });
+    const links = within(checklist).getAllByRole("link");
+    expect(links).toHaveLength(9);
+    expect(within(checklist).getByRole("link", { name: "CSV import and export" })).toHaveProperty(
+      "pathname",
+      "/docs/csv",
+    );
+    for (const link of links) {
+      expect(link.getAttribute("href")).toMatch(/^\/(docs\/[a-z-]+|playground)$/);
+    }
+  });
+
   it("shows the verb of the active row in the headline, and keeps it read-only", () => {
     render(createElement(Home));
     const cell = screen.getByRole("gridcell", { name: "paste into" });

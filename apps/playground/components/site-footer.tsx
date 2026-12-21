@@ -28,18 +28,18 @@ const columns = [
 
 export function SiteFooter() {
   return (
-    <footer className="bg-foreground text-background">
+    <footer className="bg-ink text-paper">
       <div className="mx-auto grid w-full max-w-[1400px] gap-2 px-2 py-2 sm:px-3 sm:py-3 lg:grid-cols-12">
-        <div className="rounded-lg bg-[#17181c] p-5 sm:p-8 lg:col-span-8">
+        <div className="rounded-lg bg-ink-raised p-5 sm:p-8 lg:col-span-8">
           <p className="text-[clamp(4.25rem,16vw,13rem)] leading-[0.8] font-bold tracking-[-0.06em]">
             Gridly
           </p>
-          <p className="mt-6 max-w-[34ch] text-base text-background/70">
+          <p className="mt-6 max-w-[34ch] text-base text-paper/70">
             Typed columns, real spreadsheet interaction, and a styling contract that stays out of
             your app&apos;s way.
           </p>
         </div>
-        <div className="flex flex-col justify-between gap-8 rounded-lg bg-primary p-5 text-primary-foreground sm:p-8 lg:col-span-4">
+        <div className="flex flex-col justify-between gap-8 rounded-lg bg-brand p-5 text-brand-foreground sm:p-8 lg:col-span-4">
           <p className="max-w-[24ch] text-[clamp(1.5rem,2.5vw,2rem)] leading-[1.1] font-semibold tracking-[-0.02em]">
             A small React grid built for 10,000 rows.
           </p>
@@ -51,7 +51,7 @@ export function SiteFooter() {
                   <Link
                     key={link.href}
                     href={link.href}
-                    className="rounded-sm text-primary-foreground/80 transition-colors hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-foreground"
+                    className="rounded-sm text-brand-foreground/80 transition-colors hover:text-brand-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-foreground"
                   >
                     {link.label}
                   </Link>
@@ -60,7 +60,7 @@ export function SiteFooter() {
             ))}
           </nav>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 px-1 py-3 text-[13px] text-background/65 lg:col-span-12">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1 py-3 text-[13px] text-paper/65 lg:col-span-12">
           <p>Gridly workspace playground. React 19, Next.js 16, TanStack Table V9.</p>
           <p>Tailwind and shadcn/ui live in the playground only.</p>
         </div>

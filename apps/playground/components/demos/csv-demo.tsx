@@ -65,7 +65,7 @@ export function CsvDemo() {
       {csvText !== "" ? (
         <div className="flex flex-col gap-2">
           <p className="text-sm font-medium">Exported CSV</p>
-          <pre className="overflow-x-auto rounded-lg bg-foreground p-4 text-[13px] leading-relaxed text-background">
+          <pre className="overflow-x-auto rounded-lg bg-ink p-4 text-[13px] leading-relaxed text-paper">
             {csvText}
           </pre>
         </div>

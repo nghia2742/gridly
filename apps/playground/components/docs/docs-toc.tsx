@@ -59,7 +59,7 @@ export function DocsToc() {
                 className={cn(
                   "block rounded-sm py-1.5 leading-snug transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                   active
-                    ? "font-semibold text-primary"
+                    ? "font-semibold text-link"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
