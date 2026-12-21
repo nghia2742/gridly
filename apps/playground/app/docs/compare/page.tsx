@@ -63,10 +63,10 @@ const rows: ReadonlyArray<readonly [string, ...ReactNode[]]> = [
   [
     "Editing model",
     "Edits are a draft in a form. Your data does not change until the user saves and onSubmit runs.",
-    "Not provided; it is headless, so you build editing yourself.",
+    "Not provided by the table library itself; you build it yourself.",
     "Cell editing with built-in editors.",
     "Cell editing with built-in editors, as in Community.",
-    "Controlled: every edit calls onChange with the new array.",
+    "Controlled: its README passes value and onChange.",
   ],
   [
     "Paste from Excel",
@@ -87,18 +87,18 @@ const rows: ReadonlyArray<readonly [string, ...ReactNode[]]> = [
   [
     "Validation",
     "Per column: a function, a Zod schema, or the editor's rules, plus async checks. In a form, errors are listed for the whole grid; async checks run in forms only.",
-    "Not provided; you build it yourself.",
+    "Not provided by the table library itself; you build it yourself.",
     "Built-in checks in the provided editors, such as maxLength and number min and max.",
     "As in Community.",
-    "No validation API found in its README or types.",
+    "No validation found in its README.",
   ],
   [
     "Undo and redo",
     "Ctrl/Cmd + Z for edits, pastes, cuts and fills; the last 100 steps.",
     "Not provided; you build it yourself.",
-    "Undo and redo of cell edits is documented without an Enterprise label. Its paste and fill are Enterprise.",
-    "Covers cell edits, paste and the fill handle.",
-    "None found in its README or main component.",
+    "Undo and redo of cell edits is listed as a Community feature. Paste and fill are Enterprise features on their own pages; whether undo covers them is not stated.",
+    "Same undo and redo; the page lists copy/paste and the fill handle among the ways cells change.",
+    "None found in its README.",
   ],
   [
     "Row scale and virtualization",
@@ -122,7 +122,7 @@ const rows: ReadonlyArray<readonly [string, ...ReactNode[]]> = [
     "None: you write the markup and styles.",
     "Theming system with built-in themes and parameters.",
     "As in Community.",
-    "One stylesheet you import.",
+    "Its README has you import a stylesheet (react-datasheet-grid/dist/style.css).",
   ],
   [
     "Maturity",
@@ -201,16 +201,17 @@ export default function CompareDocsPage() {
             Columns are not virtualized, so a very wide grid renders every column.
           </li>
           <li>
-            <strong>Less tested across browsers and input.</strong> IME composition, touch input,
-            pasting from a real spreadsheet application, and Firefox and Safari are not covered by
-            tests. Paste needs the Clipboard API, which browsers allow on HTTPS and localhost.
+            <strong>Less tested across browsers and input.</strong> Automated end-to-end tests
+            run in Chromium, Firefox and WebKit (Playwright&apos;s builds, not real Safari).
+            Clipboard paste is covered on Chromium only. IME composition, touch input, pasting from
+            a real spreadsheet application and real Safari are not covered by automation. Paste needs the Clipboard API, which browsers allow on HTTPS and localhost.
           </li>
           <li>
             <strong>Fill copies values.</strong> It does not continue a series such as 1, 2, 3.
           </li>
           <li>
             <strong>Styling is by CSS variables and class names.</strong> You cannot replace the
-            markup. The default theme is light only; a dark one is a set of tokens you override.
+            markup.
           </li>
         </ul>
         <p>
