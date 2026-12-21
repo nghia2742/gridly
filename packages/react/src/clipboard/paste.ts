@@ -1,7 +1,7 @@
 import { parseTsv, type BatchCellEdit } from "@gridly/core";
 import type { GridColumnMeta } from "../components/types.js";
 import type { WriteEdits } from "../data/writeCells.js";
-import { prepareCellValue, STRICT_POLICY, type EditPolicy } from "../editing/cellValue.js";
+import { prepareCellValue, type EditPolicy } from "../editing/cellValue.js";
 
 export interface PasteOrders {
   rowIds: string[];
@@ -15,9 +15,9 @@ export interface PasteResult {
 
 /**
  * Multi-cell paste (GRID-018): maps a parsed TSV matrix onto target cells
- * starting at the anchor, skips cells in read-only columns, validates every pasted value first (all-or-nothing),
- * clips at grid edges without wrapping or extending (a form's policy keeps
- * invalid values instead of rejecting), and records the whole
+ * starting at the anchor, skips cells in read-only columns, converts every pasted value,
+ * clips at grid edges without wrapping or extending, keeps invalid values
+ * (the form reports them as errors), and records the whole
  * paste with one `write` call, so it is one undo step.
  */
 export function pasteTsv<TData>(deps: {
@@ -27,10 +27,9 @@ export function pasteTsv<TData>(deps: {
   columns: readonly GridColumnMeta[];
   displayedRows: Array<{ id: string; original: TData }>;
   write: WriteEdits;
-  /** Default: reject the whole paste on one invalid value. */
-  policy?: EditPolicy;
+  policy: EditPolicy;
 }): PasteResult {
-  const { tsv, anchor, orders, columns, displayedRows, write, policy = STRICT_POLICY } = deps;
+  const { tsv, anchor, orders, columns, displayedRows, write, policy } = deps;
   const matrix = parseTsv(tsv);
   if (matrix.length === 0) return { ok: true };
   const anchorRow = orders.rowIds.indexOf(anchor.rowId);
@@ -63,7 +62,7 @@ export function pasteTsv<TData>(deps: {
       ? { ok: false, error: "Paste rejected: the target cells are read-only" }
       : { ok: true };
   }
-  // Validate every pasted value before any write: all-or-nothing policy.
+  // Convert every pasted value before the write; an invalid one is kept as it is.
   const originals = new Map(displayedRows.map((row) => [row.id, row.original]));
   for (const edit of edits) {
     const column = columns.find((entry) => entry.id === edit.columnId);
@@ -71,19 +70,6 @@ export function pasteTsv<TData>(deps: {
     const current = original?.[column?.accessorKey ?? edit.columnId];
     const kindValue = policy.kindValue(edit.rowId, edit.columnId, current);
     const prepared = prepareCellValue(column, kindValue, edit.value, "paste");
-    if (!prepared.ok && policy.keepInvalid) {
-      edit.value = prepared.value;
-      continue;
-    }
-    if (!prepared.ok) {
-      return {
-        ok: false,
-        error:
-          prepared.reason === "parse"
-            ? "Paste rejected: invalid number in pasted data"
-            : `Paste rejected: ${prepared.message}`,
-      };
-    }
     edit.value = prepared.value;
   }
   return write(edits) ? { ok: true } : { ok: false, error: "Paste rejected: the data has changed" };

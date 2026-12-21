@@ -4,7 +4,8 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createElement, useState, type ComponentProps } from "react";
 import { filterInput } from "../testing/columnMenu.js";
-import { GridCore as Grid } from "./GridCore.js";
+import { GridCore } from "./GridCore.js";
+import { EditGrid as Grid } from "../testing/editGrid.js";
 import type { GridColumnDef } from "./types.js";
 
 beforeAll(() => {
@@ -133,16 +134,6 @@ describe("undo and redo", () => {
     expect(names()).toEqual(["Alpha", "Two", "Gamma"]);
   });
 
-  it("changes the right cells while sorted, also without getRowId", async () => {
-    show({ defaultSorting: [{ id: "name", desc: true }], getRowId: undefined as never });
-    await edit("Gamma", "Aaa");
-    await edit("Beta", "Bbb");
-    undo();
-    expect(names()).toEqual(["Alpha", "Beta", "Aaa"]);
-    undo();
-    expect(current).toEqual(users);
-  });
-
   it("changes a row that a filter hides", async () => {
     show();
     await edit("Alpha", "Zed");
@@ -173,22 +164,9 @@ describe("undo and redo", () => {
     expect(accept).not.toHaveBeenCalled();
     expect(screen.queryByRole("alert")).toBeNull();
     cleanup();
-    render(createElement(Grid<User>, { data: users, columns }));
+    render(createElement(GridCore<User>, { data: users, columns }));
     fireEvent.mouseDown(cell("Alpha"));
     expect(undo()).toBe(true);
-  });
-
-  it("skips an edit the consumer rejected", async () => {
-    show();
-    await edit("Alpha", "Zed");
-    accept.mockReturnValueOnce(false);
-    clipboardText = "Nope";
-    fireEvent.mouseDown(cell("Beta"));
-    accept.mockClear();
-    press("v");
-    await waitFor(() => expect(accept).toHaveBeenCalled());
-    undo();
-    expect(current).toEqual(users);
   });
 
   it("does not overwrite a value changed from outside", async () => {

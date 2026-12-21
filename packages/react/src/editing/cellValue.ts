@@ -30,18 +30,13 @@ export type PreparedValue =
  */
 export type KindValue = (rowId: string, columnId: string, current: unknown) => unknown;
 
-/** How an operation treats values that fail validation. */
+/**
+ * How an edit is read in a form. Invalid values are always kept and reported
+ * as errors by the form, so the policy only says where the cell kind comes from.
+ */
 export interface EditPolicy {
-  /** Write invalid values (a form reports them as errors) instead of rejecting the operation. */
-  keepInvalid: boolean;
   kindValue: KindValue;
 }
-
-/** Outside a form: infer from the current value and reject invalid values. */
-export const STRICT_POLICY: EditPolicy = {
-  keepInvalid: false,
-  kindValue: (_rowId, _columnId, current) => current,
-};
 
 /**
  * The validator of a column for the given kind: its own `validate`, then its

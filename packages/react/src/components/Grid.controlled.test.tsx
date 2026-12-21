@@ -5,7 +5,7 @@ import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/re
 import { createElement } from "react";
 import type { CellAddress } from "@gridly/core";
 import { filterInput } from "../testing/columnMenu.js";
-import { GridCore as Grid } from "./GridCore.js";
+import { EditGrid as Grid } from "../testing/editGrid.js";
 import type {
   GridCellSelectionState,
   GridColumnDef,
@@ -356,28 +356,5 @@ describe("controlled and uncontrolled active cell", () => {
     );
     expect(document.querySelector(".gridly-cell-active")).toBeNull();
     expect(changes).toEqual([]);
-  });
-});
-
-describe("controlled source data", () => {
-  afterEach(() => cleanup());
-
-  it("keeps data consumer-authoritative when onDataChange does not update the data prop", async () => {
-    const changes: User[][] = [];
-    render(
-      createElement(Grid<User>, {
-        ...rowProps,
-        onDataChange: (next) => changes.push(next),
-      }),
-    );
-    fireEvent.doubleClick(tdOf("Alpha"));
-    const input = screen.getByLabelText("Cell editor") as HTMLInputElement;
-    fireEvent.change(input, { target: { value: "Renamed" } });
-    fireEvent.keyDown(input, { key: "Enter" });
-
-    await waitFor(() => expect(screen.queryByLabelText("Cell editor")).toBeNull());
-    expect(changes).toHaveLength(1);
-    expect(changes[0]?.[0]?.name).toBe("Renamed");
-    expect(tdOf("Alpha")).not.toBeNull();
   });
 });

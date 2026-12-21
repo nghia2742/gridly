@@ -3,8 +3,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createElement, useState } from "react";
-import { z } from "zod";
-import { GridCore as Grid } from "./GridCore.js";
+import { EditGrid as Grid } from "../testing/editGrid.js";
 import type { GridColumnDef } from "./types.js";
 
 beforeAll(() => {
@@ -102,21 +101,6 @@ describe("cut", () => {
     await expectAlert(/read-only/);
     expect(writeText).not.toHaveBeenCalled();
   });
-
-  it("is rejected as a whole when clearing one cell fails validation", async () => {
-    show([name, { ...city, schema: z.string().min(1, "City is required") }]);
-    drag("Alpha", "Hue");
-    shortcut("x");
-    await expectAlert("Cut rejected: City is required");
-    expect(writeText).not.toHaveBeenCalled();
-  });
-
-  it("treats a column holding numbers as a number column", async () => {
-    show([name, age]);
-    drag("Alpha", "30");
-    shortcut("x");
-    await expectAlert(/Cut rejected/);
-  });
 });
 
 describe("paste", () => {
@@ -156,13 +140,6 @@ describe("paste", () => {
     act(() => cell("Beta").focus());
     paste("X");
     expect((await committed()).map((row) => row.name)).toEqual(["Alpha", "X", "Gamma"]);
-  });
-
-  it.each(["abc", " ", "\u00a0"])("rejects %j in a column holding numbers", async (text) => {
-    show([name, age]);
-    drag("30", "30");
-    paste(text);
-    await expectAlert(/invalid number/);
   });
 
   it("stores a number in a column holding numbers", async () => {

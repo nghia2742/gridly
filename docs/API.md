@@ -59,7 +59,7 @@ There are no grid-wide switches for editing, sorting, filtering or the clipboard
 
 Only add an option when its behavior, default, and controlled/uncontrolled semantics are documented.
 
-> **Since GRID-040,** sections 18 to 29 describe the edit engine in terms of `onDataChange`. `Grid` runs that engine inside a form (section 36), so the consumer does not pass `onDataChange`; it stays visible only through `useGridForm(...).gridProps`. The rule that one invalid value rejects a whole paste, fill or cut belongs to the engine without a form, which a public `Grid` no longer exposes: with an editable column, invalid values are kept and marked (section 31).
+> **Since GRID-040,** sections 18 to 29 describe the edit engine in terms of `onDataChange`. `Grid` runs that engine inside a form (section 36), so the consumer does not pass `onDataChange`; it stays visible only through `useGridForm(...).gridProps`. The engine only edits inside a form: with an editable column, invalid values from paste, fill and cut are kept and marked (section 31).
 
 ## 4. Controlled and uncontrolled behavior (GRID-023)
 
@@ -207,12 +207,12 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 ## 20. Clipboard copy and cut contract (GRID-017)
 
 - Ctrl+C (or Cmd+C) copies the current cell selection as TSV through core `serializeTsv`; selection regions join with a blank line between disjoint rectangles; null values serialize as empty cells. No selection is a no-op.
-- Ctrl+X (Cmd+X) cut semantics: validate the clears, copy, then clear every selected cell in an `editable` column to an empty string in one immutable next-data commit through `onDataChange`; the selection resets after a successful cut. Clipboard failure aborts the cut (no data cleared) and shows an accessible error (`role="alert"` cleared after 3s).
+- Ctrl+X (Cmd+X) cut semantics: copy, then clear every selected cell in an `editable` column to an empty string in one immutable next-data commit through `onDataChange`; the selection resets after a successful cut. Clipboard failure aborts the cut (no data cleared) and shows an accessible error (`role="alert"` cleared after 3s).
 - Clipboard permission failures fall back gracefully: `navigator.clipboard.writeText` when available, legacy `document.execCommand("copy")` otherwise; failures surface the error instead of throwing.
 - Browser APIs are touched only inside handlers, never during module initialization; grid shortcuts skip text inputs and IME composition (GRID-014 guards).
 
 - Cut never writes to read-only columns (`editable` is off by default): those cells are copied and kept. If every selected cell is read-only, the cut is rejected.
-- Cut is all-or-nothing: each clear is validated first (the column's `validate`/`schema`, or its default), and one failure rejects the whole cut with an error, leaving data and clipboard unchanged. Number columns therefore cannot be cut unless their validation accepts `""`.
+- Cut does not validate the clears. A cell the column rejects once cleared, such as a number cell, keeps the empty value and is reported as an error by the form (section 31).
 - Copy, cut and paste shortcuts also work with Caps Lock on. Ctrl+Shift combinations are left to the browser.
 
 ## 21. Multi-cell paste contract (GRID-018)
@@ -221,7 +221,7 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 - After a successful cut or paste the selection resets and the top-left cell of the range becomes active, so a following paste starts at the same cell.
 - Cells in read-only columns are skipped, and the other values keep their position; if every target is read-only, the paste is rejected with an error.
 - Pasted rows beyond the last row and columns beyond the last column clip at grid edges; the grid never extends or wraps pasted data.
-- All pasted values are validated before any write (column Zod schema/validator, number parsing per column editor kind, inferred from the cell's current value when `editor` is not set, as in the editor; blank text is not a number); any invalid value rejects the whole paste all-or-nothing, no cells change, accessible error shown.
+- Every pasted value is converted before the write (number parsing per column editor kind, inferred from the cell's value in the original data when `editor` is not set, as in the editor; blank text is not a number). Invalid values are written anyway and reported as errors by the form (section 31); no paste is rejected for its values.
 - The whole paste commits as one immutable next-data change through `onDataChange` and is one undo step (section 27).
 
 ## 22. Sorting and filtering contract (GRID-019)
@@ -551,7 +551,6 @@ function ControlledGrid({ users, columns }: Props) {
 - Cells are found by row and column ID in all of `data`, so a step also reaches rows hidden by a filter. Afterwards the selection resets and the top-left visible cell of the step becomes active.
 - A new edit after an undo clears the redo path. The last 100 steps are kept.
 - **Data changed by the consumer:** before each step, every cell it touches is compared (`Object.is`) with the value the step expects.
-  - An edit the consumer rejected is skipped, and the step before it is undone.
   - If any cell holds another value, or its row or column is gone, nothing is written. The grid shows an error (`role="alert"`) and drops that step; older steps stay available.
   - Replacing `data` with equal values keeps history usable. Object values such as `Date` only match while they are the same object.
 - History belongs to the mounted grid. Give `Grid` a new `key` to start with an empty history. There are no undo/redo props or buttons yet.
@@ -562,7 +561,7 @@ function ControlledGrid({ users, columns }: Props) {
 - **Drag:** the fill extends the selection up, down, left or right, along one axis at a time: the one the pointer moved furthest on, counted in cells. Cells that would change get `gridly-cell-fill-target`. Near or beyond an edge the grid scrolls, so a fill can cover any number of rows. Mouse, pen and touch work.
 - **Values:** one selected cell is copied. Several cells repeat as a pattern, also backwards when filling up or left. Values are copied unchanged, including their type; there is no counting up (1, 2, 3).
 - **Rows:** the fill follows the current visual order and leaves rows hidden by a filter alone. Source cells are never written.
-- **Rules:** read-only cells are skipped without shifting the pattern. Every value is validated like a paste, and one invalid value rejects the whole fill with an error.
+- **Rules:** read-only cells are skipped without shifting the pattern. Values are copied unchanged; invalid ones are kept and reported as errors by the form (section 31).
 - **Commit:** releasing the pointer calls `onDataChange` once and makes one undo step. The source and filled cells become the selection; the active cell stays. If the fill changes a column that is sorted or filtered, rows can move, so the selection resets instead.
 - **Cancel:** Escape, a cancelled pointer, the window losing focus, or a new `data`, `sorting` or `columnFilters` value ends the drag and changes nothing. Pass a stable `data` array, not one built on every render.
 - **Accessibility:** the handle needs a pointer and is hidden from assistive technology. Keyboard users can copy and paste instead.
@@ -614,7 +613,7 @@ function ProductsForm({ products }: { products: Product[] }) {
 
 ## 31. Invalid values in a form (GRID-033)
 
-Outside a form, one invalid value rejects a whole paste, fill or cut (sections 20, 21 and 28). In a grid that gets `gridProps` from `useGridForm`, invalid values are written to the draft instead and reported in `form.errors`, so a pasted block can be fixed cell by cell.
+Invalid values from paste, fill and cut are written to the draft and reported in `form.errors`, so a pasted block can be fixed cell by cell.
 
 - **Paste, fill, cut:** every editable target is written, valid or not, as one undo step. Read-only columns are still skipped. Text that is not a number is kept as text, and the cell reports "Invalid number".
 - **Errors:** `form.errors` lists `{ rowId, columnId, message, source: "validation" }` for every changed cell whose value fails validation (`validate`, then `schema`, then the default of the editor kind). They are worked out from the current values, so they stay on the same cells through sorting and filtering, and follow undo and redo. Cells the user did not change are not checked.

@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeAll, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import { createElement } from "react";
-import { GridCore as Grid } from "./GridCore.js";
+import { EditGrid as Grid } from "../testing/editGrid.js";
 import type { GridColumnDef } from "./types.js";
 
 beforeAll(() => {
@@ -63,27 +63,6 @@ describe("multi-cell paste", () => {
     expect(next[0]?.age).toBe(7);
     expect(next[1]?.name).toBe("Z");
     expect(next[1]?.age).toBe(8);
-  });
-
-  it("rejects the whole paste when a value is invalid (all-or-nothing)", async () => {
-    Object.defineProperty(navigator, "clipboard", {
-      value: { readText: () => Promise.resolve("X\tabc") },
-      configurable: true,
-    });
-    const committed: User[][] = [];
-    render(
-      createElement(Grid<User>, {
-        data: users,
-        columns,
-        getRowId: (row) => row.id,
-        onDataChange: (next) => committed.push(next),
-      }),
-    );
-    fireEvent.click(screen.getByText("Alpha").closest("td") as HTMLElement);
-    fireEvent.keyDown(rootDiv(), { key: "v", ctrlKey: true });
-    await waitFor(() => expect(document.querySelector("[role=alert]")).not.toBeNull());
-    expect(committed.length).toBe(0);
-    expect(screen.getByText("Alpha")).not.toBeNull();
   });
 
   it("clips pasted data at grid edges without extending rows", async () => {
