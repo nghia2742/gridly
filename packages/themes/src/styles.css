@@ -372,6 +372,24 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* A finger needs a wider strip than the 8px the handle has: 44px, centred on the edge. */
+@media (pointer: coarse) {
+  .gridly-resize-handle::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -18px;
+    right: -18px;
+  }
+
+  .gridly-cell,
+  .gridly-header-cell {
+    min-height: 44px;
+    height: 44px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .gridly-resize-handle::before {
     transition: none;
@@ -647,8 +665,9 @@
 }
 
 @media (pointer: coarse) {
+  /* 8px square plus 18px on every side: a 44px target for a finger. */
   .gridly-fill-handle::after {
-    inset: -12px;
+    inset: -18px;
   }
 }
 

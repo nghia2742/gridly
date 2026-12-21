@@ -23,6 +23,7 @@ import {
   type Range,
 } from "@tanstack/react-virtual";
 import type { CSSProperties, FocusEvent, MouseEvent, ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { Fragment, useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   rangeBounds,
@@ -48,6 +49,7 @@ import type {
 import { EditorCell } from "./EditorCell.js";
 import { CellError, EDITOR_STYLE, EditorError } from "./EditorError.js";
 import { cellKind } from "./columnValidate.js";
+import { isImeKey, isTextKey } from "../editing/ime.js";
 import { prepareCellValue, type EditPolicy } from "../editing/cellValue.js";
 import { HISTORY_LIMIT, readFormBinding, type GridFormBinding } from "../form/binding.js";
 import type { GridHistoryOutcome } from "../form/useGridForm.js";
@@ -69,6 +71,7 @@ import { toCoreColumns, toCoreRows, writeCells, type SourceRow } from "../data/w
 import { useSelectionScroll } from "../drag/useSelectionScroll.js";
 import { fillCells } from "../fill/fillCells.js";
 import { useFillDrag } from "../fill/useFillDrag.js";
+import { useTouchCells } from "../touch/useTouchCells.js";
 import { focusIsVisible, moveFocus, type FocusDirection } from "../focus/activeCell.js";
 import {
   focusWithin,
@@ -110,7 +113,14 @@ const EMPTY_MESSAGE = "No matching rows";
  * selection is turned off. Inline so it also works without the stylesheet;
  * editing cells never get it.
  */
-const CELL_STYLE: CSSProperties = { userSelect: "none", WebkitUserSelect: "none" };
+const CELL_STYLE: CSSProperties = {
+  userSelect: "none",
+  WebkitUserSelect: "none",
+  // No callout or magnifier when a finger rests on a cell.
+  WebkitTouchCallout: "none",
+  // Scrolling and pinch zoom stay; double tap is the gesture that edits.
+  touchAction: "manipulation",
+};
 
 /** Inline so the handle also works without the stylesheet; its color is a theme token. */
 const FILL_HANDLE_STYLE: CSSProperties = {
@@ -449,6 +459,8 @@ export function GridCore<TData extends RowData>({
   const [editingHeight, setEditingHeight] = useState<number | undefined>(undefined);
   const [menuColumnId, setMenuColumnId] = useState<string | null>(null);
   const [editingCell, setEditingCell] = useState<{ rowId: string; columnId: string } | null>(null);
+  /** The editor was opened by typing, so what is typed replaces the old value. */
+  const [editorReplaces, setEditorReplaces] = useState(false);
   const [editorError, setEditorError] = useState<string | null>(null);
   const [clipboardError, setClipboardError] = useState<string | null>(null);
   const reportError = (message: string) => {
@@ -876,12 +888,25 @@ export function GridCore<TData extends RowData>({
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if ((event.nativeEvent as KeyboardEvent).isComposing) return;
+    const native = event.nativeEvent as KeyboardEvent;
+    if (native.isComposing) return;
     // Handled by a control in a cell, or sent from a portal such as its menu.
     if (event.defaultPrevented) return;
     if (!(event.target instanceof Node) || !event.currentTarget.contains(event.target)) return;
     if (isTextInput(event.target)) return;
     if (event.target instanceof Element && event.target.closest("[data-gridly-editor]") !== null) {
+      return;
+    }
+    // Typing on a cell opens its editor. The key is not cancelled: the browser
+    // delivers it, or the IME composition it starts, to the editor that now has
+    // focus, which is why the editor must be mounted before this handler returns.
+    if (isImeKey(native) || isTextKey(event)) {
+      if (event.target instanceof Element && isInteractiveTarget(event.target)) return;
+      if (visibleActiveCell === null || editingCell !== null) return;
+      if (bodyRef.current?.contains(event.target) !== true) return;
+      const column = columns.find((entry) => entry.id === visibleActiveCell.columnId);
+      if (!column?.editable) return;
+      flushSync(() => openEditor(visibleActiveCell, { replace: true }));
       return;
     }
     // Caps Lock reports "C"; Ctrl+Shift+C/V stay with the browser.
@@ -976,10 +1001,14 @@ export function GridCore<TData extends RowData>({
     }
   };
 
-  const openEditor = (address: { rowId: string; columnId: string }) => {
+  const openEditor = (
+    address: { rowId: string; columnId: string },
+    { replace = false }: { replace?: boolean } = {},
+  ) => {
     const column = columns.find((entry) => entry.id === address.columnId);
     if (!column?.editable) return;
     editorHasFocus.current = false;
+    setEditorReplaces(replace);
     setEditorError(null);
     setEditingHeight(cellElement(address)?.getBoundingClientRect().height || undefined);
     setEditingCell(address);
@@ -1039,6 +1068,18 @@ export function GridCore<TData extends RowData>({
   const startSelectionScroll = useSelectionScroll(dragElements, dragCancelledBy);
   const columnDrag = useColumnDrag(dragElements, dragCancelledBy);
   const startResize = useColumnResize();
+  const touch = useTouchCells<CellAddress>(dragElements, dragCancelledBy, {
+    onSelect: (address) => {
+      revealSelectionEdge.current = false;
+      setDismissedCell(null);
+      skipScrollFor.current = address;
+      selectOnly(address);
+      activate(address);
+    },
+    onExtend: (cell) => extendSelectionTo(cell),
+    sameCell,
+    activeCell,
+  });
   const [resizingColumnId, setResizingColumnId] = useState<string | null>(null);
 
   /** From the top of the header to the last row or the bottom of the grid. */
@@ -1489,6 +1530,7 @@ export function GridCore<TData extends RowData>({
                           kind={cellKind(column, kindValue)}
                           prepare={(raw) => prepareCellValue(column, kindValue, raw, "editor")}
                           commitOnBlur={formState !== undefined}
+                          replace={editorReplaces}
                           onCommit={(value) =>
                             commitEditor({ rowId: row.id, columnId: cell.column.id }, value)
                           }
@@ -1565,8 +1607,16 @@ export function GridCore<TData extends RowData>({
                         activateFromPointer(event, address);
                       }}
                       onMouseEnter={cell.getSelectionExtendHandler()}
-                      onClick={(event) => activateFromPointer(event, address)}
+                      onPointerDown={(event) => touch.start(event, address)}
+                      onClick={(event) => {
+                        activateFromPointer(event, address);
+                        if (touch.takeEditRequest(event.timeStamp)) openEditor(address);
+                      }}
                       onDoubleClick={() => openEditor(address)}
+                      onContextMenu={(event) => {
+                        // A long press that starts a selection must not open a menu.
+                        if (touch.isSelecting()) event.preventDefault();
+                      }}
                     >
                       {content}
                       {errorId !== undefined ? (

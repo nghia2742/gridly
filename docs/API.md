@@ -193,7 +193,7 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 - Enter moves focus down one row (spreadsheet-style); Escape clears focus and resets cell selection (`table.resetCellSelection(true)`); Tab/Shift+Tab pass through to browser focus by default.
 - Shift+Arrow extends selection (GRID-013 contract) and takes precedence over focus movement.
 - With nothing selected, Shift+Arrow starts the range at the active cell. The grid scrolls to show the extended edge (#62); the active cell stays where it is.
-- Guards: all grid shortcuts skip when an IME composition is active (`nativeEvent.isComposing`) or when the event target is a text input (`INPUT`/`TEXTAREA`/`SELECT`/contenteditable), so editors are never hijacked.
+- Guards: all grid shortcuts skip when an IME composition is active (`nativeEvent.isComposing`; section 39) or when the event target is a text input (`INPUT`/`TEXTAREA`/`SELECT`/contenteditable), so editors are never hijacked.
 - First/last row/column: movement stops at the edge; no wrap-around.
 
 ## 18. Active-cell editor lifecycle (GRID-015)
@@ -202,6 +202,7 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 - Exactly one React Hook Form session per active editing cell (`react-hook-form` 7.94.0, peer React 19 OK); no form instance is created for any other cell.
 - Enter commits the edited value; the Grid builds immutable next data (row object cloned, field via `accessorKey` falling back to column ID) and calls the optional `onDataChange(nextData)` prop; editor closes. Escape cancels without calling `onDataChange`; blur (including Tab moving focus out) cancels and restores the original value.
 - Editing is separate from focus and selection: the editing cell carries `gridly-cell-editing`, not `gridly-cell-active`/`gridly-cell-selected`; grid-level shortcuts skip text inputs so editor keys are never hijacked.
+- Double-click, F2, typing a character on the active cell, or the key that starts an IME composition opens the editor and moves focus into it; touch also opens it (section 39). Enter and Escape that belong to an IME composition do not commit or cancel the editor (section 39).
 - Double-click or F2 opens the editor and moves focus into it. After a commit or cancel, focus returns to the cell, unless the user had already moved focus elsewhere. If the edit filters its own row out, focus goes to the tab stop.
 - Without a form (a read-only `Grid`): commits still close the editor but are not persisted; the consumer owns the data source (controlled mode).
 
@@ -752,3 +753,25 @@ Constraints for apps:
 - **React Server Components:** the modules with hooks or event handlers (`Grid`, `useGridForm`, `GridErrorList` and their internals) start with `"use client"`. Columns hold functions (`getRowId`, `cell`, `validate`, a Zod `schema`), which cannot be passed from a Server Component, so define the grid in a client component (`"use client"`, as in the README) and pass it serializable `data`. `exportCsv`, `importCsv` and `@niano/gridly-core` have no such directive and work in Server Components and route handlers.
 - **CSS is a bundler import.** Node cannot import `.css`; `import "@niano/gridly-themes/styles.css"` belongs in code a bundler processes. `import.meta.resolve("@niano/gridly-themes/styles.css")` gives its path.
 - **Not tested:** CommonJS (`require` fails, section 37), `Node16` and `node10` resolution, Bun, Deno and edge runtimes, and npm or Yarn workspaces as installers of the packages themselves.
+
+## 39. Touch and IME input (#108)
+
+**Verification limit.** No real phone, tablet or operating-system input method was available. Touch is checked with Playwright's touch emulation (`hasTouch`, `touchscreen.tap`, and DevTools `Input.dispatchTouchEvent` for holds, swipes and drags), IME with synthetic composition events and DevTools `Input.imeSetComposition` / `Input.insertText`, both in Chromium only. These go through the browser's own input pipeline but not through iOS Safari, Android keyboards, Gboard, Microsoft/Google IME, macOS input sources or a real Telex engine. The manual device checklist is in `docs/agents/testing.md`.
+
+### Touch
+
+Mouse and pen keep the mouse behavior. A touch pointer on a data cell does the following:
+
+- **Tap** selects the cell and makes it active. A tap on the cell that was already active opens its editor. A second tap on the same cell within 400 ms does too (double tap). A tap on a read-only cell never opens an editor.
+- **Swipe** scrolls the grid natively and selects nothing. A finger that moves more than 10 px within 450 ms is a scroll, and the press is dropped. Cells set `touch-action: manipulation`, so scrolling and pinch zoom stay and the browser does not wait to see a double tap.
+- **Long press** (450 ms without moving more than 10 px) starts a range selection at that cell. Dragging then moves the range's far corner; near or beyond an edge the grid scrolls (as for the mouse, #62). Lifting the finger ends it, and the selection stays. While it is selecting, the browser's pan is cancelled and the context menu is suppressed. The press does not open an editor.
+- **Fill handle and column resize** work with touch: both handles set `touch-action: none` and use pointer events, so dragging them does not pan the grid. With a coarse pointer (`@media (pointer: coarse)`) the fill handle's hit area is 44 by 44 px, the resize handle's is 44 px wide, and cells and header cells are at least 44 px high. The row height of a grid with `rowHeight` below 44 grows under a coarse pointer; the virtualizer measures rows, so scrolling is unaffected.
+- **Non-passive `touchmove` listener.** To cancel the pan during a long-press selection (`touch-action` cannot change in the middle of a gesture), the grid registers one non-passive `touchmove` listener on its scroll container. Browsers wait for it before they start the first pan of a swipe; later moves are not held back.
+- Not provided: pinch zoom behavior beyond the browser's, touch drag to reorder columns (use "Move left" and "Move right" in the column menu), and a range handle after the selection exists (long press again to start a new range).
+
+### IME composition
+
+- **In the editor,** a key event with `isComposing`, `keyCode` 229 or `key` `"Process"` does nothing: Enter confirms the composition and Escape cancels it, neither commits or cancels the cell. Safari fires `compositionend` before the Enter that confirmed the text, with `isComposing: false`; the `keyCode` 229 check covers it. The next Enter commits.
+- **On a cell,** all grid shortcuts (arrows, Enter, F2, clipboard, undo) stay off during a composition, as before.
+- **Typing on a cell.** With an editable active cell focused, a printable character (one character, no Ctrl, Meta or Alt) or the key that starts an IME composition opens the editor with an empty value and focus in it. The key is not cancelled: the browser delivers the character, or the whole composition, to the editor that now has focus (Vietnamese Telex, Japanese, Chinese; checked with simulated compositions only). Typing replaces the old value; Escape, or leaving the editor without typing, keeps it, also in a form with commit-on-blur. A custom editor (`renderEditor`) opens the same way and receives the value it always gets; the first character reaches it if it focuses an input on mount. Keys on a control inside a cell (a button, a link) and read-only cells do nothing.
+- Number editors open empty as well; a letter typed into a `type="number"` input is dropped by the browser.
