@@ -1,0 +1,93 @@
+# Contributing to Gridly
+
+Thanks for helping. This guide covers the setup, the scripts, the tests and how changes get merged.
+
+## Before you start
+
+- Look for an existing [issue](https://github.com/nghia2742/gridly/issues), or open one, before a large change, so the scope is agreed first. The planned work is in [`backlogs/`](backlogs/README.md) and [`docs/ROADMAP.md`](docs/ROADMAP.md).
+- Product scope, package boundaries and the public API are described in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/TECH_STACK.md`](docs/TECH_STACK.md) and [`docs/API.md`](docs/API.md).
+- Rules for coding agents live in [`AGENTS.md`](AGENTS.md), [`CLAUDE.md`](CLAUDE.md) and [`docs/agents/`](docs/agents/). They apply to human contributors too.
+
+## Requirements
+
+- Node.js >= 22
+- pnpm 10.34.10 (provided by Corepack through the `packageManager` field)
+
+Enable the Corepack shim once if `pnpm` is not on your PATH:
+
+```bash
+corepack enable pnpm
+```
+
+## Workspace layout
+
+```text
+apps/playground/   Next.js App Router documentation site and demo (a workspace consumer)
+packages/core/     Framework-independent grid logic
+packages/react/    React components, hooks and adapters
+packages/themes/   Optional default styles
+```
+
+Every package is private and consumed through workspace dependencies until the first release.
+
+## Scripts
+
+Run these from the repository root; some tests resolve files from the current directory.
+
+| Script       | Command             | Purpose                                                                    |
+| ------------ | ------------------- | -------------------------------------------------------------------------- |
+| Install      | `pnpm install`      | Install and link all workspace packages                                    |
+| Typecheck    | `pnpm typecheck`    | Build workspace packages, then run `typecheck` in every workspace package  |
+| Lint         | `pnpm lint`         | Lint the repository with ESLint flat config                                |
+| Test         | `pnpm test`         | Build workspace packages, then run Vitest unit and integration tests       |
+| Build        | `pnpm build`        | Run `build` in every workspace package                                     |
+| End to end   | `pnpm e2e`          | Real-browser journeys with Playwright; run `pnpm build` first              |
+| Performance  | `pnpm perf`         | The 10,000-row benchmark; see [`docs/performance.md`](docs/performance.md) |
+| Format       | `pnpm format`       | Format files with Prettier                                                 |
+| Check format | `pnpm format:check` | Verify formatting without writing                                          |
+
+Run one test file, or one test by name:
+
+```bash
+pnpm vitest run packages/react/src/components/Grid.sort.test.tsx
+pnpm vitest run packages/react/src/components/Grid.sort.test.tsx -t "part of test name"
+```
+
+## Playground
+
+```bash
+pnpm --filter playground dev
+```
+
+The `dev` script builds the workspace packages first, because packages resolve each other through `dist/`, not `src/`. After changing a package while the server runs, rebuild with `pnpm --filter "./packages/*" run build`. The exception is `@gridly/themes/styles.css`, which is served from `src/`.
+
+The playground imports the library through workspace package exports, as a real consumer would:
+
+- `/`: the landing page.
+- `/docs`: getting started, the guides, the keyboard shortcuts at `/docs/keyboard` and the API reference at `/docs/api`. The pages and sections in the sidebar are listed in `apps/playground/components/docs/docs-pages.ts`.
+- `/playground`: every feature in one 10,000-row grid, with a controlled-state inspector, a theme toggle and CSV import and export.
+
+The playground uses shadcn/ui (Base UI preset) and Tailwind CSS for its own UI only; Gridly has no shadcn or Tailwind dependency.
+
+## Tests
+
+- Vitest runs in the `node` environment by default. Component tests need `// @vitest-environment jsdom` as their first line.
+- jsdom has no layout, so tests that render `Grid` stub `clientHeight` and `clientWidth` so the virtualizer renders rows.
+- `tests/themes-contract.test.ts` requires every `--gridly-*` token to have a default in `packages/themes/src/styles.css` and to be documented in `docs/API.md`.
+- Playwright journeys live in `e2e/` and run against the built playground. See [`docs/agents/testing.md`](docs/agents/testing.md) for what each layer must cover.
+
+## Branches, commits and pull requests
+
+1. Branch from the latest `main`, named `feat/<issue-id>-<short-description>`, `fix/...` or `refactor/...`, for example `feat/grid-001-pnpm-workspace`. One task per branch.
+2. Keep commits focused on that task. Do not add a dependency without agreeing it in the issue first.
+3. Before you open the pull request, run `pnpm lint`, `pnpm typecheck` and `pnpm test`, plus `pnpm build` and `pnpm e2e` when you change UI behavior.
+4. Update `docs/API.md` and the documentation pages when public behavior changes.
+5. Open the pull request against `main` and fill in the template. A maintainer reviews and merges it.
+
+## CI
+
+GitHub Actions run on pull requests and on pushes to `main`: install with a frozen lockfile, lint, typecheck, test, build and the end-to-end journeys. Any failing job fails CI. Dependencies are cached through `actions/setup-node` with `cache: pnpm`.
+
+## License
+
+By contributing, you agree that your contributions are licensed under the [MIT License](LICENSE).

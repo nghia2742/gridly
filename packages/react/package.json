@@ -2,6 +2,17 @@
   "name": "@gridly/react",
   "version": "0.0.0",
   "private": true,
+  "description": "A typed React data grid that edits like a spreadsheet.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nghia2742/gridly.git",
+    "directory": "packages/react"
+  },
+  "homepage": "https://github.com/nghia2742/gridly#readme",
+  "bugs": {
+    "url": "https://github.com/nghia2742/gridly/issues"
+  },
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

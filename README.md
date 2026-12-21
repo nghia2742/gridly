@@ -1,150 +1,119 @@
 # Gridly
 
-Gridly is a reusable React data-grid library with a Next.js playground. The playground is a
-consumer of the library, not the library itself.
+**A typed React data grid that edits like a spreadsheet.** Select, paste, fill, validate and undo, over 10,000 rows.
 
-See `docs/TECH_STACK.md`, `docs/ARCHITECTURE.md` and `docs/ROADMAP.md` for product and technical
-decisions. Agent rules live in `AGENTS.md` and `docs/agents/`.
+[![CI](https://github.com/nghia2742/gridly/actions/workflows/ci.yml/badge.svg)](https://github.com/nghia2742/gridly/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![GitHub stars](https://img.shields.io/github/stars/nghia2742/gridly?style=flat)](https://github.com/nghia2742/gridly/stargazers)
 
-## Workspace layout
+![The Gridly home page: an editable grid of what Gridly can do, beside a checklist of its features](docs/assets/readme-hero.png)
 
-```text
-apps/playground/   Next.js App Router demo (workspace consumer)
-packages/core/     Framework-independent grid logic
-packages/react/    React components, hooks and adapters
-packages/themes/   Optional default styles
+> **Status: pre-release.** Gridly is not on npm yet. Until the first release you use it as workspace packages inside this repository, and the API can still change.
+
+## Features
+
+- **Typed columns.** `GridColumnDef<TData>` checks your columns and cell renderers against your row type.
+- **Validation before your data changes.** A function, a Zod schema or the editor's own rules, plus async checks per column.
+- **Spreadsheet clipboard.** Copy, cut and paste ranges to and from Excel and Google Sheets.
+- **Drag to fill and undo.** Every edit, paste and fill is one undo step.
+- **Bulk-edit forms.** A grid with an editable column is a form: changes stay a draft, invalid cells are listed, and `onSubmit` gets every change at once.
+- **Sorting, filters and column menus.** Resize, pin and reorder columns.
+- **CSV import and export.**
+- **10,000 rows.** Rows are virtualized; see the [performance report](docs/performance.md).
+- **Keyboard and screen readers.** Arrow keys, Enter, F2, Escape and clipboard shortcuts, with grid semantics.
+- **Theming without Tailwind.** One optional stylesheet with `--gridly-*` CSS variables, semantic class names, and a light and a dark theme.
+
+## Quick start
+
+Gridly needs React 19. Inside this repository an app lists the packages as workspace dependencies:
+
+```json
+{
+  "dependencies": {
+    "@gridly/react": "workspace:*",
+    "@gridly/themes": "workspace:*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}
 ```
 
-Workspace packages are published only after the release-preparation work. Until then every package
-is private and consumed through workspace dependencies.
+Pass your rows, your columns, and a function that returns a stable ID for a row:
 
-## Requirements
+```tsx
+"use client";
 
-- Node.js >= 22
-- pnpm 10.34.10 (provided by Corepack via the `packageManager` field)
+import { Grid, type GridColumnDef } from "@gridly/react";
+import "@gridly/themes/styles.css";
 
-Enable the Corepack shim once if `pnpm` is not on your PATH:
+type Member = { id: string; name: string; score: number };
+
+const columns: GridColumnDef<Member>[] = [
+  { id: "name", header: "Name", editable: true, filterable: true },
+  { id: "score", header: "Score", editable: true, editor: "number" },
+];
+
+export function MembersGrid({ initialMembers }: { initialMembers: Member[] }) {
+  return (
+    <Grid
+      data={initialMembers}
+      columns={columns}
+      getRowId={(row) => row.id}
+      onSubmit={({ changedRows }) => saveMembers(changedRows)}
+    />
+  );
+}
+```
+
+- A column reads the field named by its `id`; set `accessorKey` when the field has another name.
+- Because a column is `editable`, the grid is a form: edits stay a draft until the user saves, and Gridly never changes the rows you pass in. Without an editable column it is a read-only table.
+- The stylesheet is optional. Without it the grid works but has almost no styling.
+- In Next.js, render the grid from a `"use client"` file, because some of its props are functions.
+
+## Documentation
+
+The documentation site is part of the playground app. Run it locally:
 
 ```bash
 corepack enable pnpm
-```
-
-## Common scripts
-
-Run these from the repository root:
-
-| Script       | Command             | Purpose                                                                   |
-| ------------ | ------------------- | ------------------------------------------------------------------------- |
-| Install      | `pnpm install`      | Install and link all workspace packages                                   |
-| Typecheck    | `pnpm typecheck`    | Build workspace packages, then run `typecheck` in every workspace package |
-| Lint         | `pnpm lint`         | Lint the repository with ESLint flat config                               |
-| Test         | `pnpm test`         | Build workspace packages, then run Vitest unit and integration tests      |
-| Build        | `pnpm build`        | Run `build` in every workspace package                                    |
-| Format       | `pnpm format`       | Format files with Prettier                                                |
-| Check format | `pnpm format:check` | Verify formatting without writing                                         |
-
-The equivalent recursive forms are `pnpm -r typecheck`, `pnpm -r build`, and so on.
-
-## Playground
-
-```bash
+pnpm install
 pnpm --filter playground dev
 ```
 
-The `dev` script builds the workspace packages first, because the playground reads them from `dist/`.
-After changing a package while the server runs, rebuild with `pnpm --filter "./packages/*" run build`.
+Then open <http://localhost:3000>:
 
-The playground imports the library through workspace package exports, matching how a real consumer
-uses the published package. It now includes a documentation site and interactive lab:
+- `/docs`: getting started, and guides to editing and validation, selection and clipboard, fill and undo, columns, sorting and filtering, custom cells and editors, bulk-edit forms, CSV, controlled state and theming.
+- `/docs/keyboard`: every keyboard shortcut.
+- `/docs/api`: the API reference.
+- `/playground`: every feature in one 10,000-row grid.
 
-- `/` — landing page: a headline that follows the active row of a live grid, pasting from a spreadsheet,
-  10,000 rows, theming and links to every guide.
-- `/docs` — getting started, installation and guides for editing, selection and clipboard, fill and
-  undo, custom cells and editors, columns, sorting and filtering, CSV, controlled state and theming,
-  plus the keyboard shortcuts at `/docs/keyboard` and the API reference at `/docs/api`. The pages
-  and sections in the sidebar are listed in `apps/playground/components/docs/docs-pages.ts`.
-- `/playground` — every feature in one 10,000-row grid: editing with validation, sorting, filtering,
-  column pinning, resizing and reordering, selection, clipboard, drag to fill, undo/redo, a controlled-state inspector, theme toggle and CSV
-  import/export. The status column uses a shadcn `Badge` cell renderer and a shadcn `Select` editor;
-  only visible rows plus overscan are in the DOM.
+In the repository:
 
-The playground uses shadcn/ui (Base UI preset) and Tailwind CSS for its own UI only; Gridly has no
-shadcn/Tailwind dependency.
+- [`docs/API.md`](docs/API.md): the full public API contract.
+- [`docs/performance.md`](docs/performance.md): 10,000-row measurements and how to repeat them.
+- [`docs/ROADMAP.md`](docs/ROADMAP.md): what is done and what comes next.
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): how the packages fit together.
 
-## Styling
+## Packages
 
-Library styling is optional and does not require Tailwind. Import the default stylesheet once in
-your app and override CSS variables or semantic classes from your own CSS:
+| Package          | What it is                                                           |
+| ---------------- | -------------------------------------------------------------------- |
+| `@gridly/react`  | The `Grid` component, `useGridForm`, `GridErrorList` and CSV helpers |
+| `@gridly/core`   | Framework-independent data, selection, clipboard and history logic   |
+| `@gridly/themes` | The optional default stylesheet                                      |
 
-```tsx
-import "@gridly/themes/styles.css";
+The packages are ESM only, and `react` and `react-dom` are peer dependencies. Gridly is built on [TanStack Table](https://tanstack.com/table) and [TanStack Virtual](https://tanstack.com/virtual).
 
-<Grid className="my-grid" data={rows} columns={columns} />;
-```
+## Current limits
 
-The playground imports the stylesheet in `apps/playground/app/layout.tsx` and includes custom-theme
-toggles on the landing page, playground and theming docs page. See `docs/API.md`
-section 24 for semantic class names and `--gridly-*` theme tokens.
+- The grid is always 400 px high and scrolls inside; there is no height prop yet.
+- Rows are virtualized, columns are not.
+- No column hiding, row grouping or formulas.
 
-## Custom cells and editors
+## Contributing
 
-Each column can replace cell content with `cell` and the editing control with `renderEditor` while
-Gridly keeps the `<td>` semantics, selection, focus, keyboard handling, validation and immutable
-`onDataChange` boundary:
+Issues and pull requests are welcome. [`CONTRIBUTING.md`](CONTRIBUTING.md) covers the setup, scripts, tests and pull request workflow. To report a security problem, see [`SECURITY.md`](SECURITY.md).
 
-```tsx
-import type { GridColumnDef } from "@gridly/react";
+## License
 
-type User = {
-  id: string;
-  name: string;
-  status: "active" | "paused";
-};
-
-const columns: GridColumnDef<User>[] = [
-  { id: "name", accessorKey: "name", header: "Name" },
-  {
-    id: "status",
-    accessorKey: "status",
-    header: "Status",
-    editable: true,
-    cell: ({ value }) => <StatusBadge status={String(value)} />,
-    renderEditor: ({ value, error, commit, cancel }) => (
-      <StatusEditor value={String(value)} error={error} onCommit={commit} onCancel={cancel} />
-    ),
-  },
-];
-```
-
-Custom renderers receive typed `row: TData`, `value`, stable IDs, column metadata and state flags;
-custom editors must be on `editable: true` columns and receive `commit`/`cancel` plus validation
-`error`. Invalid commits keep the editor open and render an accessible error; grid shortcuts ignore
-keys originating inside a custom editor. The `/playground` route demonstrates this with
-shadcn `Badge` and `Select`. See `docs/API.md` section 25 for the full contract.
-
-## Controlled and uncontrolled state
-
-`activeCell`, `cellSelection`, `sorting`, `columnFilters`, `columnSizing`, `columnPinning` and
-`columnOrder` each support controlled and uncontrolled ownership without dual writes. Pass the controlled prop to make your state
-authoritative (Gridly only proposes changes via `on*Change`); omit it and optionally pass a
-`default*` prop to let Gridly own the state:
-
-```tsx
-import { useState } from "react";
-import { Grid, type GridSortingState } from "@gridly/react";
-
-const [sorting, setSorting] = useState<GridSortingState>([]);
-
-<Grid data={users} columns={columns} sorting={sorting} onSortingChange={setSorting} />;
-```
-
-Callbacks always receive the complete next value, and rejecting an update is as simple as not
-writing the controlled prop back. `data` remains consumer-authoritative via `data` +
-`onDataChange` with no internal writable copy. See `docs/API.md` section 26 for all props, types,
-defaults and edge behavior.
-
-## CI
-
-GitHub Actions run on pull requests and on pushes to `main`: install with a frozen lockfile, lint,
-typecheck, test and build. A failing typecheck or test fails CI. Dependencies are cached through
-`actions/setup-node` with `cache: pnpm`.
+[MIT](LICENSE) © 2026 nghia2742
