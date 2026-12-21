@@ -40,4 +40,6 @@ GRID-038,Verify and document the bulk-edit form flow,Quality,P0,Test,"GRID-026, 
 GRID-039,Give the default theme its own color palette,Library API,P1,Quality,GRID-021,issues/grid-039-give-the-default-theme-its-own-color-palette.md
 GRID-040,Make Grid a form when a column is editable,Library API,P0,Feature,"GRID-036, GRID-037",issues/grid-040-make-grid-a-form-when-a-column-is-editable.md
 GRID-041,Remove the strict edit policy,Editing,P1,Quality,GRID-040,issues/grid-041-remove-the-strict-edit-policy.md
+GRID-042,Add a validation examples docs page,Editing,P2,Docs,"GRID-037, GRID-040",issues/grid-042-add-a-validation-examples-docs-page.md
 GRID-043,Show the GitHub repository and star count on the site,Release Prep,P2,Docs,GRID-030,issues/grid-043-show-the-github-repository-and-star-count-on-the-site.md
+GRID-044,Rewrite the README and add open-source repository files,Release Prep,P1,Docs,"GRID-030, GRID-043",issues/grid-044-rewrite-the-readme-and-add-open-source-repository-files.md

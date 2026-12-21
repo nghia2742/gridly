@@ -2,6 +2,15 @@
   "name": "gridly-workspace",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nghia2742/gridly.git"
+  },
+  "homepage": "https://github.com/nghia2742/gridly#readme",
+  "bugs": {
+    "url": "https://github.com/nghia2742/gridly/issues"
+  },
   "packageManager": "pnpm@10.34.10",
   "engines": {
     "node": ">=22"

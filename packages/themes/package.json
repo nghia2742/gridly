@@ -2,6 +2,17 @@
   "name": "@gridly/themes",
   "version": "0.0.0",
   "private": true,
+  "description": "The optional default stylesheet for Gridly.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nghia2742/gridly.git",
+    "directory": "packages/themes"
+  },
+  "homepage": "https://github.com/nghia2742/gridly#readme",
+  "bugs": {
+    "url": "https://github.com/nghia2742/gridly/issues"
+  },
   "type": "module",
   "exports": {
     "./styles.css": "./src/styles.css"

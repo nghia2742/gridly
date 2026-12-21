@@ -1,0 +1,40 @@
+name: Bug report
+description: Something in Gridly does not work as documented.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for the report. Please check the [open issues](https://github.com/nghia2742/gridly/issues) first.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The smallest grid setup and the clicks or keys that show the problem.
+      placeholder: |
+        1. Columns: ...
+        2. Select a cell and press ...
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: commit
+    attributes:
+      label: Gridly commit
+      description: The commit or branch you are on (`git rev-parse --short HEAD`).
+  - type: input
+    id: environment
+    attributes:
+      label: Browser, OS and React version
+      placeholder: Chrome 149, Windows 11, React 19.3.1
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: Console errors, screenshots or a link to a reproduction.
