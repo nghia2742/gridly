@@ -58,6 +58,17 @@ describe("exportCsv", () => {
     expect(csv.split("\n").length).toBe(2);
   });
 
+  it("leaves out hidden columns, unless asked to include them", () => {
+    const columnVisibility = { age: false };
+    expect(exportCsv(users, columns, { columnVisibility })).toBe("Name\nAlpha\nBeta");
+    expect(exportCsv(users, columns, { columnVisibility, includeHiddenColumns: true })).toBe(
+      "Name,Age\nAlpha,30\nBeta,41",
+    );
+    expect(exportCsv(users, columns, { columnVisibility: { name: true } })).toBe(
+      "Name,Age\nAlpha,30\nBeta,41",
+    );
+  });
+
   it("preserves row order and accesses fields through accessorKey fallback", () => {
     const csv = exportCsv(users, [{ id: "name" }, { id: "age" }]);
     const lines = csv.split("\n");

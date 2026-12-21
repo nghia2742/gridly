@@ -53,7 +53,7 @@ Only `id` is required in a column definition. A column is read-only until it set
 | `data`, `columns`, `getRowId`, `className`, `overscan`, `rowHeight`, `height` | Section 14 |
 | `onSubmit`, `actions`, `renderActions` | Section 36 |
 | `form`, `onDataChange` | Only through `useGridForm(...).gridProps` (section 30); section 36 says why you do not pass them yourself |
-| `activeCell`, `cellSelection`, `sorting`, `columnFilters`, `columnSizing`, `columnPinning`, `columnOrder`, each with its `default*` and `on*Change` props | Section 26 |
+| `activeCell`, `cellSelection`, `sorting`, `columnFilters`, `columnSizing`, `columnPinning`, `columnOrder`, `columnVisibility`, each with its `default*` and `on*Change` props | Section 26 |
 
 There are no grid-wide switches for editing, sorting, filtering or the clipboard. Editing, sorting, filtering, pinning, resizing and reordering are set per column with `editable`, `sortable`, `filterable`, `pinnable`, `resizable` and `reorderable`.
 
@@ -63,7 +63,7 @@ Only add an option when its behavior, default, and controlled/uncontrolled seman
 
 ## 4. Controlled and uncontrolled behavior (GRID-023)
 
-Implemented in GRID-023 (full prop/type contract in section 26). The controllable state domains are `activeCell`, `cellSelection`, `sorting`, `columnFilters`, `columnSizing`, `columnPinning` and `columnOrder`:
+Implemented in GRID-023 (full prop/type contract in section 26). The controllable state domains are `activeCell`, `cellSelection`, `sorting`, `columnFilters`, `columnSizing`, `columnPinning`, `columnOrder` and `columnVisibility`:
 - **Controlled:** pass the domain's prop (any defined value, including `null` or `[]`). The consumer's prop is authoritative; Gridly never writes an internal copy and only proposes the next complete value through the matching `on<Domain>Change` callback. If the consumer rejects or delays the update, the UI remains on the controlled prop value.
 - **Uncontrolled:** omit the controlled prop; Gridly owns internal state seeded from the matching `default<Domain>` prop. Interactions update the UI and still call the matching `on<Domain>Change` callback to report the new value.
 - **No dual ownership:** when a controlled prop is provided, its `default*` counterpart is ignored. Switching a domain from uncontrolled to controlled (or back) mid-session is not supported; remount the Grid when changing mode.
@@ -266,7 +266,7 @@ Dialect (`parseCsv` / `serializeCsv` in `@niano/gridly-core`, mirroring the TSV 
 - `serializeCsv` wraps fields containing comma, LF, CR, `"`, or leading/trailing whitespace in doubled quotes; rows join with LF, no trailing LF; `parseCsv(serializeCsv(x))` round-trips supported values (fields containing CR excepted, see normalization above).
 
 React helpers exported from `@niano/gridly`:
-- `exportCsv(rows, columns, options?)` exports exactly the rows passed, in order — pass the source `data` prop to export source data, or a displayed snapshot to export the currently displayed rows (explicit semantics: the argument is the row set). The header row (column `header` text falling back to the column id; empty-string headers also fall back) is included by default; `includeHeader: false` omits it. Cells serialize null/undefined as empty, plain objects as JSON, everything else as `String(value)`; fields resolve through `accessorKey` falling back to the column id. A valid `Date` serializes as ISO 8601 (`toISOString()`, so it reads back with `csvParsers.isoDate`), an invalid `Date` as empty; booleans as `true`/`false` (read back with `csvParsers.boolean`). Limitations: `Map`/`Set` as `{}` (unsupported shapes), circular objects serialize as empty.
+- `exportCsv(rows, columns, options?)` exports exactly the rows passed, in order — pass the source `data` prop to export source data, or a displayed snapshot to export the currently displayed rows (explicit semantics: the argument is the row set). The header row (column `header` text falling back to the column id; empty-string headers also fall back) is included by default; `includeHeader: false` omits it. `columnVisibility` and `includeHiddenColumns` leave out hidden grid columns (section 29). Cells serialize null/undefined as empty, plain objects as JSON, everything else as `String(value)`; fields resolve through `accessorKey` falling back to the column id. A valid `Date` serializes as ISO 8601 (`toISOString()`, so it reads back with `csvParsers.isoDate`), an invalid `Date` as empty; booleans as `true`/`false` (read back with `csvParsers.boolean`). Limitations: `Map`/`Set` as `{}` (unsupported shapes), circular objects serialize as empty.
 - `importCsv(text, columns, options?)` returns a preview instead of throwing: `{ ok, errors, rows, header }`. With `hasHeaderRow: true` the first row is validated against the column count (error at row 1) and excluded from data rows; a header-only document imports zero rows; an empty document imports zero rows unless a header row is required (document-level error, `row: null`). Every data row must have exactly `columns.length` fields; ragged rows are rejected all-or-nothing (`ok: false`, `rows: null`) with row-indexed errors carrying `expected N fields, found M`. Error `row` numbers are 1-based logical CSV rows (header row counted when present); quoted cells containing newlines mean the number is the logical row, not a byte line offset. Cells map positionally to columns in declaration order, keyed by the column field (`accessorKey` falling back to column id). Text is converted per column: `options.parsers[column.id]` (a `CsvParser`, `(text: string) => unknown`) when given; otherwise columns with `editor: "number"` convert to numbers exactly like pasted text (`prepareCellValue(..., "paste")`: blank or non-numeric text is invalid); otherwise the cell stays a string. A parser reports invalid text by throwing an `Error`; its message is used. A cell that cannot be converted keeps its raw text in `rows` and adds `{ row, column, message }` to `errors` (`column` is the column id; structural errors have no `column`) instead of rejecting the import, mirroring paste, so a form can show the cell as invalid. Consequently `ok` is true when the document is well formed even if `errors` is not empty; check `errors.length` to require a clean import. Values a column `validate`/`schema` rejects after conversion are not import errors: the form reports them. `rows` is typed `Array<Record<string, unknown>>`. `csvParsers` ships `number` (finite, non-blank), `boolean` (`true`/`false`, case-insensitive) and `isoDate` (`YYYY-MM-DD` read as UTC, or a date-time with `Z`/offset; real calendar days only; returns `Date`); each throws on invalid text. Parsers also receive blank text, so for optional columns wrap them, e.g. `(t) => (t === "" ? null : csvParsers.isoDate(t))`. Columns without an `editor` stay text on import (paste infers a number from the existing value; import has none). Duplicate column fields collapse last-wins in the mapped records. Quoted commas and escaped quotes survive import.
 
 ## 24. Styling and theme tokens contract (GRID-021)
@@ -300,6 +300,8 @@ Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exp
 | `gridly-column-menu-section` | Sort, filter, pin, order or width group in the menu |
 | `gridly-column-menu-title` | Title of a menu group, and the position of the column in the order group |
 | `gridly-column-menu-item` | Button in the column menu |
+| `gridly-column-menu-columns` | Scrollable list of columns with checkboxes in the column menu |
+| `gridly-column-menu-check` | One column's checkbox row in that list |
 | `gridly-resize-handle` | Drag handle on the edge of a header cell; `data-edge` is `left` or `right`, `data-resizing` is set during a drag |
 | `gridly-header-icon` | Icon before the header text (`icon` on the column) |
 | `gridly-pin-shadow` | Shadow strip where columns scroll under a pinned one; `data-edge` is `left` or `right` |
@@ -411,7 +413,7 @@ Public types exported from `@niano/gridly`:
 - `GridColumnDef<TData = unknown>` extends `GridColumnMeta` and adds:
   - `cell?: (context: GridCellContext<TData>) => ReactNode` — custom cell content; when absent the raw cell value renders as before.
   - `renderEditor?: (context: GridEditorContext<TData>) => ReactNode` — custom editor for `editable: true` columns; takes precedence over the built-in editor kind.
-- `GridColumnMeta` — non-renderer metadata (`id`, `accessorKey`, `header`, `editable`, `filterable`, `sortable`, `pinnable`, `resizable`, `width`, `minWidth`, `maxWidth`, `editor`, `schema`, `validate`).
+- `GridColumnMeta` — non-renderer metadata (`id`, `accessorKey`, `header`, `editable`, `filterable`, `sortable`, `pinnable`, `hideable`, `resizable`, `width`, `minWidth`, `maxWidth`, `editor`, `schema`, `validate`).
 
 ### Cell context
 
@@ -477,13 +479,14 @@ Gridly supports predictable single-owner control for seven state domains. Each d
 | Column widths | `columnSizing?: GridColumnSizingState` | `defaultColumnSizing?: GridColumnSizingState` | `onColumnSizingChange?: (next: GridColumnSizingState) => void` | `{}` |
 | Pinned columns | `columnPinning?: GridColumnPinningState` | `defaultColumnPinning?: GridColumnPinningState` | `onColumnPinningChange?: (next: GridColumnPinningState) => void` | `{ left: [], right: [] }` |
 | Column order | `columnOrder?: GridColumnOrderState` | `defaultColumnOrder?: GridColumnOrderState` | `onColumnOrderChange?: (next: GridColumnOrderState) => void` | `[]` |
+| Column visibility | `columnVisibility?: GridColumnVisibilityState` | `defaultColumnVisibility?: GridColumnVisibilityState` | `onColumnVisibilityChange?: (next: GridColumnVisibilityState) => void` | `{}` |
 
 Public state types exported from `@niano/gridly`:
 
 - `CellAddress = { rowId: string; columnId: string }` (re-exported from `@niano/gridly-core`).
 - `GridSort = { id: string; desc: boolean }`; `GridSortingState = GridSort[]`.
 - `GridColumnFilter = { id: string; value: unknown }`; `GridColumnFiltersState = GridColumnFilter[]`.
-- `GridColumnSizingState = Record<string, number>`; `GridColumnPinningState = { left: string[]; right: string[] }`; `GridColumnOrderState = string[]`.
+- `GridColumnSizingState = Record<string, number>`; `GridColumnPinningState = { left: string[]; right: string[] }`; `GridColumnOrderState = string[]`; `GridColumnVisibilityState = Record<string, boolean>` (`false` hides).
 - `GridCellSelectionRange = { anchorRowId: string; anchorColumnId: string; focusRowId: string; focusColumnId: string; operation?: "include" | "exclude" }`; `GridCellSelectionState = GridCellSelectionRange[]`.
 
 ### Ownership and update behavior
@@ -572,7 +575,7 @@ function ControlledGrid({ users, columns }: Props) {
 
 ## 29. Column menu, widths, pinning and order
 
-- **Menu:** the button at the right of a header opens a panel with the settings of that column: sort, filter, pin, order and width. A setting is left out when the column does not allow it (`sortable`, `pinnable`, `reorderable` and `resizable` default to true, `filterable` to false); with none left there is no button. Sort and pin choices close the menu. Escape or Enter in the filter closes it too, and focus returns to the button. A press outside closes it and leaves focus alone.
+- **Menu:** the button at the right of a header opens a panel with the settings of that column: sort, filter, pin, order, columns (hide) and width. A setting is left out when the column does not allow it (`sortable`, `pinnable`, `reorderable`, `hideable` and `resizable` default to true, `filterable` to false); with none left there is no button. Sort and pin choices close the menu. Escape or Enter in the filter closes it too, and focus returns to the button. A press outside closes it and leaves focus alone.
 - **Header:** clicking the header text still sorts. An icon shows that a column is filtered, and a shadow marks the edge of the pinned columns. The button's accessible name says both.
 - **Filtering:** a typed filter keeps rows whose value contains the text, ignoring case. It also works on numbers.
 - **Widths:** columns have fixed widths and no longer follow their content. The width is `columnSizing[id]`, else `width`, else 160 px, kept between `minWidth` (default 60) and `maxWidth`. When the columns are narrower than the grid, the last column that is not pinned right takes the remaining space. Text that does not fit is cut off with an ellipsis (stylesheet).
@@ -583,7 +586,11 @@ function ControlledGrid({ users, columns }: Props) {
 - **Order:** drag a header with a mouse or pen to move its column. A line shows where it lands, and the order changes on release. Escape, the window losing focus, or a change of `data` or of the columns ends the drag without a move. A press without a drag still sorts. Near an edge the grid scrolls sideways. Touch keeps scrolling the grid; "Move left" and "Move right" in the menu work for touch and keyboard, and the menu stays open between steps.
 - **Order state:** `columnOrder` lists column IDs. Columns it does not list follow in the order of `columns`, and unknown IDs are ignored. `onColumnOrderChange` is called once per move with the whole order. Pinned columns only change places on their own side, which is reported through `onColumnPinningChange`; a move never pins or unpins. A column with `reorderable: false` cannot be moved itself, but other columns can be moved past it.
 - **After a move:** keyboard movement, copy, paste and fill follow the new order. The active cell stays on its column. A selected range keeps its corner cells and covers the columns now between them. Undo does not cover the column order, and `exportCsv` follows the `columns` it is given.
-- There is no column hiding.
+- **Hiding:** the menu's "Columns" section has "Hide column" and a checkbox per column. The list is how a hidden column comes back, so it works without that column's header; it stays open between toggles, and hiding the menu's own column closes it and moves focus to the next shown column's button. `hideable: false` (default true) keeps a column from being hidden from the menu. At least one column stays visible: the last shown column cannot be hidden from the menu, and when the state hides every column, the first one in `columns` is shown anyway (the state itself is not changed).
+- **Visibility state:** `columnVisibility` / `defaultColumnVisibility` / `onColumnVisibilityChange` hold a `Record<columnId, boolean>` (`GridColumnVisibilityState`): `false` hides, a column that is missing or `true` is shown, unknown IDs are ignored. `onColumnVisibilityChange` receives the whole state. It does not change `columnOrder`, `columnPinning` or `columnSizing`: a hidden column keeps its place, side and width for when it returns.
+- **Hidden columns and cells:** a hidden column is not rendered, so everything that works by displayed position skips it: arrow keys, Shift+arrow, Tab, paste (a pasted block continues in the next shown column), fill, copy and cut (shown columns of the range only; hidden cells are never cut). A selected range keeps its corners; when a corner column hides it moves to the nearest shown column inside the range, and a range left with no shown column is removed, reported through `onCellSelectionChange`. An active cell in a hidden column is dropped as for a filtered-out row (uncontrolled state is cleared; a controlled one is left to its owner). Undo and redo still change hidden cells; focus then goes to the first changed shown cell. Validation, `form.changes` and `form.errors` cover hidden columns too.
+- **Going to a hidden cell:** `form.goToCell` (section 33) on a cell in a hidden column shows the column again through `onColumnVisibilityChange`, then goes to the cell. A controlled owner can keep the column hidden; nothing then moves. It returns false only when the cell is not in the data, or its row is hidden and there are no filters to clear.
+- **CSV:** `exportCsv(rows, columns, { columnVisibility })` leaves out the columns the state hides; `includeHiddenColumns: true` keeps them. Without `columnVisibility` every column given is exported, as before.
 
 ## 30. Bulk-edit form: `useGridForm` (GRID-032)
 
@@ -646,6 +653,7 @@ In a grid that gets `gridProps` from `useGridForm`:
 - **`GridErrorList`** shows the number of errors in a `role="status"` line and a button per error, "Row 4, Qty: Invalid number". Row numbers count from 1 in `form.data` order; column names come from `header` text, else the column ID. Errors are in data order, then column order, and include rows hidden by a filter. Props: `form`, `limit` (default 100: later errors are counted but not listed, so a large paste stays fast) and `className`.
 - **Going to an error:** the button calls `form.goToCell({ rowId, columnId })`. The grid selects the cell, makes it active, focuses it and scrolls it into view, also when its row was outside the rendered rows.
 - **Hidden rows:** when the column filters hide the row, the grid clears them first, through `onColumnFiltersChange` like any other filter change, and then goes to the cell. A controlled owner can keep its filters; nothing then moves and focus stays where it was. The cleared filters are not restored afterwards.
+- **Hidden columns:** a cell in a hidden column shows the column again first (section 29).
 - **`form.goToCell`** returns false when no grid shows the form, the cell is not in the data, or its row is hidden and there are no column filters to clear. It can also be called from your own error UI.
 
 ## 34. Submitting a form (GRID-036)

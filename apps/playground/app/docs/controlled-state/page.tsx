@@ -65,6 +65,13 @@ const domains = [
     "{ left: [], right: [] }",
   ],
   ["Column order", "columnOrder", "defaultColumnOrder", "onColumnOrderChange", "[]"],
+  [
+    "Column visibility",
+    "columnVisibility",
+    "defaultColumnVisibility",
+    "onColumnVisibilityChange",
+    "{}",
+  ],
 ];
 
 export default function ControlledStateDocsPage() {

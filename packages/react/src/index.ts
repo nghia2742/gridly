@@ -13,6 +13,7 @@ export type {
   GridColumnPinningState,
   GridColumnSchema,
   GridColumnSizingState,
+  GridColumnVisibilityState,
   GridEditorContext,
   GridEditorRenderer,
   GridSort,

@@ -191,7 +191,7 @@ export default function CompareDocsPage() {
             between minor versions until 1.0.
           </li>
           <li>
-            <strong>Fewer features than AG Grid.</strong> There is no column hiding, row grouping,
+            <strong>Fewer features than AG Grid.</strong> There is no row grouping,
             pivoting or formulas, and the built-in editors are text and number; anything else is a
             custom editor. AG Grid Enterprise lists row grouping, pivot tables and a server-side
             row model among its features.

@@ -21,6 +21,13 @@ export interface ColumnMenuProps {
   pin?: { value: PinSide | null; onChange: (value: PinSide | null) => void };
   /** Absent when the column cannot be moved. `index` counts from 0 among `count` columns. */
   move?: { index: number; count: number; onMove: (step: -1 | 1) => void };
+  /** Absent when the column cannot be hidden. */
+  hide?: { disabled: boolean; onHide: () => void };
+  /** Every column with its visibility. Always present: it is how hidden columns come back. */
+  columns?: {
+    items: { id: string; name: string; visible: boolean; disabled: boolean }[];
+    onToggle: (id: string, visible: boolean) => void;
+  };
   /** Absent when the column cannot be resized. */
   width?: { value: number; onChange: (value: number) => void; onReset: () => void };
 }
@@ -104,6 +111,8 @@ export function ColumnMenu({
   filter,
   pin,
   move,
+  hide,
+  columns,
   width,
 }: ColumnMenuProps) {
   const panelRef = useRef<HTMLDivElement>(null);
@@ -268,6 +277,34 @@ export function ColumnMenu({
           <span role="status" className="gridly-column-menu-title">
             {`Position ${move.index + 1} of ${move.count}`}
           </span>
+        </Section>
+      ) : null}
+      {hide || columns ? (
+        // Stays open, so several columns can be shown or hidden.
+        <Section title="Columns">
+          {hide ? (
+            <Item icon="hide" disabled={hide.disabled} onClick={hide.onHide}>
+              Hide column
+            </Item>
+          ) : null}
+          {columns ? (
+            <div className="gridly-column-menu-columns">
+              {columns.items.map((item) => (
+                <label key={item.id} className="gridly-column-menu-check">
+                  <input
+                    type="checkbox"
+                    checked={item.visible}
+                    // Not `disabled`: that would drop the focus when the last column is left.
+                    aria-disabled={item.disabled || undefined}
+                    onChange={(event) => {
+                      if (!item.disabled) columns.onToggle(item.id, event.target.checked);
+                    }}
+                  />
+                  {item.name}
+                </label>
+              ))}
+            </div>
+          ) : null}
         </Section>
       ) : null}
       {width ? (

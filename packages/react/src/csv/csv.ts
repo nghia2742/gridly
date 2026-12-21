@@ -1,5 +1,5 @@
 import { parseCsv, serializeCsv } from "@niano/gridly-core";
-import type { GridColumnMeta } from "../components/types.js";
+import type { GridColumnMeta, GridColumnVisibilityState } from "../components/types.js";
 import { prepareCellValue } from "../editing/cellValue.js";
 
 /**
@@ -50,6 +50,10 @@ export interface CsvImportOptions {
 export interface CsvExportOptions {
   /** Emit a header row built from column headers (falling back to column ids). Default true. */
   includeHeader?: boolean;
+  /** The grid's `columnVisibility`: columns it hides (`false`) are left out unless `includeHiddenColumns` is set. */
+  columnVisibility?: GridColumnVisibilityState;
+  /** Export the columns `columnVisibility` hides too. Default false. */
+  includeHiddenColumns?: boolean;
 }
 
 /** Ready-made parsers for `CsvImportOptions.parsers`. Each throws on text it cannot read. */
@@ -135,9 +139,12 @@ function cellText(value: unknown): string {
  */
 export function exportCsv<TData>(
   rows: TData[],
-  columns: readonly GridColumnMeta[],
+  allColumns: readonly GridColumnMeta[],
   options?: CsvExportOptions,
 ): string {
+  const hidden = options?.includeHiddenColumns === true ? undefined : options?.columnVisibility;
+  const columns =
+    hidden === undefined ? allColumns : allColumns.filter((column) => hidden[column.id] !== false);
   const includeHeader = options?.includeHeader ?? true;
   const matrix: string[][] = [];
   if (includeHeader) {

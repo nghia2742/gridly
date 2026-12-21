@@ -12,6 +12,8 @@ const ICONS = {
   moveLeft: { line: "M13 8H3.5M7 4.5 3.5 8 7 11.5" },
   moveRight: { line: "M3 8h9.5M9 4.5 12.5 8 9 11.5" },
   reset: { line: "M2.5 3v10M13.5 3v10M5 8h6M6.5 6 4.5 8l2 2M9.5 6l2 2-2 2" },
+  // An eye with a slash.
+  hide: { line: "M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8zM3 13 13 3" },
   clear: { line: "m4 4 8 8M12 4l-8 8" },
 } satisfies Record<string, { line?: string; solid?: string }>;
 

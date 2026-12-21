@@ -433,6 +433,28 @@
   background-color: var(--gridly-color-selection-bg);
 }
 
+.gridly-column-menu-columns {
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.gridly-column-menu-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  cursor: pointer;
+}
+
+.gridly-column-menu-check:hover {
+  background-color: var(--gridly-color-row-hover-bg);
+}
+
+.gridly-column-menu-check:has(input[aria-disabled="true"]) {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .gridly-header-sort {
   display: inline-flex;
   align-items: center;
