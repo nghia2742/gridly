@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Grid, type CellAddress, type GridColumnDef } from "@gridly/react";
+import { HeroChecklist } from "./hero-checklist";
 
 type Ability = {
   id: string;
@@ -114,38 +115,52 @@ export function HomeHero() {
       aria-label="Gridly overview"
       className="cell-corner overflow-x-clip rounded-lg [--cell-opacity:0.16] bg-hero p-2 text-hero-foreground sm:p-3"
     >
-      <div className="px-1 pt-7 pb-8 sm:px-2 lg:pt-10">
-        <h1 className="site-enter text-[10vw] sm:text-[clamp(3.25rem,8.6vw,7.75rem)] leading-[1.08] font-bold tracking-[-0.05em]">
-          <span className="block">A React grid</span>{" "}
-          <span className="block whitespace-nowrap">
-            you can{" "}
-            <span className="headline-cell">
-              <span key={headlineRowId} className="headline-cell-word">
-                {headlineRow?.verb}
+      <div className="px-1 pt-7 pb-8 sm:px-2 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(380px,430px)] lg:items-center lg:gap-x-12 lg:pt-10 xl:gap-x-20">
+        {/* On wide screens the headline is sized to its column, so the longest verb still fits beside the clipboard. */}
+        <div className="min-w-0 @container">
+          <h1 className="site-enter text-[10vw] sm:text-[clamp(3.25rem,8.6vw,7.75rem)] lg:text-[min(7.75rem,11cqi)] leading-[1.08] font-bold tracking-[-0.05em]">
+            <span className="block">A React grid</span>{" "}
+            <span className="block whitespace-nowrap">
+              you can{" "}
+              <span className="headline-cell">
+                <span key={headlineRowId} className="headline-cell-word">
+                  {headlineRow?.verb}
+                </span>
               </span>
             </span>
-          </span>
-        </h1>
-        <div className="site-enter site-enter-delay-1 mt-7 flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
-          <p className="max-w-[46ch] text-lg text-pretty leading-normal">
+          </h1>
+          <p className="site-enter site-enter-delay-1 mt-7 max-w-[46ch] text-lg text-pretty leading-normal">
             It works like a spreadsheet and checks every value before your data changes. Click a row
             to see what it does, then try it on the scores.
           </p>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-            <Link
-              href="/docs"
-              className="inline-flex min-h-12 items-center rounded-lg bg-primary-foreground px-5 text-base font-semibold text-primary transition-colors hover:bg-primary-foreground/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hero-foreground active:translate-y-px"
-            >
+          <div className="site-enter site-enter-delay-1 mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
+            <Link href="/docs" className="hero-cta">
               Get started
+              <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className="hero-cta-arrow">
+                <path
+                  d="M3 8h9.5M8.5 3.5 13 8l-4.5 4.5"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
             </Link>
-            <Link
-              href="/playground"
-              className="rounded-sm text-base font-semibold underline underline-offset-4 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-hero-foreground"
-            >
+            <Link href="/playground" className="hero-cta-secondary">
               Try 10,000 rows
+              <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className="hero-cta-arrow">
+                <path
+                  d="M3 8h9.5M8.5 3.5 13 8l-4.5 4.5"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
             </Link>
           </div>
         </div>
+        <HeroChecklist className="site-enter site-enter-delay-2 hidden lg:block" />
       </div>
       <div
         data-ui
