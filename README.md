@@ -82,6 +82,8 @@ pnpm install
 pnpm --filter playground dev
 ```
 
+You need Node 22 or later. `corepack enable pnpm` installs the pnpm version the repository pins; if it fails with `EPERM` (on Windows it writes to the Node.js folder), run it from an administrator terminal or install pnpm with `npm install -g pnpm@10`.
+
 Then open <http://localhost:3000>:
 
 - `/docs`: getting started, and guides to editing and validation, selection and clipboard, fill and undo, columns, sorting and filtering, custom cells and editors, bulk-edit forms, CSV, controlled state and theming.
