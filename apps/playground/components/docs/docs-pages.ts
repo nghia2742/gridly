@@ -250,6 +250,11 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
             keywords: "validateAsync unique",
           },
           {
+            id: "undo-and-redo-buttons",
+            title: "Undo and redo buttons",
+            keywords: "form.undo form.redo canUndo canRedo toolbar history",
+          },
+          {
             id: "large-pastes",
             title: "Large pastes",
             keywords: "performance 10,000 rows speed",

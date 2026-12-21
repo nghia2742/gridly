@@ -35,6 +35,7 @@ export type {
   GridCellError,
   GridServerError,
   GridSubmission,
+  GridHistoryOutcome,
   GridSubmitOutcome,
   GridSubmitResult,
   GridForm,

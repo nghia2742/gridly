@@ -248,7 +248,7 @@ Selection's single authoritative owner is TanStack Table V9 `cellSelectionFeatur
 - **Dragging past the visible cells (#62):** while the button is held near or beyond an edge, the grid scrolls in that direction, faster further out, and the range follows. The anchor may leave the DOM. Inside the grid only a move of at least 12 px towards the edge counts, so selecting sideways along the last visible row does not scroll. Releasing the button, the window losing focus, or a new `data`, `sorting` or `columnFilters` value stops it.
 - Keyboard extend: Shift+Arrow extends the active range's focus corner keeping its anchor (`table.extendCellSelection`), guarded against IME composition and scoped to the grid root so inputs elsewhere are not hijacked.
 - Selection and focus remain distinct owners: V9 owns selection; the Gridly interaction layer owns the active cell. Mouse presses, arrow keys and Enter update both; a range selection, Shift+Arrow or a controlled value can still make them differ.
-- **Semantics (GRID-024):** the `<table>` has `role="grid"`, `aria-multiselectable` and `aria-rowcount` (header plus displayed rows); rows have `role="row"` and `aria-rowindex`; cells have `role="gridcell"` and `aria-selected`. Known limitation: there is no prop for the grid's accessible name yet.
+- **Semantics (GRID-024):** the `<table>` has `role="grid"`, `aria-multiselectable` and `aria-rowcount` (header plus displayed rows); rows have `role="row"` and `aria-rowindex`; cells have `role="gridcell"` and `aria-selected`. The grid's accessible name comes from the `aria-label` and `aria-labelledby` props of `Grid` (both strings), which are set on the `<table>`. `aria-labelledby` is an element ID and wins over `aria-label`, as in HTML. With neither, the table has no accessible name: Gridly adds no default text, because any default would be wrong for most apps and would read the same for every grid on a page.
 - **Native text selection is off on data cells** (inline `user-select: none`), so a drag highlights cells and not their text. It works without the stylesheet. Editors and filter inputs keep normal text selection; a cell renderer can set `user-select: text` on its own content.
 - Sorting/filtering/column reorder keep corners pinned by stable ids and recompute what sits between (V9); hiding a corner column makes the range inert until reshown. A new `data` array resets the selection (V9 default), except after a drag to fill (section 28). `Grid` has no prop to turn this off; a controlled `cellSelection` can reject the reset. Controlled/uncontrolled ownership is documented in section 26.
 
@@ -554,7 +554,10 @@ function ControlledGrid({ users, columns }: Props) {
 - **Data changed by the consumer:** before each step, every cell it touches is compared (`Object.is`) with the value the step expects.
   - If any cell holds another value, or its row or column is gone, nothing is written. The grid shows an error (`role="alert"`) and drops that step; older steps stay available.
   - Replacing `data` with equal values keeps history usable. Object values such as `Date` only match while they are the same object.
-- History belongs to the mounted grid. Give `Grid` a new `key` to start with an empty history. There are no undo/redo props or buttons yet.
+- History belongs to the form that the grid runs (section 30), so it survives a remount of `Grid` but not a remount of the component that calls `useGridForm`. `Grid` has no undo buttons of its own: use `form.undo()` and `form.redo()` (below).
+- **`form.undo()` and `form.redo()`** step through the same history as the keyboard shortcuts, with the same checks, and return a `GridHistoryOutcome` the way `submit()` returns a `GridSubmitOutcome`: `{ status: "applied" }`, `{ status: "empty" }` (nothing to step), `{ status: "conflict" }` (the data changed; that step was dropped and the grid shows its error, as for the shortcut) or `{ status: "unmounted" }` (no grid shows the form). They are synchronous.
+- **`form.canUndo` and `form.canRedo`** say whether the history holds a step, and the form renders again when that changes, so they can drive `disabled` on buttons. They do not compare the step with the data: `reset` and new data keep the history, so a step that no longer fits is found out by `undo()`, which then returns `conflict` or `empty`.
+- **Why the form owns the history (design choice):** the grid still does the work, because it knows the visible rows, focus and selection, and registers a step function with the form as it does for `goToCell`. The form holds the `TransactionHistory` so `canUndo` and `canRedo` exist before and after the grid mounts. `GridHistoryOutcome` is the one name added beyond `undo`, `redo`, `canUndo` and `canRedo`; a plain boolean could not tell an empty history from a conflict. Unlike the keyboard shortcut, a button click does not move focus into the grid.
 
 ## 28. Drag to fill (#57)
 
@@ -608,7 +611,8 @@ function ProductsForm({ products }: { products: Product[] }) {
 - **`isDirty`** is `changes.length > 0`.
 - **`errors`** lists `{ rowId, columnId, message, source }` for cells whose value is invalid (section 31) cells `validateAsync` rejected (section 35) and cells `onSubmit` rejected (section 34).
 - **`gridProps.form`** connects the grid to the form (section 31). Its contents are not public API.
-- **`reset()`** drops the draft. `reset(nextData)` also makes `nextData` the new original data. Undo history in the grid is not cleared; a step that no longer fits the data is skipped as in section 27.
+- **`undo()`, `redo()`, `canUndo` and `canRedo`** are described in section 27.
+- **`reset()`** drops the draft. `reset(nextData)` also makes `nextData` the new original data. Undo history is not cleared; a step that no longer fits the data is skipped as in section 27.
 - **Limits:** rows cannot be added or removed through the form, and the draft is not kept across page reloads.
 - **Core:** `diffRows(base, current, columns)` in `@niano/gridly-core` does the comparison and returns `CellChange` entries.
 

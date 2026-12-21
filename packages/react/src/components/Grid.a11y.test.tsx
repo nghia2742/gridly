@@ -456,3 +456,33 @@ describe("semantics", () => {
     expect(screen.getByLabelText("Cell editor").closest('[style*="user-select"]')).toBeNull();
   });
 });
+
+describe("accessible name", () => {
+  it("has no name unless the consumer gives one", () => {
+    render(grid());
+    const table = screen.getByRole("grid");
+    expect(table.hasAttribute("aria-label")).toBe(false);
+    expect(table.hasAttribute("aria-labelledby")).toBe(false);
+  });
+
+  it("puts aria-label on the grid", () => {
+    render(grid({ "aria-label": "Team members" }));
+    expect(screen.getByRole("grid", { name: "Team members" }).tagName).toBe("TABLE");
+  });
+
+  it("names the grid by another element with aria-labelledby", () => {
+    render(
+      createElement(
+        "div",
+        null,
+        createElement("h2", { id: "title" }, "Staff"),
+        grid({
+          "aria-labelledby": "title",
+        }),
+      ),
+    );
+    expect(screen.getByRole("grid", { name: "Staff" }).getAttribute("aria-labelledby")).toBe(
+      "title",
+    );
+  });
+});

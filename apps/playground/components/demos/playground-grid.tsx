@@ -315,7 +315,7 @@ export function PlaygroundGrid() {
         ) : null}
 
         <div data-ui className="site-ui-fragment min-w-0 bg-background p-2">
-          <Grid<Person> {...form.gridProps} {...viewProps} />
+          <Grid<Person> {...form.gridProps} aria-label="People" {...viewProps} />
         </div>
 
         <GridErrorList form={form} className="rounded-lg bg-secondary px-3 py-2" />
