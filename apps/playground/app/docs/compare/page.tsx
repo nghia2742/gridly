@@ -1,0 +1,277 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { DocsPage, DocsSection } from "@/components/docs/docs-page";
+
+export const metadata: Metadata = {
+  title: "Compare with other grids",
+  description:
+    "How Gridly differs from TanStack Table, AG Grid and react-datasheet-grid, where it is weaker today, and when to pick another library.",
+};
+
+/** The day every claim about another library below was read against its official pages. */
+const CHECKED_ON = "2026-12-21";
+
+const sources = {
+  tanstackOverview: "https://github.com/TanStack/table/blob/main/docs/overview.md",
+  tanstackCellSelection:
+    "https://github.com/TanStack/table/blob/main/docs/framework/react/guide/cell-selection.md",
+  tanstackVirtualization:
+    "https://github.com/TanStack/table/blob/main/docs/framework/react/guide/virtualization.md",
+  tanstackFeatures: "https://github.com/TanStack/table/blob/main/docs/guide/features.md",
+  tanstackNpm: "https://www.npmjs.com/package/@tanstack/react-table",
+  agEditions: "https://www.ag-grid.com/react-data-grid/community-vs-enterprise/",
+  agPricing: "https://www.ag-grid.com/license-pricing/",
+  agClipboard: "https://www.ag-grid.com/react-data-grid/clipboard/",
+  agCellSelection: "https://www.ag-grid.com/react-data-grid/cell-selection/",
+  agFillHandle: "https://www.ag-grid.com/react-data-grid/cell-selection-fill-handle/",
+  agUndo: "https://www.ag-grid.com/react-data-grid/undo-redo-edits/",
+  agValidation: "https://www.ag-grid.com/react-data-grid/cell-editing-validation/",
+  agVirtualisation: "https://www.ag-grid.com/react-data-grid/dom-virtualisation/",
+  dsgReadme: "https://github.com/nick-keller/react-datasheet-grid#readme",
+  dsgNpm: "https://www.npmjs.com/package/react-datasheet-grid",
+  dsgRepo: "https://github.com/nick-keller/react-datasheet-grid",
+  gridlyReadme: "https://github.com/nghia2742/gridly#known-limitations",
+};
+
+function Ext({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noreferrer">
+      {children}
+    </a>
+  );
+}
+
+const columns = [
+  "",
+  "Gridly",
+  "TanStack Table",
+  "AG Grid Community",
+  "AG Grid Enterprise",
+  "react-datasheet-grid",
+] as const;
+
+const rows: ReadonlyArray<readonly [string, ...ReactNode[]]> = [
+  [
+    "What it is",
+    "A ready-made React grid component, built on TanStack Table and Virtual.",
+    "A headless library: it gives you table logic and state, and you write the markup.",
+    "A ready-made grid component.",
+    "The same grid with more features, under a commercial licence.",
+    "A ready-made spreadsheet-style React component.",
+  ],
+  [
+    "Editing model",
+    "Edits are a draft in a form. Your data does not change until the user saves and onSubmit runs.",
+    "Not provided; it is headless, so you build editing yourself.",
+    "Cell editing with built-in editors.",
+    "Cell editing with built-in editors, as in Community.",
+    "Controlled: every edit calls onChange with the new array.",
+  ],
+  [
+    "Paste from Excel",
+    "Copy, cut and paste as TSV. Values that fail validation are kept and shown as errors. Paste from a real spreadsheet app is not yet covered by tests.",
+    "Not provided; you build it yourself.",
+    "Clipboard is an Enterprise feature.",
+    "Clipboard copy and paste, using the system clipboard.",
+    "Copy and paste to and from Excel and Google Sheets, per its README.",
+  ],
+  [
+    "Range selection and fill handle",
+    "Cell ranges, and a drag handle that repeats values. It does not count up a series.",
+    "v9 has cell-range selection state. No fill handle is documented.",
+    "Range selection and the fill handle are Enterprise features.",
+    "Cell selection, with a range handle and a fill handle.",
+    "Dragging the corner expands the selection, per its README.",
+  ],
+  [
+    "Validation",
+    "Per column: a function, a Zod schema, or the editor's rules, plus async checks. In a form, errors are listed for the whole grid; async checks run in forms only.",
+    "Not provided; you build it yourself.",
+    "Built-in checks in the provided editors, such as maxLength and number min and max.",
+    "As in Community.",
+    "No validation API found in its README or types.",
+  ],
+  [
+    "Undo and redo",
+    "Ctrl/Cmd + Z for edits, pastes, cuts and fills; the last 100 steps.",
+    "Not provided; you build it yourself.",
+    "Undo and redo of cell edits is documented without an Enterprise label. Its paste and fill are Enterprise.",
+    "Covers cell edits, paste and the fill handle.",
+    "None found in its README or main component.",
+  ],
+  [
+    "Row scale and virtualization",
+    "Rows are virtualized; 10,000 rows are tested. Columns are not virtualized.",
+    "No virtualization built in. The docs use TanStack Virtual with it.",
+    "Row and column virtualization.",
+    "As in Community.",
+    "Virtualized rows and columns. Its README says it supports hundreds of thousands of rows; we did not test that.",
+  ],
+  [
+    "Licensing",
+    "MIT.",
+    "MIT.",
+    "MIT, free for production.",
+    "Commercial licence, per developer. Free to test locally.",
+    "MIT.",
+  ],
+  [
+    "Styling",
+    "One optional stylesheet with CSS variables and class names. Tailwind is not required.",
+    "None: you write the markup and styles.",
+    "Theming system with built-in themes and parameters.",
+    "As in Community.",
+    "One stylesheet you import.",
+  ],
+  [
+    "Maturity",
+    "0.1.0, released 2026-12-21. The API can change in minor versions until 1.0.",
+    "v9 is the latest release (9.3.3 on npm).",
+    "Version 37 is the latest.",
+    "As in Community.",
+    "Version 4.11.6, published 2026-03-03. Last commit in the repository: 2026-11-02.",
+  ],
+];
+
+export default function CompareDocsPage() {
+  return (
+    <DocsPage
+      title="Compare with other grids"
+      lead="How Gridly differs from TanStack Table, AG Grid and react-datasheet-grid, where it is weaker today, and when another library is the better choice."
+    >
+      <DocsSection title="How this was checked">
+        <p>
+          Checked on {CHECKED_ON}. Every statement about another library below was read on its
+          official documentation, pricing page, repository or npm page that day; the{" "}
+          <a href="#sources">sources</a> are listed at the end. Libraries change, so check their
+          pages before you decide. Where we could not confirm something, the table says so.
+        </p>
+        <p>
+          Gridly is our own project, so read its column with that in mind. Its statements come from
+          these docs and the repository&apos;s README.
+        </p>
+      </DocsSection>
+
+      <DocsSection title="At a glance" id="at-a-glance">
+        <div className="table-scroll" tabIndex={0} role="region" aria-label="Comparison table">
+          <table className="min-w-[1100px] text-[0.9375rem]">
+            <thead>
+              <tr>
+                {columns.map((name, index) => (
+                  <th key={index} scope="col">
+                    {name || "Topic"}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(([topic, ...cells]) => (
+                <tr key={topic}>
+                  <th scope="row">{topic}</th>
+                  {cells.map((cell, index) => (
+                    <td key={index}>{cell}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p>
+          AG Grid&apos;s price is not shown on its pricing page as we read it: licences for 1 to 10
+          developers on internal applications are bought online, and other cases go through its
+          sales team. We have not verified any amount.
+        </p>
+      </DocsSection>
+
+      <DocsSection title="Where Gridly is weaker today" id="where-gridly-is-weaker-today">
+        <ul>
+          <li>
+            <strong>It is new.</strong> Version 0.1.0 is the first release. The API can change
+            between minor versions until 1.0.
+          </li>
+          <li>
+            <strong>Fewer features than AG Grid.</strong> There is no column hiding, row grouping,
+            pivoting or formulas, and the built-in editors are text and number; anything else is a
+            custom editor. AG Grid Enterprise lists row grouping, pivot tables and a server-side
+            row model among its features.
+          </li>
+          <li>
+            <strong>All rows live in memory.</strong> You pass the full array in <code>data</code>.
+            Columns are not virtualized, so a very wide grid renders every column.
+          </li>
+          <li>
+            <strong>Less tested across browsers and input.</strong> IME composition, touch input,
+            pasting from a real spreadsheet application, and Firefox and Safari are not covered by
+            tests. Paste needs the Clipboard API, which browsers allow on HTTPS and localhost.
+          </li>
+          <li>
+            <strong>Fill copies values.</strong> It does not continue a series such as 1, 2, 3.
+          </li>
+          <li>
+            <strong>Styling is by CSS variables and class names.</strong> You cannot replace the
+            markup. The default theme is light only; a dark one is a set of tokens you override.
+          </li>
+        </ul>
+        <p>
+          These are the main ones. The full, current list, which also covers CSV values staying
+          strings and Zod version mismatches, is in the README&apos;s{" "}
+          <Ext href={sources.gridlyReadme}>Known limitations</Ext>. See also the Current limits section of{" "}
+          <Link href="/docs">Getting started</Link>.
+        </p>
+      </DocsSection>
+
+      <DocsSection title="When to pick another library" id="when-to-pick-another">
+        <ul>
+          <li>
+            <strong>TanStack Table</strong> if you want to own every element and style, or already
+            have a table design system. Gridly is built on it, so the same engine is available
+            without Gridly&apos;s component. You then build editing, paste and undo yourself.
+          </li>
+          <li>
+            <strong>AG Grid</strong> if you need grouping, pivoting, a server-side row model or
+            Excel export, or a vendor with paid support, and a commercial licence is acceptable.
+            Community is free but leaves out clipboard, range selection and the fill handle.
+          </li>
+          <li>
+            <strong>react-datasheet-grid</strong> if you want a spreadsheet-style grid that updates
+            your state on every edit and has no form step, and you do not need built-in
+            validation or undo.
+          </li>
+          <li>
+            <strong>Gridly</strong> if you want a table that behaves as a form: edits stay a draft,
+            invalid cells are listed, and one submit sends every change, under an MIT licence. See{" "}
+            <Link href="/docs/forms">Bulk-edit forms</Link>.
+          </li>
+        </ul>
+      </DocsSection>
+
+      <DocsSection title="Sources" id="sources">
+        <p>All read on {CHECKED_ON}.</p>
+        <ul>
+          <li>
+            TanStack Table: <Ext href={sources.tanstackOverview}>overview</Ext>,{" "}
+            <Ext href={sources.tanstackFeatures}>feature list</Ext>,{" "}
+            <Ext href={sources.tanstackCellSelection}>cell selection</Ext>,{" "}
+            <Ext href={sources.tanstackVirtualization}>virtualization</Ext>,{" "}
+            <Ext href={sources.tanstackNpm}>npm</Ext>.
+          </li>
+          <li>
+            AG Grid: <Ext href={sources.agEditions}>Community vs. Enterprise</Ext>,{" "}
+            <Ext href={sources.agPricing}>pricing</Ext>,{" "}
+            <Ext href={sources.agClipboard}>clipboard</Ext>,{" "}
+            <Ext href={sources.agCellSelection}>cell selection</Ext>,{" "}
+            <Ext href={sources.agFillHandle}>fill handle</Ext>,{" "}
+            <Ext href={sources.agUndo}>undo and redo</Ext>,{" "}
+            <Ext href={sources.agValidation}>validation</Ext>,{" "}
+            <Ext href={sources.agVirtualisation}>virtualisation</Ext>.
+          </li>
+          <li>
+            react-datasheet-grid: <Ext href={sources.dsgReadme}>README</Ext>,{" "}
+            <Ext href={sources.dsgNpm}>npm</Ext>, <Ext href={sources.dsgRepo}>repository</Ext>.
+          </li>
+        </ul>
+      </DocsSection>
+    </DocsPage>
+  );
+}
