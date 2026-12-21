@@ -111,6 +111,8 @@ The published React package should:
 - Avoid browser-global access at module initialization.
 - Be tested from a packed tarball in a clean consumer project.
 
+The contract as built today (ESM only, entry points, CSS, peers) is in `docs/API.md` section 37; `tests/package-contract.test.ts` guards it. The packed-tarball consumer test is GRID-029.
+
 Use a library build tool such as tsup or an equivalent only after verifying its current maintenance status and compatibility. The choice of build tool is an implementation detail, not part of the public API.
 
 ## Initial workspace layout

@@ -68,4 +68,5 @@ A column's data field is always `accessorKey ?? id`. Validation precedence is `v
 - jsdom has no layout, so most tests rendering `Grid` stub `clientHeight`/`clientWidth` on `HTMLElement.prototype` to make the virtualizer render rows.
 - `tests/themes-contract.test.ts` requires every `--gridly-*` token to have a default in the `:where(:root)` block of `packages/themes/src/styles.css` and to be documented in `docs/API.md`. It also checks a hard-coded list of semantic classes; add new classes there.
 - `tests/ci-contract.test.ts` asserts on the contents of `.github/workflows/ci.yml`.
+- `tests/package-contract.test.ts` checks what the packages ship and export (`files`, `exports`, peers, declared imports in `dist/`, a strict ESM consumer resolving the types). It needs the packages built; `pnpm test` does that. See `docs/API.md` section 37.
 - Playwright journeys live in `e2e/` and run against the built playground (`playwright.config.ts` starts `next start` on port 3100). `pnpm build` first, then `pnpm e2e`. Vitest excludes `e2e/`. See `docs/agents/testing.md` for browser limits.
