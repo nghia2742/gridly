@@ -14,8 +14,10 @@ import { GridCore } from "./GridCore.js";
 
 type CoreProps<TData> = Parameters<typeof GridCore<TData & object>>[0];
 
-type SharedProps<TData> = Omit<CoreProps<TData>, "data" | "onDataChange" | "form"> & {
+type SharedProps<TData> = Omit<CoreProps<TData>, "data" | "getRowId" | "onDataChange" | "form"> & {
   data: TData[];
+  /** Required: selection, undo and a form's changes follow rows by these IDs. */
+  getRowId: (row: TData, index: number) => string;
 };
 
 /** Props of the default form: every column kind of the table is edited in one draft. */
@@ -88,9 +90,6 @@ function FormGrid<TData extends object>({
   ...view
 }: SharedProps<TData> & FormModeProps<TData>): ReactNode {
   void [_form, _onDataChange];
-  if (getRowId === undefined) {
-    throw new Error("Grid needs getRowId when a column is editable.");
-  }
   const form = useGridForm<TData>({
     initialData: data,
     columns,
@@ -124,6 +123,10 @@ function FormGrid<TData extends object>({
 function FormActions<TData>({ form }: { form: GridForm<TData> }): ReactNode {
   const [message, setMessage] = useState<string | null>(null);
   const changed = form.changes.length;
+  // A message about the last save does not describe edits made after it.
+  useEffect(() => {
+    if (changed > 0) setMessage(null);
+  }, [changed]);
   const summary =
     (changed === 0
       ? "No changes"

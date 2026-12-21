@@ -4,6 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createElement, useState } from "react";
 import { COLUMN, ROW, stubGridLayout } from "../testing/gridLayout.js";
+import { useGridForm } from "../form/useGridForm.js";
 import { Grid } from "./Grid.js";
 import type { GridColumnDef } from "./types.js";
 
@@ -116,5 +117,45 @@ describe("Grid with editable columns", () => {
     await act(async () => next([{ id: "r9", sku: "NEW-1", name: "Fresh", stock: 1 }]));
     expect(screen.getByText("NEW-1")).toBeTruthy();
     expect(screen.queryByText("TEA-001")).toBeNull();
+  });
+});
+
+describe("Grid with a form you run yourself", () => {
+  it("follows useGridForm's gridProps and shows no default bar", () => {
+    function Harness() {
+      const form = useGridForm<Row>({ initialData: rows, columns: editable, getRowId });
+      return createElement(Grid<Row>, { ...form.gridProps });
+    }
+    render(createElement(Harness));
+    expect(screen.getByText("TEA-001")).toBeTruthy();
+    expect(document.querySelector(".gridly-form-actions")).toBeNull();
+  });
+});
+
+describe("the save message", () => {
+  it("is cleared by the next edit", async () => {
+    render(
+      createElement(Grid<Row>, {
+        data: rows,
+        columns: editable,
+        getRowId,
+        onSubmit: () => undefined,
+      }),
+    );
+    const edit = async (text: string) => {
+      fireEvent.mouseDown(cell(0, 1));
+      fireEvent.doubleClick(cell(0, 1));
+      const input = document.querySelector(".gridly-editor-input") as HTMLInputElement;
+      fireEvent.change(input, { target: { value: text } });
+      fireEvent.keyDown(input, { key: "Enter" });
+      await waitFor(() => expect(document.querySelector(".gridly-editor-input")).toBeNull());
+    };
+    await edit("One");
+    await act(async () => {
+      fireEvent.click(screen.getByText("Save changes"));
+    });
+    await waitFor(() => expect(screen.getByText(/Saved/)).toBeTruthy());
+    await edit("Two");
+    await waitFor(() => expect(screen.queryByText(/Saved/)).toBeNull());
   });
 });

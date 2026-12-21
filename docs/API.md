@@ -702,7 +702,7 @@ const columns: GridColumnDef<Product>[] = [
 | `form` and `onDataChange` from `useGridForm(...).gridProps` | **Your own form.** `Grid` follows the hook; use it for a custom toolbar (sections 30 to 35). |
 
 - **`onSubmit(submission)`:** the contract of `useGridForm`'s `onSubmit` (section 34): `submission.changes`, `changedRows` and `data`; return or resolve `{ errors }` to reject cells, throw to report a failure. Without it, Save does nothing (the outcome is `unchanged`) and the draft stays.
-- **`getRowId`** is required when a column is editable, because changes are matched to rows by ID. `Grid` throws without it.
+- **`getRowId`** is required, because selection, undo and a form's changes follow rows by ID.
 - **`data`:** read as the original rows. When you pass a different array (a new reference), the draft starts again from it, so keep `data` in state and do not build it on every render. After a successful save the submitted rows become the original; passing the saved rows as `data` is the same state.
 - **`actions`** (default `true`): renders, before the grid, a bar with the changed-cell count, a Discard button and a Save button, and after the grid a `GridErrorList`. Classes: `gridly-form-actions`, `gridly-form-summary`, `gridly-form-button`, `gridly-form-button-primary`. `actions={false}` hides both.
 - **`renderActions(form)`:** replaces the bar and the error list with your own; it receives the `GridForm` that `Grid` runs (section 30).
