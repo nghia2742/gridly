@@ -6,6 +6,7 @@ import "./globals.css";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { themeScript } from "@/components/theme-toggle";
+import { getGitHubStars } from "@/lib/github";
 import { cn } from "@/lib/utils";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
@@ -19,7 +20,9 @@ export const metadata: Metadata = {
     "Gridly is a typed React data grid with editing, validation, selection, clipboard, sorting, filtering, CSV, controlled state, theming and row virtualization.",
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  // Fetched on the server and revalidated hourly; `null` when GitHub cannot be reached.
+  const githubStars = await getGitHubStars();
   return (
     <html lang="en" className={cn("font-sans", geist.variable)} suppressHydrationWarning>
       <head>
@@ -29,11 +32,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <a href="#main" className="skip-link">
           Skip to content
         </a>
-        <SiteHeader />
+        <SiteHeader githubStars={githubStars} />
         <main id="main" className="flex-1">
           {children}
         </main>
-        <SiteFooter />
+        <SiteFooter githubStars={githubStars} />
       </body>
     </html>
   );

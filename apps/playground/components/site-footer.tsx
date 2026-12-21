@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { GitHubLink } from "@/components/github-link";
 
 const columns = [
   {
@@ -26,7 +27,8 @@ const columns = [
   },
 ];
 
-export function SiteFooter() {
+/** `githubStars` comes from the server layout; `null` shows the GitHub link without a count. */
+export function SiteFooter({ githubStars = null }: { githubStars?: number | null }) {
   return (
     <footer className="bg-ink text-paper">
       <div className="mx-auto grid w-full max-w-[1400px] gap-2 px-2 py-2 sm:px-3 sm:py-3 lg:grid-cols-12">
@@ -62,6 +64,7 @@ export function SiteFooter() {
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 px-1 py-3 text-[13px] text-paper/65 lg:col-span-12">
           <p>Gridly workspace playground. React 19, Next.js 16, TanStack Table V9.</p>
+          <GitHubLink stars={githubStars} variant="footer" />
           <p>Tailwind and shadcn/ui live in the playground only.</p>
         </div>
       </div>
