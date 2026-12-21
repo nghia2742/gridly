@@ -182,6 +182,40 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
     title: "Forms",
     pages: [
       {
+        href: "/docs/bulk-edit",
+        label: "Build a bulk-edit table",
+        icon: "form",
+        sections: [
+          { id: "try-it", title: "Try it", keywords: "demo example" },
+          {
+            id: "step-1-describe-the-columns",
+            title: "Step 1: Describe the columns",
+            keywords: "tutorial walkthrough editable validate getRowId",
+          },
+          {
+            id: "step-2-run-the-form",
+            title: "Step 2: Run the form",
+            keywords: "useGridForm gridProps",
+          },
+          {
+            id: "step-3-list-the-errors",
+            title: "Step 3: List the errors",
+            keywords: "GridErrorList paste fix",
+          },
+          { id: "step-4-save-once", title: "Step 4: Save once", keywords: "onSubmit server 422" },
+          {
+            id: "step-5-check-on-the-server",
+            title: "Step 5: Check on the server",
+            keywords: "validateAsync unique",
+          },
+          {
+            id: "large-pastes",
+            title: "Large pastes",
+            keywords: "performance 10,000 rows speed",
+          },
+        ],
+      },
+      {
         href: "/docs/forms",
         label: "Bulk-edit forms",
         icon: "form",

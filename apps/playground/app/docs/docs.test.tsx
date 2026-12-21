@@ -25,6 +25,7 @@ import ControlledStateDocsPage from "./controlled-state/page.js";
 import CsvDocsPage from "./csv/page.js";
 import ThemingDocsPage from "./theming/page.js";
 import ApiReferencePage from "./api/page.js";
+import BulkEditDocsPage from "./bulk-edit/page.js";
 import FormsDocsPage from "./forms/page.js";
 import FormErrorsSubmitDocsPage from "./form-errors-submit/page.js";
 import AsyncValidationDocsPage from "./async-validation/page.js";
@@ -59,6 +60,7 @@ const docsPages: Array<[string, string, ComponentType]> = [
   ["/docs/columns", "Columns", ColumnsDocsPage],
   ["/docs/sorting-filtering", "Sorting and filtering", SortingFilteringDocsPage],
   ["/docs/csv", "CSV import and export", CsvDocsPage],
+  ["/docs/bulk-edit", "Build a bulk-edit table", BulkEditDocsPage],
   ["/docs/forms", "Bulk-edit forms", FormsDocsPage],
   ["/docs/form-errors-submit", "Errors and submit", FormErrorsSubmitDocsPage],
   ["/docs/async-validation", "Async validation", AsyncValidationDocsPage],
