@@ -334,24 +334,24 @@ Defaults live in `@gridly/themes/styles.css` and can be overridden on `:root`, o
 | Category | Token | Default |
 | --- | --- | --- |
 | Colors | `--gridly-color-bg` | `#ffffff` |
-| Colors | `--gridly-color-text` | `#1f2937` |
-| Colors | `--gridly-color-muted` | `#6b7280` |
-| Colors | `--gridly-color-border` | `#d1d5db` |
-| Colors | `--gridly-color-header-bg` | `#f3f4f6` |
-| Colors | `--gridly-color-header-text` | `#111827` |
-| Colors | `--gridly-color-row-hover-bg` | `#f9fafb` |
-| Colors | `--gridly-color-selection-bg` | `#dbeafe` |
-| Colors | `--gridly-color-active-bg` | `#eff6ff` |
-| Colors | `--gridly-color-active-ring` | `#2563eb` |
-| Colors | `--gridly-color-fill-target-bg` | `#f0f9ff` |
-| Colors | `--gridly-color-fill-target-border` | `#2563eb` |
-| Colors | `--gridly-color-fill-handle` | `#2563eb` |
+| Colors | `--gridly-color-text` | `#25292f` |
+| Colors | `--gridly-color-muted` | `#5f646a` |
+| Colors | `--gridly-color-border` | `#d9dfe6` |
+| Colors | `--gridly-color-header-bg` | `#e6ecf3` |
+| Colors | `--gridly-color-header-text` | `#12161b` |
+| Colors | `--gridly-color-row-hover-bg` | `#edf3fb` |
+| Colors | `--gridly-color-selection-bg` | `color-mix(in oklab, var(--gridly-color-active-ring) 20%, var(--gridly-color-bg))` |
+| Colors | `--gridly-color-active-bg` | `color-mix(in oklab, var(--gridly-color-active-ring) 6%, var(--gridly-color-bg))` |
+| Colors | `--gridly-color-active-ring` | `#2c57cd` |
+| Colors | `--gridly-color-fill-target-bg` | `color-mix(in oklab, var(--gridly-color-active-ring) 11%, var(--gridly-color-bg))` |
+| Colors | `--gridly-color-fill-target-border` | `var(--gridly-color-active-ring)` |
+| Colors | `--gridly-color-fill-handle` | `var(--gridly-color-active-ring)` |
 | Colors | `--gridly-color-control-bg` | `#ffffff` |
-| Colors | `--gridly-color-control-border` | `#d1d5db` |
-| Colors | `--gridly-color-error` | `#b91c1c` |
-| Colors | `--gridly-color-pin-shadow` | `rgb(15 23 42 / 18%)` |
-| Colors | `--gridly-color-changed-marker` | `#d97706` |
-| Colors | `--gridly-color-invalid-bg` | `#fef2f2` |
+| Colors | `--gridly-color-control-border` | `#b2b8bf` |
+| Colors | `--gridly-color-error` | `#b71824` |
+| Colors | `--gridly-color-pin-shadow` | `rgb(31 42 56 / 18%)` |
+| Colors | `--gridly-color-changed-marker` | `#c8800d` |
+| Colors | `--gridly-color-invalid-bg` | `color-mix(in oklab, var(--gridly-color-error) 8%, var(--gridly-color-bg))` |
 | Spacing | `--gridly-spacing-cell-x` | `0.625rem` |
 | Spacing | `--gridly-spacing-cell-y` | `0.375rem` |
 | Spacing | `--gridly-spacing-header-gap` | `0.25rem` |
@@ -361,10 +361,14 @@ Defaults live in `@gridly/themes/styles.css` and can be overridden on `:root`, o
 | Typography | `--gridly-font-family` | `system-ui, -apple-system, "Segoe UI", sans-serif` |
 | Typography | `--gridly-font-size` | `0.875rem` |
 | Typography | `--gridly-line-height` | `1.4` |
-| Focus | `--gridly-focus-ring-color` | `#2563eb` |
+| Focus | `--gridly-focus-ring-color` | `var(--gridly-color-active-ring)` |
 | Focus | `--gridly-focus-ring-width` | `2px` |
 | Focus | `--gridly-focus-ring-offset` | `-2px` |
 | Focus | `--gridly-focus-ring-style` | `solid` |
+
+The default palette (GRID-039) is one cool neutral (hue 255) for `text`, `muted`, `border`, `header-bg`, `header-text`, `row-hover-bg` and `control-border`, and one accent (hue 265) for `active-ring`, `fill-target-border`, `fill-handle` and `focus-ring-color`. The error and the changed marker are in the same lightness and chroma range. Body text keeps at least 4.5:1 on `bg`, `row-hover-bg`, `selection-bg`, `active-bg`, `fill-target-bg` and `header-bg`; `muted` keeps 4.5:1 on `bg`; `active-ring`, `focus-ring-color` and `error` keep 3:1 on the backgrounds they sit on. A test checks these ratios.
+
+Derived defaults: `selection-bg`, `active-bg`, `fill-target-bg` and `invalid-bg` are `color-mix` tints, and `fill-target-border`, `fill-handle` and `focus-ring-color` follow `active-ring`. A custom property resolves its `var()` where it is declared, so overriding `--gridly-color-active-ring` on `:root` re-tints all of them, but an override on a wrapper or the Grid root must also set each derived token it wants to change (the playground themes do this). Vertical cell borders are the `border` color mixed 45% into `bg`; there is no separate token. Data cells use `font-variant-numeric: tabular-nums`, so digits line up.
 
 Example override (playground demonstrates this pattern with a theme toggle):
 

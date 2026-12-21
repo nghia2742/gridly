@@ -101,32 +101,38 @@ body {
 /* Theme override demo: only CSS custom properties and semantic class hooks. */
 .demo-grid {
   width: 100%;
+  /* The site's primary instead of the library accent. The derived tokens resolve where they are declared, so they are repeated here. */
+  --gridly-color-active-ring: #1f2de6;
+  --gridly-color-fill-target-border: #1f2de6;
+  --gridly-color-fill-handle: #1f2de6;
+  --gridly-focus-ring-color: #1f2de6;
+  --gridly-color-selection-bg: color-mix(in oklab, #1f2de6 20%, var(--gridly-color-bg));
+  --gridly-color-active-bg: color-mix(in oklab, #1f2de6 6%, var(--gridly-color-bg));
+  --gridly-color-fill-target-bg: color-mix(in oklab, #1f2de6 11%, var(--gridly-color-bg));
   /* Whole pixels, so the lines between pinned cells are not rounded away. */
   --gridly-line-height: 20px;
 }
 
+/* A calm alternative: a green-grey neutral and one teal accent, a light header. */
 .demo-grid--custom {
-  --gridly-color-bg: #f3fbf7;
-  --gridly-color-text: #0f2a22;
-  --gridly-color-border: #0f766e;
-  --gridly-color-header-bg: #0f2a22;
-  --gridly-color-header-text: #f0fdf9;
-  --gridly-color-row-hover-bg: #ecfdf5;
-  --gridly-color-selection-bg: #99f6e4;
-  --gridly-color-active-bg: #ccfbf1;
-  --gridly-color-active-ring: #0f766e;
-  --gridly-color-fill-target-bg: #d9fbf3;
-  --gridly-color-fill-target-border: #0f766e;
-  --gridly-color-fill-handle: #0f766e;
-  --gridly-focus-ring-color: #0f766e;
+  --gridly-color-bg: #f6fbfb;
+  --gridly-color-text: #182b28;
+  --gridly-color-muted: #506965;
+  --gridly-color-border: #cedfdc;
+  --gridly-color-header-bg: #ddf0ed;
+  --gridly-color-header-text: #081f1c;
+  --gridly-color-row-hover-bg: #e9f5f3;
+  --gridly-color-control-border: #aabcb9;
+  --gridly-color-active-ring: #006d69;
+  --gridly-color-fill-target-border: #006d69;
+  --gridly-color-fill-handle: #006d69;
+  --gridly-focus-ring-color: #006d69;
+  --gridly-color-selection-bg: color-mix(in oklab, #006d69 20%, var(--gridly-color-bg));
+  --gridly-color-active-bg: color-mix(in oklab, #006d69 6%, var(--gridly-color-bg));
+  --gridly-color-fill-target-bg: color-mix(in oklab, #006d69 11%, var(--gridly-color-bg));
   --gridly-spacing-cell-x: 1rem;
   --gridly-spacing-cell-y: 0.5rem;
   --gridly-border-radius: 8px;
-}
-
-/* The accent is too dark on this theme's header. */
-.demo-grid--custom .gridly-header-state {
-  color: #5eead4;
 }
 
 /* Real product fragment: the grid keeps its own borders and cells. */

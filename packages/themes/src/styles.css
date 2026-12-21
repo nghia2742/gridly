@@ -11,26 +11,47 @@
  */
 
 :where(:root) {
-  /* Colors */
+  /*
+   * Colors. One cool neutral (hue 255) and one accent (hue 265); the error and
+   * the changed marker sit in the same lightness and chroma range. The state
+   * backgrounds are tints of the accent, so overriding --gridly-color-active-ring
+   * re-tints selection, active cell and fill target together.
+   */
   --gridly-color-bg: #ffffff;
-  --gridly-color-text: #1f2937;
-  --gridly-color-muted: #6b7280;
-  --gridly-color-border: #d1d5db;
-  --gridly-color-header-bg: #f3f4f6;
-  --gridly-color-header-text: #111827;
-  --gridly-color-row-hover-bg: #f9fafb;
-  --gridly-color-selection-bg: #dbeafe;
-  --gridly-color-active-bg: #eff6ff;
-  --gridly-color-active-ring: #2563eb;
-  --gridly-color-fill-target-bg: #f0f9ff;
-  --gridly-color-fill-target-border: #2563eb;
-  --gridly-color-fill-handle: #2563eb;
+  --gridly-color-text: #25292f;
+  --gridly-color-muted: #5f646a;
+  --gridly-color-border: #d9dfe6;
+  --gridly-color-header-bg: #e6ecf3;
+  --gridly-color-header-text: #12161b;
+  --gridly-color-row-hover-bg: #edf3fb;
+  --gridly-color-selection-bg: color-mix(
+    in oklab,
+    var(--gridly-color-active-ring) 20%,
+    var(--gridly-color-bg)
+  );
+  --gridly-color-active-bg: color-mix(
+    in oklab,
+    var(--gridly-color-active-ring) 6%,
+    var(--gridly-color-bg)
+  );
+  --gridly-color-active-ring: #2c57cd;
+  --gridly-color-fill-target-bg: color-mix(
+    in oklab,
+    var(--gridly-color-active-ring) 11%,
+    var(--gridly-color-bg)
+  );
+  --gridly-color-fill-target-border: var(--gridly-color-active-ring);
+  --gridly-color-fill-handle: var(--gridly-color-active-ring);
   --gridly-color-control-bg: #ffffff;
-  --gridly-color-control-border: #d1d5db;
-  --gridly-color-error: #b91c1c;
-  --gridly-color-pin-shadow: rgb(15 23 42 / 18%);
-  --gridly-color-changed-marker: #d97706;
-  --gridly-color-invalid-bg: #fef2f2;
+  --gridly-color-control-border: #b2b8bf;
+  --gridly-color-error: #b71824;
+  --gridly-color-pin-shadow: rgb(31 42 56 / 18%);
+  --gridly-color-changed-marker: #c8800d;
+  --gridly-color-invalid-bg: color-mix(
+    in oklab,
+    var(--gridly-color-error) 8%,
+    var(--gridly-color-bg)
+  );
 
   /* Spacing */
   --gridly-spacing-cell-x: 0.625rem;
@@ -48,7 +69,7 @@
   --gridly-line-height: 1.4;
 
   /* Focus states */
-  --gridly-focus-ring-color: #2563eb;
+  --gridly-focus-ring-color: var(--gridly-color-active-ring);
   --gridly-focus-ring-width: 2px;
   --gridly-focus-ring-offset: -2px;
   --gridly-focus-ring-style: solid;
@@ -98,7 +119,8 @@
   font-weight: 600;
   vertical-align: top;
   border-bottom: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
-  border-right: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
+  border-right: var(--gridly-border-width) var(--gridly-border-style)
+    color-mix(in oklab, var(--gridly-color-border) 45%, var(--gridly-color-bg));
 }
 
 /* The grip of the resize handle separates the columns instead. */
@@ -233,7 +255,7 @@
   background-color: var(--gridly-color-control-bg);
   border: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-control-border);
   border-radius: var(--gridly-border-radius);
-  box-shadow: 0 6px 20px rgb(0 0 0 / 15%);
+  box-shadow: 0 6px 20px rgb(31 42 56 / 20%);
   font: inherit;
 }
 
@@ -347,9 +369,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
   vertical-align: top;
   border-bottom: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
-  border-right: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
+  border-right: var(--gridly-border-width) var(--gridly-border-style)
+    color-mix(in oklab, var(--gridly-color-border) 45%, var(--gridly-color-bg));
 }
 
 .gridly-cell:last-child {
