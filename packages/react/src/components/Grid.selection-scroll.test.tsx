@@ -4,7 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { createElement } from "react";
 import { COLUMN, HEIGHT, ROW, stubGridLayout } from "../testing/gridLayout.js";
-import { Grid } from "./Grid.js";
+import { GridCore as Grid } from "./GridCore.js";
 import type { GridCellSelectionState } from "./types.js";
 
 beforeAll(() => {

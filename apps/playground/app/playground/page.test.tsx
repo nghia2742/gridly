@@ -63,7 +63,8 @@ describe("playground", () => {
       fireEvent.keyDown(document.activeElement ?? control, { key: "Escape" });
       await waitFor(() => expect(document.querySelector(".gridly-cell-editing")).toBeNull());
     }
-  });
+    // Twelve editors on 10,000 rows take about two seconds alone, more while other test files run.
+  }, 20_000);
 
   it("commits the date and checkbox editors", () => {
     render(createElement(PlaygroundPage));

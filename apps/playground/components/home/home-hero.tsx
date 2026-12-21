@@ -104,7 +104,7 @@ const firstVerbSelected = [
 ];
 
 export function HomeHero() {
-  const [rows, setRows] = useState(abilities);
+  const [rows] = useState(abilities);
   const [activeCell, setActiveCell] = useState<CellAddress | null>(firstVerb);
   // Escape clears the active cell; the headline then keeps the last row.
   const [headlineRowId, setHeadlineRowId] = useState("edit");
@@ -170,7 +170,7 @@ export function HomeHero() {
           data={rows}
           columns={columns}
           getRowId={(row) => row.id}
-          onDataChange={setRows}
+          actions={false}
           activeCell={activeCell}
           onActiveCellChange={(cell) => {
             setActiveCell(cell);

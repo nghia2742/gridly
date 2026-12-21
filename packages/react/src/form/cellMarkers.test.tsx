@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { Grid } from "../components/Grid.js";
+import { GridCore as Grid } from "../components/GridCore.js";
 import { filterInput } from "../testing/columnMenu.js";
 import {
   cellAt,

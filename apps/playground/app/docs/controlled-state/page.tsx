@@ -147,10 +147,10 @@ export default function ControlledStateDocsPage() {
           is unless you accept that. A fill keeps its selection.
         </p>
         <p>
-          <strong>Data:</strong> your app always owns <code>data</code>. If you do not store what{" "}
-          <code>onDataChange</code> proposes, the editor still closes and the grid keeps showing the
-          previous rows. The open editor and the undo history belong to the grid and cannot be
-          controlled.
+          <strong>Data:</strong> your app always owns <code>data</code>. A grid with editable columns keeps
+          edits as a draft and hands them to <code>onSubmit</code>; pass a new <code>data</code>{" "}
+          array, for example the saved rows, to start from them. The open editor and the undo
+          history belong to the grid and cannot be controlled.
         </p>
         <p>
           <strong>Switching:</strong> a prop cannot change between controlled and uncontrolled while

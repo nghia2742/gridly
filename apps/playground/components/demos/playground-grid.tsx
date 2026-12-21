@@ -70,9 +70,9 @@ function emailCheck(latency: number, failRate: number): GridAsyncValidate<Person
 
 function useColumns(settings: PlaygroundSettings): GridColumnDef<Person>[] {
   const { editable, sortable, filterable, pinnable, resizable, reorderable } = settings;
-  const { form, asyncEmail, latency, failRate } = settings;
+  const { asyncEmail, latency, failRate } = settings;
   return useMemo(() => {
-    const check = form && asyncEmail ? emailCheck(latency, failRate) : undefined;
+    const check = editable && asyncEmail ? emailCheck(latency, failRate) : undefined;
     const off = { editable, sortable, filterable, pinnable, resizable, reorderable };
     return peopleColumns.map((column) => {
       const next: GridColumnDef<Person> = { ...column };
@@ -89,7 +89,6 @@ function useColumns(settings: PlaygroundSettings): GridColumnDef<Person>[] {
     pinnable,
     resizable,
     reorderable,
-    form,
     asyncEmail,
     latency,
     failRate,
@@ -160,7 +159,6 @@ export function PlaygroundGrid() {
     const { pathname, hash } = window.location;
     window.history.replaceState(null, "", `${pathname}${writeSettings(merged)}${hash}`);
     if (next.rows !== undefined && next.rows !== settings.rows) loadRows(createPeople(next.rows));
-    if (next.form !== undefined) setSaveMessage(null);
   };
 
   const save = async ({ data, changedRows }: GridSubmission<Person>) => {
@@ -230,9 +228,9 @@ export function PlaygroundGrid() {
     onColumnSizingChange: setColumnSizing,
   };
 
-  const body = (form: GridForm<Person> | null) => {
-    const data = form?.data ?? rows;
-    const changed = form?.changes.length ?? 0;
+  const body = (form: GridForm<Person>) => {
+    const data = form.data;
+    const changed = form.changes.length;
     return (
       <>
         <div className="flex flex-wrap items-center gap-2 px-2 pb-1">
@@ -263,40 +261,36 @@ export function PlaygroundGrid() {
             <LineIcon name="undo" />
             Reset table
           </Button>
-          {form !== null ? (
-            <>
-              <p role="status" className="ml-auto text-sm text-muted-foreground">
-                {changed === 0
-                  ? "No changes"
-                  : `${changed.toLocaleString("en-US")} changed ${changed === 1 ? "cell" : "cells"}`}
-                {form.isValidating ? " · checking emails…" : ""}
-                {saveMessage !== null ? ` · ${saveMessage}` : ""}
-              </p>
-              <Button
-                type="button"
-                variant="secondary"
-                disabled={!form.isDirty}
-                onClick={() => {
-                  form.reset();
-                  setSaveMessage(null);
-                }}
-              >
-                Discard changes
-              </Button>
-              <Button
-                type="button"
-                disabled={form.isSubmitting}
-                onClick={async () => {
-                  setSaveMessage(null);
-                  const outcome = await form.submit();
-                  setSaveMessage(outcomeText[outcome.status]);
-                }}
-              >
-                <LineIcon name="send" />
-                {form.isSubmitting ? "Saving…" : "Save changes"}
-              </Button>
-            </>
-          ) : null}
+          <p role="status" className="ml-auto text-sm text-muted-foreground">
+            {changed === 0
+              ? "No changes"
+              : `${changed.toLocaleString("en-US")} changed ${changed === 1 ? "cell" : "cells"}`}
+            {form.isValidating ? " · checking emails…" : ""}
+            {saveMessage !== null ? ` · ${saveMessage}` : ""}
+          </p>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={!form.isDirty}
+            onClick={() => {
+              form.reset();
+              setSaveMessage(null);
+            }}
+          >
+            Discard changes
+          </Button>
+          <Button
+            type="button"
+            disabled={form.isSubmitting}
+            onClick={async () => {
+              setSaveMessage(null);
+              const outcome = await form.submit();
+              setSaveMessage(outcomeText[outcome.status]);
+            }}
+          >
+            <LineIcon name="send" />
+            {form.isSubmitting ? "Saving…" : "Save changes"}
+          </Button>
         </div>
 
         {notice !== null ? (
@@ -320,23 +314,10 @@ export function PlaygroundGrid() {
         ) : null}
 
         <div data-ui className="site-ui-fragment min-w-0 bg-background p-2">
-          {form !== null ? (
-            <Grid<Person> {...form.gridProps} {...viewProps} />
-          ) : (
-            <Grid<Person>
-              key={dataset}
-              data={rows}
-              columns={columns}
-              getRowId={getRowId}
-              onDataChange={setRows}
-              {...viewProps}
-            />
-          )}
+          <Grid<Person> {...form.gridProps} {...viewProps} />
         </div>
 
-        {form !== null ? (
-          <GridErrorList form={form} className="rounded-lg bg-secondary px-3 py-2" />
-        ) : null}
+        <GridErrorList form={form} className="rounded-lg bg-secondary px-3 py-2" />
         {settings.inspector ? (
           <GridInspector
             activeCell={activeCell}
@@ -366,13 +347,9 @@ export function PlaygroundGrid() {
           <SettingsPanel settings={settings} onChange={changeSettings} />
         </div>
       </details>
-      {settings.form ? (
-        <FormHost key={`form-${dataset}`} initialData={rows} columns={columns} onSubmit={save}>
-          {body}
-        </FormHost>
-      ) : (
-        body(null)
-      )}
+      <FormHost key={`form-${dataset}`} initialData={rows} columns={columns} onSubmit={save}>
+        {body}
+      </FormHost>
     </div>
   );
 }

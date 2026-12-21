@@ -179,7 +179,7 @@ export function DirectoryGridDemo({
         onSortingChange={setSorting}
         columnFilters={columnFilters}
         onColumnFiltersChange={setColumnFilters}
-        onDataChange={setRows}
+        actions={false}
       />
     </div>
   );

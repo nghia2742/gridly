@@ -39,14 +39,14 @@ const commitCode = `<Grid
   data={rows}
   columns={columns}
   getRowId={(row) => row.id}
-  onDataChange={(nextRows) => setRows(nextRows)}
+  onSubmit={({ changedRows }) => saveRows(changedRows)}
 />`;
 
 export default function EditingDocsPage() {
   return (
     <DocsPage
       title="Editing and validation"
-      lead="Edit cells in place with the built-in text and number editors. Every value is checked first, and an invalid one never reaches your data."
+      lead="Edit cells in place with the built-in text and number editors. Every value is checked first. An invalid one stays in its cell as an error, and Save is blocked until it is fixed."
     >
       <DocsSection title="Try it">
         <DemoCaption>
@@ -83,8 +83,8 @@ export default function EditingDocsPage() {
           <li>The default: a string for text, a number for numbers.</li>
         </ol>
         <p>
-          Paste, cut and fill use the same rules, but reject the whole operation when one value is
-          invalid. Write messages that make sense there too.
+          Paste, cut and fill use the same rules and write every value. An invalid one stays in its
+          cell and is marked, so write messages that make sense there too.
         </p>
       </DocsSection>
 
@@ -107,8 +107,9 @@ export default function EditingDocsPage() {
           </li>
         </ul>
         <p>
-          A saved value arrives in <code>onDataChange</code> as a new array. Your app owns the data:
-          if it does not store that array, the editor still closes and the grid shows the old value.
+          A saved value becomes part of the draft. Save sends every change to{" "}
+          <code>onSubmit</code> at once, and your app owns the data: pass new rows as{" "}
+          <code>data</code> after saving.
         </p>
         <CodeBlock title="members-grid.tsx" code={commitCode} />
         <p>

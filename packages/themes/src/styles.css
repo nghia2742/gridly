@@ -686,6 +686,54 @@
   border: 0;
 }
 
+.gridly-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+  color: var(--gridly-color-text);
+  font-family: var(--gridly-font-family);
+  font-size: var(--gridly-font-size);
+  line-height: var(--gridly-line-height);
+}
+
+.gridly-form-summary {
+  margin: 0 auto 0 0;
+  color: var(--gridly-color-muted);
+}
+
+.gridly-form-button {
+  padding: 0.35rem 0.75rem;
+  color: var(--gridly-color-text);
+  font: inherit;
+  background-color: var(--gridly-color-bg);
+  border: 1px solid var(--gridly-color-control-border);
+  border-radius: var(--gridly-border-radius);
+  cursor: pointer;
+}
+
+.gridly-form-button:disabled {
+  color: var(--gridly-color-muted);
+  cursor: default;
+}
+
+.gridly-form-button:focus-visible {
+  outline: var(--gridly-focus-ring-width) var(--gridly-focus-ring-style)
+    var(--gridly-focus-ring-color);
+  outline-offset: var(--gridly-focus-ring-offset);
+}
+
+.gridly-form-button-primary {
+  color: var(--gridly-color-bg);
+  background-color: var(--gridly-color-active-ring);
+  border-color: var(--gridly-color-active-ring);
+}
+
+.gridly-form-button-primary:disabled {
+  opacity: 0.6;
+}
+
 .gridly-error-list {
   color: var(--gridly-color-text);
   font-family: var(--gridly-font-family);

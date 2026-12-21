@@ -15,7 +15,6 @@ export const metadata: Metadata = {
 
 const productTable = `"use client";
 
-import { useState } from "react";
 import { z } from "zod";
 import { Grid, type GridColumnDef } from "@gridly/react";
 
@@ -32,14 +31,12 @@ const columns: GridColumnDef<Product>[] = [
 ];
 
 export function ProductTable({ initial }: { initial: Product[] }) {
-  const [products, setProducts] = useState(initial);
-
   return (
     <Grid
-      data={products}
+      data={initial}
       columns={columns}
       getRowId={(product) => product.id}
-      onDataChange={setProducts}
+      onSubmit={({ changedRows }) => saveProducts(changedRows)}
     />
   );
 }`;
@@ -78,9 +75,9 @@ export default function HomePage() {
           </h2>
           <div className="mt-8 flex max-w-[44ch] flex-col gap-4 text-lg leading-normal">
             <p>
-              Pass an array, get the next array back. An edit, a paste, a fill or an undo all arrive
-              through <code className="text-[0.9em]">onDataChange</code>, and unchanged rows keep
-              their identity.
+              Pass an array and mark columns as editable. Edits, pastes, fills and undos stay a
+              draft until you save, and then every change arrives at once through{" "}
+              <code className="text-[0.9em]">onSubmit</code>.
             </p>
             <p>
               Rules live on the column, as a Zod schema or a plain function. Selection, sorting,

@@ -5,7 +5,7 @@ import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/re
 import { createElement } from "react";
 import type { CellAddress } from "@gridly/core";
 import { filterInput } from "../testing/columnMenu.js";
-import { Grid } from "./Grid.js";
+import { GridCore as Grid } from "./GridCore.js";
 import type {
   GridCellSelectionState,
   GridColumnDef,

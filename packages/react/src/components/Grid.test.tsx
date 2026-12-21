@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { renderToString } from "react-dom/server";
 import { createElement } from "react";
-import { Grid } from "./Grid.js";
+import { GridCore as Grid } from "./GridCore.js";
 import type { GridColumnDef } from "./types.js";
 
 type User = { id: string; name: string; age: number };

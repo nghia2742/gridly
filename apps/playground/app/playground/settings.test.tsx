@@ -97,14 +97,14 @@ describe("playground settings", () => {
   });
 });
 
-describe("playground form mode", () => {
+describe("playground as a form", () => {
   afterEach(() => {
     cleanup();
     window.history.replaceState(null, "", "/playground");
   });
 
   it("keeps an invalid value, lists it, and saves once it is fixed", async () => {
-    open("?rows=100&form=1");
+    open("?rows=100");
     await waitFor(() => expect(grid().getAttribute("aria-rowcount")).toBe("101"));
     type(6, "abc");
     expect(cellAt(6).className).toContain("gridly-cell-invalid");
@@ -126,7 +126,7 @@ describe("playground form mode", () => {
   });
 
   it("shows the server's errors on the cells it rejects", async () => {
-    open("?rows=100&form=1");
+    open("?rows=100");
     await waitFor(() => expect(grid().getAttribute("aria-rowcount")).toBe("101"));
     type(7, "600000");
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
@@ -136,7 +136,7 @@ describe("playground form mode", () => {
   });
 
   it("checks emails on the pretend server", async () => {
-    open("?rows=100&form=1&latency=200");
+    open("?rows=100&latency=200");
     await waitFor(() => expect(grid().getAttribute("aria-rowcount")).toBe("101"));
     type(1, "maya@taken.com");
     expect(cellAt(1).className).toContain("gridly-cell-pending");
@@ -145,7 +145,7 @@ describe("playground form mode", () => {
   });
 
   it("keeps the draft when saving fails", async () => {
-    open("?rows=100&form=1&submitFails=1");
+    open("?rows=100&submitFails=1");
     await waitFor(() => expect(grid().getAttribute("aria-rowcount")).toBe("101"));
     type(0, "Maya Draft");
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
@@ -157,7 +157,7 @@ describe("playground form mode", () => {
 
 describe("playground settings in the address", () => {
   it("ignores unknown and invalid values", () => {
-    expect(readSettings("?rows=7&form=yes&theme=dark&latency=200&bogus=1")).toEqual({
+    expect(readSettings("?rows=7&bogus=yes&theme=dark&latency=200&bogus=1")).toEqual({
       ...defaultSettings,
       latency: 200,
     });
@@ -165,17 +165,21 @@ describe("playground settings in the address", () => {
 
   it("writes only what differs from the defaults", () => {
     expect(writeSettings(defaultSettings)).toBe("");
-    expect(readSettings(writeSettings({ ...defaultSettings, form: true, rows: 100 }))).toEqual({
+    expect(readSettings(writeSettings({ ...defaultSettings, rows: 100 }))).toEqual({
       ...defaultSettings,
-      form: true,
       rows: 100,
     });
   });
 
-  it("writes form code with async validation", () => {
-    const code = playgroundCode({ ...defaultSettings, form: true });
-    expect(code).toContain("useGridForm");
+  it("writes code with onSubmit and async validation", () => {
+    const code = playgroundCode(defaultSettings);
+    expect(code).toContain("onSubmit=");
     expect(code).toContain("validateAsync: checkEmails");
-    expect(code).toContain("<GridErrorList form={form} />");
+    expect(code).not.toContain("useGridForm");
+  });
+
+  it("writes read-only code when editing is off", () => {
+    const code = playgroundCode({ ...defaultSettings, editable: false });
+    expect(code).not.toContain("onSubmit");
   });
 });

@@ -23,14 +23,12 @@ const columns: GridColumnDef<Member>[] = [
 ];
 
 export function MembersGrid({ initialMembers }: { initialMembers: Member[] }) {
-  const [members, setMembers] = useState(initialMembers);
-
   return (
     <Grid
-      data={members}
+      data={initialMembers}
       columns={columns}
       getRowId={(row) => row.id}
-      onDataChange={setMembers}
+      onSubmit={({ changedRows }) => saveMembers(changedRows)}
     />
   );
 }`;
@@ -89,8 +87,9 @@ export default function DocsGettingStartedPage() {
             <code>filterable: true</code> adds a filter to its menu.
           </li>
           <li>
-            <code>onDataChange</code> receives a new array after every change. Gridly never changes
-            the rows you pass in. Without the callback, edits are dropped.
+            A grid with an editable column is a form: edits stay a draft, and{" "}
+            <code>onSubmit</code> receives every change when the user saves. Gridly never changes
+            the rows you pass in. A grid with no editable column is a read-only table.
           </li>
           <li>
             <code>getRowId</code> keeps selection and undo on the right rows. Without it, IDs come

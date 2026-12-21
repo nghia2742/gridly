@@ -5,7 +5,7 @@ import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/re
 import { createElement } from "react";
 import { createPortal } from "react-dom";
 import { z } from "zod";
-import { Grid } from "./Grid.js";
+import { GridCore as Grid } from "./GridCore.js";
 import type { GridColumnDef } from "./types.js";
 
 beforeAll(() => {

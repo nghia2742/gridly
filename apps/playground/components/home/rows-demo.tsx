@@ -8,7 +8,7 @@ const pinning: GridColumnPinningState = { left: ["name"], right: [] };
 
 /** Ten thousand rows. The limit in the headline is fixed: a live count flickers while scrolling. */
 export function RowsDemo() {
-  const [rows, setRows] = useState(() => createPeople());
+  const [rows] = useState(() => createPeople());
 
   return (
     <>
@@ -28,7 +28,7 @@ export function RowsDemo() {
           data={rows}
           columns={peopleColumns}
           getRowId={(row) => row.id}
-          onDataChange={setRows}
+          actions={false}
           defaultColumnPinning={pinning}
           className="demo-grid"
         />

@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 
 export default defineConfig({
   // Playground tsconfig uses Next.js's `jsx: preserve`; transform JSX for
@@ -12,5 +12,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    // Agent worktrees under .claude hold copies of the repo; do not run their tests.
+    exclude: [...configDefaults.exclude, ".claude/**"],
   },
 });

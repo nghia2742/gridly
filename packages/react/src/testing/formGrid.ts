@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { act, fireEvent, render, waitFor } from "@testing-library/react";
 import { createElement, type ComponentProps, type ReactNode } from "react";
-import { Grid } from "../components/Grid.js";
+import { GridCore as Grid } from "../components/GridCore.js";
 import type { GridColumnDef } from "../components/types.js";
 import { useGridForm, type GridForm, type UseGridFormOptions } from "../form/useGridForm.js";
 import { COLUMN, ROW } from "./gridLayout.js";

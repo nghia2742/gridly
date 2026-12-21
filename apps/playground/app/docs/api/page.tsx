@@ -17,9 +17,16 @@ const gridProps = [
   ["overscan", "number", "Rows rendered above and below the visible window. Default 5."],
   ["rowHeight", "number", "Estimated row height in px before measurement. Default 35."],
   [
-    "onDataChange",
-    "(nextData: TData[]) => void",
-    "Receives a new array after every edit, cut, paste, fill, undo and redo. Without it, edits are dropped.",
+    "onSubmit",
+    "(submission) => void | { errors } | Promise<…>",
+    "Called by Save with every change, once no cell has an error. A grid with an editable column is a form; without one it is read-only.",
+  ],
+  ["actions", "boolean", "Show the bar with the change count, Discard, Save and the error list. Default true."],
+  ["renderActions", "(form) => ReactNode", "Replaces the default bar."],
+  [
+    "form / onDataChange",
+    "from useGridForm().gridProps",
+    "Spread gridProps to run the form yourself, for a custom toolbar.",
   ],
   [
     "activeCell / defaultActiveCell",

@@ -78,7 +78,7 @@ export default function SortingFilteringDocsPage() {
         <p>
           Gridly follows rows by the ID from <code>getRowId</code>, not by position. After sorting,
           the active cell and the corners of the selection stay on the same rows. If a filter hides
-          the row of the active cell, no cell is active. Edits, undo and <code>onDataChange</code>{" "}
+          the row of the active cell, no cell is active. Edits, undo and <code>onSubmit</code>{" "}
           always work on your full data, in its own order.
         </p>
       </DocsSection>

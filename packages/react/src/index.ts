@@ -1,4 +1,5 @@
 export { Grid } from "./components/Grid.js";
+export type { GridProps } from "./components/Grid.js";
 export type {
   GridCellContext,
   GridCellRenderer,
