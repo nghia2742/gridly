@@ -5,6 +5,7 @@ import {
   columnFilteringFeature,
   columnOrderingFeature,
   columnPinningFeature,
+  columnVisibilityFeature,
   createFilteredRowModel,
   createSortedRowModel,
   filterFns,
@@ -41,6 +42,7 @@ import type {
   GridColumnOrderState,
   GridColumnPinningState,
   GridColumnSizingState,
+  GridColumnVisibilityState,
   GridSortingState,
 } from "./types.js";
 import { EditorCell } from "./EditorCell.js";
@@ -83,6 +85,7 @@ const features = tableFeatures({
   columnFilteringFeature,
   columnOrderingFeature,
   columnPinningFeature,
+  columnVisibilityFeature,
   sortedRowModel: createSortedRowModel(),
   filteredRowModel: createFilteredRowModel(),
   sortFns,
@@ -127,6 +130,8 @@ const FILL_HANDLE_STYLE: CSSProperties = {
 const NO_PINNING: GridColumnPinningState = { left: [], right: [] };
 
 const NO_ORDER: GridColumnOrderState = [];
+
+const NO_HIDDEN: GridColumnVisibilityState = {};
 
 const NO_SIZES: GridColumnSizingState = {};
 
@@ -195,6 +200,9 @@ export function GridCore<TData extends RowData>({
   columnOrder: columnOrderProp,
   defaultColumnOrder,
   onColumnOrderChange,
+  columnVisibility: columnVisibilityProp,
+  defaultColumnVisibility,
+  onColumnVisibilityChange,
   form,
 }: {
   data: TData[];
@@ -251,6 +259,12 @@ export function GridCore<TData extends RowData>({
   defaultColumnOrder?: GridColumnOrderState;
   /** Called with the proposed next order of all columns (also reports uncontrolled changes). */
   onColumnOrderChange?: (next: GridColumnOrderState) => void;
+  /** Controlled column visibility (`false` hides); when provided, the consumer's value is authoritative. */
+  columnVisibility?: GridColumnVisibilityState;
+  /** Initial column visibility when uncontrolled. Default empty: every column shown. */
+  defaultColumnVisibility?: GridColumnVisibilityState;
+  /** Called with the proposed next visibility (also reports uncontrolled changes). */
+  onColumnVisibilityChange?: (next: GridColumnVisibilityState) => void;
   /** Set by `useGridForm` through `gridProps`: invalid edits are kept and reported as errors. */
   form?: GridFormBinding;
 }): ReactNode {
@@ -306,6 +320,19 @@ export function GridCore<TData extends RowData>({
     defaultValue: defaultColumnOrder ?? NO_ORDER,
     onChange: onColumnOrderChange,
   });
+  const [columnVisibility, setColumnVisibility] = useControllableState<GridColumnVisibilityState>({
+    value: columnVisibilityProp,
+    defaultValue: defaultColumnVisibility ?? NO_HIDDEN,
+    onChange: onColumnVisibilityChange,
+  });
+  // At least one column stays visible: when the state hides them all, the first one shows anyway.
+  const shownVisibility = useMemo((): GridColumnVisibilityState => {
+    const first = columns[0];
+    if (first === undefined || columns.some((column) => columnVisibility[column.id] !== false)) {
+      return columnVisibility;
+    }
+    return { ...columnVisibility, [first.id]: true };
+  }, [columns, columnVisibility]);
   const tablePinning = useMemo(
     () => ({ start: columnPinning.left, end: columnPinning.right }),
     [columnPinning],
@@ -334,11 +361,19 @@ export function GridCore<TData extends RowData>({
     features,
     columns: tableColumns as ColumnDef<typeof features, RowData, unknown>[],
     data,
-    state: { sorting, columnFilters, cellSelection, columnPinning: tablePinning, columnOrder },
+    state: {
+      sorting,
+      columnFilters,
+      cellSelection,
+      columnPinning: tablePinning,
+      columnOrder,
+      columnVisibility: shownVisibility,
+    },
     autoResetCellSelection: !filledData.has(data),
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     onCellSelectionChange: setCellSelection,
+    onColumnVisibilityChange: setColumnVisibility,
     getRowId: (row: RowData, index: number) => {
       const resolved = resolveRowId(row as TData, index, getRowId);
       if (getRowId === undefined) {
@@ -355,6 +390,7 @@ export function GridCore<TData extends RowData>({
   const columnIds = table
     .getHeaderGroups()
     .flatMap((group) => group.headers.map((header) => header.column.id));
+  const columnKey = JSON.stringify(columnIds);
   const layout = columnLayout(columnIds, columns, columnSizing, columnPinning);
   const focusOrders = {
     rowIds: displayedRows.map((row) => row.id),
@@ -365,6 +401,46 @@ export function GridCore<TData extends RowData>({
     defaultActiveCell,
     onActiveCellChange,
   });
+  // A column that hides takes its cells out of the selection: a corner on it moves to the
+  // nearest shown column inside the range, and a range left with none is dropped.
+  const columnOrderKey = JSON.stringify(fullColumnOrder(columnOrder, columns));
+  useLayoutEffect(() => {
+    const shown = new Set(columnIds);
+    const all = fullColumnOrder(columnOrder, columns);
+    const hasHiddenCorner = cellSelection.some(
+      (range) =>
+        (all.includes(range.anchorColumnId) && !shown.has(range.anchorColumnId)) ||
+        (all.includes(range.focusColumnId) && !shown.has(range.focusColumnId)),
+    );
+    if (!hasHiddenCorner) return;
+    const next = cellSelection.flatMap((range): GridCellSelectionState => {
+      const a = all.indexOf(range.anchorColumnId);
+      const f = all.indexOf(range.focusColumnId);
+      if (a === -1 || f === -1) return [range];
+      const inside = all.slice(Math.min(a, f), Math.max(a, f) + 1).filter((id) => shown.has(id));
+      const first = inside[0];
+      const last = inside.at(-1);
+      if (first === undefined || last === undefined) return [];
+      const forward = a <= f;
+      return [
+        {
+          ...range,
+          anchorColumnId: shown.has(range.anchorColumnId)
+            ? range.anchorColumnId
+            : forward
+              ? first
+              : last,
+          focusColumnId: shown.has(range.focusColumnId)
+            ? range.focusColumnId
+            : forward
+              ? last
+              : first,
+        },
+      ];
+    });
+    setCellSelection(next);
+    // Runs when the shown columns change; everything else is read as of that render.
+  }, [columnKey, columnOrderKey]);
   /** Height of the cell before its editor opened; undefined where there is no layout. */
   const [editingHeight, setEditingHeight] = useState<number | undefined>(undefined);
   const [menuColumnId, setMenuColumnId] = useState<string | null>(null);
@@ -703,11 +779,18 @@ export function GridCore<TData extends RowData>({
     }
     const known =
       sourceRows().some((row) => row.id === address.rowId) &&
-      focusOrders.columnIds.includes(address.columnId);
-    if (!known || columnFilters.length === 0) return false;
+      columns.some((column) => column.id === address.columnId);
+    if (!known) return false;
+    const columnHidden = !focusOrders.columnIds.includes(address.columnId);
+    const rowHidden = !focusOrders.rowIds.includes(address.rowId);
+    const clearFilters = rowHidden && columnFilters.length > 0;
+    // A row hidden without filters cannot be shown from here.
+    if (rowHidden && !clearFilters) return false;
     pendingGoTo.current = address;
-    setColumnFilters([]);
-    // A controlled owner can keep its filters, and then nothing renders again.
+    // Hidden columns are shown again, hidden rows get their filters cleared.
+    if (columnHidden) setColumnVisibility((hidden) => ({ ...hidden, [address.columnId]: true }));
+    if (clearFilters) setColumnFilters([]);
+    // A controlled owner can keep its state, and then nothing renders again.
     setTimeout(() => {
       if (pendingGoTo.current === address) pendingGoTo.current = null;
     }, 0);
@@ -941,7 +1024,6 @@ export function GridCore<TData extends RowData>({
     scrollRef.current !== null && bodyRef.current !== null
       ? { container: scrollRef.current, header: headerRef.current, body: bodyRef.current }
       : null;
-  const columnKey = JSON.stringify(columnIds);
   const dragCancelledBy = [data, sorting, columnFilters, columnPinning, columnKey];
   const fillDrag = useFillDrag(dragElements, dragCancelledBy);
   const startSelectionScroll = useSelectionScroll(dragElements, dragCancelledBy);
@@ -1086,6 +1168,12 @@ export function GridCore<TData extends RowData>({
     if (columnId !== null) menuButton(columnId)?.focus();
   }, [menuColumnId]);
 
+  /** The shown column next to this one, which takes the menu focus when this one hides. */
+  const neighbor = (columnId: string): string | null => {
+    const index = columnIds.indexOf(columnId);
+    return columnIds[index + 1] ?? columnIds[index - 1] ?? null;
+  };
+
   const columnMenu = (columnId: string): ReactNode => {
     const column = columns.find((entry) => entry.id === columnId);
     const tableColumn = table.getColumn(columnId);
@@ -1135,6 +1223,34 @@ export function GridCore<TData extends RowData>({
             },
           },
         })}
+        {...(column.hideable !== false && {
+          hide: {
+            disabled: columnIds.length === 1,
+            onHide: () => {
+              // The menu's column goes away; its focus moves to the next column's button.
+              focusMenuButton.current = neighbor(columnId);
+              setMenuColumnId(null);
+              setColumnVisibility((hidden) => ({ ...hidden, [columnId]: false }));
+            },
+          },
+        })}
+        columns={{
+          items: columns.map((entry) => ({
+            id: entry.id,
+            name: columnName(entry.header, entry.id),
+            visible: columnIds.includes(entry.id),
+            // Only hiding is refused: a column that is already hidden can always come back.
+            disabled:
+              columnIds.includes(entry.id) && (entry.hideable === false || columnIds.length === 1),
+          })),
+          onToggle: (id, visible) => {
+            if (!visible && id === columnId) {
+              focusMenuButton.current = neighbor(id);
+              setMenuColumnId(null);
+            }
+            setColumnVisibility((hidden) => ({ ...hidden, [id]: visible }));
+          },
+        }}
         {...(column.resizable !== false && {
           width: {
             value: menuLayout.width,
@@ -1195,6 +1311,7 @@ export function GridCore<TData extends RowData>({
                   resizable ||
                   reorderable ||
                   column?.pinnable !== false ||
+                  column?.hideable !== false ||
                   column?.filterable;
                 const headerLayout = layout.columns.find((entry) => entry.id === columnId);
                 return (

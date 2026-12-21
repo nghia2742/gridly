@@ -13,6 +13,7 @@ import {
   type GridColumnFiltersState,
   type GridColumnOrderState,
   type GridColumnPinningState,
+  type GridColumnVisibilityState,
   type GridColumnSizingState,
   type GridForm,
   type GridSortingState,
@@ -132,6 +133,7 @@ export function PlaygroundGrid() {
   const [columnPinning, setColumnPinning] = useState(initialPinning);
   const [columnOrder, setColumnOrder] = useState<GridColumnOrderState>([]);
   const [columnSizing, setColumnSizing] = useState<GridColumnSizingState>({});
+  const [columnVisibility, setColumnVisibility] = useState<GridColumnVisibilityState>({});
   const [activeCell, setActiveCell] = useState<CellAddress | null>(null);
   const [cellSelection, setCellSelection] = useState<GridCellSelectionState>([]);
   const columns = useColumns(settings);
@@ -205,6 +207,7 @@ export function PlaygroundGrid() {
     setColumnPinning(initialPinning);
     setColumnOrder([]);
     setColumnSizing({});
+    setColumnVisibility({});
     setNotice(null);
   };
 
@@ -225,6 +228,8 @@ export function PlaygroundGrid() {
     onColumnPinningChange: setColumnPinning,
     columnOrder,
     onColumnOrderChange: setColumnOrder,
+    columnVisibility,
+    onColumnVisibilityChange: setColumnVisibility,
     columnSizing,
     onColumnSizingChange: setColumnSizing,
   };
@@ -237,7 +242,10 @@ export function PlaygroundGrid() {
         <div className="flex flex-wrap items-center gap-2 px-2 pb-1">
           {settings.csv ? (
             <>
-              <Button type="button" onClick={() => downloadCsv(exportCsv(data, peopleColumns))}>
+              <Button
+                type="button"
+                onClick={() => downloadCsv(exportCsv(data, peopleColumns, { columnVisibility }))}
+              >
                 <LineIcon name="download" />
                 Export CSV
               </Button>
@@ -326,6 +334,7 @@ export function PlaygroundGrid() {
             sorting={sorting}
             columnFilters={columnFilters}
             columnPinning={columnPinning}
+            columnVisibility={columnVisibility}
             rowCount={data.length}
           />
         ) : null}

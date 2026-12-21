@@ -177,6 +177,11 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
           { id: "pinning", title: "Pinning", keywords: "freeze sticky columnPinning left right" },
           { id: "order", title: "Order", keywords: "reorder move drag columnOrder" },
           {
+            id: "hiding",
+            title: "Hiding",
+            keywords: "hide show columnVisibility hideable checklist",
+          },
+          {
             id: "keep-the-layout-in-your-app",
             title: "Keep the layout in your app",
             keywords: "controlled save state",

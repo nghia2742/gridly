@@ -116,7 +116,7 @@ export default function DocsGettingStartedPage() {
             edit, paste or fill. Async checks run in forms only.
           </li>
           <li>The default theme is light only. A dark one is a set of tokens you override.</li>
-          <li>There is no column hiding, row grouping or formula support.</li>
+          <li>There is no row grouping or formula support.</li>
         </ul>
       </DocsSection>
 

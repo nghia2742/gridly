@@ -54,6 +54,12 @@ export interface GridColumnPinningState {
   right: string[];
 }
 
+/**
+ * Visibility by column ID. `false` hides a column; a column that is missing
+ * or `true` is shown. At least one column always stays visible.
+ */
+export type GridColumnVisibilityState = Record<string, boolean>;
+
 /** Ordered list of selection range operations. */
 export type GridCellSelectionState = GridCellSelectionRange[];
 
@@ -79,6 +85,8 @@ export interface GridColumnMeta {
   sortable?: boolean;
   /** Column can be pinned from its header menu. Default true. */
   pinnable?: boolean;
+  /** Column can be hidden from its header menu. Default true. */
+  hideable?: boolean;
   /** Column can be resized from its header. Default true. */
   resizable?: boolean;
   /** Column can be moved by dragging its header or from its menu. Default true. */

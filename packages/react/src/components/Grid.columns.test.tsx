@@ -116,6 +116,7 @@ describe("column menu", () => {
         header: "Name",
         sortable: false,
         pinnable: false,
+        hideable: false,
         resizable: false,
         reorderable: false,
       },

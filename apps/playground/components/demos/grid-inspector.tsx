@@ -4,6 +4,7 @@ import type {
   GridCellSelectionState,
   GridColumnFiltersState,
   GridColumnPinningState,
+  GridColumnVisibilityState,
   GridSortingState,
 } from "@niano/gridly";
 
@@ -25,6 +26,7 @@ export function GridInspector({
   sorting,
   columnFilters,
   columnPinning,
+  columnVisibility,
   rowCount,
 }: {
   activeCell: CellAddress | null;
@@ -32,6 +34,7 @@ export function GridInspector({
   sorting: GridSortingState;
   columnFilters: GridColumnFiltersState;
   columnPinning?: GridColumnPinningState;
+  columnVisibility?: GridColumnVisibilityState;
   rowCount: number;
 }) {
   const range = cellSelection.at(-1);
@@ -59,6 +62,15 @@ export function GridInspector({
               ...columnPinning.left.map((id) => `${id} left`),
               ...columnPinning.right.map((id) => `${id} right`),
             ])}
+          </Entry>
+        ) : null}
+        {columnVisibility ? (
+          <Entry label="Hidden">
+            {listed(
+              Object.entries(columnVisibility)
+                .filter(([, visible]) => !visible)
+                .map(([id]) => id),
+            )}
           </Entry>
         ) : null}
         <Entry label="Rows">{rowCount.toLocaleString("en-US")}</Entry>

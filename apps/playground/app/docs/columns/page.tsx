@@ -6,7 +6,7 @@ import { ColumnsDemo } from "@/components/demos/columns-demo";
 
 export const metadata: Metadata = {
   title: "Columns",
-  description: "The Gridly column menu, and how to resize, pin and move columns.",
+  description: "The Gridly column menu, and how to resize, pin, move and hide columns.",
 };
 
 const columnCode = `const columns: GridColumnDef<Member>[] = [
@@ -23,6 +23,7 @@ import {
   type GridColumnOrderState,
   type GridColumnPinningState,
   type GridColumnSizingState,
+  type GridColumnVisibilityState,
 } from "@niano/gridly";
 
 type Member = { id: string; name: string; team: string; score: number };
@@ -36,6 +37,7 @@ const columns: GridColumnDef<Member>[] = [
 export function MembersGrid({ rows }: { rows: Member[] }) {
   const [order, setOrder] = useState<GridColumnOrderState>([]);
   const [sizing, setSizing] = useState<GridColumnSizingState>({});
+  const [visibility, setVisibility] = useState<GridColumnVisibilityState>({ team: false });
   const [pinning, setPinning] = useState<GridColumnPinningState>({
     left: ["name"],
     right: [],
@@ -52,6 +54,8 @@ export function MembersGrid({ rows }: { rows: Member[] }) {
       onColumnSizingChange={setSizing}
       columnPinning={pinning}
       onColumnPinningChange={setPinning}
+      columnVisibility={visibility}
+      onColumnVisibilityChange={setVisibility}
     />
   );
 }`;
@@ -61,6 +65,7 @@ const settings = [
   ["filterable", "Filter from the menu. Off by default."],
   ["pinnable", "Pin from the menu. On by default."],
   ["reorderable", "Move by dragging the header or from the menu. On by default."],
+  ["hideable", "Hide from the menu. On by default."],
   ["resizable", "Resize from the header edge or the menu. On by default."],
 ] as const;
 
@@ -68,7 +73,7 @@ export default function ColumnsDocsPage() {
   return (
     <DocsPage
       title="Columns"
-      lead="Every header has a menu to sort, filter, pin, move and resize its column. Each setting can be turned off per column or controlled from your app."
+      lead="Every header has a menu to sort, filter, pin, move, hide and resize its column. Each setting can be turned off per column or controlled from your app."
     >
       <DocsSection title="Try it">
         <DemoCaption>
@@ -93,7 +98,7 @@ export default function ColumnsDocsPage() {
         />
         <p>
           <Link href="/docs/sorting-filtering">Sorting &amp; filtering</Link> covers those two in
-          detail. Columns cannot be hidden yet; leave a column out of <code>columns</code> instead.
+          detail.
         </p>
       </DocsSection>
 
@@ -133,9 +138,27 @@ export default function ColumnsDocsPage() {
         </p>
       </DocsSection>
 
+      <DocsSection title="Hiding">
+        <p>
+          Hide column in a header&apos;s menu hides that column. The same menu has a Columns list
+          with a checkbox for every column, which is how a hidden column comes back, so it does not
+          need its own header. One column always stays visible. Set the first hidden columns with{" "}
+          <code>defaultColumnVisibility</code>, for example <code>{"{ email: false }"}</code>;{" "}
+          <code>false</code> hides a column, and a column that is missing or <code>true</code> is
+          shown. Set <code>hideable: false</code> on a column to keep it in view.
+        </p>
+        <p>
+          Hidden columns are skipped by arrow keys, selection, copy, paste and fill, and a range
+          that covered a column you hide shrinks to the columns left. The error list shows a hidden
+          column again when you go to one of its errors. <code>exportCsv</code> leaves hidden
+          columns out when you pass <code>columnVisibility</code>; add{" "}
+          <code>includeHiddenColumns: true</code> to keep them.
+        </p>
+      </DocsSection>
+
       <DocsSection title="Keep the layout in your app">
         <p>
-          Order, widths and pinning are plain objects and arrays, so you can save them with the
+          Order, widths, pinning and visibility are plain objects and arrays, so you can save them with the
           user&apos;s settings. Pass the matching prop to control them.
         </p>
         <CodeBlock title="members-grid.tsx" code={layoutCode} />

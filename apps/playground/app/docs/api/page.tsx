@@ -96,6 +96,16 @@ const gridProps = [
     "Proposed next order of all columns.",
   ],
   [
+    "columnVisibility / defaultColumnVisibility",
+    "GridColumnVisibilityState",
+    "Controlled column visibility (false hides) or initial uncontrolled value.",
+  ],
+  [
+    "onColumnVisibilityChange",
+    "(next: GridColumnVisibilityState) => void",
+    "Proposed next visibility.",
+  ],
+  [
     "form",
     "GridFormBinding",
     "Binding from useGridForm; pass it with form.gridProps. Keeps invalid values as cell errors.",
@@ -111,6 +121,7 @@ const columnProps = [
   ["filterable", "boolean", "Offer a filter in the column menu. Default false."],
   ["sortable", "boolean", "Allow sorting from the header and the column menu. Default true."],
   ["pinnable", "boolean", "Allow pinning from the column menu. Default true."],
+  ["hideable", "boolean", "Allow hiding from the column menu. Default true."],
   ["resizable", "boolean", "Allow resizing from the header. Default true."],
   [
     "reorderable",
@@ -154,6 +165,7 @@ type GridColumnFiltersState = GridColumnFilter[];
 type GridColumnSizingState = Record<string, number>;
 type GridColumnPinningState = { left: string[]; right: string[] };
 type GridColumnOrderState = string[];
+type GridColumnVisibilityState = Record<string, boolean>; // false hides
 
 type GridCellSelectionRange = {
   anchorRowId: string;
@@ -231,6 +243,7 @@ const exportedTypes = [
   "GridColumnOrderState",
   "GridColumnPinningState",
   "GridColumnSizingState",
+  "GridColumnVisibilityState",
   "GridEditorContext",
   "GridEditorRenderer",
   "GridSort",
