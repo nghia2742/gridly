@@ -301,15 +301,14 @@ describe("working in the new order", () => {
 
   it("copies and pastes", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
-    const readText = vi.fn().mockResolvedValue("99\tPasted");
-    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText, readText } });
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
     try {
       render(<Example defaultColumnOrder={order} />);
       fireEvent.mouseDown(cell("12"));
       fireEvent.keyDown(cell("12"), { key: "ArrowRight", shiftKey: true });
       fireEvent.keyDown(cell("12"), { key: "c", ctrlKey: true });
       await waitFor(() => expect(writeText).toHaveBeenCalledWith("12\tBeta"));
-      fireEvent.keyDown(cell("12"), { key: "v", ctrlKey: true });
+      fireEvent.paste(cell("12"), { clipboardData: { getData: () => "99\tPasted" } });
       await waitFor(() => expect(rowTexts(0)).toEqual(["99", "Pasted", "Hue", "Red"]));
     } finally {
       vi.unstubAllGlobals();

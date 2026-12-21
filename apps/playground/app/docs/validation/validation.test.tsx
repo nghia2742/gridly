@@ -127,7 +127,6 @@ describe("validation examples page", () => {
   it("keeps invalid pasted and cut values as errors and blocks the save", async () => {
     Object.defineProperty(navigator, "clipboard", {
       value: {
-        readText: () => Promise.resolve(pasteSample),
         writeText: () => Promise.resolve(),
       },
       configurable: true,
@@ -136,7 +135,7 @@ describe("validation examples page", () => {
     const { scope, cell, errors, summary } = example("Paste, cut and fill example");
 
     fireEvent.click(cell(0, 0));
-    fireEvent.keyDown(cell(0, 0), { key: "v", ctrlKey: true });
+    fireEvent.paste(cell(0, 0), { clipboardData: { getData: () => pasteSample } });
     await waitFor(() => expect(cell(0, 0).textContent).toBe("Mugs"));
     expect(cell(1, 0).getAttribute("aria-invalid")).toBe("true");
     expect(errors().getByText("Row 2, Product: Product is required")).toBeTruthy();

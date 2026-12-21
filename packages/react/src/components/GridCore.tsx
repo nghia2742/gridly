@@ -642,18 +642,6 @@ export function GridCore<TData extends RowData>({
     return target.isContentEditable === true;
   };
 
-  const readClipboardText = async (): Promise<string | null> => {
-    const clipboard = typeof navigator !== "undefined" ? navigator.clipboard : undefined;
-    if (clipboard !== undefined && typeof clipboard.readText === "function") {
-      try {
-        return await clipboard.readText();
-      } catch {
-        return null;
-      }
-    }
-    return null;
-  };
-
   /** Top-left cell of the most recent selected range: where a paste starts. */
   const selectionOrigin = (): CellAddress | null => {
     const { rowIds, columnIds: visibleColumnIds } = focusOrders;
@@ -763,6 +751,47 @@ export function GridCore<TData extends RowData>({
     return { status: "applied" };
   };
 
+  /**
+   * Paste arrives as a `paste` event, so it needs no clipboard permission or
+   * secure context. The Ctrl/Cmd+V keydown is left alone for the browser to fire it.
+   */
+  const handlePaste = (event: React.ClipboardEvent<HTMLDivElement>) => {
+    if (event.defaultPrevented) return;
+    // Defensive: browsers do not fire `paste` mid-composition, and the inputs that
+    // host composition are excluded below.
+    if ((event.nativeEvent as unknown as { isComposing?: boolean }).isComposing) return;
+    if (!(event.target instanceof Node) || !event.currentTarget.contains(event.target)) return;
+    if (isTextInput(event.target)) return;
+    if (event.target instanceof Element && event.target.closest("[data-gridly-editor]") !== null) {
+      return;
+    }
+    const text = event.clipboardData?.getData("text/plain");
+    event.preventDefault();
+    if (text === undefined || text === "") {
+      reportError("Clipboard paste failed");
+      return;
+    }
+    const anchor = selectionOrigin() ?? activeCell ?? firstCell;
+    if (anchor === null) return;
+    const result = pasteTsv({
+      tsv: text,
+      anchor,
+      orders: focusOrders,
+      columns,
+      displayedRows: displayedRows.map((row) => ({
+        id: row.id,
+        original: row.original as TData,
+      })),
+      write: writeEdits,
+      policy,
+    });
+    if (!result.ok) {
+      reportError(result.error ?? "Clipboard paste failed");
+      return;
+    }
+    finishClipboardEdit(anchor);
+  };
+
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if ((event.nativeEvent as KeyboardEvent).isComposing) return;
     // Handled by a control in a cell, or sent from a portal such as its menu.
@@ -802,37 +831,6 @@ export function GridCore<TData extends RowData>({
           finishClipboardEdit(origin);
         })
         .catch(() => reportError("Clipboard cut failed"));
-      return;
-    }
-    if (shortcut === "v") {
-      event.preventDefault();
-      readClipboardText()
-        .then((text) => {
-          if (text === null || text === undefined) {
-            reportError("Clipboard paste failed");
-            return;
-          }
-          const anchor = selectionOrigin() ?? activeCell ?? firstCell;
-          if (anchor === null) return;
-          const result = pasteTsv({
-            tsv: text,
-            anchor,
-            orders: focusOrders,
-            columns,
-            displayedRows: displayedRows.map((row) => ({
-              id: row.id,
-              original: row.original as TData,
-            })),
-            write: writeEdits,
-            policy,
-          });
-          if (!result.ok) {
-            reportError(result.error ?? "Clipboard paste failed");
-            return;
-          }
-          finishClipboardEdit(anchor);
-        })
-        .catch(() => reportError("Clipboard paste failed"));
       return;
     }
     const direction =
@@ -1174,6 +1172,7 @@ export function GridCore<TData extends RowData>({
         ...(columnDrag.drag ? { cursor: "grabbing" } : {}),
       }}
       onKeyDown={handleKeyDown}
+      onPaste={handlePaste}
       onBlur={handleBlur}
     >
       <table

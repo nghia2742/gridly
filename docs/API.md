@@ -214,11 +214,11 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 
 - Cut never writes to read-only columns (`editable` is off by default): those cells are copied and kept. If every selected cell is read-only, the cut is rejected.
 - Cut does not validate the clears. A cell the column rejects once cleared, such as a number cell, keeps the empty value and is reported as an error by the form (section 31).
-- Copy, cut and paste shortcuts also work with Caps Lock on. Ctrl+Shift combinations are left to the browser.
+- Copy and cut shortcuts also work with Caps Lock on (paste does not depend on the key). Ctrl+Shift combinations are left to the browser.
 
 ## 21. Multi-cell paste contract (GRID-018)
 
-- Ctrl+V (Cmd+V) reads clipboard text, parses TSV through core `parseTsv`, and maps the matrix onto target cells starting at the top-left cell of the selection (the most recent range when there are several), else at the active cell, else at the first cell.
+- Paste is handled through the browser `paste` event on the grid root (`event.clipboardData.getData("text/plain")`), not `navigator.clipboard.readText`, so it needs no HTTPS, secure context or permission, and behaves the same in Chromium, Firefox and WebKit. The Ctrl+V (Cmd+V) keydown is not prevented, so the browser fires the event. A `paste` aimed at a text input or inside `[data-gridly-editor]` (including the open built-in editor) is left to the browser, as is one that is already `defaultPrevented`. A paste with no text shows the clipboard error alert. The text is parsed TSV through core `parseTsv`, and maps the matrix onto target cells starting at the top-left cell of the selection (the most recent range when there are several), else at the active cell, else at the first cell.
 - After a successful cut or paste the selection resets and the top-left cell of the range becomes active, so a following paste starts at the same cell.
 - Cells in read-only columns are skipped, and the other values keep their position; if every target is read-only, the paste is rejected with an error.
 - Pasted rows beyond the last row and columns beyond the last column clip at grid edges; the grid never extends or wraps pasted data.
