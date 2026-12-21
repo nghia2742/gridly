@@ -29,3 +29,14 @@ GRID-027,"Profile and document 10,000-row performance",Performance,P1,Performanc
 GRID-028,Prepare package build and exports,Release Prep,P1,Release,"GRID-021, GRID-022, GRID-023",issues/grid-028-prepare-package-build-and-exports.md
 GRID-029,Test packed package in clean consumer fixture,Release Prep,P1,Release,GRID-028,issues/grid-029-test-packed-package-in-clean-consumer-fixture.md
 GRID-030,Complete documentation and publish-ready playground,Release Prep,P1,Docs,"GRID-022, GRID-027, GRID-029",issues/grid-030-complete-documentation-and-publish-ready-playground.md
+GRID-031,Consolidate edit validation into one module,Editing,P0,Quality,,issues/grid-031-consolidate-edit-validation-into-one-module.md
+GRID-032,Track changed cells with useGridForm,Library API,P0,Feature,"GRID-006, GRID-007, GRID-023",issues/grid-032-track-changed-cells-with-usegridform.md
+GRID-033,Keep invalid values as cell errors in form mode,Editing,P0,Feature,"GRID-031, GRID-032",issues/grid-033-keep-invalid-values-as-cell-errors-in-form-mode.md
+GRID-034,Show changed and invalid cells in the grid,React Grid,P0,Feature,"GRID-021, GRID-024, GRID-033",issues/grid-034-show-changed-and-invalid-cells-in-the-grid.md
+GRID-035,Add a grid-wide error list with navigation,React Grid,P0,Feature,GRID-034,issues/grid-035-add-a-grid-wide-error-list-with-navigation.md
+GRID-036,Submit all changes once,Library API,P0,Feature,GRID-033,issues/grid-036-submit-all-changes-once.md
+GRID-037,Add async validation per column,Editing,P1,Feature,GRID-036,issues/grid-037-add-async-validation-per-column.md
+GRID-038,Verify and document the bulk-edit form flow,Quality,P0,Test,"GRID-026, GRID-035, GRID-036, GRID-037",issues/grid-038-verify-and-document-the-bulk-edit-form-flow.md
+GRID-039,Give the default theme its own color palette,Library API,P1,Quality,GRID-021,issues/grid-039-give-the-default-theme-its-own-color-palette.md
+GRID-040,Make Grid a form when a column is editable,Library API,P0,Feature,"GRID-036, GRID-037",issues/grid-040-make-grid-a-form-when-a-column-is-editable.md
+GRID-041,Remove the strict edit policy,Editing,P1,Quality,GRID-040,issues/grid-041-remove-the-strict-edit-policy.md
