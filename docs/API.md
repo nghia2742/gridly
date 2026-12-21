@@ -202,7 +202,7 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 - Enter commits the edited value; the Grid builds immutable next data (row object cloned, field via `accessorKey` falling back to column ID) and calls the optional `onDataChange(nextData)` prop; editor closes. Escape cancels without calling `onDataChange`; blur (including Tab moving focus out) cancels and restores the original value.
 - Editing is separate from focus and selection: the editing cell carries `gridly-cell-editing`, not `gridly-cell-active`/`gridly-cell-selected`; grid-level shortcuts skip text inputs so editor keys are never hijacked.
 - Double-click or F2 opens the editor and moves focus into it. After a commit or cancel, focus returns to the cell, unless the user had already moved focus elsewhere. If the edit filters its own row out, focus goes to the tab stop.
-- `onDataChange` absent: commits still close the editor but are not persisted; the consumer owns the data source (controlled mode).
+- Without a form (a read-only `Grid`): commits still close the editor but are not persisted; the consumer owns the data source (controlled mode).
 
 ## 20. Clipboard copy and cut contract (GRID-017)
 
@@ -557,7 +557,7 @@ function ControlledGrid({ users, columns }: Props) {
 
 ## 28. Drag to fill (#57)
 
-- **Handle:** one rectangular selection shows a small handle in its bottom-right cell. There is no handle without `onDataChange`, with several ranges, while an editor is open, or when every selected column is read-only.
+- **Handle:** one rectangular selection shows a small handle in its bottom-right cell. There is no handle without a form, with several ranges, while an editor is open, or when every selected column is read-only.
 - **Drag:** the fill extends the selection up, down, left or right, along one axis at a time: the one the pointer moved furthest on, counted in cells. Cells that would change get `gridly-cell-fill-target`. Near or beyond an edge the grid scrolls, so a fill can cover any number of rows. Mouse, pen and touch work.
 - **Values:** one selected cell is copied. Several cells repeat as a pattern, also backwards when filling up or left. Values are copied unchanged, including their type; there is no counting up (1, 2, 3).
 - **Rows:** the fill follows the current visual order and leaves rows hidden by a filter alone. Source cells are never written.
