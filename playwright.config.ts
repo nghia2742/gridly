@@ -8,6 +8,8 @@ const port = 3100;
  */
 export default defineConfig({
   testDir: "./e2e",
+  // The benchmark has its own config (playwright.perf.config.ts).
+  testIgnore: "**/perf/**",
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,

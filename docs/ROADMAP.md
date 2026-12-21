@@ -31,7 +31,7 @@ GRID-031 to GRID-038 are done. The forms are documented in `docs/API.md` section
 ### Phase 3 — Into users' hands
 - Default theme with its own palette and dark mode (GRID-039; done, see `docs/API.md` section 24). Matching shadcn tokens is no longer planned.
 - Select, date picker and checkbox editors through a shadcn registry (no issue yet).
-- 10,000-row performance report (GRID-027).
+- 10,000-row performance report (GRID-027; done, see `docs/performance.md`).
 - Package build, clean consumer fixture and documentation (GRID-028, GRID-029, GRID-030).
 - Publish the npm beta (Milestone 2).
 
