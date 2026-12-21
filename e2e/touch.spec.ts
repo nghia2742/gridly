@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => openPlayground(page));
 
 /**
  * The middle of an element in viewport coordinates, which is what touch points
- * are. Scroll with `reveal` first: scrolling after measuring moves the target.
+ * are. Scroll the element into view first: scrolling after measuring moves the target.
  */
 const center = async (locator: Locator) => {
   const box = await locator.boundingBox();
@@ -127,6 +127,7 @@ test("the fill handle can be dragged by touch", async ({ page }) => {
 test("a column can be resized by touch", async ({ page }) => {
   const header = page.locator("thead th").nth(COL.role);
   const handle = header.locator(".gridly-resize-handle");
+  await header.scrollIntoViewIfNeeded();
   const before = (await header.boundingBox())?.width ?? 0;
   const from = await center(handle);
   await gesture(page, from, [

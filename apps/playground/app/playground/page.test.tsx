@@ -58,7 +58,7 @@ describe("playground", () => {
     expect(firstRow()).toHaveLength(12);
     for (let index = 0; index < 12; index++) {
       fireEvent.doubleClick(cellAt(index));
-      const control = cellAt(index).querySelector("input, button") as HTMLElement;
+      const control = cellAt(index).querySelector("input, select, button") as HTMLElement;
       expect(control, `column ${index}`).not.toBeNull();
       fireEvent.keyDown(document.activeElement ?? control, { key: "Escape" });
       await waitFor(() => expect(document.querySelector(".gridly-cell-editing")).toBeNull());
@@ -74,9 +74,31 @@ describe("playground", () => {
     fireEvent.keyDown(date, { key: "Enter" });
     expect(cellAt(8).textContent).toBe("2024-05-06");
 
-    fireEvent.doubleClick(cellAt(9));
-    fireEvent.click(screen.getByLabelText("Remote editor"));
-    expect(cellAt(9).textContent).toBe("No");
+    const checked = () =>
+      cellAt(9).querySelector(".gridly-checkbox")?.getAttribute("aria-label") ?? null;
+    expect(checked()).toBe("Checked");
+    fireEvent.mouseDown(cellAt(9));
+    fireEvent.keyDown(cellAt(9), { key: " " });
+    expect(checked()).toBe("Unchecked");
+  });
+
+  it("offers undo and redo buttons", () => {
+    render(createElement(PlaygroundPage));
+    const button = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
+    expect(button("Undo").disabled).toBe(true);
+    fireEvent.mouseDown(cellAt(9));
+    fireEvent.keyDown(cellAt(9), { key: " " });
+    fireEvent.click(button("Undo"));
+    expect(cellAt(9).querySelector('[aria-label="Checked"]')).not.toBeNull();
+    fireEvent.click(button("Redo"));
+    expect(cellAt(9).querySelector('[aria-label="Unchecked"]')).not.toBeNull();
+  });
+
+  it("edits a team with the built-in select", () => {
+    render(createElement(PlaygroundPage));
+    fireEvent.doubleClick(cellAt(3));
+    const select = cellAt(3).querySelector("select") as HTMLSelectElement;
+    expect(Array.from(select.options, (option) => option.text)).toContain("Platform");
   });
 
   it("edits a cell and undoes the edit", async () => {
@@ -156,7 +178,7 @@ describe("playground", () => {
       "Name,Email,Role,Team,Location,Status,Score,Salary,Start date,Remote,Phone,Notes",
     );
     expect(lines[1]).toBe(
-      "Maya Chen,maya.chen1@example.com,Designer,Design systems,Hanoi,active,40,42000,2016-01-01,Yes,555-0100,",
+      "Maya Chen,maya.chen1@example.com,Designer,Design systems,Hanoi,active,40,42000,2016-01-01,true,555-0100,",
     );
   });
 
@@ -176,10 +198,12 @@ describe("playground", () => {
       "7",
       "$50,000",
       "2020-02-29",
-      "No",
+      "",
       "",
       "",
     ]);
+    // "No" is read as an unticked box.
+    expect(cellAt(9).querySelector('[aria-label="Unchecked"]')).not.toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Reset table" }));
     expect(cellAt(0).textContent).toBe("Maya Chen");

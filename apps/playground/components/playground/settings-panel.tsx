@@ -3,6 +3,8 @@
 import type { ReactNode } from "react";
 import {
   columnFeatures,
+  columnOverscans,
+  columnVirtualizations,
   failRates,
   heights,
   latencies,
@@ -191,7 +193,22 @@ export function SettingsPanel({
         />
       </Group>
 
-      <Group title="Panels">
+      <Group title="Display">
+        <Choice
+          label="Virtual columns"
+          value={settings.columnVirtualization}
+          options={columnVirtualizations}
+          format={(value) => ({ auto: "Auto (from 30)", on: "On", off: "Off" })[value]}
+          onChange={(columnVirtualization) => onChange({ columnVirtualization })}
+        />
+        <Choice
+          label="Column overscan"
+          value={settings.columnOverscan}
+          options={columnOverscans}
+          format={(value) => `${value} ${value === 1 ? "column" : "columns"}`}
+          onChange={(columnOverscan) => onChange({ columnOverscan })}
+          disabled={settings.columnVirtualization !== "on"}
+        />
         <Toggle name="inspector" label="State inspector" settings={settings} onChange={onChange} />
         <Toggle name="csv" label="CSV import and export" settings={settings} onChange={onChange} />
         <Toggle name="code" label="Code for this setup" settings={settings} onChange={onChange} />

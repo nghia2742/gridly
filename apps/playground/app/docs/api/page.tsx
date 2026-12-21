@@ -305,6 +305,17 @@ const exportedTypes = [
   "UseGridFormOptions",
 ];
 
+const coreExports = [
+  ["applyBatch, updateCell, updateRowData, updateRowFields", "Immutable updates by row and column ID."],
+  ["TransactionHistory, replayHistory", "Undo and redo of multi-cell transactions."],
+  ["invertTransaction, applyTransaction", "Reverse or replay one transaction."],
+  ["parseTsv, serializeTsv, parseCsv, serializeCsv", "The clipboard and CSV text formats."],
+  ["rangeBounds, rangeAddresses, rangeContains", "The cells of a rectangular range."],
+  ["fillTarget, fillSourceCell", "Which cells a fill covers and copies."],
+  ["diffRows", "The cells that differ between two versions of the rows."],
+  ["cellAddress, isSameCell, resolveRowId", "Row, column and cell identity."],
+];
+
 const classes = [
   ["gridly-grid", "Root scroll container (consumer className appended)"],
   ["gridly-table", "Table element"],
@@ -519,6 +530,34 @@ export default function ApiReferencePage() {
             </span>
           ))}
         </p>
+      </DocsSection>
+
+      <DocsSection title="Core package" id="core">
+        <p>
+          <code>@niano/gridly-core</code> is the logic under the grid, without React or browser APIs.
+          It is installed with <code>@niano/gridly</code>. You do not need it to use the grid; use it
+          to work with rows on a server or in a script. The main exports:
+        </p>
+        <div className="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Exports</th>
+                <th>Purpose</th>
+              </tr>
+            </thead>
+            <tbody>
+              {coreExports.map(([names, purpose]) => (
+                <tr key={names}>
+                  <td>
+                    <code>{names}</code>
+                  </td>
+                  <td>{purpose}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </DocsSection>
 
       <DocsSection title="Styling" id="styling">

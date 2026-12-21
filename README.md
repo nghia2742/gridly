@@ -105,7 +105,7 @@ You need Node 22 or later. `corepack enable pnpm` installs the pnpm version the 
 
 Then open <http://localhost:3000>. The site has:
 
-- `/docs`: getting started, and guides to editing and validation, selection and clipboard, fill and undo, columns, sorting and filtering, select and checkbox editors, custom cells and editors, bulk-edit forms, CSV, controlled state and theming.
+- `/docs`: getting started, and guides to editing and validation, selection and clipboard, fill and undo, columns, sorting and filtering, select and checkbox editors, custom cells and editors, bulk-edit forms, CSV, controlled state, sizing, touch and accessibility, and theming.
 - `/docs/keyboard`: every keyboard shortcut.
 - `/docs/compare`: how Gridly differs from TanStack Table, AG Grid and react-datasheet-grid, and when to pick another.
 - `/docs/api`: the API reference.

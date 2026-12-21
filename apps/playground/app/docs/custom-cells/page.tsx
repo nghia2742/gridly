@@ -43,6 +43,48 @@ const columns: GridColumnDef<Member>[] = [
   },
 ];`;
 
+const dateCode = `import { useRef } from "react";
+import type { GridColumnDef, GridEditorContext } from "@niano/gridly";
+
+type Member = { id: string; startDate: string }; // "2026-12-21"
+
+function DateEditor({ value, commit, cancel }: GridEditorContext<Member>) {
+  const closed = useRef(false);
+  return (
+    <input
+      type="date"
+      aria-label="Start date"
+      autoFocus
+      defaultValue={String(value ?? "")}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") commit(event.currentTarget.value);
+        if (event.key === "Escape") {
+          closed.current = true;
+          cancel();
+        }
+      }}
+      onBlur={(event) => {
+        if (closed.current) return;
+        // An incomplete date reads as empty.
+        if (event.currentTarget.value === "") cancel();
+        else commit(event.currentTarget.value);
+      }}
+    />
+  );
+}
+
+const columns: GridColumnDef<Member>[] = [
+  {
+    id: "startDate",
+    header: "Start date",
+    editable: true,
+    // Also checks pasted text, which never opens the editor.
+    validate: (value) =>
+      /^\\d{4}-\\d{2}-\\d{2}$/.test(String(value)) ? null : "Enter a date as YYYY-MM-DD",
+    renderEditor: (editor) => <DateEditor {...editor} />,
+  },
+];`;
+
 const contextTable = [
   ["value", "unknown", "Raw value from the row data."],
   ["row", "TData", "Typed row data for the current row."],
@@ -144,6 +186,14 @@ export default function CustomCellsDocsPage() {
           <Link href="/docs/choice-editors">Select &amp; checkbox</Link> cover the built-in
           editors.
         </p>
+      </DocsSection>
+
+      <DocsSection title="Example: a date editor">
+        <p>
+          Gridly has no built-in date editor yet. The browser&apos;s own date input makes a small
+          one; the Start date column of the <Link href="/playground">playground</Link> uses it.
+        </p>
+        <CodeBlock title="date-editor.tsx" code={dateCode} />
       </DocsSection>
     </DocsPage>
   );

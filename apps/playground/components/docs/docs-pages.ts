@@ -169,7 +169,12 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
           {
             id: "custom-editor-lifecycle",
             title: "Custom editor lifecycle",
-            keywords: "renderEditor commit cancel select date checkbox",
+            keywords: "renderEditor commit cancel",
+          },
+          {
+            id: "example-a-date-editor",
+            title: "Example: a date editor",
+            keywords: "date picker calendar input renderEditor",
           },
         ],
       },
@@ -184,7 +189,7 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         icon: "columns",
         sections: [
           { id: "try-it", title: "Try it", keywords: "demo example" },
-          { id: "column-menu", title: "Column menu", keywords: "dots settings options" },
+          { id: "column-menu", title: "Column menu", keywords: "dots settings options icon" },
           {
             id: "widths",
             title: "Widths",
@@ -299,6 +304,11 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
             keywords: "onSubmit actions renderActions editable read-only",
           },
           {
+            id: "replace-the-bar",
+            title: "Replace the bar",
+            keywords: "renderActions toolbar buttons custom save discard undo",
+          },
+          {
             id: "set-up-a-form",
             title: "Set up a form",
             keywords: "useGridForm gridProps draft initialData",
@@ -367,6 +377,46 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
   {
     title: "Your app",
     pages: [
+      {
+        href: "/docs/sizing",
+        label: "Size & scrolling",
+        icon: "rows",
+        sections: [
+          { id: "try-it", title: "Try it", keywords: "demo example" },
+          { id: "height", title: "Height", keywords: "height vh percent container 400" },
+          {
+            id: "rows",
+            title: "Rows",
+            keywords: "virtualization overscan rowHeight 10,000 performance",
+          },
+          { id: "server-rendering", title: "Server rendering", keywords: "ssr hydration next.js" },
+        ],
+      },
+      {
+        href: "/docs/accessibility",
+        label: "Touch & accessibility",
+        icon: "person",
+        sections: [
+          { id: "try-it", title: "Try it", keywords: "demo example" },
+          {
+            id: "name-the-grid",
+            title: "Name the grid",
+            keywords: "aria-label aria-labelledby screen reader",
+          },
+          {
+            id: "what-screen-readers-get",
+            title: "What screen readers get",
+            keywords: "aria role grid rowcount colcount invalid busy",
+          },
+          { id: "touch", title: "Touch", keywords: "tap long press swipe mobile phone tablet" },
+          {
+            id: "input-methods",
+            title: "Input methods",
+            keywords: "ime composition vietnamese telex japanese chinese",
+          },
+          { id: "what-is-not-tested", title: "What is not tested", keywords: "limits devices" },
+        ],
+      },
       {
         href: "/docs/controlled-state",
         label: "Controlled state",
@@ -479,6 +529,11 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
             keywords: "useGridForm GridErrorList GridForm submit validateAsync",
           },
           { id: "exports", title: "Exported types", keywords: "typescript" },
+          {
+            id: "core",
+            title: "Core package",
+            keywords: "gridly-core headless parseTsv parseCsv TransactionHistory applyBatch",
+          },
           { id: "styling", title: "Styling", keywords: "class token css variable" },
         ],
       },

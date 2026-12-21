@@ -140,6 +140,13 @@ export default function DocsGettingStartedPage() {
             <Link href="/docs/columns">Columns</Link>: widths, pinning, order and hiding.
           </li>
           <li>
+            <Link href="/docs/sizing">Size &amp; scrolling</Link>: give the grid a height.
+          </li>
+          <li>
+            <Link href="/docs/accessibility">Touch &amp; accessibility</Link>: name the grid, and how
+            it works by touch.
+          </li>
+          <li>
             <Link href="/docs/forms">Bulk-edit forms</Link>: edit a table as a form and save once.
           </li>
           <li>

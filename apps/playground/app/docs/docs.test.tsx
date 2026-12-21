@@ -32,6 +32,8 @@ import AsyncValidationDocsPage from "./async-validation/page.js";
 import ValidationDocsPage from "./validation/page.js";
 import ChoiceEditorsDocsPage from "./choice-editors/page.js";
 import CompareDocsPage from "./compare/page.js";
+import SizingDocsPage from "./sizing/page.js";
+import AccessibilityDocsPage from "./accessibility/page.js";
 
 const route = vi.hoisted(() => ({ pathname: "/docs/editing" }));
 
@@ -69,6 +71,8 @@ const docsPages: Array<[string, string, ComponentType]> = [
   ["/docs/forms", "Bulk-edit forms", FormsDocsPage],
   ["/docs/form-errors-submit", "Errors and submit", FormErrorsSubmitDocsPage],
   ["/docs/async-validation", "Async validation", AsyncValidationDocsPage],
+  ["/docs/sizing", "Size and scrolling", SizingDocsPage],
+  ["/docs/accessibility", "Touch and accessibility", AccessibilityDocsPage],
   ["/docs/controlled-state", "Controlled and uncontrolled state", ControlledStateDocsPage],
   ["/docs/theming", "Theming", ThemingDocsPage],
   ["/docs/compare", "Compare with other grids", CompareDocsPage],

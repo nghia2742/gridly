@@ -4,7 +4,7 @@ Follow these steps for every release. Run every command from the repository root
 
 ## 1. Before you start
 
-- [ ] `main` is green in CI (lint, typecheck, test, build, consumer, e2e).
+- [ ] The `ci` workflow is green on `develop`. It starts by itself only for pull requests and pushes to `main`, so run it by hand on `develop` (lint, typecheck, test, build, consumer, e2e).
 - [ ] Every issue going into the release is merged and set to `Done` on the GitHub Project.
 - [ ] Pick the version with [Semantic Versioning](https://semver.org/). Before `1.0.0`, a breaking change bumps the minor version (`0.1.0` → `0.2.0`).
 
@@ -17,14 +17,16 @@ Follow these steps for every release. Run every command from the repository root
 - [ ] `pnpm build`, then `pnpm e2e`: the Playwright journeys.
 - [ ] `pnpm consumer`: packs the packages, installs them in a clean project, compiles, renders on the server and hydrates (`docs/API.md` section 38).
 - [ ] `pnpm perf`: compare with [`performance.md`](performance.md), and update it if the numbers moved.
-- [ ] Open the playground preview (Vercel deploys one for each pull request) and try paste, fill, undo, sort, filter, the error list and submit.
+- [ ] Open the playground preview (Vercel deploys one for each push to `develop`) and try paste, fill, undo, sort, filter, the error list and submit.
 
 ## 3. Prepare
 
 - [ ] In `CHANGELOG.md`, rename `[Unreleased]` to the version and date, start a new empty `[Unreleased]`, and update the links at the bottom.
 - [ ] Set `version` in `packages/core`, `packages/react` and `packages/themes` to the new version.
 - [ ] Update [`API.md`](API.md) for any changed public API, and the README's supported environments and known limitations.
-- [ ] Open a pull request with these changes and merge it after review.
+- [ ] Update the version-specific texts: the Gridly cell of the "Maturity" row and the "It is new" item in `apps/playground/app/docs/compare/page.tsx`.
+- [ ] Open a pull request against `develop` with these changes and merge it after review.
+- [ ] Merge `develop` into `main` right before publishing. The documentation site deploys from `main`, so merging earlier shows readers features npm does not have yet.
 
 ## 4. Publish
 
@@ -36,3 +38,14 @@ Follow these steps for every release. Run every command from the repository root
 
 - [ ] In a new project, `npm install @niano/gridly @niano/gridly-themes react react-dom` and render the README quick start.
 - [ ] Check that the production playground (<https://gridly-beta.vercel.app>) shows the release.
+- [ ] Raise the versions in `examples/stackblitz/package.json` (`^0.1.0` does not match `0.2.0`) and open the StackBlitz link.
+
+## Notes for 0.2.0
+
+Delete this section after the release.
+
+- [ ] README: drop "(`height` is new in 0.2.0)" from the features, or keep it until most readers are on 0.2.0.
+- [ ] Changelog: Zod became an optional peer dependency, so say in the release notes that apps using `schema` must install `zod`.
+- [ ] `examples/stackblitz`: use `height`, a `select` column and a `checkbox` column.
+- [ ] Issue #106 (typed CSV recipe) is covered by `parsers` and `csvParsers`; close or rewrite it.
+- [ ] Do the manual checks in [`agents/testing.md`](agents/testing.md): real Excel and Google Sheets, Safari, Firefox, a touch device and an input method.

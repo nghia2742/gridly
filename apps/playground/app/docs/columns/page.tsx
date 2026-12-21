@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 const columnCode = `const columns: GridColumnDef<Member>[] = [
-  { id: "name", header: "Name", width: 220, minWidth: 120, filterable: true },
+  { id: "name", header: "Name", icon: <PersonIcon />, width: 220, minWidth: 120, filterable: true },
   { id: "score", header: "Score", width: 120, maxWidth: 200 },
   // Stays where it is and keeps its width.
   { id: "id", header: "ID", reorderable: false, resizable: false },
@@ -99,6 +99,10 @@ export default function ColumnsDocsPage() {
         <p>
           <Link href="/docs/sorting-filtering">Sorting &amp; filtering</Link> covers those two in
           detail.
+        </p>
+        <p>
+          Set <code>icon</code> on a column to show an icon before its header text. It is decorative:
+          screen readers and CSV headers use the text only.
         </p>
       </DocsSection>
 

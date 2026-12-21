@@ -1,23 +1,24 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PlaygroundGrid } from "@/components/demos/playground-grid";
 import { Glyph, type GlyphName } from "@/components/glyph";
 
 export const metadata: Metadata = {
   title: "Playground",
   description:
-    "Every Gridly feature in one grid you can configure: editing, selection, clipboard, fill, undo, sorting, filtering, pinning, resizing, moving columns, theming, CSV and bulk-edit forms with async validation.",
+    "Every Gridly feature in one grid you can configure: editing, selection, clipboard, fill, undo, sorting, filtering, pinning, resizing, moving and hiding columns, theming, CSV and bulk-edit forms with async validation.",
 };
 
 const features: Array<[GlyphName, string, string]> = [
   [
     "edit",
     "Edit",
-    "Double-click any cell or press F2. Text, number, date, select and checkbox editors.",
+    "Double-click a cell, press F2 or just type. Text, number, select and checkbox editors are built in; Status and Start date use custom ones.",
   ],
   ["select", "Select", "Drag across cells or press Shift+Arrow. The grid scrolls at its edges."],
   ["clipboard", "Copy, cut, paste", "Ctrl/Cmd+C, X and V, also to and from a spreadsheet."],
   ["fill", "Fill", "Drag the handle in the corner of the selection."],
-  ["undo", "Undo, redo", "Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z."],
+  ["undo", "Undo, redo", "Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z, or the buttons above the grid."],
   [
     "menu",
     "Column menu",
@@ -25,7 +26,18 @@ const features: Array<[GlyphName, string, string]> = [
   ],
   ["resize", "Resize", "Drag the right edge of a header. Double-click it to reset."],
   ["move", "Move columns", "Drag a header, or use Move left and Move right in its menu."],
-  ["download", "CSV", "Export all rows. Import a file with the same columns to replace them."],
+  [
+    "custom",
+    "Hide columns",
+    "Choose Hide column in a header menu. Its Columns list brings a column back.",
+  ],
+  ["check", "Checkbox", "Press Space on a Remote cell to toggle it without opening the editor."],
+  ["select", "Touch", "Tap to select, tap again to edit, press and hold to select a range."],
+  [
+    "download",
+    "CSV",
+    "Export all rows without the hidden columns. Import a file with the same columns to replace them.",
+  ],
   ["rows", "Virtual rows", "Up to 10,000 rows in the data, only the visible ones in the DOM."],
   [
     "sliders",
@@ -67,6 +79,13 @@ export default function PlaygroundPage() {
         className="site-enter site-enter-delay-1 rounded-lg bg-card p-2 pt-4 sm:p-3 sm:pt-5"
       >
         <PlaygroundGrid />
+        <p className="px-2 pt-3 text-sm text-muted-foreground">
+          Need more columns? The{" "}
+          <Link href="/playground/wide" className="font-medium text-link underline">
+            wide grid
+          </Link>{" "}
+          has 120 and mounts only the ones in view.
+        </p>
       </section>
 
       <section

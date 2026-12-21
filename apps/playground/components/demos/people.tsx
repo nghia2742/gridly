@@ -1,5 +1,5 @@
 import { importCsv, type GridColumnDef } from "@niano/gridly";
-import { CheckboxEditor, DateEditor, SelectEditor } from "@/components/demos/cell-editors";
+import { DateEditor, SelectEditor } from "@/components/demos/cell-editors";
 import { LineIcon } from "@/components/line-icon";
 import { rowStatuses, StatusBadge, type RowStatus } from "@/components/demos/status-badge";
 
@@ -14,7 +14,7 @@ export type Person = {
   score: number;
   salary: number;
   startDate: string;
-  remote: string;
+  remote: boolean;
   phone: string;
   notes: string;
 };
@@ -26,7 +26,6 @@ const lastNames = ["Chen", "Bell", "Shah", "Rossi", "Haddad", "Okafor", "Voss", 
 const roles = ["Designer", "Engineer", "Analyst", "Manager", "Support", "Writer", "Researcher"];
 const teams = ["Design systems", "Platform", "Data", "Product"];
 const locations = ["Hanoi", "Berlin", "Lagos", "Lisbon", "Osaka"];
-const answers = ["Yes", "No"];
 const notes = ["", "On leave until Monday", "", "Mentors two new hires", "Prefers async", ""];
 
 function pick<T>(items: readonly T[], index: number): T {
@@ -50,7 +49,7 @@ export function createPeople(count = ROW_COUNT): Person[] {
       score: 40 + ((index * 37) % 61),
       salary: 42_000 + ((index * 1_700) % 78_000),
       startDate: `${2016 + (index % 10)}-${month}-${day}`,
-      remote: pick(answers, index),
+      remote: index % 2 === 0,
       phone: `555-01${String(index % 100).padStart(2, "0")}`,
       notes: pick(notes, index),
     };
@@ -107,7 +106,8 @@ export const peopleColumns: GridColumnDef<Person>[] = [
     icon: <LineIcon name="team" />,
     width: 160,
     validate: oneOf(teams),
-    renderEditor: (editor) => <SelectEditor {...editor} label="Team editor" options={teams} />,
+    editor: "select",
+    options: teams,
   },
   {
     ...shared,
@@ -116,9 +116,8 @@ export const peopleColumns: GridColumnDef<Person>[] = [
     icon: <LineIcon name="place" />,
     width: 155,
     validate: oneOf(locations),
-    renderEditor: (editor) => (
-      <SelectEditor {...editor} label="Location editor" options={locations} />
-    ),
+    editor: "select",
+    options: locations,
   },
   {
     ...shared,
@@ -127,6 +126,7 @@ export const peopleColumns: GridColumnDef<Person>[] = [
     icon: <LineIcon name="status" />,
     width: 165,
     validate: oneOf(rowStatuses),
+    // A custom cell and editor, built with this site's own components.
     cell: ({ value }) => <StatusBadge status={value as RowStatus} />,
     renderEditor: (editor) => (
       <SelectEditor {...editor} label="Status editor" options={rowStatuses} />
@@ -167,8 +167,8 @@ export const peopleColumns: GridColumnDef<Person>[] = [
     header: "Remote",
     icon: <LineIcon name="home" />,
     width: 140,
-    validate: oneOf(answers),
-    renderEditor: (editor) => <CheckboxEditor {...editor} label="Remote editor" />,
+    editor: "checkbox",
+    validate: (value) => (typeof value === "boolean" ? null : "Remote must be true or false"),
   },
   { ...shared, id: "phone", header: "Phone", icon: <LineIcon name="phone" />, width: 140 },
   { ...shared, id: "notes", header: "Notes", icon: <LineIcon name="notes" />, width: 220 },

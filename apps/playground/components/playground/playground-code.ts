@@ -32,6 +32,12 @@ export function playgroundCode(settings: PlaygroundSettings): string {
   if (settings.overscan !== defaultSettings.overscan) {
     gridProps.push(`overscan={${settings.overscan}}`);
   }
+  if (settings.columnVirtualization !== "auto") {
+    gridProps.push(`columnVirtualization={${settings.columnVirtualization === "on"}}`);
+  }
+  if (settings.columnOverscan !== defaultSettings.columnOverscan) {
+    gridProps.push(`columnOverscan={${settings.columnOverscan}}`);
+  }
   if (settings.height !== defaultSettings.height) gridProps.push(`height="${settings.height}"`);
   if (settings.theme === "custom") gridProps.push('className="my-grid-theme"');
 

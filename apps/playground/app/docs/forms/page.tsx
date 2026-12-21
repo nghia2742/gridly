@@ -43,6 +43,22 @@ const shortCode = `<Grid
   onSubmit={({ changedRows }) => saveProducts(changedRows)}
 />`;
 
+const actionsCode = `<Grid
+  data={products}
+  columns={columns}
+  getRowId={(row) => row.id}
+  onSubmit={({ changedRows }) => saveProducts(changedRows)}
+  renderActions={(form) => (
+    <div className="toolbar">
+      <span>{form.changes.length} changed</span>
+      <button disabled={!form.canUndo} onClick={() => form.undo()}>Undo</button>
+      <button disabled={!form.isDirty} onClick={() => form.reset()}>Discard</button>
+      <button disabled={form.isSubmitting} onClick={() => form.submit()}>Save</button>
+      <GridErrorList form={form} />
+    </div>
+  )}
+/>`;
+
 const changesCode = `form.changes;
 // [{ rowId: "r2", columnId: "stock", previous: 80, next: 95 }]
 
@@ -79,6 +95,19 @@ export default function FormsDocsPage() {
           <code>renderActions</code>.
         </p>
         <CodeBlock title="product-form.tsx" code={shortCode} />
+      </DocsSection>
+
+      <DocsSection title="Replace the bar">
+        <p>
+          <code>renderActions</code> receives the form that <code>Grid</code> runs and replaces both
+          the bar above the grid and the error list below it. What it returns is shown above the
+          grid, so add <code>GridErrorList</code> yourself if you want one.
+        </p>
+        <CodeBlock title="product-form.tsx" code={actionsCode} />
+        <p>
+          To place something below the grid, or to use the form elsewhere on the page, set it up
+          yourself as follows.
+        </p>
       </DocsSection>
 
       <DocsSection title="Set up a form">
