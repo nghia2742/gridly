@@ -62,6 +62,7 @@ Framework-independent modules:
 - Batch updates and transactions.
 - Undo/redo history.
 - TSV and CSV parsing and serialization.
+- Comparing two versions of the rows into cell changes (`diffRows`), used by form mode.
 - Selection range and fill calculations that the table library does not supply.
 
 It must not import React, Next.js, or browser-only APIs.
@@ -70,6 +71,9 @@ It must not import React, Next.js, or browser-only APIs.
 
 React integration:
 - Public `Grid` component.
+- Form mode: `useGridForm` (changed cells, kept invalid values, async checks, submit) and `GridErrorList`, built on the same edit path as `Grid`.
+- CSV import and export helpers.
+- Shared cell-value parsing and validation used by editors, cut, paste and fill.
 - React hooks and adapters.
 - Cell and row rendering.
 - Active editor lifecycle.
@@ -82,7 +86,7 @@ It must not import Next.js APIs.
 ### `packages/themes`
 
 Optional default CSS:
-- CSS variables/design tokens.
+- CSS variables/design tokens, with a light and a dark palette.
 - Default grid styles.
 - Focus, selection, hover and validation states.
 
@@ -155,7 +159,7 @@ A typical edit follows this flow:
 8. Gridly calls `onDataChange` with the next data; in a grid with an editable column that callback belongs to the form, which keeps the draft until `onSubmit`.
 9. The consumer updates `data`, and the relevant table and cell views update.
 
-Cut, paste and drag to fill validate their own values, then follow steps 6 to 9. A grid with no editable column has no editing at all.
+Cut, paste and drag to fill validate their own values, then follow steps 6 to 9. In a grid with an editable column the form supplies `onDataChange` and keeps the changed cells, invalid values and async results beside the data until `onSubmit`; see `docs/API.md` sections 30 to 36. A grid with no editable column has no editing at all.
 
 The consumer remains the source of truth and may reject or delay an update; the grid then keeps showing the previous rows. Undo and redo compare each recorded step with the current data before applying it. See `docs/API.md` sections 26 and 27.
 
