@@ -11,7 +11,9 @@
 
 ![The Gridly home page: an editable grid of what Gridly can do, beside a checklist of its features](docs/assets/readme-hero.png)
 
-**[Try it live](https://gridly-beta.vercel.app/playground)** · **[Documentation](https://gridly-beta.vercel.app/docs)** · **[Watch the 30-second demo](docs/assets/gridly-demo.webm)**: sort, filter, edit, drag to fill and undo in a 10,000-row grid, then paste a block with errors, fix them from the error list and save.
+**[Try it live](https://gridly-beta.vercel.app/playground)** · **[Documentation](https://gridly-beta.vercel.app/docs)** · **[Compare with other grids](https://gridly-beta.vercel.app/docs/compare)**
+
+[![Gridly demo: sort, filter, edit, drag to fill and undo in a 10,000-row grid, then paste a block with errors, fix them from the error list and save](docs/assets/gridly-demo.gif)](docs/assets/gridly-demo.mp4)
 
 > **Status: 0.x.** Gridly is in early development. Until 1.0, a minor version (0.1 → 0.2) can change the API; see the [changelog](CHANGELOG.md).
 
@@ -26,7 +28,7 @@ Gridly sits in the middle: an MIT-licensed grid that already behaves like a spre
 - **Typed end to end.** Columns, cells and editors are checked against your row type.
 - **Small surface.** One `Grid` component and one optional stylesheet, no Tailwind.
 
-Gridly is young (0.x) and lacks features a mature suite has; read [Known limitations](#known-limitations) before you choose it.
+Gridly is young (0.x) and lacks features a mature suite has; read [Known limitations](#known-limitations) and the [comparison with other grids](https://gridly-beta.vercel.app/docs/compare) before you choose it.
 
 ## Features
 
@@ -38,6 +40,7 @@ Gridly is young (0.x) and lacks features a mature suite has; read [Known limitat
 - **Sorting, filters and column menus.** Resize, pin and reorder columns.
 - **CSV import and export.**
 - **10,000 rows.** Rows are virtualized; see the [performance report](docs/performance.md).
+- **Any height.** Set `height` to a number of pixels or a CSS length such as `"60vh"`; the default is 400 px (`height` is new in 0.2.0).
 - **Keyboard and screen readers.** Arrow keys, Enter, F2, Escape and clipboard shortcuts, with grid semantics.
 - **Theming without Tailwind.** One optional stylesheet with `--gridly-*` CSS variables, semantic class names, and a light and a dark theme.
 
@@ -99,6 +102,7 @@ Then open <http://localhost:3000>. The site has:
 
 - `/docs`: getting started, and guides to editing and validation, selection and clipboard, fill and undo, columns, sorting and filtering, custom cells and editors, bulk-edit forms, CSV, controlled state and theming.
 - `/docs/keyboard`: every keyboard shortcut.
+- `/docs/compare`: how Gridly differs from TanStack Table, AG Grid and react-datasheet-grid, and when to pick another.
 - `/docs/api`: the API reference.
 - `/playground`: every feature in one 10,000-row grid.
 
@@ -134,12 +138,11 @@ The packages are ESM only, and `react` and `react-dom` are peer dependencies. Gr
 ## Known limitations
 
 - **Paste needs the Clipboard API.** Ctrl+V reads the clipboard with `navigator.clipboard.readText`, which only works on HTTPS or `localhost`, and the browser may ask the user for permission. Copy and cut fall back to `document.execCommand("copy")` where the Clipboard API is missing.
-- **Fixed height.** The grid is always 400 px high and scrolls inside; there is no height prop yet.
 - **Rows are virtualized, columns are not.** Very wide grids render every column.
 - **Not built in:** column hiding, row grouping, formulas, and editors other than text and number (use a custom editor).
 - **CSV** keeps every cell as a string; converting types is up to you.
 - **Zod** is a dependency of `@niano/gridly`, so an app on another Zod major version can see type mismatches in `schema`.
-- **Not covered by tests:** IME composition, touch input, pasting from a real spreadsheet application, and Firefox and Safari.
+- **Test coverage:** automated end-to-end tests run in Chromium, Firefox and WebKit (Playwright's builds, not Safari). Clipboard copy, cut and paste is covered on Chromium only. Not covered by automation: IME, pasting from a real spreadsheet application, touch input, and real Safari. A manual checklist is in [`docs/agents/testing.md`](docs/agents/testing.md).
 
 ## Community
 
