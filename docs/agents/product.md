@@ -55,7 +55,7 @@ The MVP is the public npm beta. It is complete when a developer can build a bulk
 
 **Default UI**
 
-- Default theme based on shadcn tokens, including dark mode.
+- Default theme with its own color palette, including dark mode.
 - Select, date picker and checkbox editors through a shadcn registry.
 - Accessible interactions and documented limitations.
 
