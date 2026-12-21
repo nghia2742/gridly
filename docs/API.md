@@ -312,6 +312,10 @@ Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exp
 | `gridly-cell-invalid` | Changed cell whose value is invalid in a form (section 32) |
 | `gridly-cell-error` | Error message of the active cell in a form (section 32) |
 | `gridly-cell-pending` | Cell whose value `validateAsync` is checking (section 35) |
+| `gridly-form-actions` | Bar of the default form actions (section 36) |
+| `gridly-form-summary` | Changed-cell count and last save result in the bar |
+| `gridly-form-button` | Discard and Save buttons in the bar |
+| `gridly-form-button-primary` | Modifier of the Save button |
 | `gridly-error-list` | Root of `GridErrorList` (section 33) |
 | `gridly-error-list-summary` | Number of errors in `GridErrorList` |
 | `gridly-error-list-items` | List of errors in `GridErrorList` |
