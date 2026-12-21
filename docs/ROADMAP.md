@@ -18,11 +18,6 @@ Phases run in order and take precedence over the MVP lists and week plan below. 
 
 **Exit criteria:** verified in a real browser, a user can click a cell, then navigate, edit, paste and undo using only the keyboard; they can also drag to fill a range and undo it in one step.
 
-### Checkpoint — Validate the goal
-- Show about 5 developers who use shadcn/ui a short demo and sample code, and ask how they handle bulk editing today.
-
-**Exit criteria:** findings are written down, and the goal is confirmed or revised before Phase 2 starts.
-
 ### Phase 2 — Table as a form
 GRID-031 to GRID-037 are implemented and documented in `docs/API.md` sections 30 to 35 (`useGridForm`, `GridErrorList`); GRID-038 still has to verify the exit criteria in a real browser.
 - Track changed cells and collect edits until submit (GRID-032).
@@ -43,7 +38,7 @@ GRID-031 to GRID-037 are implemented and documented in `docs/API.md` sections 30
 **Exit criteria:** a developer new to Gridly builds a bulk-edit table from the published docs in under 30 minutes.
 
 ### After the beta
-Prioritize by user feedback. Column pinning, resizing and reordering were moved forward on 2026-12-20 and are done; other additions remain.
+Prioritize by user feedback; the product is first finished to the owner's own needs, and feedback from other users is collected afterward. Column pinning, resizing and reordering were moved forward on 2026-12-20 and are done; other additions remain.
 
 ## MVP feature scope
 
