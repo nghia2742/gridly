@@ -17,6 +17,11 @@ const gridProps = [
   ["overscan", "number", "Rows rendered above and below the visible window. Default 5."],
   ["rowHeight", "number", "Estimated row height in px before measurement. Default 35."],
   [
+    "height",
+    "number | string",
+    `Height of the scroll container: a number is px, a string any CSS length ("60vh", "100%"). Default 400.`,
+  ],
+  [
     "onSubmit",
     "(submission) => void | { errors } | Promise<…>",
     "Called by Save with every change, once no cell has an error. A grid with an editable column is a form; without one it is read-only.",
@@ -367,7 +372,7 @@ export default function ApiReferencePage() {
         </div>
         <p>
           Rows are virtualized: only visible rows plus overscan mount in the DOM. The scroll
-          container keeps its 400px height and accepts a consumer class hook. Controlled and
+          container is 400px high unless you pass <code>height</code>, and accepts a consumer class hook. Controlled and
           uncontrolled ownership is documented in{" "}
           <Link href="/docs/controlled-state">Controlled state</Link>.
         </p>

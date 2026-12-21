@@ -88,11 +88,12 @@ describe("playground settings", () => {
   });
 
   it("shows the code for the current setup", () => {
-    open("?sortable=0&rowHeight=44");
+    open("?sortable=0&rowHeight=44&height=60vh");
     fireEvent.click(screen.getByLabelText("Code for this setup"));
     const code = screen.getByLabelText("Code for this setup", { selector: "pre" }).textContent;
     expect(code).toContain("sortable: false");
     expect(code).toContain("rowHeight={44}");
+    expect(code).toContain(`height="60vh"`);
     expect(code).not.toContain("useGridForm");
   });
 });

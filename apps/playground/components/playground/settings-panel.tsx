@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import {
   columnFeatures,
   failRates,
+  heights,
   latencies,
   overscans,
   rowCounts,
@@ -120,6 +121,13 @@ export function SettingsPanel({
           options={rowHeights}
           format={(value) => `${value} px`}
           onChange={(rowHeight) => onChange({ rowHeight })}
+        />
+        <Choice
+          label="Height"
+          value={settings.height}
+          options={heights}
+          format={(value) => (value === "400" ? "400 px" : value)}
+          onChange={(height) => onChange({ height })}
         />
         <Choice
           label="Overscan"

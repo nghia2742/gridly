@@ -94,7 +94,7 @@ export default function DocsGettingStartedPage() {
 
       <DocsSection title="Current limits">
         <ul>
-          <li>The grid is always 400 px high and scrolls inside. There is no height prop yet.</li>
+          <li>The grid is 400 px high unless you pass <code>height</code>, and scrolls inside.</li>
           <li>
             Rows are virtual, columns are not: only visible rows are in the page, with all their
             columns.

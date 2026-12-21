@@ -32,6 +32,7 @@ export function playgroundCode(settings: PlaygroundSettings): string {
   if (settings.overscan !== defaultSettings.overscan) {
     gridProps.push(`overscan={${settings.overscan}}`);
   }
+  if (settings.height !== defaultSettings.height) gridProps.push(`height="${settings.height}"`);
   if (settings.theme === "custom") gridProps.push('className="my-grid-theme"');
 
   // With an editable column the grid is a form; without one it is a read-only table.

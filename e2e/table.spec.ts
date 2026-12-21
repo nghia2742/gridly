@@ -37,3 +37,27 @@ test("a column filter keeps only matching rows and clearing it brings them back"
   await filter.fill("");
   await expect(cell(page, 1, COL.role)).toHaveText("Engineer");
 });
+
+test("a CSS-string height sizes the grid to the viewport and still virtualizes and scrolls", async ({
+  page,
+}) => {
+  await page.goto("/playground?height=60vh");
+  await expect(page.locator("tbody tr[data-index]").first()).toBeVisible();
+  const grid = page.locator(".gridly-grid").first();
+  const viewport = page.viewportSize();
+  expect(viewport).not.toBeNull();
+  // The settings are read from the address after hydration.
+  await expect(grid).toHaveCSS("height", `${(viewport?.height ?? 0) * 0.6}px`);
+  const rendered = await page.locator("tbody tr[data-index]").count();
+  expect(rendered).toBeGreaterThan(0);
+  expect(rendered).toBeLessThan(100);
+  await grid.evaluate((element) => {
+    element.scrollTop = 5000;
+  });
+  await expect.poll(async () => grid.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+  await expect
+    .poll(async () =>
+      Number(await page.locator("tbody tr[data-index]").last().getAttribute("data-index")),
+    )
+    .toBeGreaterThan(50);
+});

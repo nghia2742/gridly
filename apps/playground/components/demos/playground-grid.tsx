@@ -212,6 +212,7 @@ export function PlaygroundGrid() {
     className: settings.theme === "custom" ? "demo-grid demo-grid--custom" : "demo-grid",
     rowHeight: settings.rowHeight,
     overscan: settings.overscan,
+    height: settings.height === "400" ? 400 : settings.height,
     activeCell,
     onActiveCellChange: setActiveCell,
     cellSelection,
