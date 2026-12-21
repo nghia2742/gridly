@@ -125,7 +125,7 @@ describe("built packages", () => {
   it("export only the intended runtime API", async () => {
     const react = await import(join(packageDir("react"), "dist/index.js"));
     expect(Object.keys(react).sort()).toEqual(
-      ["Grid", "GridErrorList", "exportCsv", "importCsv", "useGridForm"].sort(),
+      ["Grid", "GridErrorList", "exportCsv", "importCsv", "csvParsers", "useGridForm"].sort(),
     );
   });
 

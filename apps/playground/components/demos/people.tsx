@@ -185,8 +185,9 @@ export function parsePeople(text: string): { rows: Person[]; errors: string[] } 
     const row: Record<string, unknown> = { ...record, id: `csv${index + 1}` };
     for (const column of peopleColumns) {
       if (column.editor === "number") {
-        // importCsv keeps every value as text, and Number("") would be 0.
-        const value = record[column.id]?.trim();
+        // importCsv converts number columns; text it could not convert stays
+        // text, and Number("") would be 0.
+        const value = String(record[column.id] ?? "").trim();
         row[column.id] = value ? Number(value) : Number.NaN;
       }
       const error = column.validate?.(row[column.id]);

@@ -187,12 +187,17 @@ interface GridEditorContext<TData> {
 
 const csvCode = `exportCsv(rows, columns, { includeHeader?: boolean }) : string
 
-importCsv(text, columns, { hasHeaderRow?: boolean }) : {
-  ok: boolean;
-  errors: Array<{ row: number | null; message: string }>;
-  rows: Array<Record<string, string>> | null;
+importCsv(text, columns, {
+  hasHeaderRow?: boolean;
+  parsers?: Record<columnId, (text: string) => unknown>; // throw to reject a cell
+}) : {
+  ok: boolean; // false only for a malformed document
+  errors: Array<{ row: number | null; message: string; column?: string }>;
+  rows: Array<Record<string, unknown>> | null;
   header: string[] | null;
-}`;
+}
+
+csvParsers.number | csvParsers.boolean | csvParsers.isoDate`;
 
 const formCode = `useGridForm<TData>(options: {
   initialData: TData[];
@@ -239,6 +244,7 @@ const exportedTypes = [
   "CsvImportError",
   "CsvImportOptions",
   "CsvImportResult",
+  "CsvParser",
   "GridAsyncCell",
   "GridAsyncValidate",
   "GridCellChange",
