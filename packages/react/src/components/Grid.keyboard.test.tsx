@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 
-import { describe, it, expect, beforeAll } from "vitest";
+import { describe, it, expect, beforeAll, vi } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { createElement } from "react";
 import { GridCore as Grid } from "./GridCore.js";
+import { EditGrid } from "../testing/editGrid.js";
 import type { GridColumnDef } from "./types.js";
 
 beforeAll(() => {
@@ -91,6 +92,66 @@ describe("keyboard navigation", () => {
     );
     expect(tdOf("Alpha").className).toContain("gridly-cell-active");
     expect(tdOf("Beta").className).not.toContain("gridly-cell-active");
+    cleanup();
+  });
+
+  it("ignores grid shortcuts from a text input inside a custom cell", () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+    const onDataChange = vi.fn();
+    const customColumns: GridColumnDef<User>[] = [
+      {
+        id: "name",
+        accessorKey: "name",
+        header: "Name",
+        editable: true,
+        cell: ({ row }) =>
+          createElement(
+            "span",
+            null,
+            row.name,
+            createElement("input", {
+              "aria-label": `Custom name input ${row.name}`,
+              defaultValue: row.name,
+            }),
+          ),
+      },
+      { id: "age", accessorKey: "age", header: "Age" },
+    ];
+    render(
+      createElement(EditGrid<User>, {
+        data: users,
+        columns: customColumns,
+        getRowId: (row) => row.id,
+        onDataChange,
+      }),
+    );
+    fireEvent.click(tdOf("Alpha"));
+    fireEvent.mouseDown(tdOf("Alpha"));
+    expect(tdOf("Alpha").className).toContain("gridly-cell-active");
+    expect(tdOf("Alpha").className).toContain("gridly-cell-selected");
+
+    const input = screen.getByLabelText("Custom name input Alpha");
+    input.focus();
+    expect(document.activeElement).toBe(input);
+
+    // None of these may be claimed by the grid (fireEvent returns false when
+    // a handler calls preventDefault), move the active cell, copy the
+    // selection, or change the data.
+    expect(fireEvent.keyDown(input, { key: "Delete" })).toBe(true);
+    expect(fireEvent.keyDown(input, { key: "z", ctrlKey: true })).toBe(true);
+    expect(fireEvent.keyDown(input, { key: "c", ctrlKey: true })).toBe(true);
+    for (const arrow of ["ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft"]) {
+      expect(fireEvent.keyDown(input, { key: arrow })).toBe(true);
+    }
+    expect(tdOf("Alpha").className).toContain("gridly-cell-active");
+    expect(tdOf("Alpha").className).toContain("gridly-cell-selected");
+    expect(tdOf("Beta").className).not.toContain("gridly-cell-active");
+    expect(writeText).not.toHaveBeenCalled();
+    expect(onDataChange).not.toHaveBeenCalled();
     cleanup();
   });
 
