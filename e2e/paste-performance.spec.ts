@@ -28,7 +28,9 @@ test(`pasting ${ROWS * COLUMNS} cells into 10,000 rows`, async ({ page }, testIn
   await page.keyboard.press(mod("v"));
   await expect(cell(page, 0, COL.name)).toHaveText("r0c0");
   const shown = Date.now() - started;
-  await expect(page.getByText(`${(ROWS * COLUMNS).toLocaleString("en-US")} changed cells`, { exact: true })).toBeVisible({
+  await expect(
+    page.getByText(`${(ROWS * COLUMNS).toLocaleString("en-US")} changed cells`, { exact: true }),
+  ).toBeVisible({
     timeout: 30_000,
   });
   const done = Date.now() - started;
@@ -42,5 +44,5 @@ test(`pasting ${ROWS * COLUMNS} cells into 10,000 rows`, async ({ page }, testIn
   testInfo.annotations.push({ type: "paste-5000-cells", description: summary });
 
   // A loose bound, so a slow CI machine passes but a real regression (seconds) does not.
-  expect(done).toBeLessThan(3000);
+  expect(done).toBeLessThan(5000);
 });

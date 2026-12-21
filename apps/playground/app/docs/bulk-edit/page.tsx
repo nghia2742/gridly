@@ -106,7 +106,7 @@ export default function BulkEditWalkthroughPage() {
     >
       <DocsSection title="Try it">
         <DemoCaption>
-          This is the table you build below. Paste a block with a bad SKU or a stock of{" "}
+          This is the table you build below, with a price rule and a currency format added to the price column. Paste a block with a bad SKU or a stock of{" "}
           <code>abc</code>, press <Keys>Tab</Keys> to the error list, <Keys>Enter</Keys> on an error
           to jump to its cell, fix it, then Save. A price over $100 comes back from the pretend
           server as an error.
@@ -164,8 +164,8 @@ export default function BulkEditWalkthroughPage() {
 
       <DocsSection title="Large pastes">
         <p>
-          In the playground, a paste of 5,000 cells into 10,000 rows shows its result in about a
-          fifth of a second on a laptop. The full report is planned; see the roadmap.
+          In the playground, a paste of 5,000 cells into 10,000 rows shows its result in under half a
+          second on a laptop. The full report is planned; see the roadmap.
         </p>
       </DocsSection>
     </DocsPage>
