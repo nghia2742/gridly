@@ -18,7 +18,7 @@ const form = useGridForm({ initialData, columns, getRowId });
 <GridErrorList form={form} limit={50} />`;
 
 const goToCode = `// Selects, focuses and scrolls to the cell.
-// Clears the column filters first when they hide its row.
+// Clears the column filters first when they hide its row, and shows a hidden column.
 const found = form.goToCell({ rowId: "r4", columnId: "stock" });`;
 
 const submitCode = `const form = useGridForm({

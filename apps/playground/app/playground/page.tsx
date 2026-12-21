@@ -18,7 +18,11 @@ const features: Array<[GlyphName, string, string]> = [
   ["clipboard", "Copy, cut, paste", "Ctrl/Cmd+C, X and V, also to and from a spreadsheet."],
   ["fill", "Fill", "Drag the handle in the corner of the selection."],
   ["undo", "Undo, redo", "Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z."],
-  ["menu", "Column menu", "Open the dots in a header to sort, filter, pin, move or set a width."],
+  [
+    "menu",
+    "Column menu",
+    "Open the dots in a header to sort, filter, pin, move, hide or set a width.",
+  ],
   ["resize", "Resize", "Drag the right edge of a header. Double-click it to reset."],
   ["move", "Move columns", "Drag a header, or use Move left and Move right in its menu."],
   ["download", "CSV", "Export all rows. Import a file with the same columns to replace them."],

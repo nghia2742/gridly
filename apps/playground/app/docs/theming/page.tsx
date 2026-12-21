@@ -42,7 +42,7 @@ const colorModeCode = `<!-- Follows the system: nothing to set. -->
 
 <!-- Or for one grid, whatever the page is. -->
 <div data-gridly-theme="dark">
-  <Grid data={rows} columns={columns} />
+  <Grid data={rows} columns={columns} getRowId={getRowId} />
 </div>`;
 
 const colorModeToggleCode = `// Your own switch: put the choice on the root.

@@ -28,7 +28,8 @@ export default function ValidationDocsPage() {
         <p>
           A column without <code>validate</code> or <code>schema</code> still checks the kind of
           value. The text editor accepts any string. The number editor accepts numbers only, and an
-          empty number cell is <code>undefined</code>, which is rejected. Without{" "}
+          empty number cell is <code>undefined</code>, which is rejected. A select accepts its options or
+          empty, a checkbox a boolean. Without{" "}
           <code>editor</code>, the kind comes from the cell&apos;s original value.
         </p>
         <p>

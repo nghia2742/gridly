@@ -106,8 +106,7 @@ export default function FormsDocsPage() {
 
       <DocsSection title="Invalid values stay">
         <p>
-          Outside a form, one invalid value rejects a whole paste, fill or cut. In a form, every
-          value is written, and the invalid ones become errors on their cells. Users fix them in
+          Paste, fill and cut write every value, and the invalid ones become errors on their cells. Users fix them in
           place instead of starting over. Errors use the same rules as{" "}
           <Link href="/docs/editing">Editing &amp; validation</Link>: <code>validate</code>, then{" "}
           <code>schema</code>, then the default for the cell kind. Each has a live example in{" "}
@@ -119,7 +118,7 @@ export default function FormsDocsPage() {
             pasted into a number cell stays an error.
           </li>
           <li>
-            The number editor is a text input in a form, so it shows the text that failed. Leaving
+            The number editor is a text input, so it shows the text that failed. Leaving
             the editor saves the value; <Keys>Escape</Keys> still cancels.
           </li>
           <li>Only changed cells are checked. Rows you loaded as they are never show errors.</li>

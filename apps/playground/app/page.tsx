@@ -57,8 +57,8 @@ export default function HomePage() {
             <br /> a spreadsheet
           </h2>
           <p className="max-w-[44ch] text-lg leading-normal">
-            Each value is checked against its column before anything is written. If one fails, the
-            table stays as it was and says why.
+            Each value is checked against its column. One that fails stays in its cell, marked with
+            the reason, so you can fix it in place.
           </p>
         </div>
         <PasteDemo />

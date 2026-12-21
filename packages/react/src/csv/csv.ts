@@ -6,7 +6,7 @@ import { prepareCellValue } from "../editing/cellValue.js";
  * CSV import/export helpers for the Grid (GRID-020).
  *
  * Basic CSV dialect, not full Excel compatibility: no formulas, no type
- * inference, no workbook semantics. See docs/API.md for the full contract.
+ * inference beyond the column editor, no workbook semantics. See docs/API.md for the full contract.
  */
 
 /** One actionable CSV import problem. `row` is null for document-level errors, otherwise the 1-based logical CSV row (header row counted when present). */
@@ -169,8 +169,8 @@ export function exportCsv<TData>(
  * and validates every data row against the column count. Returns a preview
  * with all errors (row-indexed, actionable) instead of throwing; `ok` false
  * means no rows are committed. Cells map positionally to columns in
- * declaration order and stay strings; the consumer converts types (documented
- * limitation: no type inference).
+ * declaration order; `parsers` and the `number`, `select` and `checkbox` editors
+ * convert their text, other cells stay strings.
  */
 export function importCsv(
   text: string,

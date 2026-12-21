@@ -91,7 +91,7 @@ export default function SortingFilteringDocsPage() {
         </p>
         <CodeBlock title="members-grid.tsx" code={code} />
         <p>
-          Widths, pinning and order work the same way; see <Link href="/docs/columns">Columns</Link>
+          Widths, pinning, order and visibility work the same way; see <Link href="/docs/columns">Columns</Link>
           . The exact types are in the <Link href="/docs/api#state-types">API reference</Link>.
         </p>
       </DocsSection>

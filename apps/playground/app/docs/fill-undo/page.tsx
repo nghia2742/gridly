@@ -14,7 +14,7 @@ const [dataset, setDataset] = useState(0);
 
 function loadRows(next: Member[]) {
   setRows(next);
-  // A new key mounts a new grid, with an empty undo history.
+  // A new key mounts a new grid and form, with an empty undo history.
   setDataset((current) => current + 1);
 }
 
@@ -64,7 +64,7 @@ export default function FillUndoDocsPage() {
         </ul>
         <p>
           The handle appears only when the grid has an editable column, one range is
-          selected, that range has an editable column, and no editor is open. It needs a pointer;
+          selected, that range has an editable column, and no editor is open. It needs a mouse, pen or finger;
           from the keyboard, copy and paste do the same work.
         </p>
       </DocsSection>
@@ -104,8 +104,9 @@ export default function FillUndoDocsPage() {
 
       <DocsSection title="Start with an empty history">
         <p>
-          The history belongs to the mounted grid. Change its <code>key</code> when you load another
-          dataset, so that undo cannot reach back into the previous one.
+          The history belongs to the form: the one <code>Grid</code> runs itself, or your{" "}
+          <code>useGridForm</code>. Change the <code>key</code> of the component that holds it when
+          you load another dataset, so that undo cannot reach back into the previous one.
         </p>
         <CodeBlock title="dataset.tsx" code={keyCode} />
         <p>

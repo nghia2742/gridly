@@ -110,7 +110,7 @@ export default function CustomCellsDocsPage() {
       <DocsSection title="Custom editor lifecycle">
         <p>
           <code>renderEditor</code> mounts only for columns with <code>editable: true</code>, after
-          a double-click or <Keys>F2</Keys>, and takes precedence over the built-in editor kind. The
+          a double-click, <Keys>F2</Keys>, typing on the cell or a second tap, and takes precedence over the built-in editor kind. The
           editor receives an initial <code>value</code>, typed <code>row</code>, stable IDs,{" "}
           <code>column</code>, current validation <code>error</code>, and explicit{" "}
           <code>commit(value)</code> / <code>cancel()</code> callbacks.
@@ -140,8 +140,9 @@ export default function CustomCellsDocsPage() {
         <p>
           The editor gets the size of its cell; anything larger overflows it. Paste and fill do not
           open the editor, so put the rules in <code>validate</code> or <code>schema</code> and not
-          only in the control. <Link href="/docs/editing">Editing &amp; validation</Link> covers the
-          built-in editors.
+          only in the control. <Link href="/docs/editing">Editing &amp; validation</Link> and{" "}
+          <Link href="/docs/choice-editors">Select &amp; checkbox</Link> cover the built-in
+          editors.
         </p>
       </DocsSection>
     </DocsPage>

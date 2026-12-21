@@ -70,7 +70,7 @@ const rows: ReadonlyArray<readonly [string, ...ReactNode[]]> = [
   ],
   [
     "Paste from Excel",
-    "Copy, cut and paste as TSV. Values that fail validation are kept and shown as errors. Paste from a real spreadsheet app is not yet covered by tests.",
+    "Copy, cut and paste as TSV. Values that fail validation are kept and shown as errors. Pasting from a real spreadsheet app is not yet covered by tests.",
     "Not provided; you build it yourself.",
     "Clipboard is an Enterprise feature.",
     "Clipboard copy and paste, using the system clipboard.",
@@ -86,7 +86,7 @@ const rows: ReadonlyArray<readonly [string, ...ReactNode[]]> = [
   ],
   [
     "Validation",
-    "Per column: a function, a Zod schema, or the editor's rules, plus async checks. In a form, errors are listed for the whole grid; async checks run in forms only.",
+    "Per column: a function, a Zod schema, or the editor's rules, plus async checks. Errors are listed for the whole grid.",
     "Not provided by the table library itself; you build it yourself.",
     "Built-in checks in the provided editors, such as maxLength and number min and max.",
     "As in Community.",
@@ -102,7 +102,7 @@ const rows: ReadonlyArray<readonly [string, ...ReactNode[]]> = [
   ],
   [
     "Row scale and virtualization",
-    "Rows are virtualized; 10,000 rows are tested. Columns are not virtualized.",
+    "Rows are virtualized; 10,000 rows are tested. Columns are virtualized from 30 shown columns.",
     "No virtualization built in. The docs use TanStack Virtual with it.",
     "Row and column virtualization.",
     "As in Community.",
@@ -192,18 +192,17 @@ export default function CompareDocsPage() {
           </li>
           <li>
             <strong>Fewer features than AG Grid.</strong> There is no row grouping,
-            pivoting or formulas, and the built-in editors are text and number; anything else is a
-            custom editor. AG Grid Enterprise lists row grouping, pivot tables and a server-side
+            pivoting or formulas, and the built-in editors are text, number, select and checkbox;
+            anything else, such as a date, is a custom editor. AG Grid Enterprise lists row grouping, pivot tables and a server-side
             row model among its features.
           </li>
           <li>
             <strong>All rows live in memory.</strong> You pass the full array in <code>data</code>.
-            Columns are not virtualized, so a very wide grid renders every column.
           </li>
           <li>
             <strong>Less tested across browsers and input.</strong> Automated end-to-end tests
             run in Chromium, Firefox and WebKit (Playwright&apos;s builds, not real Safari).
-            Paste through the paste event is covered on all three; copy, cut and Ctrl+V against the real clipboard on Chromium only. IME composition, touch input, pasting from
+            Paste through the paste event is covered on all three; copy, cut and Ctrl+V against the real clipboard on Chromium only. IME composition and touch are only emulated, on Chromium. Real devices and input methods, pasting from
             a real spreadsheet application and real Safari are not covered by automation. Paste uses the browser paste event; copy and cut need HTTPS or localhost.
           </li>
           <li>
@@ -215,8 +214,7 @@ export default function CompareDocsPage() {
           </li>
         </ul>
         <p>
-          These are the main ones. The full, current list, which also covers CSV values staying
-          strings, is in the README&apos;s{" "}
+          These are the main ones. The full, current list is in the README&apos;s{" "}
           <Ext href={sources.gridlyReadme}>Known limitations</Ext>. See also the Current limits section of{" "}
           <Link href="/docs">Getting started</Link>.
         </p>

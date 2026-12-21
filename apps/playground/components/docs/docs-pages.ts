@@ -32,7 +32,7 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
             title: "Render your first grid",
             keywords: "quick start data columns getRowId onSubmit next.js use client",
           },
-          { id: "current-limits", title: "Current limits", keywords: "height async dark hide" },
+          { id: "current-limits", title: "Current limits", keywords: "height virtual clipboard touch date editor formula grouping" },
           { id: "next-steps", title: "Next steps" },
         ],
       },
@@ -50,7 +50,7 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
           {
             id: "column-editors",
             title: "Column editors",
-            keywords: "editable text number F2 double-click",
+            keywords: "editable text number select checkbox F2 double-click typing touch",
           },
           {
             id: "validation-order",
@@ -125,7 +125,7 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
           {
             id: "active-cell-and-selection",
             title: "Active cell and selection",
-            keywords: "focus range shift ctrl click drag",
+            keywords: "focus range shift ctrl click drag touch tap long press",
           },
           {
             id: "copy-cut-and-paste",
@@ -436,7 +436,7 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         icon: "keyboard",
         sections: [
           { id: "move-and-select", title: "Move and select", keywords: "arrow tab enter shift" },
-          { id: "edit", title: "Edit", keywords: "F2 enter escape" },
+          { id: "edit", title: "Edit", keywords: "F2 enter escape space checkbox typing" },
           {
             id: "clipboard-and-history",
             title: "Clipboard and history",
@@ -472,7 +472,7 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
             keywords: "GridCellContext GridEditorContext",
           },
           { id: "state-types", title: "State types", keywords: "GridSortingState CellAddress" },
-          { id: "csv", title: "CSV helpers", keywords: "exportCsv importCsv" },
+          { id: "csv", title: "CSV helpers", keywords: "exportCsv importCsv csvParsers columnVisibility" },
           {
             id: "forms",
             title: "Forms",

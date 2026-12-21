@@ -130,7 +130,7 @@ export function PasteDemo() {
         </div>
         <p role="status" className="min-h-[3lh] max-w-[44ch] text-base">
           {copied === "yes"
-            ? "Copied. Now press Ctrl+V, or Cmd+V on a Mac, and allow clipboard access if the browser asks."
+            ? "Copied. Now press Ctrl+V, or Cmd+V on a Mac."
             : copied === "failed"
               ? "The browser did not allow copying. Select cells in any spreadsheet and copy those."
               : withMistake
