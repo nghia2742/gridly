@@ -110,7 +110,10 @@ export default function DocsGettingStartedPage() {
             Rows are virtual, columns are not: only visible rows are in the page, with all their
             columns.
           </li>
-          <li>Validation is synchronous. Invalid values are rejected, not kept and marked.</li>
+          <li>
+            Outside a <Link href="/docs/forms">form</Link>, an invalid value rejects the whole
+            edit, paste or fill. Async checks run in forms only.
+          </li>
           <li>The default theme is light only. A dark one is a set of tokens you override.</li>
           <li>There is no column hiding, row grouping or formula support.</li>
         </ul>
@@ -128,6 +131,9 @@ export default function DocsGettingStartedPage() {
           </li>
           <li>
             <Link href="/docs/columns">Columns</Link>: widths, pinning and order.
+          </li>
+          <li>
+            <Link href="/docs/forms">Bulk-edit forms</Link>: edit a table as a form and save once.
           </li>
           <li>
             <Link href="/playground">Playground</Link>: every feature in one 10,000-row grid.
