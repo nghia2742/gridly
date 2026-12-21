@@ -112,8 +112,9 @@ export default function SelectionClipboardDocsPage() {
         </ul>
         <p>
           Error messages show inside the grid for three seconds and are announced to screen readers.
-          Browsers allow clipboard access only on HTTPS or localhost, and may ask the user before a
-          paste.
+          Paste uses the browser's own paste event, so it works on any page, including plain HTTP,
+          without a permission prompt. Copy and cut write to the clipboard, which browsers allow only
+          on HTTPS or localhost.
         </p>
       </DocsSection>
 

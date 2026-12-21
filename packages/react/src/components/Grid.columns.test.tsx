@@ -178,8 +178,7 @@ describe("column pinning", () => {
 
   it("copies and pastes in the displayed order", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
-    const readText = vi.fn().mockResolvedValue("99\tPasted");
-    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText, readText } });
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
     try {
       render(<Example defaultColumnPinning={{ left: ["score"], right: [] }} />);
       fireEvent.mouseDown(cell("12"));
@@ -187,7 +186,7 @@ describe("column pinning", () => {
       fireEvent.keyDown(cell("12"), { key: "c", ctrlKey: true });
       await waitFor(() => expect(writeText).toHaveBeenCalledWith("12\tAlpha"));
 
-      fireEvent.keyDown(cell("12"), { key: "v", ctrlKey: true });
+      fireEvent.paste(cell("12"), { clipboardData: { getData: () => "99\tPasted" } });
       await waitFor(() => expect(rowTexts(0)).toEqual(["99", "Pasted", "Red"]));
     } finally {
       vi.unstubAllGlobals();

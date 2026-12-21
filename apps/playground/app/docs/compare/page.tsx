@@ -203,8 +203,8 @@ export default function CompareDocsPage() {
           <li>
             <strong>Less tested across browsers and input.</strong> Automated end-to-end tests
             run in Chromium, Firefox and WebKit (Playwright&apos;s builds, not real Safari).
-            Clipboard paste is covered on Chromium only. IME composition, touch input, pasting from
-            a real spreadsheet application and real Safari are not covered by automation. Paste needs the Clipboard API, which browsers allow on HTTPS and localhost.
+            Paste through the paste event is covered on all three; copy, cut and Ctrl+V against the real clipboard on Chromium only. IME composition, touch input, pasting from
+            a real spreadsheet application and real Safari are not covered by automation. Paste uses the browser paste event; copy and cut need HTTPS or localhost.
           </li>
           <li>
             <strong>Fill copies values.</strong> It does not continue a series such as 1, 2, 3.

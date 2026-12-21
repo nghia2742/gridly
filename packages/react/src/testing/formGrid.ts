@@ -22,17 +22,11 @@ export const productColumns: GridColumnDef<Product>[] = [
 /** The latest form returned by the hook in `showForm`. */
 export const latest: { form: GridForm<Product> } = { form: undefined as never };
 
-let clipboardText = "";
-
-/** Stubs the clipboard; `paste` reads what was set last. */
+/** Stubs the clipboard write; `paste` sends the text as a `paste` event. */
 export function stubClipboard(): void {
   Object.defineProperty(navigator, "clipboard", {
     value: {
-      writeText: (text: string) => {
-        clipboardText = text;
-        return Promise.resolve();
-      },
-      readText: () => Promise.resolve(clipboardText),
+      writeText: () => Promise.resolve(),
     },
     configurable: true,
   });
@@ -93,12 +87,13 @@ export async function edit(row: number, column: number, text: string): Promise<v
   await waitFor(() => expect(document.querySelector(".gridly-editor-input")).toBeNull());
 }
 
-/** Pastes TSV text at a cell and waits for the clipboard read. */
+/** Pastes TSV text at a cell by firing a paste event, and waits for the data to change. */
 export async function paste(at: [number, number], text: string): Promise<void> {
-  clipboardText = text;
   select(at);
   const before = latest.form.data;
-  shortcut("v");
+  fireEvent.paste(document.activeElement ?? document.body, {
+    clipboardData: { getData: () => text },
+  });
   await waitFor(() => expect(latest.form.data).not.toBe(before));
 }
 

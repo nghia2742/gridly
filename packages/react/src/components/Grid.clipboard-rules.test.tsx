@@ -30,7 +30,6 @@ const age: GridColumnDef<User> = { id: "age", header: "Age", editable: true };
 const city: GridColumnDef<User> = { id: "city", header: "City", editable: true };
 const readOnlyAge: GridColumnDef<User> = { id: "age", header: "Age" };
 
-let clipboardText = "";
 const writeText = vi.fn<(text: string) => Promise<void>>(() => Promise.resolve());
 const onDataChange = vi.fn<(next: User[]) => void>();
 
@@ -38,7 +37,7 @@ beforeEach(() => {
   writeText.mockClear();
   onDataChange.mockClear();
   Object.defineProperty(navigator, "clipboard", {
-    value: { writeText, readText: () => Promise.resolve(clipboardText) },
+    value: { writeText },
     configurable: true,
   });
 });
@@ -67,8 +66,9 @@ function shortcut(key: string, extra: Record<string, unknown> = {}) {
 }
 
 function paste(text: string) {
-  clipboardText = text;
-  shortcut("v");
+  fireEvent.paste(document.activeElement ?? document.body, {
+    clipboardData: { getData: () => text },
+  });
 }
 
 async function expectAlert(text: string | RegExp) {
@@ -200,17 +200,13 @@ describe("after a cut or paste", () => {
 });
 
 describe("shortcuts with Caps Lock", () => {
-  it("copies, cuts and pastes when the key is reported in upper case", async () => {
+  it("copies and cuts when the key is reported in upper case", async () => {
     show([name]);
     drag("Alpha", "Alpha");
     shortcut("C");
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     shortcut("X");
     expect((await committed())[0]?.name).toBe("");
-    onDataChange.mockClear();
-    clipboardText = "X";
-    shortcut("V");
-    expect((await committed())[0]?.name).toBe("X");
   });
 
   it("leaves Ctrl+Shift+C to the browser", () => {
