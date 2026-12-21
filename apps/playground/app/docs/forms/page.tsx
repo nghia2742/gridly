@@ -57,7 +57,7 @@ export default function FormsDocsPage() {
       <DocsSection title="Try it">
         <DemoCaption>
           Paste a few rows from a spreadsheet, type <code>abc</code> into Stock, or change a name.
-          Changed cells get a mark in the corner; invalid ones are underlined. Undo with{" "}
+          Changed cells get a mark in the corner; invalid ones get a wavy red line. Undo with{" "}
           <Keys>Ctrl/Cmd + Z</Keys>.
         </DemoCaption>
         <FormDemo />
@@ -133,7 +133,7 @@ export default function FormsDocsPage() {
           ]}
         />
         <p>
-          Markers use a corner mark and an underline, not only color. Change their colors with{" "}
+          Markers use a corner mark and a wavy line, not only color. Change their colors with{" "}
           <code>--gridly-color-changed-marker</code> and <code>--gridly-color-invalid-bg</code>; see{" "}
           <Link href="/docs/theming">Theming</Link>.
         </p>

@@ -609,7 +609,7 @@ Outside a form, one invalid value rejects a whole paste, fill or cut (sections 2
 In a grid that gets `gridProps` from `useGridForm`:
 
 - **Changed cells** get `gridly-cell-changed`. The stylesheet draws a mark in the top-right corner (`--gridly-color-changed-marker`), which stays visible when the cell is active, selected or pinned.
-- **Invalid cells** get `gridly-cell-invalid` and `aria-invalid="true"`. The stylesheet gives them a wavy underline in `--gridly-color-error` and the background `--gridly-color-invalid-bg`, so they are told apart by more than color. A selected range keeps its own background, and the underline still shows.
+- **Invalid cells** get `gridly-cell-invalid` and `aria-invalid="true"`. The stylesheet gives them a wavy line along the bottom of the cell in `--gridly-color-error`, drawn as a background so custom cell content cannot clip it, and the background `--gridly-color-invalid-bg`, so they are told apart by more than color. A selected range keeps its own background, and the underline still shows.
 - **Message:** the active invalid cell shows its message in a `gridly-cell-error` element next to the cell, without changing the row height, and refers to it with `aria-describedby`, so a screen reader reads the message with the cell.
 - The markers follow row and column IDs, so they stay on the right cells through sorting, filtering, pinning and virtualized scrolling.
 
