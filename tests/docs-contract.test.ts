@@ -78,4 +78,9 @@ describe("documentation contract", () => {
     expect(vercel.framework).toBe("nextjs");
     expect(vercel.buildCommand).toMatch(/packages\/\*.*run build.*playground.*build/);
   });
+
+  it("only main and develop deploy to Vercel", () => {
+    const vercel = JSON.parse(read("apps/playground/vercel.json"));
+    expect(vercel.git.deploymentEnabled).toEqual({ "**": false, main: true, develop: true });
+  });
 });
