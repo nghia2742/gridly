@@ -30,7 +30,7 @@ The clock starts in the page right before the action and stops when the result i
 
 The small operations bottom out at about 200 ms in this setup: editing one cell takes the same in a 100-row grid as in a 10,000-row grid. Treat that as the floor of the method (a key press through the automation plus two frames), not as the cost of the operation. Compare rows with that floor, not with zero.
 
-"Longest task" is the longest main-thread task over 50 ms the browser reported during the operation. "DOM changes" and "Rows touched" count what a `MutationObserver` on the table body saw. They show how much of the page was rebuilt, not how many React renders ran.
+"Longest task" is the longest main-thread task over 50 ms the browser reported during the operation. "DOM changes" and "Rows touched" count what a `MutationObserver` on the table body saw. They show how much of the page was rebuilt, not how many React renders ran. A 0 for "Rows touched" next to some DOM changes (scrolling, sorting) means the changes landed on the table body itself, such as rows being replaced or reordered, not inside a row.
 
 ## Results
 

@@ -117,7 +117,7 @@ async function timed(
 
 const results: Record<
   string,
-  Stats & { longestTask: number; mutations?: number; rowsTouched?: number }
+  Stats & { longestTask?: number; mutations?: number; rowsTouched?: number }
 > = {};
 
 function record(name: string, samples: Sample[]) {
@@ -169,10 +169,7 @@ test("benchmark", async ({ page, browser }) => {
       ),
     );
   }
-  results["initial render: navigation to first row"] = {
-    ...stats(loads),
-    longestTask: 0,
-  };
+  results["initial render: navigation to first row"] = { ...stats(loads) };
 
   // Only the visible rows plus overscan are mounted.
   const viewportRows = await page.evaluate(
