@@ -8,9 +8,9 @@
 
 ![The Gridly home page: an editable grid of what Gridly can do, beside a checklist of its features](docs/assets/readme-hero.png)
 
-**[Watch the 30-second demo](docs/assets/gridly-demo.webm)**: sort, filter, edit, drag to fill and undo in a 10,000-row grid, then paste a block with errors, fix them from the error list and save.
+**[Try it live](https://gridly-beta.vercel.app/playground)** · **[Documentation](https://gridly-beta.vercel.app/docs)** · **[Watch the 30-second demo](docs/assets/gridly-demo.webm)**: sort, filter, edit, drag to fill and undo in a 10,000-row grid, then paste a block with errors, fix them from the error list and save.
 
-> **Status: pre-release.** Gridly is not on npm yet. Until the first release you use it as workspace packages inside this repository, and the API can still change.
+> **Status: 0.x.** Gridly is in early development. Until 1.0, a minor version (0.1 → 0.2) can change the API; see the [changelog](CHANGELOG.md).
 
 ## Features
 
@@ -27,26 +27,21 @@
 
 ## Quick start
 
-Gridly needs React 19. Inside this repository an app lists the packages as workspace dependencies:
+Gridly needs React 19. Install it with the optional stylesheet:
 
-```json
-{
-  "dependencies": {
-    "@gridly/react": "workspace:*",
-    "@gridly/themes": "workspace:*",
-    "react": "19.3.1",
-    "react-dom": "19.3.1"
-  }
-}
+```bash
+npm install @niano/gridly @niano/gridly-themes
 ```
+
+`@niano/gridly` brings `@niano/gridly-core`, TanStack Table and Virtual, React Hook Form and Zod with it; `react` and `react-dom` come from your app.
 
 Pass your rows, your columns, and a function that returns a stable ID for a row:
 
 ```tsx
 "use client";
 
-import { Grid, type GridColumnDef } from "@gridly/react";
-import "@gridly/themes/styles.css";
+import { Grid, type GridColumnDef } from "@niano/gridly";
+import "@niano/gridly-themes/styles.css";
 
 type Member = { id: string; name: string; score: number };
 
@@ -74,7 +69,7 @@ export function MembersGrid({ initialMembers }: { initialMembers: Member[] }) {
 
 ## Documentation
 
-The documentation site is part of the playground app. Run it locally:
+The documentation site is live at <https://gridly-beta.vercel.app>. It is the playground app in this repository, deployed on Vercel from `main`. To run it locally:
 
 ```bash
 corepack enable pnpm
@@ -84,7 +79,7 @@ pnpm --filter playground dev
 
 You need Node 22 or later. `corepack enable pnpm` installs the pnpm version the repository pins; if it fails with `EPERM` (on Windows it writes to the Node.js folder), run it from an administrator terminal or install pnpm with `npm install -g pnpm@10`.
 
-Then open <http://localhost:3000>:
+Then open <http://localhost:3000>. The site has:
 
 - `/docs`: getting started, and guides to editing and validation, selection and clipboard, fill and undo, columns, sorting and filtering, custom cells and editors, bulk-edit forms, CSV, controlled state and theming.
 - `/docs/keyboard`: every keyboard shortcut.
@@ -102,11 +97,11 @@ In the repository:
 
 ## Packages
 
-| Package          | What it is                                                           |
-| ---------------- | -------------------------------------------------------------------- |
-| `@gridly/react`  | The `Grid` component, `useGridForm`, `GridErrorList` and CSV helpers |
-| `@gridly/core`   | Framework-independent data, selection, clipboard and history logic   |
-| `@gridly/themes` | The optional default stylesheet                                      |
+| Package                | What it is                                                           |
+| ---------------------- | -------------------------------------------------------------------- |
+| `@niano/gridly`        | The `Grid` component, `useGridForm`, `GridErrorList` and CSV helpers |
+| `@niano/gridly-core`   | Framework-independent data, selection, clipboard and history logic   |
+| `@niano/gridly-themes` | The optional default stylesheet                                      |
 
 The packages are ESM only, and `react` and `react-dom` are peer dependencies. Gridly is built on [TanStack Table](https://tanstack.com/table) and [TanStack Virtual](https://tanstack.com/virtual).
 
@@ -127,7 +122,7 @@ The packages are ESM only, and `react` and `react-dom` are peer dependencies. Gr
 - **Rows are virtualized, columns are not.** Very wide grids render every column.
 - **Not built in:** column hiding, row grouping, formulas, and editors other than text and number (use a custom editor).
 - **CSV** keeps every cell as a string; converting types is up to you.
-- **Zod** is a dependency of `@gridly/react`, so an app on another Zod major version can see type mismatches in `schema`.
+- **Zod** is a dependency of `@niano/gridly`, so an app on another Zod major version can see type mismatches in `schema`.
 - **Not covered by tests:** IME composition, touch input, pasting from a real spreadsheet application, and Firefox and Safari.
 
 ## Contributing

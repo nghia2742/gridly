@@ -31,11 +31,11 @@ pnpm vitest run packages/react/src/components/Grid.sort.test.tsx -t "part of tes
 pnpm --filter "./packages/*" run build
 ```
 
-**Packages resolve each other through `dist/`, not `src/`.** Running `vitest` directly skips the build, so after changing `packages/core`, rebuild before running `packages/react` tests; after changing either, rebuild before running playground tests or checking the change in a running dev server (`pnpm --filter playground dev` builds them once, at startup). The exception is `@gridly/themes/styles.css`, which is served from `src/`.
+**Packages resolve each other through `dist/`, not `src/`.** Running `vitest` directly skips the build, so after changing `packages/core`, rebuild before running `packages/react` tests; after changing either, rebuild before running playground tests or checking the change in a running dev server (`pnpm --filter playground dev` builds them once, at startup). The exception is `@niano/gridly-themes/styles.css`, which is served from `src/`.
 
 ## Architecture
 
-Dependency direction: `apps/playground` → `@gridly/react` → `@gridly/core`. `@gridly/themes` is standalone CSS. All packages are private and unpublished.
+Dependency direction: `apps/playground` → `@niano/gridly` → `@niano/gridly-core`. `@niano/gridly-themes` is standalone CSS. The three packages are published to npm (from 0.1.0); the root and the playground are private.
 
 ### Edits and data flow
 

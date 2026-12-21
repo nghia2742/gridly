@@ -19,7 +19,7 @@ import {
   type GridSubmission,
   type GridSubmitOutcome,
   type GridSubmitResult,
-} from "@gridly/react";
+} from "@niano/gridly";
 import { LineIcon } from "@/components/line-icon";
 import { GridInspector } from "@/components/demos/grid-inspector";
 import { createPeople, parsePeople, peopleColumns, type Person } from "@/components/demos/people";

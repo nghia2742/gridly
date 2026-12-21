@@ -9,7 +9,7 @@ import {
   type GridColumnDef,
   type GridSubmission,
   type GridSubmitResult,
-} from "@gridly/react";
+} from "@niano/gridly";
 import { LineIcon } from "@/components/line-icon";
 import { Button } from "@/components/ui/button";
 

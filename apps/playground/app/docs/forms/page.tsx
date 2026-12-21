@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 const setupCode = `"use client";
 
-import { Grid, useGridForm, type GridColumnDef } from "@gridly/react";
+import { Grid, useGridForm, type GridColumnDef } from "@niano/gridly";
 
 type Product = { id: string; sku: string; name: string; stock: number };
 

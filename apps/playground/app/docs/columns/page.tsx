@@ -23,7 +23,7 @@ import {
   type GridColumnOrderState,
   type GridColumnPinningState,
   type GridColumnSizingState,
-} from "@gridly/react";
+} from "@niano/gridly";
 
 type Member = { id: string; name: string; team: string; score: number };
 

@@ -8,7 +8,7 @@ function columnOverrides(settings: PlaygroundSettings): string[] {
 /** The code a consumer would write for the grid as it is set up now. */
 export function playgroundCode(settings: PlaygroundSettings): string {
   const lines: string[] = [];
-  lines.push('import { Grid, type GridColumnDef } from "@gridly/react";', "");
+  lines.push('import { Grid, type GridColumnDef } from "@niano/gridly";', "");
 
   const overrides = columnOverrides(settings);
   const changesColumns = overrides.length > 0 || (settings.editable && settings.asyncEmail);

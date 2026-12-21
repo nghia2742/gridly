@@ -4,11 +4,13 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
-Nothing is published yet. This entry lists what the first release, `0.1.0`, will contain.
+## [0.1.0] - 2026-12-21
+
+The first release.
 
 ### Added
 
-- **Packages.** `@gridly/core` (framework-independent data, selection, clipboard and history logic), `@gridly/react` (the `Grid` component and form API) and `@gridly/themes` (an optional stylesheet). ESM only, with TypeScript declarations; `react` and `react-dom` 19 are peers (GRID-001, GRID-028).
+- **Packages.** `@niano/gridly-core` (framework-independent data, selection, clipboard and history logic), `@niano/gridly` (the `Grid` component and form API) and `@niano/gridly-themes` (an optional stylesheet). ESM only, with TypeScript declarations; `react` and `react-dom` 19 are peers (GRID-001, GRID-028).
 - **Core engine.** Stable row and column identities, immutable cell and row updates, all-or-nothing batches, transactions, and undo and redo history (GRID-004 to GRID-007).
 - **Grid.** Built on TanStack Table V9, with row virtualization through TanStack Virtual (GRID-003, GRID-010, GRID-011).
 - **Focus, selection and keyboard.** An active cell, cell and range selection, and spreadsheet keyboard navigation (GRID-009, GRID-012 to GRID-014).
@@ -29,4 +31,5 @@ Nothing is published yet. This entry lists what the first release, `0.1.0`, will
 
 - The strict edit policy. Paste, fill and cut keep invalid values and report them as cell errors (GRID-041).
 
-[Unreleased]: https://github.com/nghia2742/gridly/commits/main
+[Unreleased]: https://github.com/nghia2742/gridly/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/nghia2742/gridly/releases/tag/v0.1.0

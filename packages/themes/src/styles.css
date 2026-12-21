@@ -2,7 +2,7 @@
  * Gridly optional default stylesheet (GRID-021).
  *
  * Import once in the consumer app:
- *   import "@gridly/themes/styles.css";
+ *   import "@niano/gridly-themes/styles.css";
  *
  * Everything is scoped under .gridly-grid / the semantic Gridly class names
  * and driven by --gridly-* custom properties. The token defaults live in

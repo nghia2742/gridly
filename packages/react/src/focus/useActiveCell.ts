@@ -1,5 +1,5 @@
 import { useCallback, useEffect } from "react";
-import type { CellAddress } from "@gridly/core";
+import type { CellAddress } from "@niano/gridly-core";
 import { focusIsVisible, type FocusOrders } from "./activeCell.js";
 import { useControllableState } from "../state/useControllableState.js";
 

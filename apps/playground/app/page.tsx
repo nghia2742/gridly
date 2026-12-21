@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 const productTable = `"use client";
 
 import { z } from "zod";
-import { Grid, type GridColumnDef } from "@gridly/react";
+import { Grid, type GridColumnDef } from "@niano/gridly";
 
 type Product = { id: string; name: string; price: number };
 

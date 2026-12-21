@@ -4,7 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createElement, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import type { CellAddress } from "@gridly/core";
+import type { CellAddress } from "@niano/gridly-core";
 import { filterInput } from "../testing/columnMenu.js";
 import { EditGrid as Grid } from "../testing/editGrid.js";
 import type { GridCellSelectionState, GridColumnDef } from "./types.js";

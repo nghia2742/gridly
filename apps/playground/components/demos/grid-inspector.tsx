@@ -5,7 +5,7 @@ import type {
   GridColumnFiltersState,
   GridColumnPinningState,
   GridSortingState,
-} from "@gridly/react";
+} from "@niano/gridly";
 
 function Entry({ label, children }: { label: string; children: ReactNode }) {
   return (

@@ -47,13 +47,13 @@ importers:
       '@base-ui/react':
         specifier: 1.10.0
         version: 1.10.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@gridly/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@gridly/react':
+      '@niano/gridly':
         specifier: workspace:*
         version: link:../../packages/react
-      '@gridly/themes':
+      '@niano/gridly-core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@niano/gridly-themes':
         specifier: workspace:*
         version: link:../../packages/themes
       class-variance-authority:
@@ -107,7 +107,7 @@ importers:
 
   packages/react:
     dependencies:
-      '@gridly/core':
+      '@niano/gridly-core':
         specifier: workspace:*
         version: link:../core
       '@tanstack/react-table':

@@ -12,8 +12,8 @@ export const metadata: Metadata = {
 const quickStartCode = `"use client";
 
 import { useState } from "react";
-import { Grid, type GridColumnDef } from "@gridly/react";
-import "@gridly/themes/styles.css";
+import { Grid, type GridColumnDef } from "@niano/gridly";
+import "@niano/gridly-themes/styles.css";
 
 type Member = { id: string; name: string; score: number };
 
@@ -33,18 +33,7 @@ export function MembersGrid({ initialMembers }: { initialMembers: Member[] }) {
   );
 }`;
 
-const installCode = `corepack enable pnpm
-pnpm install
-pnpm --filter playground dev`;
-
-const manifestCode = `{
-  "dependencies": {
-    "@gridly/react": "workspace:*",
-    "@gridly/themes": "workspace:*",
-    "react": "19.3.1",
-    "react-dom": "19.3.1"
-  }
-}`;
+const installCode = `npm install @niano/gridly @niano/gridly-themes`;
 
 export default function DocsGettingStartedPage() {
   return (
@@ -62,13 +51,14 @@ export default function DocsGettingStartedPage() {
 
       <DocsSection title="Installation">
         <p>
-          Gridly is not on npm yet. Until the first release, you use it as workspace packages inside
-          this repository. You need Node.js 22 or newer, pnpm 10.34.10 (through Corepack) and React
-          19.
+          Install Gridly and its optional stylesheet. Your app provides React 19 through{" "}
+          <code>react</code> and <code>react-dom</code>. Gridly is ESM only.
         </p>
         <CodeBlock title="Terminal" code={installCode} />
-        <p>An app in the workspace lists the packages like this:</p>
-        <CodeBlock title="package.json" code={manifestCode} />
+        <p>
+          Gridly is at 0.x: until 1.0, a minor version can change the API. The changelog is in the
+          repository.
+        </p>
       </DocsSection>
 
       <DocsSection title="Render your first grid">

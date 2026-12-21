@@ -8,7 +8,7 @@ import {
   type GridColumnDef,
   type GridColumnFiltersState,
   type GridSortingState,
-} from "@gridly/react";
+} from "@niano/gridly";
 import { SelectEditor } from "@/components/demos/cell-editors";
 import { LineIcon } from "@/components/line-icon";
 import { GridInspector } from "@/components/demos/grid-inspector";

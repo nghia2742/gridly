@@ -52,13 +52,21 @@ describe("documentation contract", () => {
 
   it("README's quick start imports only real entry points", () => {
     const readme = read("README.md");
+    const folders: Record<string, string> = {
+      "@niano/gridly": "react",
+      "@niano/gridly-core": "core",
+      "@niano/gridly-themes": "themes",
+    };
     const exportsOf = (name: string) =>
-      Object.keys(JSON.parse(read(`packages/${name}/package.json`)).exports);
-    for (const [, pkg, subpath] of readme.matchAll(/(?:from|import) "@gridly\/(\w+)(\/[^"]+)?"/g)) {
+      Object.keys(JSON.parse(read(`packages/${folders[name]}/package.json`)).exports);
+    for (const [, pkg, subpath] of readme.matchAll(
+      /(?:from|import) "(@niano\/[\w-]+)(\/[^"]+)?"/g,
+    )) {
+      if (pkg) expect(folders[pkg], pkg).toBeDefined();
       if (pkg) expect(exportsOf(pkg)).toContain(subpath ? `.${subpath}` : ".");
     }
-    expect(readme).toContain('import "@gridly/themes/styles.css"');
-    expect(exportsOf("themes")).toContain("./styles.css");
+    expect(readme).toContain('import "@niano/gridly-themes/styles.css"');
+    expect(exportsOf("@niano/gridly-themes")).toContain("./styles.css");
   });
 
   it("the changelog has an Unreleased section", () => {

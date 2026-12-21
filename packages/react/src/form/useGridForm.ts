@@ -1,6 +1,6 @@
 "use client";
 
-import { diffRows } from "@gridly/core";
+import { diffRows } from "@niano/gridly-core";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { GridColumnDef } from "../components/types.js";
 import { toCoreColumns } from "../data/writeCells.js";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Grid, type GridCellSelectionState, type GridColumnDef } from "@gridly/react";
+import { Grid, type GridCellSelectionState, type GridColumnDef } from "@niano/gridly";
 import { Button } from "@/components/ui/button";
 
 type Product = { id: string; name: string; price: number; stock: number };

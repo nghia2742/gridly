@@ -1,4 +1,4 @@
-import type { CellAddress } from "@gridly/core";
+import type { CellAddress } from "@niano/gridly-core";
 
 /**
  * Active-cell focus algebra for the Gridly React interaction layer.

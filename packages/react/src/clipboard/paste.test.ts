@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { BatchCellEdit } from "@gridly/core";
+import type { BatchCellEdit } from "@niano/gridly-core";
 import type { GridColumnMeta } from "../components/types.js";
 import { pasteTsv } from "./paste.js";
 

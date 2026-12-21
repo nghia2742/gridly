@@ -1,4 +1,4 @@
-import { fillSourceCell, type BatchCellEdit, type RangeBounds } from "@gridly/core";
+import { fillSourceCell, type BatchCellEdit, type RangeBounds } from "@niano/gridly-core";
 import type { GridColumnMeta } from "../components/types.js";
 import type { SourceRow, WriteEdits } from "../data/writeCells.js";
 

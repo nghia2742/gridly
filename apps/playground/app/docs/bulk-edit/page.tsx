@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 const columnsCode = `"use client";
 
-import type { GridColumnDef } from "@gridly/react";
+import type { GridColumnDef } from "@niano/gridly";
 
 export type Product = { id: string; sku: string; name: string; stock: number; price: number };
 
@@ -42,7 +42,7 @@ export const columns: GridColumnDef<Product>[] = [
 
 export const getRowId = (row: Product) => row.id;`;
 
-const formCode = `import { Grid, useGridForm } from "@gridly/react";
+const formCode = `import { Grid, useGridForm } from "@niano/gridly";
 import { columns, getRowId, type Product } from "./columns";
 
 export function ProductTable({ products }: { products: Product[] }) {
@@ -51,7 +51,7 @@ export function ProductTable({ products }: { products: Product[] }) {
   return <Grid {...form.gridProps} />;
 }`;
 
-const errorListCode = `import { Grid, GridErrorList, useGridForm } from "@gridly/react";
+const errorListCode = `import { Grid, GridErrorList, useGridForm } from "@niano/gridly";
 
 export function ProductTable({ products }: { products: Product[] }) {
   const form = useGridForm({ initialData: products, columns, getRowId });
@@ -65,7 +65,7 @@ export function ProductTable({ products }: { products: Product[] }) {
   );
 }`;
 
-const submitCode = `import type { GridSubmission, GridSubmitResult } from "@gridly/react";
+const submitCode = `import type { GridSubmission, GridSubmitResult } from "@niano/gridly";
 
 async function save({ changedRows }: GridSubmission<Product>): Promise<void | GridSubmitResult> {
   const response = await fetch("/api/products", {
@@ -102,7 +102,7 @@ export default function BulkEditWalkthroughPage() {
   return (
     <DocsPage
       title="Build a bulk-edit table"
-      lead="Build a product table users paste a block into, find the errors in, fix and save once. Five steps, each short enough to read in a minute. Everything comes from @gridly/react."
+      lead="Build a product table users paste a block into, find the errors in, fix and save once. Five steps, each short enough to read in a minute. Everything comes from @niano/gridly."
     >
       <DocsSection title="Try it">
         <DemoCaption>

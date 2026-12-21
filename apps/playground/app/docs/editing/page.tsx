@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 const editorCode = `import { z } from "zod";
-import type { GridColumnDef } from "@gridly/react";
+import type { GridColumnDef } from "@niano/gridly";
 
 type Member = { id: string; name: string; score: number; note: string };
 

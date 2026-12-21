@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { exportCsv, importCsv, type CsvImportResult, type GridColumnDef } from "@gridly/react";
+import { exportCsv, importCsv, type CsvImportResult, type GridColumnDef } from "@niano/gridly";
 import { LineIcon } from "@/components/line-icon";
 import { Button } from "@/components/ui/button";
 

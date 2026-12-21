@@ -1,7 +1,6 @@
 {
-  "name": "@gridly/react",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@niano/gridly",
+  "version": "0.1.0",
   "description": "A typed React data grid that edits like a spreadsheet.",
   "license": "MIT",
   "repository": {
@@ -9,7 +8,7 @@
     "url": "git+https://github.com/nghia2742/gridly.git",
     "directory": "packages/react"
   },
-  "homepage": "https://github.com/nghia2742/gridly#readme",
+  "homepage": "https://gridly-beta.vercel.app/docs",
   "bugs": {
     "url": "https://github.com/nghia2742/gridly/issues"
   },
@@ -25,6 +24,9 @@
   "files": [
     "dist"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "sideEffects": false,
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
@@ -43,7 +45,7 @@
     "react-dom": "19.3.1"
   },
   "dependencies": {
-    "@gridly/core": "workspace:*",
+    "@niano/gridly-core": "workspace:*",
     "@tanstack/react-table": "9.3.1",
     "@tanstack/react-virtual": "3.15.4",
     "react-hook-form": "7.94.0",

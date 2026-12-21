@@ -6,9 +6,9 @@
 // workspace, its aliases or its hoisted node_modules. It checks that:
 // - the tarballs install on their own (no workspace links, one copy of React);
 // - the declarations compile under strict NodeNext and Bundler resolution, without skipLibCheck;
-// - @gridly/core imports in plain Node, and @gridly/react renders on the server;
+// - @niano/gridly-core imports in plain Node, and @niano/gridly renders on the server;
 // - the server markup hydrates in a DOM without a mismatch;
-// - @gridly/themes/styles.css resolves through the package exports.
+// - @niano/gridly-themes/styles.css resolves through the package exports.
 import { execFileSync } from "node:child_process";
 import {
   existsSync,
@@ -45,6 +45,12 @@ function run(command, args, cwd) {
   execFileSync(command, quoted, { cwd, env, stdio: "inherit", shell: isWindows });
 }
 const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
+// Folder under packages/ → the name it is published under.
+const packageNames = {
+  core: "@niano/gridly-core",
+  react: "@niano/gridly",
+  themes: "@niano/gridly-themes",
+};
 
 try {
   // 1. Pack. pnpm rewrites `workspace:*` to the version, as it would when publishing.
@@ -53,8 +59,8 @@ try {
     const before = new Set(readdirSync(packs));
     run("pnpm", ["pack", "--pack-destination", packs], join(root, "packages", name));
     const [file] = readdirSync(packs).filter((entry) => !before.has(entry));
-    if (!file) throw new Error(`pnpm pack wrote no tarball for @gridly/${name}`);
-    tarballs[`@gridly/${name}`] = `file:${join(packs, file).replaceAll("\\", "/")}`;
+    if (!file) throw new Error(`pnpm pack wrote no tarball for ${packageNames[name]}`);
+    tarballs[packageNames[name]] = `file:${join(packs, file).replaceAll("\\", "/")}`;
   }
 
   // 2. A consumer project pinned to the versions the repo tests with.
@@ -79,8 +85,8 @@ try {
           jsdom: rootPkg.devDependencies.jsdom,
           typescript: rootPkg.devDependencies.typescript,
         },
-        // @gridly/core is unpublished: point @gridly/react's dependency on it at the tarball too.
-        overrides: { "@gridly/core": "$@gridly/core" },
+        // Test the @niano/gridly-core of this checkout, not the one on npm with the same version.
+        overrides: { "@niano/gridly-core": "$@niano/gridly-core" },
       },
       null,
       2,
@@ -129,8 +135,8 @@ try {
   writeFileSync(
     join(app, "src", "app.tsx"),
     `import { z } from "zod";
-import { Grid, GridErrorList, exportCsv, useGridForm, type GridColumnDef } from "@gridly/react";
-import { parseCsv } from "@gridly/core";
+import { Grid, GridErrorList, exportCsv, useGridForm, type GridColumnDef } from "@niano/gridly";
+import { parseCsv } from "@niano/gridly-core";
 
 export type Product = { id: string; name: string; price: number };
 
@@ -180,7 +186,7 @@ export const wrongRow = <Grid data={products} columns={columns} getRowId={(row) 
   // A bundler resolves the stylesheet through the exports map; this only has to type-check.
   writeFileSync(
     join(app, "bundler", "entry.ts"),
-    `import "@gridly/themes/styles.css";\nexport { ProductTable } from "../src/app.js";\n`,
+    `import "@niano/gridly-themes/styles.css";\nexport { ProductTable } from "../src/app.js";\n`,
   );
 
   writeFileSync(
@@ -192,7 +198,7 @@ import { fileURLToPath } from "node:url";
 
 // Plain Node first, before any DOM global exists.
 assert.equal(typeof window, "undefined");
-const core = await import("@gridly/core");
+const core = await import("@niano/gridly-core");
 assert.deepEqual(core.parseCsv("a,b\\n1,2"), [["a", "b"], ["1", "2"]]);
 
 const { createElement } = await import("react");
@@ -207,18 +213,18 @@ for (const text of ["Product", "Price", "Alpha", "Beta", "gridly-grid"]) {
 assert.ok(renderToString(createElement(ManagedTable, { initial: products })).includes("Beta"));
 console.log("server render: ok");
 
-const css = fileURLToPath(import.meta.resolve("@gridly/themes/styles.css"));
+const css = fileURLToPath(import.meta.resolve("@niano/gridly-themes/styles.css"));
 assert.match(readFileSync(css, "utf8"), /\\.gridly-grid/);
 console.log("stylesheet export: ok");
 
 // Installed from tarballs, not linked from a workspace, with one copy of React.
-for (const name of ["core", "react", "themes"]) {
-  assert.equal(lstatSync("node_modules/@gridly/" + name).isSymbolicLink(), false, name + " is a link");
+for (const name of ["@niano/gridly-core", "@niano/gridly", "@niano/gridly-themes"]) {
+  assert.equal(lstatSync("node_modules/" + name).isSymbolicLink(), false, name + " is a link");
 }
-const fromGridly = createRequire(realpathSync("node_modules/@gridly/react/package.json"));
+const fromGridly = createRequire(realpathSync("node_modules/@niano/gridly/package.json"));
 const fromApp = createRequire(import.meta.url);
 assert.equal(fromGridly.resolve("react"), fromApp.resolve("react"), "two copies of React");
-assert.equal(existsSync("node_modules/@gridly/react/node_modules/react"), false);
+assert.equal(existsSync("node_modules/@niano/gridly/node_modules/react"), false);
 console.log("install shape: ok");
 
 // Hydrate the server markup in a DOM.

@@ -9,7 +9,7 @@ import {
   type GridSubmission,
   type GridSubmitOutcome,
   type GridSubmitResult,
-} from "@gridly/react";
+} from "@niano/gridly";
 import { CodeBlock } from "@/components/docs/code-block";
 import { LineIcon } from "@/components/line-icon";
 import { Badge } from "@/components/ui/badge";

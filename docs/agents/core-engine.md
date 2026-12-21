@@ -1,6 +1,6 @@
 # Core engine rules
 
-Read this when working on data, row/column identity, state ownership, transactions, history, selection calculations, or `@gridly/core`.
+Read this when working on data, row/column identity, state ownership, transactions, history, selection calculations, or `@niano/gridly-core`.
 
 ## State ownership
 

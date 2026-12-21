@@ -15,7 +15,7 @@ import {
   type GridColumnDef,
   type GridColumnFiltersState,
   type GridSortingState,
-} from "@gridly/react";
+} from "@niano/gridly";
 
 type Member = { id: string; name: string; team: string; score: number };
 

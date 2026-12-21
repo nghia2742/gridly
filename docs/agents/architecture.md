@@ -25,4 +25,4 @@ docs/
 - Keep package boundaries real: do not use path aliases that bypass package exports.
 - Do not split code into packages without a clear ownership boundary.
 
-The initial release may publish only `@gridly/react`, with core and default styles bundled or exposed as internal package dependencies. Publish separate packages only when there is a concrete consumer need.
+The initial release may publish only `@niano/gridly`, with core and default styles bundled or exposed as internal package dependencies. Publish separate packages only when there is a concrete consumer need.
