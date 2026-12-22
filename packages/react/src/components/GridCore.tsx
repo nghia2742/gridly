@@ -1642,8 +1642,9 @@ export function GridCore<TData extends RowData>({
                       style: {
                         position: "relative",
                         ...pinStyle(cellLayout),
-                        // Above the next rows, so a validation message stays readable.
-                        zIndex: pinned ? 2 : 0,
+                        // Above the pinned cells of the next rows. A cell that is not pinned
+                        // gets no z-index: it scrolls under them, only its message does not.
+                        ...(pinned ? { zIndex: 2 } : {}),
                         height: editingHeight,
                         boxSizing: "border-box",
                         overflow: "visible",
@@ -1766,11 +1767,12 @@ export function GridCore<TData extends RowData>({
                         ...CELL_STYLE,
                         // The fill handle and the error message are positioned against their cell.
                         ...(hasFillHandle || errorId !== undefined ? { position: "relative" } : {}),
-                        // Above the next rows, so the error message stays readable.
-                        ...(errorId !== undefined
-                          ? { overflow: "visible", zIndex: pinned ? 2 : 1 }
-                          : {}),
                         ...pinStyle(cellLayout),
+                        // Above the pinned cells of the next rows. A cell that is not pinned
+                        // gets no z-index: it scrolls under them, only its message does not.
+                        ...(errorId !== undefined
+                          ? { overflow: "visible", ...(pinned ? { zIndex: 2 } : {}) }
+                          : {}),
                       }}
                       tabIndex={sameCell(tabStop, address) ? 0 : -1}
                       aria-current={isActive ? "true" : undefined}

@@ -6,6 +6,9 @@ import { useLayoutEffect, useRef, type CSSProperties } from "react";
  */
 export const EDITOR_STYLE: CSSProperties = { position: "absolute", inset: 0 };
 
+/** Above pinned cells (1), below the header (3). */
+const MESSAGE_Z_INDEX = 2;
+
 /**
  * Validation message of the open editor. It floats next to the cell, so it
  * never changes the size of the row, and flips to stay inside the grid.
@@ -18,7 +21,13 @@ export function EditorError({ message }: { message: string }) {
       role="alert"
       aria-live="polite"
       className="gridly-editor-error"
-      style={{ position: "absolute", top: "100%", left: 0, zIndex: 1, width: "max-content" }}
+      style={{
+        position: "absolute",
+        top: "100%",
+        left: 0,
+        zIndex: MESSAGE_Z_INDEX,
+        width: "max-content",
+      }}
     >
       {message}
     </span>
@@ -40,7 +49,7 @@ export function CellError({ id, message }: { id: string; message: string }) {
         position: "absolute",
         top: "100%",
         left: 0,
-        zIndex: 1,
+        zIndex: MESSAGE_Z_INDEX,
         width: "max-content",
         pointerEvents: "none",
       }}

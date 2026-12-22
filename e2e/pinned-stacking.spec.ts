@@ -1,0 +1,81 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { COL, cell, editCell, openPlayground } from "./helpers";
+
+test.beforeEach(async ({ page }) => {
+  await openPlayground(page);
+  // The message ignores the pointer, which would also hide it from elementFromPoint.
+  await page.addStyleTag({ content: ".gridly-cell-error { pointer-events: auto !important; }" });
+});
+
+async function pinLeft(page: Page, name: string) {
+  await page.getByRole("button", { name: new RegExp(`^${name} column options`) }).click();
+  await page.getByRole("button", { name: "Pin left" }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+}
+
+const scrollGrid = (page: Page, left: number, top = 0) =>
+  page.locator(".gridly-grid").evaluate(
+    (grid, to) => {
+      grid.scrollLeft = to.left;
+      grid.scrollTop = to.top;
+    },
+    { left, top },
+  );
+
+/** Whether the element is what the user sees `x` pixels from its left edge, halfway down. */
+const isOnTop = (target: Locator, x: number) =>
+  target.evaluate((element, offset) => {
+    const rect = element.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.left + offset, rect.top + rect.height / 2);
+    return hit !== null && element.contains(hit);
+  }, x);
+
+test("a cell with an error scrolls under a pinned column, and its message stays readable", async ({
+  page,
+}) => {
+  await pinLeft(page, "Name");
+  await editCell(page, 2, COL.email, "maya.taken1@example.com");
+  await cell(page, 2, COL.email).click();
+  const message = page.locator(".gridly-cell-error");
+  await expect(message).toBeVisible();
+
+  await scrollGrid(page, 60);
+  await expect.poll(() => isOnTop(cell(page, 2, COL.email), 20)).toBe(false);
+  expect(await isOnTop(cell(page, 2, COL.email), 100)).toBe(true);
+  expect(await isOnTop(message, 5)).toBe(true);
+  expect(await isOnTop(message, 100)).toBe(true);
+});
+
+test("an open editor scrolls under a pinned column, and its message stays readable", async ({
+  page,
+}) => {
+  await pinLeft(page, "Name");
+  await cell(page, 2, COL.email).click();
+  await page.keyboard.press("F2");
+  const input = page.locator(".gridly-editor-input");
+  await input.fill("nope");
+  await input.press("Enter");
+  const message = page.locator(".gridly-editor-error");
+  await expect(message).toBeVisible();
+
+  await scrollGrid(page, 60);
+  await expect.poll(() => isOnTop(input, 20)).toBe(false);
+  expect(await isOnTop(message, 5)).toBe(true);
+});
+
+test("the message of a pinned cell covers the next row, and the header covers the message", async ({
+  page,
+}) => {
+  await pinLeft(page, "Email");
+  await editCell(page, 2, COL.email, "maya.taken1@example.com");
+  await cell(page, 2, COL.email).click();
+  const message = page.locator(".gridly-cell-error");
+  await expect(message).toBeVisible();
+  expect(await isOnTop(message, 20)).toBe(true);
+
+  const rowHeight = (await cell(page, 0, COL.email).boundingBox())?.height ?? 0;
+  await scrollGrid(page, 0, rowHeight * 3.5);
+  await expect(message).toBeAttached();
+  await expect.poll(() => isOnTop(message, 20)).toBe(false);
+});
