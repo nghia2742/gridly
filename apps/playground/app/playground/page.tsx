@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PlaygroundGrid } from "@/components/demos/playground-grid";
 import { Glyph, type GlyphName } from "@/components/glyph";
+// The version "Open in StackBlitz" installs. Imported here, on the server, so only
+// the string reaches the browser.
+import { version as gridlyVersion } from "../../../../packages/react/package.json";
 
 export const metadata: Metadata = {
   title: "Playground",
@@ -78,7 +81,7 @@ export default function PlaygroundPage() {
         aria-label="Interactive grid"
         className="site-enter site-enter-delay-1 rounded-lg bg-card p-2 pt-4 sm:p-3 sm:pt-5"
       >
-        <PlaygroundGrid />
+        <PlaygroundGrid gridlyVersion={gridlyVersion} />
         <p className="px-2 pt-3 text-sm text-muted-foreground">
           Need more columns? The{" "}
           <Link href="/playground/wide" className="font-medium text-link underline">

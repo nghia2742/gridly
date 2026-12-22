@@ -26,6 +26,7 @@ import { GridInspector } from "@/components/demos/grid-inspector";
 import { createPeople, parsePeople, peopleColumns, type Person } from "@/components/demos/people";
 import { wait } from "@/components/demos/form-demo";
 import { LiveCodeBlock } from "@/components/docs/live-code-block";
+import { OpenInStackblitz } from "@/components/playground/open-in-stackblitz";
 import { playgroundCode } from "@/components/playground/playground-code";
 import { SettingsPanel } from "@/components/playground/settings-panel";
 import {
@@ -122,7 +123,7 @@ const outcomeText: Record<GridSubmitOutcome["status"], string> = {
   failed: "Saving failed. Try again.",
 };
 
-export function PlaygroundGrid() {
+export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
   const [settings, setSettings] = useState<PlaygroundSettings>(defaultSettings);
   const [rows, setRows] = useState<Person[]>(() => createPeople());
   // A new key starts the grid with an empty undo history for a new dataset.
@@ -379,6 +380,7 @@ export function PlaygroundGrid() {
           <SettingsPanel settings={settings} onChange={changeSettings} />
         </div>
       </details>
+      <OpenInStackblitz settings={settings} version={gridlyVersion} />
       <FormHost key={`form-${dataset}`} initialData={rows} columns={columns} onSubmit={save}>
         {body}
       </FormHost>

@@ -39,6 +39,7 @@ Follow these steps for every release. Run every command from the repository root
 - [ ] In a new project, `npm install @niano/gridly @niano/gridly-themes react react-dom` and render the README quick start.
 - [ ] Check that the production playground (<https://gridly-beta.vercel.app>) shows the release.
 - [ ] Raise the versions in `examples/stackblitz/package.json` (`^0.1.0` does not match `0.2.0`) and open the StackBlitz link.
+- [ ] Click "Open in StackBlitz" on the production playground. It installs the version in `packages/react/package.json`, so it needs no edit, but it works only once that version is on npm.
 
 ## Notes for 0.2.0
 
