@@ -1,7 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CodeBlock } from "@/components/docs/code-block";
-import { DemoCaption, DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
+import { DemoCaption, DocsPage, DocsSection } from "@/components/docs/docs-page";
+import { GridSketch, type GridSketchProps } from "@/components/docs/grid-sketch";
+import { PictureList } from "@/components/docs/picture-list";
+import {
+  PercentHeight,
+  PixelHeight,
+  RowWindow,
+  SaveBar,
+  Server,
+  ViewportHeight,
+} from "@/components/docs/sizing-drawings";
 import { SizingDemo } from "@/components/demos/sizing-demo";
 
 export const metadata: Metadata = {
@@ -20,11 +30,99 @@ const rowsCode = `<Grid
   overscan={10} // extra rows above and below, default 5
 />`;
 
+const heightPictures = [
+  {
+    title: "Pixels",
+    caption: (
+      <>
+        <code>{"height={320}"}</code>. The default is 400.
+      </>
+    ),
+    art: <PixelHeight />,
+  },
+  {
+    title: "Any CSS length",
+    caption: (
+      <>
+        <code>&quot;60vh&quot;</code> is 60% of the window.
+      </>
+    ),
+    art: <ViewportHeight />,
+  },
+  {
+    title: "A percentage",
+    caption: (
+      <>
+        <code>&quot;100%&quot;</code> needs a parent with a definite height.
+      </>
+    ),
+    art: <PercentHeight />,
+  },
+  {
+    title: "Not the Save bar",
+    caption: (
+      <>
+        The Save bar and error list of a <Link href="/docs/forms">form</Link> need extra space.
+      </>
+    ),
+    art: <SaveBar />,
+  },
+];
+
+const rowPictures = [
+  {
+    title: "Only visible rows",
+    caption: (
+      <>
+        Rows in view are mounted, plus <code>overscan</code> on each side.
+      </>
+    ),
+    wide: true,
+    art: <RowWindow />,
+  },
+];
+
+const names: GridSketchProps["columns"] = [{ label: "Name", width: 72 }];
+const people = ["Ada", "Bo", "Cy", "Di", "Eve", "Fay"].map((person) => [person]);
+
+const serverSteps = [
+  {
+    title: "1. Server renders",
+    caption: "It cannot measure, so it uses a numeric height, or 400 px.",
+    art: (
+      <div className="flex flex-col items-center gap-3">
+        <Server />
+        <GridSketch columns={names} rows={people.slice(0, 3)} />
+      </div>
+    ),
+  },
+  {
+    title: "2. Browser corrects",
+    caption: "It hydrates, measures and fits the rows.",
+    art: <GridSketch columns={names} rows={people} />,
+  },
+  {
+    title: "3. Ready to use",
+    caption: "Editing, selection and clipboard start after hydration.",
+    art: (
+      <GridSketch
+        columns={names}
+        rows={people.map(([person], row) =>
+          row === 1
+            ? [{ text: person!, mark: ["active" as const, "selected" as const] }]
+            : [person!],
+        )}
+        pointer={[1, 0, 0.7, 0.55]}
+      />
+    ),
+  },
+];
+
 export default function SizingDocsPage() {
   return (
     <DocsPage
       title="Size and scrolling"
-      lead="The grid scrolls inside its own box. You choose its height, and only the rows in view are in the page."
+      lead="The grid scrolls inside its own box, and you choose its height."
     >
       <DocsSection title="Try it">
         <DemoCaption>Choose a height. The grid mounts as many rows as fit, plus a few.</DemoCaption>
@@ -32,44 +130,28 @@ export default function SizingDocsPage() {
       </DocsSection>
 
       <DocsSection title="Height">
-        <DocsTable
-          head={["height", "Meaning"]}
-          rows={[
-            [<code key="number">{"{320}"}</code>, "Pixels. The default is 400."],
-            [<code key="length">&quot;60vh&quot;</code>, "Any CSS length."],
-            [
-              <code key="percent">&quot;100%&quot;</code>,
-              "A percentage needs a parent with a definite height.",
-            ],
-          ]}
-        />
+        <PictureList columns={2} items={heightPictures} />
         <CodeBlock title="height.tsx" code={heightCode} />
         <p>
-          This is the scrolling box only: a <Link href="/docs/forms">form</Link>&apos;s Save bar and
-          error list come on top of it.
-        </p>
-        <p>
-          The width follows the parent element, and <Link href="/docs/columns">columns</Link> that
-          do not fit scroll sideways.
+          Width follows the parent. <Link href="/docs/columns">Columns</Link> that do not fit scroll
+          sideways.
         </p>
       </DocsSection>
 
       <DocsSection title="Rows">
+        <PictureList items={rowPictures} />
         <p>
-          Only visible rows are mounted, plus <code>overscan</code> on each side. Sorting,
-          filtering, selection, paste and undo still use all rows.
-        </p>
-        <p>
-          Each mounted row is measured, so rows may be higher than <code>rowHeight</code>. A value
-          close to the real height keeps the scrollbar steady.
+          Sorting, filtering, selection, paste and undo still use all rows. Mounted rows are
+          measured, so they may be higher than <code>rowHeight</code>; a close value keeps the
+          scrollbar steady.
         </p>
         <CodeBlock title="rows.tsx" code={rowsCode} />
         <p>
-          The browser&apos;s find in page sees only mounted rows, so offer a{" "}
-          <Link href="/docs/sorting-filtering">filter</Link>. Columns are virtualized too in{" "}
-          <Link href="/docs/columns#wide-grids">wide grids</Link>.
+          <strong>Find in page sees only mounted rows</strong>, so offer a{" "}
+          <Link href="/docs/sorting-filtering">filter</Link>.
         </p>
         <p>
+          Columns are virtualized too in <Link href="/docs/columns#wide-grids">wide grids</Link>.
           Timings with 10,000 rows are in the{" "}
           <a
             href="https://github.com/nghia2742/gridly/blob/main/docs/performance.md"
@@ -83,17 +165,11 @@ export default function SizingDocsPage() {
       </DocsSection>
 
       <DocsSection title="Server rendering">
+        <PictureList ordered items={serverSteps} />
         <p>
-          The grid renders on the server and hydrates in the browser. The server cannot measure, so
-          it uses a numeric <code>height</code>, or 400 px for a CSS length, then corrects itself.
-        </p>
-        <p>
-          Editing, selection and the clipboard start after hydration. Pass the same{" "}
-          <code>data</code> and <code>columns</code> on both sides, or React reports a mismatch.
-        </p>
-        <p>
-          In Next.js, define the columns in a <code>&quot;use client&quot;</code> file: they hold
-          functions, which a Server Component cannot pass on.
+          Pass the same <code>data</code> and <code>columns</code> on both sides, or React reports a
+          mismatch. In Next.js, define columns in a <code>&quot;use client&quot;</code> file: they
+          hold functions, which a Server Component cannot pass on.
         </p>
       </DocsSection>
     </DocsPage>
