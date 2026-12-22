@@ -10,7 +10,7 @@ import {
   type GridSubmitOutcome,
   type GridSubmitResult,
 } from "@niano/gridly";
-import { CodeBlock } from "@/components/docs/code-block";
+import { LiveCodeBlock } from "@/components/docs/live-code-block";
 import { LineIcon } from "@/components/line-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -146,7 +146,7 @@ export function ValidationExample<TData extends object>({
           </Button>
         ) : null}
       </div>
-      <CodeBlock title={codeTitle} code={code} />
+      <LiveCodeBlock title={codeTitle} code={code} />
     </div>
   );
 }

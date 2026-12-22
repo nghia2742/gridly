@@ -25,7 +25,7 @@ import { LineIcon } from "@/components/line-icon";
 import { GridInspector } from "@/components/demos/grid-inspector";
 import { createPeople, parsePeople, peopleColumns, type Person } from "@/components/demos/people";
 import { wait } from "@/components/demos/form-demo";
-import { CodeBlock } from "@/components/docs/code-block";
+import { LiveCodeBlock } from "@/components/docs/live-code-block";
 import { playgroundCode } from "@/components/playground/playground-code";
 import { SettingsPanel } from "@/components/playground/settings-panel";
 import {
@@ -361,7 +361,7 @@ export function PlaygroundGrid() {
           />
         ) : null}
         {settings.code ? (
-          <CodeBlock title="Code for this setup" code={playgroundCode(settings)} />
+          <LiveCodeBlock title="Code for this setup" code={playgroundCode(settings)} />
         ) : null}
       </>
     );

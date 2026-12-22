@@ -25,15 +25,19 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         label: "Getting started",
         icon: "book",
         sections: [
-          { id: "try-it", title: "Try it", keywords: "demo example" },
-          { id: "installation", title: "Installation", keywords: "install pnpm setup package" },
+          { id: "try-it", title: "Try it", keywords: "demo example edit fill paste undo" },
           {
             id: "render-your-first-grid",
             title: "Render your first grid",
-            keywords: "quick start data columns getRowId onSubmit next.js use client",
+            keywords:
+              "quick start install installation npm pnpm yarn bun setup package data columns getRowId onSubmit next.js use client",
           },
-          { id: "current-limits", title: "Current limits", keywords: "height virtual clipboard touch date editor formula grouping" },
-          { id: "next-steps", title: "Next steps" },
+          { id: "next-steps", title: "What do you need to do?", keywords: "next steps guides" },
+          {
+            id: "current-limits",
+            title: "Current limits",
+            keywords: "height virtual clipboard touch date editor formula grouping version",
+          },
         ],
       },
     ],
@@ -103,7 +107,7 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
       {
         href: "/docs/choice-editors",
         label: "Select & checkbox",
-        icon: "check",
+        icon: "checkbox",
         sections: [
           { id: "try-it", title: "Try it", keywords: "demo example" },
           { id: "columns", title: "Columns", keywords: "editor select checkbox options label value" },
@@ -256,7 +260,7 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
       {
         href: "/docs/bulk-edit",
         label: "Build a bulk-edit table",
-        icon: "form",
+        icon: "steps",
         sections: [
           { id: "try-it", title: "Try it", keywords: "demo example" },
           {
@@ -351,7 +355,7 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
       {
         href: "/docs/async-validation",
         label: "Async validation",
-        icon: "check",
+        icon: "pending",
         sections: [
           { id: "try-it", title: "Try it", keywords: "demo example" },
           {

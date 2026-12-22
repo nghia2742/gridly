@@ -25,7 +25,7 @@ function DocsNavLinks({ pathname, onNavigate }: { pathname: string; onNavigate?:
   return (
     <div
       ref={listRef}
-      className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-3 pt-3 pb-6 md:pt-5"
+      className="flex min-h-0 flex-1 flex-col gap-5 docs-nav-scroll overflow-y-auto overscroll-contain px-3 pt-3 pb-6 md:pt-5"
     >
             {docsGroups.map((group) => (
               <div key={group.title}>
@@ -40,9 +40,9 @@ function DocsNavLinks({ pathname, onNavigate }: { pathname: string; onNavigate?:
                           onClick={() => onNavigate?.()}
                           aria-current={active ? "page" : undefined}
                           className={cn(
-                            "flex min-h-11 items-center gap-2.5 rounded-md px-3 text-sm leading-snug transition-colors md:min-h-9",
+                            "relative flex min-h-11 items-center gap-2.5 rounded-md px-3 text-sm leading-snug transition-colors md:min-h-9",
                             active
-                              ? "bg-primary/10 font-semibold text-link"
+                              ? "docs-nav-current bg-primary/10 font-semibold text-link"
                               : "text-muted-foreground hover:bg-secondary hover:text-foreground",
                             focusRing,
                           )}
