@@ -17,10 +17,14 @@ export function stackblitzNote(settings: PlaygroundSettings, version: string): s
   if (!isGridly01(version)) return null;
   const lost = [
     ...(settings.height !== defaultSettings.height ? ["height"] : []),
-    ...(settings.columnVirtualization === "on" ? ["virtual columns"] : []),
+    ...(settings.columnVirtualization === "on" ||
+    // On "auto" a newer grid turns it on from 30 columns.
+    (settings.columnVirtualization === "auto" && settings.columns >= 30)
+      ? ["virtual columns"]
+      : []),
   ];
   if (lost.length === 0) return null;
-  const text = `${lost.join(" and ")} ${lost.length === 1 ? "needs" : "need"} Gridly 0.2.0.`;
+  const text = `${lost.join(" and ")} ${lost.join() === "height" ? "needs" : "need"} Gridly 0.2.0.`;
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
@@ -184,6 +188,13 @@ export function createPeople(count: number): Person[] {
 `;
 }
 
+/** The columns of the project's own table, before any number columns. */
+const PROJECT_COLUMNS = 7;
+
+/** How many number columns the chosen column count adds to the project's table. */
+const extraColumns = (settings: PlaygroundSettings) =>
+  settings.columns > defaultSettings.columns ? settings.columns - PROJECT_COLUMNS : 0;
+
 /** The column features as one object that every column spreads. */
 function sharedFeatures(settings: PlaygroundSettings, old: boolean): string {
   // Narrow enough for most of the columns to show at once.
@@ -258,6 +269,18 @@ function columnsCode(settings: PlaygroundSettings, old: boolean): string {
       ? ["  // Gridly 0.1 has no checkbox editor, so Remote is read-only here."]
       : []),
     column(['id: "remote"', 'header: "Remote"', ...remote]),
+    ...(extraColumns(settings) > 0
+      ? [
+          [
+            "  ...extraNumbers.map((column) => ({",
+            "    ...shared,",
+            "    id: `c${column}`,",
+            "    header: `Column ${column}`,",
+            '    editor: "number" as const,',
+            "  })),",
+          ].join("\n"),
+        ]
+      : []),
   ];
   return `const columns: GridColumnDef<Person>[] = [\n${columns.join("\n")}\n];`;
 }
@@ -303,7 +326,19 @@ function appTsx(settings: PlaygroundSettings, old: boolean): string {
       ...(editable ? ['import { useState } from "react";'] : []),
       `import { ${editable ? "between, " : ""}createPeople, ${usesTeams ? "teams, " : ""}type Person } from "./data";`,
     ].join("\n"),
-    `const people = createPeople(${settings.rows});\nconst getRowId = (row: Person) => row.id;`,
+    [
+      ...(extraColumns(settings) > 0
+        ? [
+            "// Number columns after the named ones, with a value in every row.",
+            `const extraNumbers = Array.from({ length: ${extraColumns(settings)} }, (_, index) => index + ${PROJECT_COLUMNS + 1});`,
+            `const people = createPeople(${settings.rows}).map((person, row) => ({`,
+            "  ...person,",
+            "  ...Object.fromEntries(extraNumbers.map((column) => [`c${column}`, row * 1000 + column])),",
+            "}));",
+          ]
+        : [`const people = createPeople(${settings.rows});`]),
+      "const getRowId = (row: Person) => row.id;",
+    ].join("\n"),
   ];
 
   if (check) {

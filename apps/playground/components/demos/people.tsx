@@ -174,16 +174,65 @@ export const peopleColumns: GridColumnDef<Person>[] = [
   { ...shared, id: "notes", header: "Notes", icon: <LineIcon name="notes" />, width: 220 },
 ];
 
+/**
+ * The people columns and, above 12, number columns named "Column 13" and on. Rows get
+ * their values from `addExtraValues`.
+ */
+export function columnsFor(count: number): GridColumnDef<Person>[] {
+  const extra = Array.from({ length: Math.max(0, count - peopleColumns.length) }, (_, index) => {
+    const column = peopleColumns.length + 1 + index;
+    const header = `Column ${column}`;
+    return {
+      ...shared,
+      id: `c${column}`,
+      header,
+      width: 110,
+      editor: "number" as const,
+      validate: (value: unknown) => (Number.isFinite(value) ? null : `${header} must be a number`),
+    };
+  });
+  return [...peopleColumns, ...extra];
+}
+
+/**
+ * Writes the values of columns 13 to `count` into rows that lack them: row * 1000 + column.
+ * In place, so a form's draft keeps its edits when columns are added, and only once.
+ */
+export function addExtraValues(rows: Person[], count: number): Person[] {
+  const first = peopleColumns.length + 1;
+  if (count >= first) {
+    rows.forEach((row, index) => {
+      const values = row as unknown as Record<string, number>;
+      if (values[`c${count}`] !== undefined) return;
+      for (let column = first; column <= count; column++) {
+        values[`c${column}`] ??= index * 1000 + column;
+      }
+    });
+  }
+  return rows;
+}
+
+/** How many columns a CSV file has, going by its header: the extra ones have to follow in order. */
+export function csvColumnCount(text: string): number {
+  const header = text.slice(0, text.indexOf("\n") >>> 0).trim();
+  const extra = header.split(",").slice(peopleColumns.length);
+  const inOrder = extra.every(
+    (name, index) => name === `Column ${peopleColumns.length + 1 + index}`,
+  );
+  return inOrder ? peopleColumns.length + extra.length : peopleColumns.length;
+}
+
 /** Turns CSV text into rows; any problem rejects the whole file. */
 export function parsePeople(text: string): { rows: Person[]; errors: string[] } {
-  const result = importCsv(text, peopleColumns, { hasHeaderRow: true });
+  const columns = columnsFor(csvColumnCount(text));
+  const result = importCsv(text, columns, { hasHeaderRow: true });
   if (!result.ok || result.rows === null) {
     return { rows: [], errors: result.errors.map((error) => error.message) };
   }
   const errors: string[] = [];
   const rows = result.rows.map((record, index) => {
     const row: Record<string, unknown> = { ...record, id: `csv${index + 1}` };
-    for (const column of peopleColumns) {
+    for (const column of columns) {
       if (column.editor === "number") {
         // importCsv converts number columns; text it could not convert stays
         // text, and Number("") would be 0.

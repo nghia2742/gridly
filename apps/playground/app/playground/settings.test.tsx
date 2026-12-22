@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 
-import { describe, it, expect, beforeAll, afterEach } from "vitest";
+import { describe, it, expect, beforeAll, afterEach, vi } from "vitest";
 import { render, screen, fireEvent, cleanup, waitFor, within } from "@testing-library/react";
 import { createElement } from "react";
+import { exportCsv } from "@niano/gridly";
+import { createPeople, parsePeople, peopleColumns } from "@/components/demos/people";
 import PlaygroundPage from "./page.js";
 import { defaultSettings, readSettings, writeSettings } from "@/components/playground/settings";
 import { playgroundCode } from "@/components/playground/playground-code";
@@ -32,6 +34,7 @@ const status = () =>
     .map((node) => node.textContent)
     .join(" | ");
 const slow = { timeout: 3_000 };
+const errorList = () => screen.getByRole("region", { name: "Errors" });
 
 function open(query = "") {
   window.history.replaceState(null, "", `/playground${query}`);
@@ -122,7 +125,7 @@ describe("playground as a form", () => {
     await waitFor(() => expect(grid().getAttribute("aria-rowcount")).toBe("101"));
     type(6, "abc");
     expect(cellAt(6).className).toContain("gridly-cell-invalid");
-    expect(screen.getByText("1 error")).toBeTruthy();
+    expect(within(errorList()).getByText("1 error")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(status()).toContain("Fix the errors first."));
@@ -130,7 +133,7 @@ describe("playground as a form", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Row 1, Score:/ }));
     expect(cellAt(6).className).toContain("gridly-cell-active");
     type(6, "55");
-    expect(screen.getByText("No errors")).toBeTruthy();
+    expect(within(errorList()).getByText("No errors")).toBeTruthy();
     expect(status()).toContain("1 changed cell");
 
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
@@ -195,5 +198,101 @@ describe("playground settings in the address", () => {
   it("writes read-only code when editing is off", () => {
     const code = playgroundCode({ ...defaultSettings, editable: false });
     expect(code).not.toContain("onSubmit");
+  });
+});
+
+describe("playground columns", () => {
+  afterEach(() => {
+    cleanup();
+    window.history.replaceState(null, "", "/playground");
+  });
+
+  // With column virtualization off, the first row has a cell for every column.
+  const settings = () => screen.getByRole("group", { name: "Playground settings" });
+  const columnCount = () => String(firstRow().length);
+  const choose = (columns: string) =>
+    fireEvent.change(within(settings()).getByLabelText("Columns"), { target: { value: columns } });
+  const openWide = async (query: string, count: string) => {
+    open(query);
+    await waitFor(() => expect(columnCount()).toBe(count));
+  };
+
+  it("adds number columns without touching the rows, the edits or the address path", () => {
+    open("?sortable=0&columnVirtualization=off");
+    type(0, "Maya Draft");
+    choose("30");
+    expect(columnCount()).toBe("30");
+    expect(grid().getAttribute("aria-rowcount")).toBe("10001");
+    expect(window.location.pathname + window.location.search).toBe(
+      "/playground?columns=30&sortable=0&columnVirtualization=off",
+    );
+    expect(cellAt(0).textContent).toBe("Maya Draft");
+    expect(status()).toContain("1 changed cell");
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(cellAt(0).textContent).toBe("Maya Chen");
+  });
+
+  it("reads the column count from the address and gives every column its value", async () => {
+    await openWide("?columns=300&columnVirtualization=off&rows=100", "300");
+    await waitFor(() => expect(grid().getAttribute("aria-rowcount")).toBe("101"));
+    choose("30");
+    choose("300");
+    await waitFor(() => expect(firstRow()).toHaveLength(300));
+    expect(cellAt(12).textContent).toBe("13");
+    expect(cellAt(299).textContent).toBe("300");
+  });
+
+  it("forgets the state of columns that go away", async () => {
+    await openWide("?columns=30&columnVirtualization=off&rows=100", "30");
+    fireEvent.click(screen.getByRole("button", { name: "Column 13 column options" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pin right" }));
+    expect(document.querySelector("aside dl")?.textContent).toContain("c13 right");
+    choose("12");
+    expect(document.querySelector("aside dl")?.textContent).not.toContain("c13");
+    expect(firstRow()).toHaveLength(12);
+  });
+
+  it("exports and imports the added columns", async () => {
+    const createObjectURL = vi.fn((blob: Blob) => `blob:${blob.size}`);
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }));
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    await openWide("?columns=30&columnVirtualization=off&rows=100", "30");
+    fireEvent.click(screen.getByRole("button", { name: "Export CSV" }));
+    const text = await new Promise<string>((done) => {
+      const reader = new FileReader();
+      reader.onload = () => done(String(reader.result));
+      reader.readAsText(createObjectURL.mock.calls[0]![0]);
+    });
+    expect(text.split(/\r?\n/)[0]).toMatch(/Notes,Column 13,.*,Column 30$/);
+    const wide = parsePeople(text);
+    expect(wide.errors).toEqual([]);
+    expect((wide.rows[1] as unknown as Record<string, unknown>).c30).toBe(1030);
+
+    // A file with more columns than are shown brings them along.
+    choose("12");
+    fireEvent.change(screen.getByLabelText("Import CSV file"), {
+      target: { files: { length: 1, item: () => new File([text], "rows.csv") } },
+    });
+    await screen.findByText("Imported 100 rows.");
+    expect(columnCount()).toBe("30");
+    expect(window.location.search).toContain("columns=30");
+
+    // A file of the 12 people columns gets made-up values for the others.
+    const plain = exportCsv(createPeople(1), peopleColumns);
+    fireEvent.change(screen.getByLabelText("Import CSV file"), {
+      target: { files: { length: 1, item: () => new File([plain], "people.csv") } },
+    });
+    await screen.findByText("Imported 1 row.");
+    expect(firstRow()).toHaveLength(30);
+    expect(cellAt(29).textContent).toBe("30");
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("writes the added columns into the code", () => {
+    const code = playgroundCode({ ...defaultSettings, columns: 120 });
+    expect(code).toContain("Array.from({ length: 108 }");
+    expect(code).toContain("const columns: GridColumnDef<Person>[] = allColumns.map");
+    expect(playgroundCode(defaultSettings)).not.toContain("allColumns");
   });
 });

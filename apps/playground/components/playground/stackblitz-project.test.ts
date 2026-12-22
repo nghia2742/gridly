@@ -113,6 +113,18 @@ describe("the StackBlitz project", () => {
     expect(code).not.toContain("editable: false");
   });
 
+  it("adds number columns up to the chosen count", () => {
+    const code = app({ columns: 120 });
+    expect(code).toContain("Array.from({ length: 113 }, (_, index) => index + 8)");
+    expect(code).toContain("...extraNumbers.map((column) => ({");
+    expect(app()).not.toContain("extraNumbers");
+    expect(stackblitzNote({ ...defaultSettings, columns: 30 }, "0.1.0")).toBe(
+      "Virtual columns need Gridly 0.2.0.",
+    );
+    const off = { ...defaultSettings, columns: 300, columnVirtualization: "off" as const };
+    expect(stackblitzNote(off, "0.1.0")).toBeNull();
+  });
+
   it("notes only what the reader changed and 0.1.x lacks", () => {
     expect(stackblitzNote(defaultSettings, "0.1.0")).toBeNull();
     const off = { ...defaultSettings, hideable: false, columnVirtualization: "off" as const };

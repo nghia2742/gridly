@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// Column virtualization on /playground/wide: 1,000 rows by 120 columns, the first and last
-// pinned. No clipboard permission is needed, so this runs on every browser.
+// Column virtualization on /playground?columns=120: 10,000 rows by 120 columns, the Name
+// column pinned left. No clipboard permission is needed, so this runs on every browser.
 const COLUMNS = 120;
 
 test.use({ viewport: { width: 1280, height: 900 } });
@@ -14,9 +14,28 @@ const cellAt = (page: Page, row: number, column: number) =>
 const scroller = (page: Page) => page.locator(".gridly-grid");
 
 async function openWide(page: Page, query = "") {
-  await page.goto(`/playground/wide${query}`);
-  await expect(page.getByTestId("wide-summary")).toContainText("Column virtualization is");
+  await page.goto(`/playground?columns=${COLUMNS}${query}`);
+  // The columns come from the address after the page hydrates.
+  await expect(page.locator("label", { hasText: /^Columns/ }).locator("select")).toHaveValue(
+    String(COLUMNS),
+  );
   await expect(body(page).locator("tr[data-index]").first()).toBeVisible();
+}
+
+/** Pins the last column right from its own menu. */
+async function pinLastRight(page: Page) {
+  await scroller(page).evaluate((element) => {
+    element.scrollLeft = element.scrollWidth;
+  });
+  await page.getByRole("button", { name: `Column ${COLUMNS} column options` }).click();
+  await page.getByRole("button", { name: "Pin right" }).click();
+  await page.keyboard.press("Escape");
+  await scroller(page).evaluate((element) => {
+    element.scrollLeft = 0;
+  });
+  // The columns in view are mounted again.
+  await expect(cellAt(page, 0, 1)).toBeAttached();
+  await expect(cellAt(page, 0, 52)).toHaveCount(0);
 }
 
 async function pasteEvent(page: Page, text: string) {
@@ -39,6 +58,7 @@ async function pasteEvent(page: Page, text: string) {
 test("mounts only the columns in view and keeps the real column count", async ({ page }) => {
   await openWide(page);
   await expect(page.getByRole("grid")).toHaveAttribute("aria-colcount", String(COLUMNS));
+  await pinLastRight(page);
   const mounted = await mountedCells(page).count();
   expect(mounted).toBeGreaterThan(5);
   expect(mounted).toBeLessThan(30);
@@ -49,7 +69,7 @@ test("mounts only the columns in view and keeps the real column count", async ({
 });
 
 test("mounts every column with virtualization off", async ({ page }) => {
-  await openWide(page, "?virtual=0");
+  await openWide(page, "&columnVirtualization=off");
   await expect(mountedCells(page)).toHaveCount(0);
   await expect(page.locator("tbody tr[data-index='0'] td")).toHaveCount(COLUMNS);
   await expect(page.getByRole("grid")).not.toHaveAttribute("aria-colcount", /.*/);
@@ -57,12 +77,13 @@ test("mounts every column with virtualization off", async ({ page }) => {
 
 test("scrolling mounts the columns in view and keeps the pinned ones sticky", async ({ page }) => {
   await openWide(page);
+  await pinLastRight(page);
   const grid = scroller(page);
   await grid.evaluate((element) => {
     element.scrollLeft = 6000;
   });
-  // About column 54 (140 px for the first column, 110 px for the others).
-  await expect(cellAt(page, 0, 54)).toBeVisible();
+  // About column 52 (the people columns take 1,980 px, the number columns 110 px each).
+  await expect(cellAt(page, 0, 52)).toBeVisible();
   await expect(cellAt(page, 0, 1)).toHaveCount(0);
   const box = await grid.boundingBox();
   const first = await cellAt(page, 0, 0).boundingBox();
@@ -120,7 +141,7 @@ test("editing and resizing work next to unmounted columns", async ({ page }) => 
   await input.press("Enter");
   await expect(cellAt(page, 0, 25)).toHaveText("42");
   // Widen the column under the cursor: the columns after it move over.
-  const header = page.locator('th[data-column-id="c25"]');
+  const header = page.locator('th[data-column-id="c26"]');
   const before = (await header.boundingBox())!;
   const handle = header.locator(".gridly-resize-handle");
   const handleBox = (await handle.boundingBox())!;
@@ -130,14 +151,14 @@ test("editing and resizing work next to unmounted columns", async ({ page }) => 
   await page.mouse.up();
   const after = (await header.boundingBox())!;
   expect(after.width).toBeGreaterThan(before.width + 40);
-  const next = (await page.locator('th[data-column-id="c26"]').boundingBox())!;
+  const next = (await page.locator('th[data-column-id="c27"]').boundingBox())!;
   expect(Math.abs(next.x - (after.x + after.width))).toBeLessThan(3);
 });
 
 test("dragging a selection to the right edge scrolls and selects unmounted columns", async ({
   page,
 }) => {
-  await openWide(page, "");
+  await openWide(page);
   const start = (await cellAt(page, 0, 2).boundingBox())!;
   const box = (await scroller(page).boundingBox())!;
   await page.mouse.move(start.x + 10, start.y + 10);

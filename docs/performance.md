@@ -76,7 +76,7 @@ Not measured: scrolling frame rates (no unsupported FPS claim is made), memory g
 
 ## Wide grids: column virtualization
 
-`/playground/wide` is 1,000 rows by 120 columns (or 300 with `?columns=300`), the first column pinned left and the last pinned right, every column editable. `?virtual=0` turns column virtualization off, so one build gives both sides of the comparison. `pnpm perf` runs `e2e/perf/wide-columns.spec.ts` after the 10,000-row benchmark and writes `test-results/performance-wide.json`. Five runs per measurement, each from a fresh page load, median shown. Viewport 1440 x 900.
+The benchmark opens `/playground?columns=120` (or `300`): 10,000 rows, the 12 people columns followed by number columns, the Name column pinned left, every column editable. `columnVirtualization=on` or `off` in the address gives both sides of the comparison from one build. The numbers below were measured on the former `/playground/wide` page (1,000 rows of number columns, the last column also pinned right, `?virtual=0` for off) and have not been re-measured on the playground. `pnpm perf` runs `e2e/perf/wide-columns.spec.ts` after the 10,000-row benchmark and writes `test-results/performance-wide.json`. Five runs per measurement, each from a fresh page load, median shown. Viewport 1440 x 900.
 
 Conditions: Chromium 158.0.8127.88 through Playwright 1.61.0, headless, `next start` of the production build, 4 vCPU Xeon @ 2.3 GHz Linux container, 16 GB, 2026-12-21. This is a different machine from the table above, so compare rows within this table only.
 

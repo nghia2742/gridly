@@ -10,7 +10,7 @@ import {
   type Member,
 } from "@/components/docs/demo-members";
 import { Keys } from "@/components/docs/docs-page";
-import { rowsDiffer, shortcutOf, withTask } from "@/components/docs/gestures";
+import { isRange, rowsDiffer, shortcutOf, withTask } from "@/components/docs/gestures";
 import { TaskChecklist, type ChecklistTask } from "@/components/docs/task-checklist";
 import { TourLayout } from "@/components/docs/tour-layout";
 import { LineIcon } from "@/components/line-icon";
@@ -49,13 +49,6 @@ const TASKS: ChecklistTask<Task>[] = [
 ];
 
 const start = startAt("m1", "name");
-
-const isRange = (selection: GridCellSelectionState) =>
-  selection.some(
-    (range) =>
-      range.operation !== "exclude" &&
-      (range.anchorRowId !== range.focusRowId || range.anchorColumnId !== range.focusColumnId),
-  );
 
 function Tour({ restarted, onRestart }: { restarted: boolean; onRestart: () => void }) {
   const form = useGridForm({ initialData: members, columns: memberColumns, getRowId: getMemberId });
