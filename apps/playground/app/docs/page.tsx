@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AnnotatedCode, type CodeNote } from "@/components/docs/annotated-code";
-import { CodeTokens } from "@/components/docs/code-block";
+import { AnnotatedSample, type SampleNote } from "@/components/docs/annotated-sample";
 import { DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
 import { FirstEdits } from "@/components/docs/first-edits";
 import { GuideMap } from "@/components/docs/guide-map";
-import { highlightLines } from "@/components/docs/highlight";
 import { InstallCommand } from "@/components/docs/install-command";
 
 export const metadata: Metadata = {
@@ -47,25 +45,16 @@ export function MembersGrid({ members }: Props) {
   );
 }`;
 
-const quickStartLines = quickStartCode.split("\n");
-
-/** Lines from the one with `first` to the next one with `last`, so the notes follow an edit of the code. */
-function linesOf(first: string, last = first): number[] {
-  const start = quickStartLines.findIndex((line) => line.includes(first));
-  const end = quickStartLines.findIndex((line, index) => index >= start && line.includes(last));
-  return Array.from({ length: end - start + 1 }, (_, index) => start + index);
-}
-
-const notes: CodeNote[] = [
+const notes: SampleNote[] = [
   {
     title: "Mark the client file",
     body: "Next.js needs it, because some props are functions.",
-    lines: linesOf('"use client"'),
+    at: '"use client"',
   },
   {
     title: "Import the styles once",
     body: "Without them the grid works, almost unstyled.",
-    lines: linesOf("styles.css"),
+    at: "styles.css",
   },
   {
     title: "Describe the columns",
@@ -75,17 +64,17 @@ const notes: CodeNote[] = [
         <code>editable</code> also allows paste, cut and fill.
       </>
     ),
-    lines: linesOf("const columns", "];"),
+    at: ["const columns", "];"],
   },
   {
     title: "Give each row a stable ID",
     body: "Selection, undo and changes stay on the right rows.",
-    lines: linesOf("getRowId"),
+    at: "getRowId",
   },
   {
     title: "Save once",
     body: "Edits stay a draft until the user saves. Your rows are never changed.",
-    lines: linesOf("onSubmit", "}}"),
+    at: ["onSubmit", "}}"],
   },
 ];
 
@@ -123,14 +112,7 @@ export default function DocsGettingStartedPage() {
       </DocsSection>
 
       <DocsSection title="Render your first grid">
-        <AnnotatedCode
-          title={quickStartTitle}
-          code={quickStartCode}
-          lines={highlightLines(quickStartCode, quickStartTitle).map((tokens, index) => (
-            <CodeTokens key={index} tokens={tokens} />
-          ))}
-          notes={notes}
-        />
+        <AnnotatedSample title={quickStartTitle} code={quickStartCode} notes={notes} />
         <p>
           No <code>editable</code> column? Then the grid is a read-only table.
         </p>

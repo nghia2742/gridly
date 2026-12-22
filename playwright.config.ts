@@ -20,6 +20,7 @@ const clipboardSpecs = [
   "**/choice-editors.spec.ts",
   "**/form.spec.ts",
   "**/bulk-edit.spec.ts",
+  "**/bulk-edit-checklist.spec.ts",
   "**/docs-home.spec.ts",
   "**/paste-performance.spec.ts",
 ];
