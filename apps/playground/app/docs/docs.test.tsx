@@ -83,7 +83,7 @@ const docsPages: Array<[string, string, ComponentType]> = [
 const knownRoutes = new Set([
   "/",
   "/playground",
-  "/playground/wide",
+  "/playground?columns=120",
   "/changelog",
   ...docsPages.map(([href]) => href),
 ]);

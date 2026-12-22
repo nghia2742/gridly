@@ -367,7 +367,8 @@ export default function ColumnsDocsPage() {
       <DocsSection title="Wide grids">
         <PictureList items={widePictures} />
         <p>
-          Try 1,000 rows by 120 columns in the <Link href="/playground/wide">wide grid</Link>.
+          Try 10,000 rows by 120 columns in the{" "}
+          <Link href="/playground?columns=120">playground</Link>.
         </p>
         <CodeBlock
           title="wide-grid.tsx"

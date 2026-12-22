@@ -244,6 +244,17 @@ body:has(.home-page) {
   background-image: url("/home-cells-dark.svg");
 }
 
+/* The playground has the home page's loose cells too. */
+body:has(.playground-page) {
+  background-image: url("/home-cells.svg");
+  background-position: top center;
+  background-blend-mode: luminosity;
+}
+
+.dark body:has(.playground-page) {
+  background-image: url("/home-cells-dark.svg");
+}
+
 /* Cells in the top right corner of a home section, tinted by the section. */
 .cell-corner {
   position: relative;

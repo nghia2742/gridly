@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import {
+  columnCounts,
   columnFeatures,
   columnOverscans,
   columnVirtualizations,
@@ -116,6 +117,12 @@ export function SettingsPanel({
           options={rowCounts}
           format={count}
           onChange={(rows) => onChange({ rows })}
+        />
+        <Choice
+          label="Columns"
+          value={settings.columns}
+          options={columnCounts}
+          onChange={(columns) => onChange({ columns })}
         />
         <Choice
           label="Row height"

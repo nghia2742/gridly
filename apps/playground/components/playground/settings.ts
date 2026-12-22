@@ -1,6 +1,8 @@
 /** What the playground lets people switch; every value is kept in the address. */
 export interface PlaygroundSettings {
   rows: number;
+  /** The 12 people columns; above that, number columns follow them. */
+  columns: number;
   // Column features, applied to every column.
   editable: boolean;
   sortable: boolean;
@@ -32,6 +34,7 @@ export interface PlaygroundSettings {
 
 export const defaultSettings: PlaygroundSettings = {
   rows: 10_000,
+  columns: 12,
   editable: true,
   sortable: true,
   filterable: true,
@@ -56,6 +59,7 @@ export const defaultSettings: PlaygroundSettings = {
 };
 
 export const rowCounts = [100, 1_000, 10_000] as const;
+export const columnCounts = [12, 30, 120, 300] as const;
 export const rowHeights = [28, 35, 44] as const;
 export const overscans = [2, 5, 20] as const;
 export const columnVirtualizations = ["auto", "on", "off"] as const;
@@ -80,6 +84,7 @@ export const columnFeatures: Array<[BooleanSetting, string]> = [
 
 const choices: Partial<Record<keyof PlaygroundSettings, readonly (number | string)[]>> = {
   rows: rowCounts,
+  columns: columnCounts,
   rowHeight: rowHeights,
   overscan: overscans,
   columnVirtualization: columnVirtualizations,
