@@ -18,7 +18,11 @@ export type SketchMark =
   | "invalid"
   | "readonly"
   /** A cell of a column that is not mounted. */
-  | "unmounted";
+  | "unmounted"
+  /** An open editor: a ring and a caret. */
+  | "editing"
+  /** Text an input method is still composing, underlined. */
+  | "composing";
 
 export type SketchCell =
   | string
@@ -44,6 +48,10 @@ export interface SketchColumn {
   faded?: boolean;
   /** The dots that open the column menu. */
   dots?: boolean;
+  /** The sort mark after the label. Not for a right-aligned column. */
+  sort?: "none" | "asc" | "desc";
+  /** The mark of a filtered column, after the label and the sort mark. */
+  filtered?: boolean;
 }
 
 /** `[row, column]`, then where inside the cell from 0 to 1; the middle by default. Row -1 is the header. */
@@ -70,6 +78,8 @@ export interface GridSketchProps {
   view?: [from: number, to: number];
   /** An error under the table, one string for each line. */
   error?: string[];
+  /** One row across the table, such as "No matching rows". */
+  empty?: string;
 }
 
 const HEAD = 26;
@@ -78,6 +88,16 @@ const WIDTH = 64;
 const SLIT = 8;
 const GHOST_WIDTH = 52;
 const PAD = 3;
+
+// The icons of the real header, on a 16 by 16 canvas.
+const SORT = {
+  none: "M5 6.5 8 3.5l3 3M5 9.5l3 3 3-3",
+  asc: "M8 13V3.5M4.5 7 8 3.5 11.5 7",
+  desc: "M8 3v9.5M4.5 9 8 12.5 11.5 9",
+};
+const FILTER = "M2.5 3.5h11L9.5 8.5V13l-3-1.5v-3z";
+/** About the width of a header label; the server cannot measure text. An "m" is wide. */
+const labelWidth = (label: string) => label.length * 7.2 + (label.match(/m/gi)?.length ?? 0) * 5;
 
 const mix = (color: string, amount: number) =>
   `color-mix(in oklab, ${color} ${amount}%, var(--card))`;
@@ -113,11 +133,12 @@ export function GridSketch({
   menu,
   view,
   error,
+  empty,
 }: GridSketchProps) {
   const id = useId();
   const widths = columns.map(({ hidden, width = WIDTH }) => (hidden ? SLIT : width));
   const tableWidth = widths.reduce((sum, width) => sum + width, 0);
-  const tableHeight = HEAD + rows.length * ROW;
+  const tableHeight = HEAD + (rows.length + (empty ? 1 : 0)) * ROW;
 
   const left = (column: number) =>
     column <= columns.length
@@ -257,6 +278,21 @@ export function GridSketch({
             >
               {column.label}
             </text>
+            {[column.sort ? SORT[column.sort] : null, column.filtered ? FILTER : null]
+              .filter((path) => path !== null)
+              .map((path, icon) => (
+                <path
+                  key={path}
+                  d={path}
+                  transform={`translate(${x + (column.pinned ? 19 : 8) + labelWidth(column.label) + 6 + icon * 14} ${HEAD / 2 - 6.5}) scale(0.8)`}
+                  fill="none"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  opacity={path === SORT.none ? 0.45 : undefined}
+                  style={{ stroke: path === FILTER ? ACCENT : "var(--foreground)" }}
+                />
+              ))}
             {column.dots
               ? [8, 13, 18].map((y) => (
                   <circle
@@ -316,8 +352,21 @@ export function GridSketch({
                 value,
                 column,
                 y + ROW / 2,
-                has("readonly") ? { fill: "var(--muted-foreground)" } : undefined,
+                has("readonly")
+                  ? { fill: "var(--muted-foreground)" }
+                  : has("composing")
+                    ? { textDecoration: "underline" }
+                    : undefined,
               )}
+              {has("editing") ? (
+                <path
+                  d={`M1 1h${w - 2}v${ROW - 2}h${2 - w}zM${10 + value.length * 6.6} 6v${ROW - 12}`}
+                  transform={`translate(${x} ${y})`}
+                  fill="none"
+                  strokeWidth="2"
+                  style={{ stroke: ACCENT }}
+                />
+              ) : null}
               {checked === undefined ? null : <Box x={x + 9} y={y + 7} checked={checked} />}
               {has("changed") ? (
                 <path
@@ -349,14 +398,27 @@ export function GridSketch({
         }),
       )}
 
+      {empty ? (
+        <text
+          x={tableWidth / 2}
+          y={tableHeight - ROW / 2}
+          textAnchor="middle"
+          dominantBaseline="central"
+          style={{ fill: "var(--muted-foreground)" }}
+        >
+          {empty}
+        </text>
+      ) : null}
+
       {/* Grid lines, over the backgrounds. */}
       <g style={{ stroke: "var(--border)" }} fill="none">
         {rows.map((_, row) => (
           <path key={row} d={`M0 ${top(row)}H${tableWidth}`} />
         ))}
         {widths.slice(1).map((_, index) => (
-          <path key={index} d={`M${left(index + 1)} 0V${tableHeight}`} />
+          <path key={index} d={`M${left(index + 1)} 0V${tableHeight - (empty ? ROW : 0)}`} />
         ))}
+        {empty ? <path d={`M0 ${tableHeight - ROW}H${tableWidth}`} /> : null}
         <rect width={tableWidth} height={tableHeight} />
       </g>
 

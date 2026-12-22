@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
+import { Fragment } from "react";
 import Link from "next/link";
 import { CodeBlock } from "@/components/docs/code-block";
+import { Details } from "@/components/docs/details";
 import { DemoCaption, DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
+import { GridSketch } from "@/components/docs/grid-sketch";
+import { BeforeAfter, PictureList } from "@/components/docs/picture-list";
 import { CsvDemo } from "@/components/demos/csv-demo";
 
 export const metadata: Metadata = {
@@ -66,95 +70,210 @@ if (result.ok && result.rows !== null) {
   // As initialData of useGridForm, bad cells show up as cell errors.
 }`;
 
+/** The lines of a CSV file, drawn as a sheet of paper. */
+function FileSketch({
+  lines,
+  bad,
+  result,
+}: {
+  lines: string[];
+  /** The line that is wrong, from 0. */
+  bad?: number;
+  /** What the import says, under the file. */
+  result?: string[];
+}) {
+  return (
+    <div className="flex flex-col items-center gap-2">
+      <div className="min-w-36 rounded-sm border border-border bg-card py-1.5 font-mono text-[13px] leading-6">
+        {lines.map((line, index) => (
+          <div
+            key={index}
+            className={index === bad ? "bg-destructive/15 px-3 underline decoration-wavy" : "px-3"}
+          >
+            {line}
+          </div>
+        ))}
+      </div>
+      {result ? (
+        <div className="rounded-sm border border-destructive bg-card px-2.5 py-1 text-[13px] leading-5 text-destructive">
+          {result.map((line) => (
+            <div key={line}>{line}</div>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+const nameScore = [
+  { label: "Name", width: 64 },
+  { label: "Score", width: 64 },
+];
+
+const exportPictures = [
+  {
+    title: "Rows to file",
+    caption: "Exactly the rows you pass, in their order.",
+    wide: true,
+    art: (
+      <BeforeAfter
+        before={
+          <GridSketch
+            columns={nameScore}
+            rows={[
+              ["Ada", "92"],
+              ["Bo", "78"],
+            ]}
+          />
+        }
+        after={<FileSketch lines={["Name,Score", "Ada,92", "Bo,78"]} />}
+      />
+    ),
+  },
+];
+
+const importPictures = [
+  {
+    title: "Rejected file",
+    caption: "One row with the wrong field count rejects everything.",
+    art: (
+      <FileSketch
+        lines={["Name,Score", "Ada,92", "Bo"]}
+        bad={2}
+        result={["Row 3: expected 2", "fields, found 1"]}
+      />
+    ),
+  },
+  {
+    title: "One bad cell",
+    caption: "It keeps its raw text and is listed in errors. ok stays true.",
+    art: (
+      <div className="flex flex-col items-center gap-2">
+        <GridSketch
+          columns={nameScore}
+          rows={[
+            ["Ada", "92"],
+            ["Bo", { text: "n/a", mark: "invalid" }],
+          ]}
+        />
+        <div className="rounded-sm border border-destructive bg-card px-2.5 py-1 text-[13px] leading-5 text-destructive">
+          <div>Row 3, column Score:</div>
+          <div>Invalid number</div>
+        </div>
+      </div>
+    ),
+  },
+];
+
+const conversions = [
+  ['"92"', 'editor: "number"', "92"],
+  ['"true"', "csvParsers.boolean", "true"],
+  ['"2026-03-01"', "csvParsers.isoDate", "a Date"],
+  ['"Ada"', "no parser", '"Ada"'],
+];
+
+const conversionPicture = [
+  {
+    title: "Text to values",
+    caption: "Number, select and checkbox columns convert text as pasting does.",
+    wide: true,
+    art: (
+      <div className="grid grid-cols-[auto_auto_auto_auto] items-center justify-center gap-x-2 gap-y-1.5 text-[13px]">
+        {conversions.map(([from, how, to]) => (
+          <Fragment key={from}>
+            <code className="rounded-sm border border-border bg-card px-2 py-0.5">{from}</code>
+            <span className="text-center text-muted-foreground">{how}</span>
+            <span className="text-primary">&rarr;</span>
+            <code className="rounded-sm border border-border bg-card px-2 py-0.5">{to}</code>
+          </Fragment>
+        ))}
+      </div>
+    ),
+  },
+];
+
 export default function CsvDocsPage() {
   return (
     <DocsPage
       title="CSV import and export"
-      lead="Export rows to a CSV file, or check CSV text before you load it. Both helpers come from @niano/gridly."
+      lead="Export rows to a CSV file, or check CSV text before you load it."
     >
       <DocsSection title="Try it">
         <DemoCaption>
-          Export the sample rows, or import a CSV file with the header row Name, Role, Score and
-          Active.
+          Export the sample rows, or import a file with the header row Name, Role, Score and Active.
         </DemoCaption>
         <CsvDemo />
       </DocsSection>
 
       <DocsSection title="Export and import helpers">
         <h3 className="mt-2 text-lg font-semibold">Export</h3>
+        <PictureList items={exportPictures} />
         <p>
-          <code>exportCsv(rows, columns, options?)</code> writes exactly the rows you pass, in
-          order: your <code>data</code>, or a snapshot of the rows shown.
-        </p>
-        <p>
-          Pass <code>columnVisibility</code> to leave{" "}
+          Pass your <code>data</code>, or a snapshot of the rows shown. Add{" "}
+          <code>columnVisibility</code> to leave{" "}
           <Link href="/docs/columns#hiding">hidden columns</Link> out.
         </p>
         <CodeBlock title="export.ts" code={exportCode} />
 
         <h3 className="mt-4 text-lg font-semibold">Import</h3>
         <p>
-          <code>importCsv(text, columns, options?)</code> does not throw. It returns a preview, and
-          your app decides what to load.
+          <code>importCsv</code> returns a preview instead of throwing. You decide what to load.
         </p>
-        <DocsTable
-          head={["Result field", "What it holds"]}
-          rows={[
-            [
-              <code key="ok">ok</code>,
-              <>
-                <code>false</code> when the file is rejected.
-              </>,
-            ],
-            [
-              <code key="errors">errors</code>,
-              <>
-                A list of <code>{"{ row, column?, message }"}</code>. <code>row</code> counts from
-                1, header included; it is <code>null</code> for the whole file.
-              </>,
-            ],
-            [
-              <code key="rows">rows</code>,
-              <>
-                Objects keyed by column field, or <code>null</code> if rejected.
-              </>,
-            ],
-            [
-              <code key="header">header</code>,
-              <>
-                The header cells with <code>hasHeaderRow</code>, else <code>null</code>.
-              </>,
-            ],
-          ]}
-        />
+        <PictureList columns={2} items={importPictures} />
         <p>
-          The file is rejected when a row has the wrong field count, the header row included. The
-          header is not imported: fields match columns by position.
+          Fields match columns <strong>by position</strong>. The header row is checked for its field
+          count, not imported.
         </p>
         <CodeBlock title="import.ts" code={importCode} />
+        <Details summary="Result fields">
+          <DocsTable
+            head={["Result field", "What it holds"]}
+            rows={[
+              [
+                <code key="ok">ok</code>,
+                <>
+                  <code>false</code> when the file is rejected.
+                </>,
+              ],
+              [
+                <code key="errors">errors</code>,
+                <>
+                  A list of <code>{"{ row, column?, message }"}</code>. <code>row</code> counts from
+                  1, header included; it is <code>null</code> for the whole file.
+                </>,
+              ],
+              [
+                <code key="rows">rows</code>,
+                <>
+                  Objects keyed by column field, or <code>null</code> if rejected.
+                </>,
+              ],
+              [
+                <code key="header">header</code>,
+                <>
+                  The header cells with <code>hasHeaderRow</code>, else <code>null</code>.
+                </>,
+              ],
+            ]}
+          />
+        </Details>
         <p>
-          This is basic CSV without formulas, and Gridly never runs cell text. For copying cells,
-          see <Link href="/docs/selection-clipboard">Selection &amp; clipboard</Link>.
+          This is basic CSV without formulas, and Gridly never runs cell text. To copy cells, see{" "}
+          <Link href="/docs/selection-clipboard">Selection &amp; clipboard</Link>.
         </p>
       </DocsSection>
 
       <DocsSection title="Typed import">
-        <p>
-          Columns with the <code>number</code>, <code>select</code> or <code>checkbox</code> editor
-          convert text as pasting does. Other cells stay strings unless you pass a parser.
-        </p>
+        <PictureList items={conversionPicture} />
         <p>
           <code>parsers</code> are keyed by column ID. Use <code>csvParsers.number</code>,{" "}
-          <code>boolean</code> or <code>isoDate</code>, or your own function that throws an{" "}
-          <code>Error</code>.
+          <code>boolean</code>, <code>isoDate</code>, or a function that throws an{" "}
+          <code>Error</code>. Other cells stay strings.
         </p>
         <p>
-          A cell that fails to convert keeps its raw text in <code>rows</code> and is listed in{" "}
-          <code>errors</code>. <code>ok</code> stays true, so check <code>errors.length</code>.
-        </p>
-        <p>
-          Exported dates (ISO 8601) and booleans read back with <code>isoDate</code> and{" "}
-          <code>boolean</code>.
+          Failed cells do not make <code>ok</code> false: check <code>errors.length</code>. Exported
+          dates (ISO 8601) and booleans read back with <code>isoDate</code> and <code>boolean</code>
+          .
         </p>
         <CodeBlock title="typed-import.ts" code={typedCode} />
       </DocsSection>
