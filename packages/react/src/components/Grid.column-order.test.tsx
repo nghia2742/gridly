@@ -252,11 +252,11 @@ describe("moving from the menu", () => {
     const left = screen.getByRole("button", { name: "Move left" });
     const right = screen.getByRole("button", { name: "Move right" });
     act(() => right.focus());
-    expect(screen.getByRole("status").textContent).toBe("Position 2 of 4");
+    expect(screen.getByRole("status").textContent).toBe("2 of 4");
     fireEvent.click(right);
     fireEvent.click(right);
     expect(headers()).toEqual(["Name", "Score", "City", "Team"]);
-    expect(screen.getByRole("status").textContent).toBe("Position 4 of 4");
+    expect(screen.getByRole("status").textContent).toBe("4 of 4");
     expect(right.getAttribute("aria-disabled")).toBe("true");
     expect(document.activeElement).toBe(right);
     fireEvent.click(right);
@@ -269,7 +269,7 @@ describe("moving from the menu", () => {
     render(<Example defaultColumnPinning={{ left: [], right: ["name", "team"] }} />);
     chooseInMenu("Team", "Move left");
     expect(headers()).toEqual(["Score", "City", "Team", "Name"]);
-    expect(screen.getByRole("status").textContent).toBe("Position 1 of 2");
+    expect(screen.getByRole("status").textContent).toBe("1 of 2");
   });
 
   it("is not offered for a column that cannot be moved, which others can still pass", () => {

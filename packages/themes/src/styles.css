@@ -423,44 +423,91 @@ button.gridly-header-pin:hover {
   }
 }
 
+/* One row per setting. Low enough for most windows; in a low one it scrolls. */
 .gridly-column-menu {
-  width: 200px;
-  padding: 6px;
+  box-sizing: border-box;
+  width: 256px;
+  max-width: calc(100vw - 8px);
+  max-height: calc(100vh - 8px);
+  max-height: calc(100dvh - 8px);
+  overflow-y: auto;
+  padding: 10px;
   color: var(--gridly-color-text);
   background-color: var(--gridly-color-control-bg);
   border: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-control-border);
   border-radius: var(--gridly-border-radius);
   box-shadow: 0 6px 20px rgb(31 42 56 / 20%);
   font: inherit;
+  font-weight: 400;
+  text-align: left;
 }
 
+.gridly-column-menu * {
+  box-sizing: border-box;
+}
+
+/* The label, the control and, for the width, the button beside it. */
 .gridly-column-menu-section {
-  display: flex;
-  flex-direction: column;
-  padding: 4px 0;
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  grid-auto-columns: auto;
+  align-items: center;
+  gap: 6px;
 }
 
 .gridly-column-menu-section + .gridly-column-menu-section {
-  border-top: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
+  margin-top: 6px;
+}
+
+.gridly-column-menu-section > :nth-child(3) {
+  grid-area: 1 / 3;
 }
 
 .gridly-column-menu-title {
-  padding: 2px 6px;
   color: var(--gridly-color-muted);
   font-size: 0.75rem;
+}
+
+.gridly-column-menu-segments {
+  display: flex;
+  overflow: hidden;
+  border: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-control-border);
+  border-radius: var(--gridly-border-radius);
+}
+
+.gridly-column-menu-segments > :not(:first-child) {
+  border-left: var(--gridly-border-width) var(--gridly-border-style)
+    var(--gridly-color-control-border);
+}
+
+.gridly-column-menu-segments > .gridly-column-menu-item {
+  flex: 1 0 auto;
+  border-radius: 0;
+}
+
+.gridly-column-menu-position {
+  display: flex;
+  flex: 3;
+  align-items: center;
+  justify-content: center;
+  color: var(--gridly-color-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .gridly-column-menu-item {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 6px;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  margin: 0;
+  padding: 2px 8px;
   color: inherit;
   background: none;
   border: 0;
   border-radius: var(--gridly-border-radius);
   font: inherit;
-  text-align: left;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -475,23 +522,104 @@ button.gridly-header-pin:hover {
 }
 
 .gridly-column-menu-item[aria-pressed="true"] {
+  /* The accent mixed with the text color keeps its contrast on the tint. */
+  color: color-mix(in oklab, var(--gridly-color-active-ring) 70%, var(--gridly-color-text));
   background-color: var(--gridly-color-selection-bg);
+  font-weight: 600;
+}
+
+/* An input with a unit or a clear button inside its right end. */
+.gridly-column-menu-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.gridly-column-menu .gridly-filter-input {
+  min-width: 0;
+  height: 32px;
+  margin: 0;
+}
+
+.gridly-column-menu-field > .gridly-filter-input {
+  padding-right: 30px;
+}
+
+.gridly-column-menu-field > .gridly-column-menu-item {
+  position: absolute;
+  right: 0;
+}
+
+/* The unit; a drawing of the menu shows its inputs as spans too. */
+.gridly-column-menu-field > span:not(.gridly-filter-input) {
+  position: absolute;
+  right: 8px;
+  color: var(--gridly-color-muted);
+  pointer-events: none;
+}
+
+.gridly-column-menu-field input[type="number"] {
+  appearance: textfield;
+}
+
+.gridly-column-menu-field input[type="number"]::-webkit-inner-spin-button {
+  appearance: none;
+}
+
+.gridly-column-menu-footer {
+  margin: 8px -10px -4px;
+  padding: 4px 4px 0;
+  border-top: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
+}
+
+.gridly-column-menu-footer > .gridly-column-menu-item {
+  justify-content: flex-start;
+  width: 100%;
+  padding-inline: 6px;
+}
+
+.gridly-column-menu-footer .gridly-column-menu-title {
+  margin-left: auto;
+  font-size: inherit;
+}
+
+.gridly-column-menu-header {
+  display: flex;
+  justify-content: space-between;
+  margin: -4px -4px 6px;
+}
+
+.gridly-column-menu-header > .gridly-column-menu-item {
+  padding-inline: 4px;
+  font-weight: 600;
+}
+
+.gridly-column-menu-header > .gridly-column-menu-item:last-child {
+  color: var(--gridly-color-active-ring);
 }
 
 .gridly-column-menu-columns {
-  max-height: 180px;
+  max-height: 210px;
+  margin-top: 6px;
   overflow-y: auto;
 }
 
 .gridly-column-menu-check {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 6px;
+  gap: 10px;
+  min-height: 30px;
+  padding: 2px 6px;
+  border-radius: var(--gridly-border-radius);
   cursor: pointer;
 }
 
 .gridly-column-menu-check input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
   accent-color: var(--gridly-color-active-ring);
 }
 
@@ -502,6 +630,29 @@ button.gridly-header-pin:hover {
 .gridly-column-menu-check:has(input[aria-disabled="true"]) {
   opacity: 0.45;
   cursor: default;
+}
+
+@media (pointer: coarse) {
+  .gridly-column-menu {
+    width: 280px;
+  }
+
+  .gridly-column-menu-item {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .gridly-column-menu-check {
+    min-height: 44px;
+  }
+
+  .gridly-column-menu .gridly-filter-input {
+    height: 44px;
+  }
+
+  .gridly-column-menu-field > .gridly-filter-input {
+    padding-right: 44px;
+  }
 }
 
 .gridly-header-sort {

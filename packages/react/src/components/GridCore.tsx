@@ -1417,6 +1417,13 @@ export function GridCore<TData extends RowData>({
             }
             setColumnVisibility((hidden) => ({ ...hidden, [id]: visible }));
           },
+          onShowAll: () =>
+            setColumnVisibility((hidden) => ({
+              ...hidden,
+              ...Object.fromEntries(
+                columns.filter(({ id }) => hidden[id] === false).map(({ id }) => [id, true]),
+              ),
+            })),
         }}
         {...(column.resizable !== false && {
           width: {

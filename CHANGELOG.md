@@ -26,6 +26,7 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 
 ### Changed
 
+- **A shorter column menu.** One row per setting, with the list of columns in a second view that has "Show all" and a search. Its CSS classes changed; see the table in `docs/API.md`.
 - **Zod is an optional peer dependency** (`^3.25.0 || ^4`) of `@niano/gridly`. A column `schema` can be any object with a compatible `safeParse`.
 - **`importCsv` converts text** in `number`, `select` and `checkbox` columns, the same way paste does. Text it cannot convert stays in the row and is listed in `errors` with its `column`.
 - **`exportCsv` writes `Date` values as ISO 8601 text.**

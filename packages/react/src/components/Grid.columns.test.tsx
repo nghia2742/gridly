@@ -67,7 +67,8 @@ describe("column menu", () => {
     fireEvent.click(menuButton("Name"));
     const pressed = screen.getByRole("button", { name: "Sort descending" });
     expect(pressed.getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(screen.getByRole("button", { name: "Clear sort" }));
+    expect(pressed.getAttribute("title")).toBe("Clear sort");
+    fireEvent.click(pressed);
     expect(rowTexts(0)[0]).toBe("Alpha");
   });
 
@@ -80,6 +81,7 @@ describe("column menu", () => {
     expect(menuButton("Score").getAttribute("aria-label")).toBe("Score column options, filtered");
     fireEvent.click(screen.getByRole("button", { name: "Clear filter" }));
     expect(screen.getByText("Gamma")).not.toBeNull();
+    expect(document.activeElement).toBe(screen.getByLabelText("Filter Score"));
   });
 
   it("closes on Escape, on its own button and on a press outside", () => {
@@ -99,6 +101,17 @@ describe("column menu", () => {
     fireEvent.click(button);
     fireEvent.pointerDown(document.body);
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("marks the pin side and changes nothing when the pressed one is chosen", () => {
+    const onColumnPinningChange = vi.fn();
+    render(<Example onColumnPinningChange={onColumnPinningChange} />);
+    fireEvent.click(menuButton("Team"));
+    const none = screen.getByRole("button", { name: "Unpin" });
+    expect(none.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(none);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(onColumnPinningChange).not.toHaveBeenCalled();
   });
 
   it("keeps grid shortcuts away from keys pressed in the menu", () => {
