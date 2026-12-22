@@ -35,7 +35,17 @@ const isOnTop = (target: Locator, x: number) =>
     return element.contains(hit);
   }, x);
 
-test("a cell with an error scrolls under a pinned column, and its message stays readable", async ({
+/** The whole message is visible, starting at the edge of the pinned Name column. */
+async function expectBesidePinned(page: Page, message: Locator) {
+  const pinned = await cell(page, 2, COL.name).boundingBox();
+  const box = await message.boundingBox();
+  if (!pinned || !box) throw new Error("Not rendered");
+  expect(Math.abs(box.x - (pinned.x + pinned.width))).toBeLessThanOrEqual(1);
+  expect(await isOnTop(message, 5)).toBe(true);
+  expect(await isOnTop(message, box.width - 5)).toBe(true);
+}
+
+test("a cell with an error scrolls under a pinned column, and its message moves beside it", async ({
   page,
 }) => {
   await pinLeft(page, "Name");
@@ -47,11 +57,15 @@ test("a cell with an error scrolls under a pinned column, and its message stays 
   await scrollGrid(page, 60);
   await expect.poll(() => isOnTop(cell(page, 2, COL.email), 20)).toBe(false);
   expect(await isOnTop(cell(page, 2, COL.email), 100)).toBe(true);
-  expect(await isOnTop(message, 5)).toBe(true);
-  expect(await isOnTop(message, 100)).toBe(true);
+  await expectBesidePinned(page, message);
+
+  // Hidden together with its cell, not left behind over the pinned column.
+  await scrollGrid(page, 235);
+  await expect.poll(() => isOnTop(message, 5)).toBe(false);
+  expect(await isOnTop(message, 100)).toBe(false);
 });
 
-test("an open editor scrolls under a pinned column, and its message stays readable", async ({
+test("an open editor scrolls under a pinned column, and its message moves beside it", async ({
   page,
 }) => {
   await pinLeft(page, "Name");
@@ -65,7 +79,7 @@ test("an open editor scrolls under a pinned column, and its message stays readab
 
   await scrollGrid(page, 60);
   await expect.poll(() => isOnTop(input, 20)).toBe(false);
-  expect(await isOnTop(message, 5)).toBe(true);
+  await expectBesidePinned(page, message);
 });
 
 test("the message of a pinned cell covers the next row, and the header covers the message", async ({

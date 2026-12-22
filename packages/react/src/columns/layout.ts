@@ -82,10 +82,13 @@ export function columnLayout(
   };
 }
 
-/** Inline, like the sizes, so pinning also works without the stylesheet. */
+/**
+ * Inline, like the sizes, so pinning also works without the stylesheet. Above the
+ * error message of a cell that is not pinned (1).
+ */
 export function pinStyle(column: ColumnLayout | undefined): CSSProperties {
   if (!column?.pinned) return {};
-  return { position: "sticky", [column.pinned]: column.offset, zIndex: 1 };
+  return { position: "sticky", [column.pinned]: column.offset, zIndex: 2 };
 }
 
 /** Moves a column to the place of another one; the columns in between shift over. */

@@ -50,7 +50,7 @@ import type {
 import { EditorCell } from "./EditorCell.js";
 import { CheckboxEditor, SelectEditor } from "./ChoiceEditors.js";
 import { normalizeOptions, optionLabel } from "../editing/options.js";
-import { CellError, EDITOR_STYLE, EditorError } from "./EditorError.js";
+import { CellError, EDITOR_STYLE, EditorError, MessageInset } from "./EditorError.js";
 import { cellKind } from "./columnValidate.js";
 import { isImeKey, isTextKey } from "../editing/ime.js";
 import { prepareCellValue, type EditPolicy } from "../editing/cellValue.js";
@@ -1608,6 +1608,8 @@ export function GridCore<TData extends RowData>({
                   if (!cell) return null;
                   const cellLayout = layout.columns[columnIndex];
                   const pinned = cellLayout?.pinned ?? undefined;
+                  // What a message of this cell must stay clear of when it scrolls sideways.
+                  const messageInset = pinned ? null : layout.pinnedWidth;
                   const pinProps = {
                     "data-pinned": pinned,
                     "data-pin-edge": cellLayout?.pinEdge ? pinned : undefined,
@@ -1642,9 +1644,8 @@ export function GridCore<TData extends RowData>({
                       style: {
                         position: "relative",
                         ...pinStyle(cellLayout),
-                        // Above the pinned cells of the next rows. A cell that is not pinned
-                        // gets no z-index: it scrolls under them, only its message does not.
-                        ...(pinned ? { zIndex: 2 } : {}),
+                        // Above the pinned cells of the next rows, so its message is readable.
+                        ...(pinned ? { zIndex: 3 } : {}),
                         height: editingHeight,
                         boxSizing: "border-box",
                         overflow: "visible",
@@ -1654,28 +1655,30 @@ export function GridCore<TData extends RowData>({
                     if (column?.renderEditor) {
                       return (
                         <td key={cell.id} {...editingProps} data-gridly-editor="">
-                          <div
-                            className="gridly-editor-form"
-                            data-gridly-editor=""
-                            style={EDITOR_STYLE}
-                            onKeyDown={(event) => event.stopPropagation()}
-                          >
-                            {column.renderEditor({
-                              value: initial,
-                              row: rowData,
-                              rowId: row.id,
-                              columnId: cell.column.id,
-                              column,
-                              error: editorError,
-                              commit: (value) =>
-                                commitCustomEditor(
-                                  { rowId: row.id, columnId: cell.column.id },
-                                  value,
-                                ),
-                              cancel: closeEditor,
-                            })}
-                            {editorError !== null ? <EditorError message={editorError} /> : null}
-                          </div>
+                          <MessageInset value={messageInset}>
+                            <div
+                              className="gridly-editor-form"
+                              data-gridly-editor=""
+                              style={EDITOR_STYLE}
+                              onKeyDown={(event) => event.stopPropagation()}
+                            >
+                              {column.renderEditor({
+                                value: initial,
+                                row: rowData,
+                                rowId: row.id,
+                                columnId: cell.column.id,
+                                column,
+                                error: editorError,
+                                commit: (value) =>
+                                  commitCustomEditor(
+                                    { rowId: row.id, columnId: cell.column.id },
+                                    value,
+                                  ),
+                                cancel: closeEditor,
+                              })}
+                              {editorError !== null ? <EditorError message={editorError} /> : null}
+                            </div>
+                          </MessageInset>
                         </td>
                       );
                     }
@@ -1692,30 +1695,34 @@ export function GridCore<TData extends RowData>({
                       };
                       return (
                         <td key={cell.id} {...editingProps}>
-                          {kind === "select" ? (
-                            <SelectEditor
-                              {...choiceProps}
-                              options={normalizeOptions(column?.options)}
-                            />
-                          ) : (
-                            <CheckboxEditor {...choiceProps} />
-                          )}
+                          <MessageInset value={messageInset}>
+                            {kind === "select" ? (
+                              <SelectEditor
+                                {...choiceProps}
+                                options={normalizeOptions(column?.options)}
+                              />
+                            ) : (
+                              <CheckboxEditor {...choiceProps} />
+                            )}
+                          </MessageInset>
                         </td>
                       );
                     }
                     return (
                       <td key={cell.id} {...editingProps}>
-                        <EditorCell
-                          initial={initial}
-                          kind={kind}
-                          prepare={(raw) => prepareCellValue(column, kindValue, raw, "editor")}
-                          commitOnBlur={formState !== undefined}
-                          replace={editorReplaces}
-                          onCommit={(value) =>
-                            commitEditor({ rowId: row.id, columnId: cell.column.id }, value)
-                          }
-                          onCancel={closeEditor}
-                        />
+                        <MessageInset value={messageInset}>
+                          <EditorCell
+                            initial={initial}
+                            kind={kind}
+                            prepare={(raw) => prepareCellValue(column, kindValue, raw, "editor")}
+                            commitOnBlur={formState !== undefined}
+                            replace={editorReplaces}
+                            onCommit={(value) =>
+                              commitEditor({ rowId: row.id, columnId: cell.column.id }, value)
+                            }
+                            onCancel={closeEditor}
+                          />
+                        </MessageInset>
                       </td>
                     );
                   }
@@ -1768,10 +1775,9 @@ export function GridCore<TData extends RowData>({
                         // The fill handle and the error message are positioned against their cell.
                         ...(hasFillHandle || errorId !== undefined ? { position: "relative" } : {}),
                         ...pinStyle(cellLayout),
-                        // Above the pinned cells of the next rows. A cell that is not pinned
-                        // gets no z-index: it scrolls under them, only its message does not.
+                        // Above the pinned cells of the next rows, so its message is readable.
                         ...(errorId !== undefined
-                          ? { overflow: "visible", ...(pinned ? { zIndex: 2 } : {}) }
+                          ? { overflow: "visible", ...(pinned ? { zIndex: 3 } : {}) }
                           : {}),
                       }}
                       tabIndex={sameCell(tabStop, address) ? 0 : -1}
@@ -1803,7 +1809,9 @@ export function GridCore<TData extends RowData>({
                     >
                       {content}
                       {errorId !== undefined ? (
-                        <CellError id={errorId} message={cellError ?? ""} />
+                        <MessageInset value={messageInset}>
+                          <CellError id={errorId} message={cellError ?? ""} />
+                        </MessageInset>
                       ) : null}
                       {hasFillHandle ? (
                         <span
