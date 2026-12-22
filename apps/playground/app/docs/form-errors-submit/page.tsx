@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AnnotatedSample } from "@/components/docs/annotated-sample";
 import { CodeBlock } from "@/components/docs/code-block";
+import { Details } from "@/components/docs/details";
 import { DemoCaption, DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
 import { FormDemo } from "@/components/demos/form-demo";
 
@@ -18,7 +20,6 @@ const form = useGridForm({ initialData, columns, getRowId });
 <GridErrorList form={form} limit={50} />`;
 
 const goToCode = `// Selects, focuses and scrolls to the cell.
-// Clears the column filters first when they hide its row, and shows a hidden column.
 const found = form.goToCell({ rowId: "r4", columnId: "stock" });`;
 
 const submitCode = `const form = useGridForm({
@@ -38,88 +39,131 @@ const submitCode = `const form = useGridForm({
   },
 });
 
-<button disabled={form.isSubmitting} onClick={() => form.submit()}>
+<button
+  disabled={form.isSubmitting}
+  onClick={() => form.submit()}
+>
   Save
 </button>`;
 
 const outcomeCode = `const outcome = await form.submit();
 
 if (outcome.status === "blocked") {
-  form.goToCell(outcome.errors[0]);
+  const [first] = outcome.errors;
+  if (first) form.goToCell(first);
 }`;
 
 export default function FormErrorsSubmitDocsPage() {
   return (
     <DocsPage
       title="Errors and submit"
-      lead="Show every error in one list, take users to the cell, and send all changes at once when nothing is left to fix."
+      lead="List every error, take users to the cell, and send all changes at once when nothing is left to fix."
     >
       <DocsSection title="Try it">
         <DemoCaption>
-          Type <code>abc</code> into a Stock cell, then click its entry under the grid. Fix it and
-          press Save. A price over $100 is refused by the pretend server.
+          Type <code>abc</code> into Stock, choose its entry under the grid, fix it and Save. The
+          pretend server refuses prices over $100.
         </DemoCaption>
         <FormDemo errorList submit />
       </DocsSection>
 
       <DocsSection title="The error list">
         <p>
-          <code>GridErrorList</code> shows how many errors the form has and one button per error,
-          such as &quot;Row 4, Stock: Stock must be a whole number from 0&quot;, in data order. The
-          count includes rows a filter hides. Past <code>limit</code> (100 by default) the rest are
-          counted, not listed.
+          <code>GridErrorList</code> counts the errors and adds a button for each, in data order,
+          including rows a filter hides. Past <code>limit</code> (100 by default) the rest are only
+          counted.
         </p>
         <CodeBlock title="error-list.tsx" code={errorListCode} />
         <p>
-          The summary is a <code>status</code> region, so screen readers hear the count change. Every
-          entry is a button, so the list works with the keyboard alone. Style it with the{" "}
-          <code>gridly-error-list</code> classes in the <Link href="/docs/api#styling">API reference</Link>.
+          Screen readers hear the count change, and the buttons work by keyboard. Style it with the{" "}
+          <code>gridly-error-list</code> classes (<Link href="/docs/api#styling">API reference</Link>).
         </p>
       </DocsSection>
 
       <DocsSection title="Go to a cell">
         <CodeBlock title="goToCell" code={goToCode} />
         <p>
-          It returns <code>false</code> when no grid shows the form, the cell is not in the data,
-          or a controlled owner of <code>columnFilters</code> keeps the filters. Cleared filters are
-          not put back afterwards.
+          A hidden column is shown again. Column filters that hide the row are cleared, and are not
+          put back afterwards.
         </p>
+        <Details summary="When goToCell returns false">
+          No grid shows the form, the cell is not in the data, or a controlled owner of{" "}
+          <code>columnFilters</code> keeps the filters.
+        </Details>
       </DocsSection>
 
       <DocsSection title="Submit all changes">
         <p>
-          Pass <code>onSubmit</code> and call <code>form.submit()</code>. It runs only when no cell
-          has an error, including cells in rows a filter hides, so <code>onSubmit</code> never
-          receives an invalid value. It receives the whole draft, the changed cells and the rows with
-          at least one change.
+          <code>form.submit()</code> calls <code>onSubmit</code> only when no cell has an error,
+          hidden rows included, so it never gets an invalid value.
         </p>
-        <CodeBlock title="save.tsx" code={submitCode} />
-        <ul>
-          <li>
-            <code>onSubmit</code> is called once per submit. A second <code>submit</code> while it
-            runs does nothing, and <code>isSubmitting</code> is true meanwhile.
-          </li>
-          <li>
-            On success the submitted rows become the original rows, so <code>isDirty</code> turns
-            false. Cells edited while saving stay changes.
-          </li>
-          <li>Gridly sends no requests and stores nothing itself.</li>
-        </ul>
+        <AnnotatedSample
+          title="save.tsx"
+          code={submitCode}
+          notes={[
+            {
+              title: "One call",
+              body: "You get the whole draft, the changed cells and the changed rows.",
+              at: "onSubmit: async",
+            },
+            {
+              title: "Your request",
+              body: "Gridly sends no requests and stores nothing itself.",
+              at: ['fetch("/api/products"', "});"],
+            },
+            {
+              title: "No double saves",
+              body: (
+                <>
+                  While it runs, <code>isSubmitting</code> is true and another submit does nothing.
+                </>
+              ),
+              at: ["<button", "</button>"],
+            },
+          ]}
+        />
+        <p>Cells edited while saving stay changes.</p>
       </DocsSection>
 
       <DocsSection title="Submit outcomes">
         <p>
-          <code>submit()</code> never throws. It resolves to how it ended:
+          <code>submit()</code> never throws. Its <code>status</code> says how it ended:
         </p>
         <DocsTable
-          head={["Status", "Meaning"]}
+          head={["Status", "What happened"]}
           rows={[
-            [<code key="s">submitted</code>, "Saved: the submitted rows are now the original rows."],
-            [<code key="u">unchanged</code>, <>No changes, or no <code>onSubmit</code>; nothing was sent.</>],
+            [
+              <code key="s">submitted</code>,
+              <>
+                Saved. The submitted rows are now the original rows, so <code>isDirty</code> is
+                false.
+              </>,
+            ],
+            [
+              <code key="u">unchanged</code>,
+              <>
+                Nothing sent: no changes, or no <code>onSubmit</code>.
+              </>,
+            ],
             [<code key="b">busy</code>, "Another submit is still running."],
-            [<code key="k">blocked</code>, <>Cells have errors; they are in <code>errors</code>.</>],
-            [<code key="r">rejected</code>, <><code>onSubmit</code> returned cell errors; the draft is kept.</>],
-            [<code key="f">failed</code>, <><code>onSubmit</code> threw; the error is in <code>error</code> and the draft is kept.</>],
+            [
+              <code key="k">blocked</code>,
+              <>
+                Cells have errors, listed in <code>errors</code>. Nothing sent.
+              </>,
+            ],
+            [
+              <code key="r">rejected</code>,
+              <>
+                <code>onSubmit</code> returned cell errors. The draft is kept.
+              </>,
+            ],
+            [
+              <code key="f">failed</code>,
+              <>
+                <code>onSubmit</code> threw; see <code>error</code>. The draft is kept.
+              </>,
+            ],
           ]}
         />
         <CodeBlock title="outcome" code={outcomeCode} />
@@ -127,11 +171,12 @@ export default function FormErrorsSubmitDocsPage() {
 
       <DocsSection title="Server errors">
         <p>
-          Return or resolve <code>{"{ errors: [{ rowId, columnId, message }] }"}</code> to reject
-          cells. They join <code>form.errors</code> with <code>source: &quot;server&quot;</code>,
-          show in the grid and the error list like other errors, and go away once the cell&apos;s
-          value changes. Any server error leaves the whole draft unsaved; there is no partial
-          success. To check values before submit, see{" "}
+          To refuse cells, return <code>{"{ errors: [{ rowId, columnId, message }] }"}</code>. Any
+          server error leaves the whole draft unsaved; there is no partial success.
+        </p>
+        <p>
+          They show like other errors, with <code>source: &quot;server&quot;</code>, until the
+          value changes. To check before submit, use{" "}
           <Link href="/docs/async-validation">Async validation</Link>.
         </p>
       </DocsSection>

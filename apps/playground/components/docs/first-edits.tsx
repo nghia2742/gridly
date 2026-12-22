@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import {
   Grid,
   useGridForm,
@@ -10,9 +10,9 @@ import {
   type GridColumnDef,
 } from "@niano/gridly";
 import { Keys } from "@/components/docs/docs-page";
+import { TaskChecklist, type ChecklistTask } from "@/components/docs/task-checklist";
 import { LineIcon } from "@/components/line-icon";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
 type Member = { id: string; name: string; team: string; score: number };
 
@@ -66,7 +66,7 @@ const firstScoreSelected: GridCellSelectionState = [
 
 type Task = "edit" | "fill" | "paste" | "undo";
 
-const TASKS: Array<{ id: Task; title: string; hint: ReactNode }> = [
+const TASKS: ChecklistTask<Task>[] = [
   {
     id: "edit",
     title: "Change a score",
@@ -156,62 +156,43 @@ export function FirstEdits() {
     setSelection(firstScoreSelected);
   };
 
-  const next = TASKS.find((task) => !done.has(task.id))?.id;
+  const next = TASKS.find((task) => !done.has(task.id));
 
   return (
     <div className="@container mt-2">
       <div className="grid items-start gap-x-6 gap-y-4 @3xl:grid-cols-[260px_minmax(0,1fr)]">
-        <div className="flex flex-col gap-3">
-          <ol className="flex flex-col gap-1">
-            {TASKS.map((task) => {
-              const finished = done.has(task.id);
-              return (
-                <li
-                  key={task.id}
-                  aria-current={task.id === next ? "step" : undefined}
-                  className={cn(
-                    "flex gap-3 rounded-md px-3 py-2.5 transition-colors",
-                    task.id === next && "bg-primary/10",
-                  )}
-                >
-                  <span
-                    data-done={finished || undefined}
-                    className="mt-0.5 grid size-5 shrink-0 place-items-center border-[1.5px] border-primary transition-colors data-done:bg-primary"
-                  >
-                    {finished ? (
-                      <LineIcon name="active" className="text-primary-foreground" />
-                    ) : null}
-                    <span className="sr-only">{finished ? "Done:" : "To do:"}</span>
-                  </span>
-                  <div className="min-w-0">
-                    <p className="font-semibold">{task.title}</p>
-                    <p className="text-sm text-muted-foreground">{task.hint}</p>
-                    {task.id === "paste" ? (
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        className="mt-2"
-                        onClick={() => void copySample()}
-                      >
-                        Copy three scores
-                      </Button>
-                    ) : null}
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-          <p role="status" className="px-3 text-sm text-muted-foreground">
-            {next === undefined
-              ? "All four done. "
-              : copied === "failed" && !done.has("paste")
-                ? "The browser did not allow copying. Copy cells from any spreadsheet. "
-                : copied === "yes" && !done.has("paste")
-                  ? "Copied. Now paste into the grid. "
-                  : `${done.size} of ${TASKS.length} done. `}
-            {next === undefined ? <Link href="/docs/bulk-edit">Build your own table</Link> : null}
-          </p>
-        </div>
+        <TaskChecklist
+          tasks={TASKS.map((task) =>
+            task.id === "paste"
+              ? {
+                  ...task,
+                  action: (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      className="mt-2"
+                      onClick={() => void copySample()}
+                    >
+                      Copy three scores
+                    </Button>
+                  ),
+                }
+              : task,
+          )}
+          done={done}
+          status={
+            <>
+              {next === undefined
+                ? "All four done. "
+                : copied === "failed" && !done.has("paste")
+                  ? "The browser did not allow copying. Copy cells from any spreadsheet. "
+                  : copied === "yes" && !done.has("paste")
+                    ? "Copied. Now paste into the grid. "
+                    : `${done.size} of ${TASKS.length} done. `}
+              {next === undefined ? <Link href="/docs/bulk-edit">Build your own table</Link> : null}
+            </>
+          }
+        />
         <div className="flex min-w-0 flex-col gap-2">
           <div
             data-ui
