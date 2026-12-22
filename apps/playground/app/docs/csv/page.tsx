@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CodeBlock } from "@/components/docs/code-block";
-import { DemoCaption, DocsPage, DocsSection } from "@/components/docs/docs-page";
+import { DemoCaption, DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
 import { CsvDemo } from "@/components/demos/csv-demo";
 
 export const metadata: Metadata = {
@@ -9,34 +9,43 @@ export const metadata: Metadata = {
   description: "Export rows to CSV and import CSV previews with Gridly helpers.",
 };
 
-const csvCode = `import { exportCsv, importCsv, type GridColumnDef } from "@niano/gridly";
+const exportCode = `import { exportCsv } from "@niano/gridly";
 
-type Member = { id: string; name: string; role: string; score: number };
+const csv = exportCsv(members, columns, {
+  includeHeader: true, // the default; false leaves the header row out
+});`;
 
-const columns: GridColumnDef<Member>[] = [
-  { id: "name", accessorKey: "name", header: "Name" },
-  { id: "role", accessorKey: "role", header: "Role" },
-  { id: "score", accessorKey: "score", header: "Score" },
-];
-
-const csv = exportCsv(members, columns, { includeHeader: true });
+const importCode = `import { importCsv } from "@niano/gridly";
 
 const result = importCsv(csv, columns, { hasHeaderRow: true });
-if (result.ok) {
-  console.log(result.rows); // Array<Record<string, unknown>> | null
+
+if (!result.ok) {
+  console.error(result.errors); // rejected: nothing to load
+} else if (result.errors.length > 0) {
+  console.warn(result.errors); // some cells kept their raw text
 } else {
-  console.error(result.errors); // { row: number | null; message: string; column?: string }[]
+  console.log(result.rows); // clean import
 }`;
 
-const typedCode = `import { csvParsers, importCsv, type GridColumnDef } from "@niano/gridly";
+const typedCode = `import {
+  csvParsers,
+  importCsv,
+  type GridColumnDef,
+} from "@niano/gridly";
 
-type Member = { id: string; name: string; score: number; active: boolean; joined: Date };
+type Member = {
+  id: string;
+  name: string;
+  score: number;
+  active: boolean;
+  joined: Date;
+};
 
 const columns: GridColumnDef<Member>[] = [
-  { id: "name", accessorKey: "name", header: "Name" },
-  { id: "score", accessorKey: "score", header: "Score", editor: "number" }, // numbers by default
-  { id: "active", accessorKey: "active", header: "Active" },
-  { id: "joined", accessorKey: "joined", header: "Joined" },
+  { id: "name", header: "Name" },
+  { id: "score", header: "Score", editor: "number" }, // converts itself
+  { id: "active", header: "Active" },
+  { id: "joined", header: "Joined" },
 ];
 
 const result = importCsv(text, columns, {
@@ -49,72 +58,103 @@ const result = importCsv(text, columns, {
   },
 });
 
-if (!result.ok || result.rows === null) {
-  // malformed file (wrong field count): nothing to load
-  console.error(result.errors);
-} else {
-  // Cells that could not be converted keep their raw text and are listed
-  // in result.errors as { row, column, message }.
-  const data = result.rows.map((row, index) => ({ id: \`m\${index + 1}\`, ...row })) as Member[];
-  // Feed \`data\` to useGridForm as initialData: the invalid cells show up as cell errors.
+if (result.ok && result.rows !== null) {
+  const data = result.rows.map((row, index) => ({
+    id: \`m\${index + 1}\`,
+    ...row,
+  })) as Member[];
+  // As initialData of useGridForm, bad cells show up as cell errors.
 }`;
 
 export default function CsvDocsPage() {
   return (
     <DocsPage
       title="CSV import and export"
-      lead="Serialize rows to a spreadsheet-friendly CSV file or validate CSV input into a preview. The helpers are framework-independent in core and re-exported from @niano/gridly."
+      lead="Export rows to a CSV file, or check CSV text before you load it. Both helpers come from @niano/gridly."
     >
       <DocsSection title="Try it">
         <DemoCaption>
-          Export the sample rows to see the generated CSV, or choose a CSV file with a header row
-          matching Name, Role, Score and Active to preview typed import.
+          Export the sample rows, or import a CSV file with the header row Name, Role, Score and
+          Active.
         </DemoCaption>
         <CsvDemo />
       </DocsSection>
 
       <DocsSection title="Export and import helpers">
+        <h3 className="mt-2 text-lg font-semibold">Export</h3>
         <p>
-          <code>exportCsv(rows, columns, options?)</code> exports exactly the rows you pass, in
-          order. Pass the source <code>data</code> prop to export source data, or a displayed
-          snapshot to export the rows currently shown. The header row uses column header text and
-          falls back to the column ID; set <code>includeHeader: false</code> to omit it. Cells
-          resolve through <code>accessorKey</code> with column ID fallback.
+          <code>exportCsv(rows, columns, options?)</code> writes exactly the rows you pass, in
+          order: your <code>data</code>, or a snapshot of the rows shown.
         </p>
         <p>
-          <code>importCsv(text, columns, options?)</code> returns a preview instead of throwing:{" "}
-          <code>{"{ ok, errors, rows, header }"}</code>. Every data row must have exactly{" "}
-          <code>columns.length</code> fields, validated all-or-nothing. With{" "}
-          <code>hasHeaderRow: true</code>, the first row is validated against the column count and
-          excluded from data rows. Imported cells are keyed by the column field. Text stays a string
-          unless the column has the <code>number</code>, <code>select</code> or{" "}
-          <code>checkbox</code> editor (converted like pasted text) or you pass a parser.
+          Pass <code>columnVisibility</code> to leave{" "}
+          <Link href="/docs/columns#hiding">hidden columns</Link> out.
         </p>
-        <CodeBlock title="csv.ts" code={csvCode} />
+        <CodeBlock title="export.ts" code={exportCode} />
+
+        <h3 className="mt-4 text-lg font-semibold">Import</h3>
         <p>
-          This is a basic CSV dialect: no formulas and no workbook semantics.
-          Cells are never interpreted or executed by Gridly; quoted commas, newlines and doubled
-          quotes round-trip for supported values. For copying cells between a grid and a
-          spreadsheet, see <Link href="/docs/selection-clipboard">Selection &amp; clipboard</Link>.
+          <code>importCsv(text, columns, options?)</code> does not throw. It returns a preview, and
+          your app decides what to load.
+        </p>
+        <DocsTable
+          head={["Result field", "What it holds"]}
+          rows={[
+            [
+              <code key="ok">ok</code>,
+              <>
+                <code>false</code> when the file is rejected.
+              </>,
+            ],
+            [
+              <code key="errors">errors</code>,
+              <>
+                A list of <code>{"{ row, column?, message }"}</code>. <code>row</code> counts from
+                1, header included; it is <code>null</code> for the whole file.
+              </>,
+            ],
+            [
+              <code key="rows">rows</code>,
+              <>
+                Objects keyed by column field, or <code>null</code> if rejected.
+              </>,
+            ],
+            [
+              <code key="header">header</code>,
+              <>
+                The header cells with <code>hasHeaderRow</code>, else <code>null</code>.
+              </>,
+            ],
+          ]}
+        />
+        <p>
+          The file is rejected when a row has the wrong field count, the header row included. The
+          header is not imported: fields match columns by position.
+        </p>
+        <CodeBlock title="import.ts" code={importCode} />
+        <p>
+          This is basic CSV without formulas, and Gridly never runs cell text. For copying cells,
+          see <Link href="/docs/selection-clipboard">Selection &amp; clipboard</Link>.
         </p>
       </DocsSection>
 
       <DocsSection title="Typed import">
         <p>
-          Pass <code>parsers</code>, keyed by column ID, to convert cell text.{" "}
-          <code>csvParsers.number</code>, <code>csvParsers.boolean</code> and{" "}
-          <code>csvParsers.isoDate</code> cover the common cases; a parser is any{" "}
-          <code>(text: string) =&gt; unknown</code> that throws an <code>Error</code> for invalid
-          text. Columns with the <code>number</code>, <code>select</code> or{" "}
-          <code>checkbox</code> editor convert without a parser, the same way pasting does.
+          Columns with the <code>number</code>, <code>select</code> or <code>checkbox</code> editor
+          convert text as pasting does. Other cells stay strings unless you pass a parser.
         </p>
         <p>
-          A cell that cannot be converted does not reject the file. It keeps its raw text in{" "}
-          <code>rows</code> and appears in <code>errors</code> with its <code>row</code> and{" "}
-          <code>column</code>, so a form can show it as a cell error. <code>ok</code> is false only
-          for a malformed file, so check <code>errors.length</code> to require a clean import.{" "}
-          <code>exportCsv</code> writes dates as ISO 8601 and booleans as <code>true</code> or{" "}
-          <code>false</code>, which these parsers read back.
+          <code>parsers</code> are keyed by column ID. Use <code>csvParsers.number</code>,{" "}
+          <code>boolean</code> or <code>isoDate</code>, or your own function that throws an{" "}
+          <code>Error</code>.
+        </p>
+        <p>
+          A cell that fails to convert keeps its raw text in <code>rows</code> and is listed in{" "}
+          <code>errors</code>. <code>ok</code> stays true, so check <code>errors.length</code>.
+        </p>
+        <p>
+          Exported dates (ISO 8601) and booleans read back with <code>isoDate</code> and{" "}
+          <code>boolean</code>.
         </p>
         <CodeBlock title="typed-import.ts" code={typedCode} />
       </DocsSection>
