@@ -79,8 +79,9 @@ describe("documentation contract", () => {
     expect(vercel.buildCommand).toMatch(/packages\/\*.*run build.*playground.*build/);
   });
 
-  it("only main and develop deploy to Vercel", () => {
+  it("every branch deploys to Vercel", () => {
     const vercel = JSON.parse(read("apps/playground/vercel.json"));
-    expect(vercel.git.deploymentEnabled).toEqual({ "**": false, main: true, develop: true });
+    // Vercel deploys every branch unless `git.deploymentEnabled` turns some off.
+    expect(vercel.git?.deploymentEnabled).toBeUndefined();
   });
 });
