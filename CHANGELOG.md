@@ -31,7 +31,7 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 
 - **A redesigned column menu.** It names its column, and every action has an icon and its own row, about 375 pixels tall instead of 700. "Sort A to Z" reads "Sort low to high" in a number column, pressing the pressed pin side unpins, and two buttons change the width in steps. The list of columns moved to a second view, "All columns", with an eye per column, a search and "Show all"; Escape goes back to the first view, then closes the menu.
 - **Wide grids are a setting in the playground.** Columns can be 12, 30, 120 or 300, always with 10,000 rows. The old `/playground/wide` address redirects there. The settings are in four tabs, with every value in view.
-- **Clearer docs and playground.** An illustrated "How to play" replaces the list of things to try, the docs sidebar folds by group, the outline of a page marks the section in view, and every code block uses the Dracula theme.
+- **Clearer docs and playground.** An illustrated "How to play" replaces the list of things to try, the docs sidebar folds by group, the outline of a page marks the section in view, and every code block uses the Dracula theme. Shortcuts are drawn as keys, with ⌘ on a Mac and Ctrl elsewhere.
 - **Zod is an optional peer dependency** (`^3.25.0 || ^4`) of `@niano/gridly`. A column `schema` can be any object with a compatible `safeParse`.
 - **`importCsv` converts text** in `number`, `select` and `checkbox` columns, the same way paste does. Text it cannot convert stays in the row and is listed in `errors` with its `column`.
 - **`exportCsv` writes `Date` values as ISO 8601 text.**

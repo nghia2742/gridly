@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
 import { GridSketch, type GridSketchProps, type SketchCell } from "@/components/docs/grid-sketch";
-import { Keys } from "@/components/docs/docs-page";
+import { Keys } from "@/components/keys";
 import { PictureList } from "@/components/docs/picture-list";
 import { ActionBar, CellInput, ErrorLines, Stack } from "@/components/docs/sketch-parts";
 import { LineIcon } from "@/components/line-icon";
@@ -45,7 +45,11 @@ const groups: Array<{ id: string; label: string; steps: Step[] }> = [
       {
         id: "edit",
         title: "Edit a cell",
-        text: "Double-click it, press F2 or just type.",
+        text: (
+          <>
+            Double-click it, press <Keys>F2</Keys> or just type.
+          </>
+        ),
         art: table("", "78", {
           overlay: { draw: (cell) => <CellInput box={cell(0, 1)} value="92" /> },
         }),

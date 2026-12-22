@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { searchDocs } from "@/components/docs/docs-pages";
 import { LineIcon } from "@/components/line-icon";
+import { Kbd } from "@/components/ui/kbd";
 import { cn } from "@/lib/utils";
 
 const focusRing =
@@ -129,12 +130,12 @@ export function DocsSearch() {
           )}
         />
         {query === "" ? (
-          <kbd
+          <Kbd
             aria-hidden="true"
-            className="pointer-events-none absolute right-2 hidden rounded-sm bg-(--glass-key) px-1.5 font-sans text-sm md:block"
+            className="pointer-events-none absolute right-2 hidden border-transparent bg-(--glass-key) text-current md:inline-flex"
           >
             /
-          </kbd>
+          </Kbd>
         ) : null}
         <button
           type="button"

@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { z } from "zod";
 import { DateEditor } from "@/components/demos/cell-editors";
 import { wait } from "@/components/demos/form-demo";
-import { Keys } from "@/components/docs/docs-page";
+import { Keys } from "@/components/keys";
 import { ValidationExample } from "@/components/docs/validation-example";
 
 // The code shown for each example is in validation-code.ts; change both together. The page

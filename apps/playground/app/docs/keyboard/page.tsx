@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { DocsPage, DocsSection, DocsTable, Keys } from "@/components/docs/docs-page";
+import { DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
+import { Keys } from "@/components/keys";
 
 export const metadata: Metadata = {
   title: "Keyboard shortcuts",

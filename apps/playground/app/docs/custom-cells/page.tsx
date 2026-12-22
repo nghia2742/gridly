@@ -4,7 +4,8 @@ import Link from "next/link";
 import { AnnotatedSample } from "@/components/docs/annotated-sample";
 import { CodeBlock } from "@/components/docs/code-block";
 import { Details } from "@/components/docs/details";
-import { DemoCaption, DocsPage, DocsSection, Keys } from "@/components/docs/docs-page";
+import { DemoCaption, DocsPage, DocsSection } from "@/components/docs/docs-page";
+import { Keys } from "@/components/keys";
 import {
   GridSketch,
   type GridSketchProps,

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CodeBlock } from "@/components/docs/code-block";
-import { DemoCaption, DocsPage, DocsSection, Keys } from "@/components/docs/docs-page";
+import { DemoCaption, DocsPage, DocsSection } from "@/components/docs/docs-page";
+import { Keys } from "@/components/keys";
 import { GridSketch, type GridSketchProps } from "@/components/docs/grid-sketch";
 import { OrderFlow } from "@/components/docs/order-flow";
 import { BeforeAfter, PictureList } from "@/components/docs/picture-list";

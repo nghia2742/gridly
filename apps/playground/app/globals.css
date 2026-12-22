@@ -1015,15 +1015,6 @@ body:has(.playground-page) {
   }
 }
 
-.docs-prose > section kbd {
-  border-radius: 4px;
-  background: var(--secondary);
-  padding: 1px 6px;
-  font-family: inherit;
-  font-size: 0.9em;
-  font-weight: 500;
-}
-
 /* Docs drawings: the cells of a fill appear one by one, and stay. */
 @media (prefers-reduced-motion: no-preference) {
   .sketch-step {

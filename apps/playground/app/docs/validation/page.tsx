@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Details } from "@/components/docs/details";
-import { DocsPage, DocsSection, DocsTable, Keys } from "@/components/docs/docs-page";
+import { DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
+import { Keys } from "@/components/keys";
 import {
   AsyncExample,
   CustomEditorExample,

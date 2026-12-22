@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRef, type CSSProperties, type PointerEvent } from "react";
+import { useIsMac } from "@/components/keys";
 
 type ChecklistItem = { label: string; href: string };
 
@@ -27,6 +28,7 @@ const TILT = 9;
 export function HeroChecklist({ className }: { className?: string }) {
   const sceneRef = useRef<HTMLDivElement>(null);
   const frame = useRef(0);
+  const mac = useIsMac();
 
   function tilt(x: number, y: number) {
     cancelAnimationFrame(frame.current);
@@ -89,7 +91,7 @@ export function HeroChecklist({ className }: { className?: string }) {
 
       {/* Pieces of the grid floating in front of the board. */}
       <span aria-hidden="true" className="hero-float hero-float--keys">
-        <kbd className="hero-key">Ctrl</kbd>
+        <kbd className="hero-key">{mac ? "⌘" : "Ctrl"}</kbd>
         <kbd className="hero-key hero-key--square">Z</kbd>
       </span>
       <span aria-hidden="true" className="hero-float hero-float--error">
