@@ -23,6 +23,7 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 ### Fixed
 
 - **Space on a cell no longer scrolls the page**, for example on a select or read-only cell.
+- **A cell with an error, scrolled sideways, no longer covers a pinned column**. Its error message goes under the pinned column too, and moves along the cell to stay readable while there is room.
 
 ## [0.1.0] - 2026-12-21
 
