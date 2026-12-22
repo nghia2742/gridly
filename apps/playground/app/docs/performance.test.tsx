@@ -5,30 +5,37 @@ import { cleanup, render } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createElement } from "react";
-import { columnRun, rowRun } from "@/components/docs/performance-data";
+import { performance } from "@/components/docs/performance-data";
 import PerformanceDocsPage from "./performance/page.js";
 
 afterEach(cleanup);
 
 describe("performance page", () => {
-  it("writes out every timing it draws", () => {
+  it("writes out every time it draws", () => {
     const { container } = render(createElement(PerformanceDocsPage));
-    const text = container.querySelector("#at-a-glance")!.textContent;
-    const drawn = [
-      ...rowRun.pastes.map((paste) => paste.median),
-      ...columnRun.grids.flatMap((grid) => [grid.on.keys, grid.off.keys]),
-    ];
-    for (const value of drawn) expect(text).toContain(`${value.toLocaleString("en-US")} ms`);
+    const rows = Array.from(container.querySelectorAll("#at-a-glance li"), (row) => row.textContent);
+    expect(rows).toEqual([
+      "Edit a cell0.12 s",
+      "Sort 10,000 rows0.13 s",
+      "Paste 5,000 cells0.17 s",
+      "Paste 50,000 cells0.37 s",
+    ]);
   });
 
   // The report is the source; the data module is a copy that has to be edited with it.
-  it("agrees with the results table of the report", () => {
+  it("agrees with the report", () => {
     const report = readFileSync(resolve("docs/performance.md"), "utf8");
-    const medians = Array.from(
-      report.matchAll(/^\| (?:Navigation|Scroll|Sort|Filter|Edit|Paste|Undo)[^|]*\| ([\d.]+) \|/gm),
-      (match) => Math.round(Number(match[1])),
-    );
-    // The report also times an edit with 1,000 and 100 rows; the page leaves those out.
-    for (const { median } of rowRun.results) expect(medians).toContain(median);
+    const medianOf = (row: string) => {
+      const line = report.split("\n").find((text) => text.startsWith(`| ${row}`));
+      return Math.round(Number(line?.split("|")[2]));
+    };
+    expect(performance.actions.map(({ median }) => median)).toEqual([
+      medianOf("Edit one cell, 10,000 rows"),
+      medianOf("Sort by name (text)"),
+      medianOf("Paste 5,000 cells"),
+      medianOf("Paste 50,000 cells"),
+    ]);
+    expect(report).toContain(`| Date | ${performance.date} |`);
+    expect(report).toContain(`${performance.mountedRows} rows are in the DOM`);
   });
 });

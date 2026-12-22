@@ -25,7 +25,7 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 - **Pin icon in the header.** A pinned column shows a pin before its header text; clicking it unpins the column. With `pinnable: false` the icon is only a mark.
 - **shadcn/ui theme.** The optional `@niano/gridly-themes/shadcn.css` gives the grid the colors and radius of a shadcn/ui app, in light and dark mode. It adds no dependency.
 - **Cell types page in the docs**, showing how each of the four built-in editors looks at rest, while editing and after a paste. A GitHub form lets you request a type Gridly does not have.
-- **Performance page in the docs**, with the 10,000-row measurements, the test conditions and how to repeat them.
+- **Performance page in the docs**, with a few times measured on 10,000 rows and a link to the full report.
 
 ### Changed
 

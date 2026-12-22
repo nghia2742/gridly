@@ -513,12 +513,13 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
           {
             id: "at-a-glance",
             title: "At a glance",
-            keywords: "10,000 rows virtualization paste columns speed chart",
+            keywords: "10,000 rows virtualization paste sort edit columns speed chart",
           },
-          { id: "results", title: "Results", keywords: "benchmark timings sort filter scroll edit" },
-          { id: "test-conditions", title: "Test conditions", keywords: "machine browser date" },
-          { id: "run-it-yourself", title: "Run it yourself", keywords: "pnpm perf benchmark" },
-          { id: "limits", title: "Limits", keywords: "slow large paste frame rate not measured" },
+          {
+            id: "good-to-know",
+            title: "Good to know",
+            keywords: "benchmark report limits slow large paste measure",
+          },
         ],
       },
       {

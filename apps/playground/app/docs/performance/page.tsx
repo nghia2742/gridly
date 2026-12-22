@@ -1,24 +1,18 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { CodeBlock } from "@/components/docs/code-block";
-import { DocsPage, DocsSection, StackLabel } from "@/components/docs/docs-page";
-import { columnRun, conditions, rowRun } from "@/components/docs/performance-data";
+import { DocsPage, DocsSection } from "@/components/docs/docs-page";
+import { performance } from "@/components/docs/performance-data";
 
 export const metadata: Metadata = {
   title: "Performance",
-  description: "Gridly measured with 10,000 rows in a real browser, and how to repeat it.",
+  description: "How fast Gridly is with 10,000 rows, in a few numbers.",
 };
 
 const report = "https://github.com/nghia2742/gridly/blob/main/docs/performance.md";
 
 const count = (value: number) => value.toLocaleString("en-US");
-
-const widest = columnRun.grids.at(-1)!;
-
-const rerun = `pnpm install
-pnpm build
-pnpm perf`;
+const seconds = (ms: number) => `${(ms / 1000).toFixed(2)} s`;
 
 /** A grid far longer and wider than the window: only the framed part is in the page. */
 function WindowDrawing() {
@@ -50,29 +44,21 @@ function WindowDrawing() {
   );
 }
 
-/** Horizontal bars on one scale. Every value is written out; the bar only compares. */
-function Bars({
-  items,
-  unit,
-}: {
-  items: Array<{ label: string; value: number; muted?: boolean }>;
-  unit: string;
-}) {
-  const max = Math.max(...items.map((item) => item.value));
+/** Horizontal bars on one scale. Every time is written out; the bar only compares. */
+function Bars() {
+  const max = Math.max(...performance.actions.map(({ median }) => median));
   return (
-    <ul className="flex w-full flex-col gap-2 text-sm">
-      {items.map(({ label, value, muted }) => (
-        <li key={label} className="flex flex-col gap-1">
+    <ul className="flex w-full flex-col gap-4">
+      {performance.actions.map(({ action, median }) => (
+        <li key={action} className="flex flex-col gap-1.5">
           <span className="flex justify-between gap-3">
-            <span>{label}</span>
-            <span className="font-semibold tabular-nums">
-              {count(value)} {unit}
-            </span>
+            <span>{action}</span>
+            <span className="font-semibold tabular-nums">{seconds(median)}</span>
           </span>
           <span
             aria-hidden="true"
-            className={`h-2 rounded-r-sm ${muted ? "bg-muted-foreground/60" : "bg-primary"}`}
-            style={{ width: `${(value / max) * 100}%` }}
+            className="h-2 rounded-r-sm bg-primary"
+            style={{ width: `${(median / max) * 100}%` }}
           />
         </li>
       ))}
@@ -95,194 +81,38 @@ export default function PerformanceDocsPage() {
   return (
     <DocsPage
       title="Performance"
-      lead={
-        <>
-          Gridly with {count(rowRun.totalRows)} rows, measured in a real browser. These are
-          measurements, not a promise.
-        </>
-      }
+      lead={<>Gridly stays quick with {count(performance.totalRows)} rows. Here is why.</>}
     >
       <DocsSection title="At a glance">
-        <div className="flex flex-col gap-6">
-          <Figure caption="Only the rows and columns near the screen are in the page.">
+        <div className="flex flex-col gap-8">
+          <Figure caption="It draws only the rows you can see.">
             <WindowDrawing />
-            <p className="text-center text-sm">
-              <strong className="tabular-nums">{count(rowRun.mountedRows)}</strong> of{" "}
-              {count(rowRun.totalRows)} rows. In a wide grid,{" "}
-              <strong className="tabular-nums">{columnRun.mountedColumns}</strong> of{" "}
-              {count(widest.columns)} columns.
+            <p className="text-center">
+              <strong className="tabular-nums">{performance.mountedRows}</strong> of{" "}
+              {count(performance.totalRows)} rows are in the page at a time.
             </p>
           </Figure>
-          <Figure caption="A paste redraws only the rows on screen.">
-            <Bars
-              unit="ms"
-              items={rowRun.pastes.map(({ cells, median }) => ({
-                label: `Paste ${count(cells)} cells`,
-                value: median,
-              }))}
-            />
-            <p className="text-sm text-muted-foreground">
-              Median time. About {rowRun.floorMs} ms of each is the measuring itself.
-            </p>
-          </Figure>
-          <Figure caption="Column virtualization keeps more columns from costing as much.">
-            <Bars
-              unit="ms"
-              items={columnRun.grids.flatMap(({ columns, on, off }) => [
-                { label: `${columns} columns, virtualized`, value: on.keys },
-                { label: `${columns} columns, not virtualized`, value: off.keys, muted: true },
-              ])}
-            />
-            <p className="text-sm text-muted-foreground">
-              Time for 30 arrow key presses, including the automation that sends them.
-            </p>
+          <Figure caption="So everyday actions take a fraction of a second.">
+            <Bars />
           </Figure>
         </div>
-      </DocsSection>
-
-      <DocsSection title="Results">
         <p>
-          {count(rowRun.totalRows)} rows by {rowRun.columns} columns, in milliseconds. Compare each
-          time with about {rowRun.floorMs} ms, not with zero: that is what the method itself takes.
-          The longest task is the longest time the page could not respond.
-        </p>
-        <div className="table-scroll table-stack">
-          <table>
-            <thead>
-              <tr>
-                <th>Action</th>
-                <th>Median</th>
-                <th>Range</th>
-                <th>Longest task</th>
-              </tr>
-            </thead>
-            <tbody className="tabular-nums">
-              {rowRun.results.map(({ action, median, min, max, longest }) => (
-                <tr key={action}>
-                  <td>{action}</td>
-                  <td>
-                    <StackLabel>Median</StackLabel>
-                    {count(median)}
-                  </td>
-                  <td>
-                    <StackLabel>Range</StackLabel>
-                    {count(min)} to {count(max)}
-                  </td>
-                  <td>
-                    <StackLabel>Longest task</StackLabel>
-                    {longest === null ? "Not recorded" : longest === 0 ? "Under 50" : count(longest)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p>
-          The same {count(rowRun.totalRows)} rows, {rowRun.mountedRows} of them mounted, with more
-          columns:
-        </p>
-        <div className="table-scroll table-stack">
-          <table>
-            <thead>
-              <tr>
-                <th>Columns</th>
-                <th>Virtualization</th>
-                <th>Cells in the page</th>
-                <th>30 arrow presses (ms)</th>
-              </tr>
-            </thead>
-            <tbody className="tabular-nums">
-              {columnRun.grids.flatMap(({ columns, on, off }) =>
-                [
-                  ["On", on] as const,
-                  ["Off", off] as const,
-                ].map(([label, run]) => (
-                  <tr key={`${columns}-${label}`}>
-                    <td>
-                      <StackLabel>Columns</StackLabel>
-                      {columns}
-                    </td>
-                    <td>
-                      <StackLabel>Virtualization</StackLabel>
-                      {label}
-                    </td>
-                    <td>
-                      <StackLabel>Cells in the page</StackLabel>
-                      {count(run.cells)}
-                    </td>
-                    <td>
-                      <StackLabel>30 arrow presses (ms)</StackLabel>
-                      {count(run.keys)}
-                    </td>
-                  </tr>
-                )),
-              )}
-            </tbody>
-          </table>
-        </div>
-        <p>
-          <a href={report} target="_blank" rel="noreferrer">
-            The full report
-          </a>{" "}
-          explains how each time is taken. More on <Link href="/docs/sizing#rows">rows</Link> and{" "}
-          <Link href="/docs/columns#wide-grids">wide grids</Link>.
+          Wide tables work the same way: from 30 columns, Gridly draws only{" "}
+          <Link href="/docs/columns#wide-grids">the columns you can see</Link>.
         </p>
       </DocsSection>
 
-      <DocsSection title="Test conditions">
-        <div className="table-scroll table-stack">
-          <table>
-            <thead>
-              <tr>
-                <th>Condition</th>
-                <th>Value</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(
-                [
-                  ["Date", conditions.date],
-                  ["Browser", conditions.browser],
-                  ["Machine", conditions.machine],
-                  ["Runs of each row test", `${rowRun.runs}, median shown`],
-                  ["Runs of each column test", `${columnRun.runs}, median shown`],
-                ] as const
-              ).map(([condition, value]) => (
-                <tr key={condition}>
-                  <td>{condition}</td>
-                  <td>
-                    <StackLabel>Value</StackLabel>
-                    {value}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p>
-          The server is the production build of the playground, run with <code>next start</code>.
-        </p>
-      </DocsSection>
-
-      <DocsSection title="Run it yourself">
-        <CodeBlock title="Terminal" code={rerun} />
-        <p>
-          In a clone of the repository. Results land in <code>test-results/</code>. Keep the machine
-          otherwise idle; timings move between runs.
-        </p>
-      </DocsSection>
-
-      <DocsSection title="Limits">
+      <DocsSection title="Good to know">
         <ul>
+          <li>A very large paste, such as 50,000 cells, freezes the page for a moment.</li>
           <li>
-            A {count(rowRun.pastes.at(-1)!.cells)}-cell paste pauses the page for about{" "}
-            {(rowRun.largePasteTaskMs / 1000).toFixed(1)} seconds.
+            The times come from one computer, in Chromium, on {performance.date}. Yours will differ.
           </li>
-          <li>Some work still grows with the column count, so very wide grids respond slower.</li>
-          <li>All numbers come from one machine. Yours will differ.</li>
           <li>
-            No frame rates are claimed. Memory growth, other browsers, slower or mobile devices and
-            custom cell renderers were not measured.
+            <a href={report} target="_blank" rel="noreferrer">
+              The full report
+            </a>{" "}
+            has every number and how to measure it yourself.
           </li>
         </ul>
       </DocsSection>
