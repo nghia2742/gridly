@@ -54,7 +54,7 @@ export default function KeyboardDocsPage() {
             ],
             [
               <Keys key="keys">Space</Keys>,
-              "On a cell of an editable checkbox column: toggle it without opening the editor.",
+              "Tick or untick the active checkbox cell. Only checkbox columns toggle; in a text cell Space types a space, like any other character.",
             ],
             [
               <Keys key="keys">Enter</Keys>,
