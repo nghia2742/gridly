@@ -1,9 +1,16 @@
 import { expect, test, type Page } from "@playwright/test";
-import { docsPages } from "../apps/playground/components/docs/docs-pages";
 
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 430, height: 932 } });
 
-const pages = ["/", "/playground", "/changelog", ...docsPages.map(({ href }) => href)];
+/** The site's pages; the docs ones come from the docs menu. */
+async function sitePages(page: Page) {
+  await page.goto("/docs");
+  const docs = await page
+    .locator("aside a[href^='/docs']")
+    .evaluateAll((links) => links.map((link) => link.getAttribute("href")!));
+  expect(docs.length).toBeGreaterThan(20);
+  return ["/", "/playground", "/changelog", ...new Set(docs)];
+}
 
 /** Elements that stick out of the window sideways and that no scroll box holds. */
 const sticksOut = (page: Page) =>
@@ -38,7 +45,7 @@ for (const width of [430, 375, 320]) {
   test(`no page is wider than a ${width} px phone`, async ({ page }) => {
     test.slow();
     await page.setViewportSize({ width, height: 932 });
-    for (const path of pages) {
+    for (const path of await sitePages(page)) {
       await page.goto(path);
       expect.soft(await sticksOut(page), path).toEqual([]);
       expect.soft(await smallFields(page), path).toEqual([]);
