@@ -153,7 +153,10 @@ export default function DocsGettingStartedPage() {
             ["Touch and input methods", "Tested by emulation, not on real devices."],
             [
               "Version 0.x",
-              "Until 1.0, a minor version can change the API. The changelog is in the repository.",
+              <>
+                Until 1.0, a minor version can change the API. The{" "}
+                <Link href="/changelog">changelog</Link> lists what changed.
+              </>,
             ],
           ]}
         />
