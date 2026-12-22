@@ -149,19 +149,24 @@ describe("column virtualization", () => {
 });
 
 describe("keyboard and selection across unmounted columns", () => {
-  it("moves the active cell to a column that is not mounted and mounts it", () => {
-    renderGrid();
-    fireEvent.click(cellOf(0, 0));
-    press("ArrowRight", COUNT - 1);
-    const last = cellOf(0, COUNT - 1);
-    expect(last.getAttribute("aria-current")).toBe("true");
-    expect(last.getAttribute("aria-colindex")).toBe(String(COUNT));
-    expect(last.tabIndex).toBe(0);
-    expect(document.activeElement).toBe(last);
-    press("ArrowLeft", COUNT - 1);
-    expect(cellOf(0, 0).getAttribute("aria-current")).toBe("true");
-    expect(document.activeElement).toBe(cellOf(0, 0));
-  });
+  // 198 key presses, each a render: up to 5 s on a busy CI runner, the default limit.
+  it(
+    "moves the active cell to a column that is not mounted and mounts it",
+    { timeout: 20_000 },
+    () => {
+      renderGrid();
+      fireEvent.click(cellOf(0, 0));
+      press("ArrowRight", COUNT - 1);
+      const last = cellOf(0, COUNT - 1);
+      expect(last.getAttribute("aria-current")).toBe("true");
+      expect(last.getAttribute("aria-colindex")).toBe(String(COUNT));
+      expect(last.tabIndex).toBe(0);
+      expect(document.activeElement).toBe(last);
+      press("ArrowLeft", COUNT - 1);
+      expect(cellOf(0, 0).getAttribute("aria-current")).toBe("true");
+      expect(document.activeElement).toBe(cellOf(0, 0));
+    },
+  );
 
   it("steps through columns one by one past the mounted window", () => {
     renderGrid();
