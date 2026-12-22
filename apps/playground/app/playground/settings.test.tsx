@@ -109,11 +109,29 @@ describe("playground settings", () => {
     fireEvent.click(screen.getByRole("button", { name: "Email column options" }));
     expect(screen.queryByRole("button", { name: "Hide column" })).toBeNull();
 
-    fireEvent.click(screen.getByLabelText("Code for this setup"));
-    const code = screen.getByLabelText("Code for this setup", { selector: "pre" }).textContent;
+    fireEvent.click(screen.getByRole("button", { name: "Show code" }));
+    const code = screen.getByLabelText("Code for this setup").textContent;
     expect(code).toContain("hideable: false");
     expect(code).toContain("columnVirtualization={true}");
     expect(code).toContain("columnOverscan={1}");
+  });
+
+  it("shows the code in place of the table, and brings the table back as it was", () => {
+    open();
+    type(0, "Maya Draft");
+    fireEvent.click(screen.getByRole("button", { name: "Show code" }));
+    expect(screen.queryByRole("grid")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
+    expect(window.location.search).toBe("?code=1");
+
+    // The settings stay in reach, and the code follows them.
+    choose("Row height", "44 px");
+    expect(screen.getByLabelText("Code for this setup").textContent).toContain("rowHeight={44}");
+
+    fireEvent.click(screen.getByRole("button", { name: "Show table" }));
+    expect(screen.queryByLabelText("Code for this setup")).toBeNull();
+    expect(cellAt(0).textContent).toBe("Maya Draft");
+    expect(status()).toContain("1 changed cell");
   });
 
   it("hides the panels it is told to", () => {
@@ -126,8 +144,8 @@ describe("playground settings", () => {
 
   it("shows the code for the current setup", () => {
     open("?sortable=0&rowHeight=44&height=60vh");
-    fireEvent.click(screen.getByLabelText("Code for this setup"));
-    const code = screen.getByLabelText("Code for this setup", { selector: "pre" }).textContent;
+    fireEvent.click(screen.getByRole("button", { name: "Show code" }));
+    const code = screen.getByLabelText("Code for this setup").textContent;
     expect(code).toContain("sortable: false");
     expect(code).toContain("rowHeight={44}");
     expect(code).toContain(`height="60vh"`);

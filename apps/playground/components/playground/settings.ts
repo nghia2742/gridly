@@ -23,6 +23,7 @@ export interface PlaygroundSettings {
   // Panels.
   inspector: boolean;
   csv: boolean;
+  /** The code in place of the table. */
   code: boolean;
   // What the form pretends the server does.
   asyncEmail: boolean;

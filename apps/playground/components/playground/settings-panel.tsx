@@ -260,7 +260,6 @@ export function SettingsPanel({
       />
       <Toggle name="inspector" label="State inspector" settings={settings} onChange={onChange} />
       <Toggle name="csv" label="CSV import and export" settings={settings} onChange={onChange} />
-      <Toggle name="code" label="Code for this setup" settings={settings} onChange={onChange} />
     </>,
   ];
 

@@ -33,7 +33,7 @@ import {
 } from "@/components/demos/people";
 import { wait } from "@/components/demos/form-demo";
 import { LiveCodeBlock } from "@/components/docs/live-code-block";
-import { OpenInStackblitz } from "@/components/playground/open-in-stackblitz";
+import { CodeActions } from "@/components/playground/code-actions";
 import { playgroundCode } from "@/components/playground/playground-code";
 import { SettingsPanel } from "@/components/playground/settings-panel";
 import {
@@ -357,7 +357,8 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
     draft.current = data;
     const changed = form.changes.length;
     return (
-      <>
+      // Hidden, not removed, while the code shows: edits, scroll and selection stay.
+      <div hidden={settings.code} className="flex min-w-0 flex-col gap-2">
         {/* On phones each group is a row of its own, shared evenly by its buttons. */}
         <div className="flex flex-wrap items-center gap-2 px-2 pb-1">
           {settings.csv ? (
@@ -501,10 +502,7 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
             rowCount={data.length}
           />
         ) : null}
-        {settings.code ? (
-          <LiveCodeBlock title="Code for this setup" code={playgroundCode(settings)} />
-        ) : null}
-      </>
+      </div>
     );
   };
 
@@ -513,7 +511,15 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
       <SettingsDetails>
         <SettingsPanel settings={settings} onChange={changeSettings} />
       </SettingsDetails>
-      <OpenInStackblitz settings={settings} version={gridlyVersion} />
+      <CodeActions
+        settings={settings}
+        version={gridlyVersion}
+        showCode={settings.code}
+        onShowCodeChange={(code) => changeSettings({ code })}
+      />
+      {settings.code ? (
+        <LiveCodeBlock title="Code for this setup" code={playgroundCode(settings)} />
+      ) : null}
       <FormHost key={`form-${dataset}`} initialData={rows} columns={columns} onSubmit={save}>
         {body}
       </FormHost>
