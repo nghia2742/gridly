@@ -242,6 +242,53 @@ body:has(.home-page) {
   background-image: url("/home-cells-dark.svg");
 }
 
+/*
+ * Docs and changelog: faint cells in the top corners of the page, fading downwards. They show above
+ * the text and beside it; the text itself keeps a flat background.
+ */
+.cell-backdrop {
+  position: relative;
+  isolation: isolate;
+}
+
+.cell-backdrop::before,
+.cell-backdrop::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: -1;
+  width: min(100%, 1056px);
+  height: 480px;
+  background: linear-gradient(var(--primary) 20%, transparent);
+  mask: url("/corner-cells.svg") top right / 1056px 480px no-repeat;
+  opacity: 0.1;
+  pointer-events: none;
+}
+
+/* The same corner, mirrored. */
+.cell-backdrop::after {
+  right: auto;
+  left: 0;
+  transform: scaleX(-1);
+}
+
+.cell-backdrop-content {
+  background: var(--card);
+  box-shadow: 0 0 0 24px var(--card);
+}
+
+/* The version card above the docs menu, in the panel colour of the footer. */
+.version-card {
+  --cell-opacity: 0.18;
+  background: var(--brand);
+  color: var(--brand-foreground);
+}
+
+.version-card.cell-corner::before {
+  mask-size: 704px auto;
+}
+
 /* Cells in the top right corner of a home section, tinted by the section. */
 .cell-corner {
   position: relative;
