@@ -1,8 +1,25 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { AnnotatedSample } from "@/components/docs/annotated-sample";
 import { CodeBlock } from "@/components/docs/code-block";
-import { DemoCaption, DocsPage, DocsSection, DocsTable, Keys } from "@/components/docs/docs-page";
+import { Details } from "@/components/docs/details";
+import { DemoCaption, DocsPage, DocsSection, Keys } from "@/components/docs/docs-page";
+import {
+  GridSketch,
+  type GridSketchProps,
+  type SketchCellBox,
+  type SketchMark,
+} from "@/components/docs/grid-sketch";
+import { PictureList } from "@/components/docs/picture-list";
+import {
+  Badge,
+  CellInput,
+  CellMessage,
+  Chevron,
+  messageWidth,
+  SelectList,
+} from "@/components/docs/sketch-parts";
 import { DirectoryGridDemo } from "@/components/demos/directory-grid";
 
 export const metadata: Metadata = {
@@ -123,14 +140,135 @@ const contextTable = [
   ["column", "GridColumnMeta", "Column settings without renderers."],
 ];
 
+const nameStatus: GridSketchProps["columns"] = [
+  { label: "Name", width: 64 },
+  { label: "Status", width: 104 },
+];
+
+/** Two rows with badges; the second status can be left out for an open editor. */
+function StatusSketch({
+  second = "pending",
+  mark,
+  overlay,
+  pointer,
+}: {
+  second?: string | null;
+  mark?: SketchMark[];
+  overlay?: { height?: number; width?: number; draw: (cell: SketchCellBox) => ReactNode };
+  pointer?: GridSketchProps["pointer"];
+}) {
+  return (
+    <GridSketch
+      columns={nameStatus}
+      rows={[
+        ["Ada", ""],
+        ["Bo", { mark: mark ?? [] }],
+      ]}
+      overlay={{
+        ...overlay,
+        draw: (cell) => (
+          <>
+            <Badge box={cell(0, 1)} label="active" strong />
+            {second === null ? null : <Badge box={cell(1, 1)} label={second} />}
+            {overlay?.draw(cell)}
+          </>
+        ),
+      }}
+      {...(pointer ? { pointer } : {})}
+    />
+  );
+}
+
+const openEditor = {
+  height: 148,
+  draw: (cell: SketchCellBox) => (
+    <>
+      <Chevron box={cell(1, 1)} />
+      <SelectList box={cell(1, 1)} options={["active", "pending", "paused"]} current={2} />
+    </>
+  ),
+};
+
+const cellPictures = [
+  {
+    title: "cell draws it",
+    caption: "Your component, such as a badge.",
+    art: <StatusSketch />,
+  },
+  {
+    title: "renderEditor edits it",
+    caption: "Your control opens in the cell.",
+    art: <StatusSketch second={null} mark={["active"]} overlay={openEditor} />,
+  },
+];
+
+const lifeSteps = [
+  {
+    title: "Open",
+    caption: (
+      <>
+        Double-click, <Keys>F2</Keys>, typing or a second tap. The first control gets focus, unless
+        you focus another.
+      </>
+    ),
+    art: (
+      <StatusSketch
+        second={null}
+        mark={["active"]}
+        overlay={openEditor}
+        pointer={[1, 1, 0.75, 0.55]}
+      />
+    ),
+  },
+  {
+    title: "commit(value)",
+    caption: (
+      <>
+        A value that passes the <Link href="/docs/editing#validation-order">validation order</Link>{" "}
+        goes to the draft and the editor closes.
+      </>
+    ),
+    art: <StatusSketch second="paused" mark={["active", "changed"]} />,
+  },
+  {
+    title: "Invalid commit",
+    caption: (
+      <>
+        Nothing is written and the editor stays open. Gridly shows <code>error</code> with{" "}
+        <code>role=&quot;alert&quot;</code>.
+      </>
+    ),
+    art: (
+      <StatusSketch
+        second={null}
+        overlay={{
+          height: 108,
+          width: 64 + messageWidth("Choose a status"),
+          draw: (cell) => (
+            <>
+              <CellInput box={cell(1, 1)} value="gone" />
+              <CellMessage box={cell(1, 1)} text="Choose a status" />
+            </>
+          ),
+        }}
+      />
+    ),
+  },
+  {
+    title: "cancel()",
+    caption: "Closes without saving. Focus returns to the cell, as after commit.",
+    art: <StatusSketch mark={["active"]} />,
+  },
+];
+
 export default function CustomCellsDocsPage() {
   return (
     <DocsPage
       title="Custom cells and editors"
       lead={
         <>
-          Replace cell content with <code>cell</code> and the editor with <code>renderEditor</code>.
-          Gridly keeps focus, selection, keyboard handling and validation.
+          Draw cells with <code>cell</code> and edit them with <code>renderEditor</code>. Gridly
+          keeps focus, selection, keys and validation.
         </>
       }
     >
@@ -142,44 +280,46 @@ export default function CustomCellsDocsPage() {
       </DocsSection>
 
       <DocsSection title="Cell rendering">
+        <PictureList columns={2} items={cellPictures} />
         <p>
-          <code>cell</code> gets plain data and flags, never internal table instances. Its output
-          sits inside Gridly&apos;s <code>&lt;td&gt;</code>. Return a component element if you need
-          hooks.
+          <code>cell</code> gets plain data and flags, never table internals. Its output sits inside
+          Gridly&apos;s <code>&lt;td&gt;</code>. Return a component element if you need hooks.
         </p>
-        <div className="table-scroll table-stack">
-          <table>
-            <thead>
-              <tr>
-                <th>Cell context</th>
-                <th>Type</th>
-                <th>Meaning</th>
-              </tr>
-            </thead>
-            <tbody>
-              {contextTable.map(([name, type, meaning]) => (
-                <tr key={name}>
-                  <td>
-                    <code>{name}</code>
-                  </td>
-                  <td>
-                    <code>{type}</code>
-                  </td>
-                  <td>{meaning}</td>
+        <Details summary="Cell context fields">
+          <div className="table-scroll table-stack">
+            <table>
+              <thead>
+                <tr>
+                  <th>Cell context</th>
+                  <th>Type</th>
+                  <th>Meaning</th>
                 </tr>
-              ))}
-              <tr>
-                <td>
-                  <code>isActive</code> / <code>isSelected</code>
-                </td>
-                <td>
-                  <code>boolean</code>
-                </td>
-                <td>Focus and selection flags.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {contextTable.map(([name, type, meaning]) => (
+                  <tr key={name}>
+                    <td>
+                      <code>{name}</code>
+                    </td>
+                    <td>
+                      <code>{type}</code>
+                    </td>
+                    <td>{meaning}</td>
+                  </tr>
+                ))}
+                <tr>
+                  <td>
+                    <code>isActive</code> / <code>isSelected</code>
+                  </td>
+                  <td>
+                    <code>boolean</code>
+                  </td>
+                  <td>Focus and selection flags.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </Details>
       </DocsSection>
 
       <DocsSection title="Custom editor lifecycle">
@@ -188,44 +328,15 @@ export default function CustomCellsDocsPage() {
           editor. It gets the cell context without the flags, plus <code>error</code>,{" "}
           <code>commit</code> and <code>cancel</code>.
         </p>
-        <DocsTable
-          head={["Step", "What happens"]}
-          rows={[
-            [
-              "Open",
-              <>
-                Double-click, <Keys>F2</Keys>, typing or a second tap. Gridly focuses the first
-                control if your editor focuses none.
-              </>,
-            ],
-            [
-              "Keys and blur",
-              <>
-                Yours to handle: <Keys>Enter</Keys>, <Keys>Escape</Keys>, <Keys>Tab</Keys> and blur.
-                Grid shortcuts ignore keys from inside, portals too.
-              </>,
-            ],
-            [
-              <code key="valid">commit(value)</code>,
-              <>
-                Checks in <Link href="/docs/editing#validation-order">validation order</Link>. A
-                valid value goes to the draft and the editor closes.
-              </>,
-            ],
-            [
-              "Invalid commit",
-              <>
-                Nothing is written. The editor stays open, <code>error</code> holds the message,
-                shown with <code>role=&quot;alert&quot;</code>.
-              </>,
-            ],
-            [<code key="cancel">cancel()</code>, "Closes without saving."],
-            ["Closed", "Focus returns to the cell."],
-          ]}
-        />
+        <PictureList columns={2} ordered items={lifeSteps} />
+        <p>
+          <strong>Handle these yourself:</strong> <Keys>Enter</Keys>, <Keys>Escape</Keys>,{" "}
+          <Keys>Tab</Keys> and blur. Grid shortcuts ignore keys pressed inside the editor, portals
+          too.
+        </p>
         <CodeBlock title="columns.tsx" code={cellCode} />
         <p>
-          The editor has the cell&apos;s size; larger content overflows. Paste and fill skip it, so
+          The editor has the size of its cell; larger content overflows. Paste and fill skip it, so
           put rules in <code>validate</code> or <code>schema</code>. Built-in editors:{" "}
           <Link href="/docs/editing">Editing &amp; validation</Link> and{" "}
           <Link href="/docs/choice-editors">Select &amp; checkbox</Link>.
@@ -234,7 +345,8 @@ export default function CustomCellsDocsPage() {
 
       <DocsSection title="Example: a date editor">
         <p>
-          There is no built-in date editor yet. The <Link href="/playground">playground</Link>&apos;s Start date column uses this one.
+          There is no built-in date editor yet. The <Link href="/playground">playground</Link> uses
+          this one for Start date.
         </p>
         <AnnotatedSample title="date-editor.tsx" code={dateCode} notes={dateNotes} />
       </DocsSection>

@@ -1,4 +1,4 @@
-import { useId, type CSSProperties } from "react";
+import { useId, type CSSProperties, type ReactNode } from "react";
 
 /**
  * A small static drawing of a Gridly table for the docs. It is decoration: the
@@ -18,7 +18,9 @@ export type SketchMark =
   | "invalid"
   | "readonly"
   /** A cell of a column that is not mounted. */
-  | "unmounted";
+  | "unmounted"
+  /** A cell being checked: muted italic text. */
+  | "pending";
 
 export type SketchCell =
   | string
@@ -70,7 +72,17 @@ export interface GridSketchProps {
   view?: [from: number, to: number];
   /** An error under the table, one string for each line. */
   error?: string[];
+  /**
+   * A drawing of the page's own over the table, such as an open editor. `width`
+   * and `height` are how far it reaches from the table's top-left corner.
+   */
+  overlay?: { width?: number; height?: number; draw: (cell: SketchCellBox) => ReactNode };
 }
+
+export type SketchCellBox = (
+  row: number,
+  column: number,
+) => { x: number; y: number; width: number; height: number };
 
 const HEAD = 26;
 const ROW = 26;
@@ -113,6 +125,7 @@ export function GridSketch({
   menu,
   view,
   error,
+  overlay,
 }: GridSketchProps) {
   const id = useId();
   const widths = columns.map(({ hidden, width = WIDTH }) => (hidden ? SLIT : width));
@@ -170,6 +183,15 @@ export function GridSketch({
     above = Math.max(above, 3);
     reach(0, tableHeight + 4);
   }
+
+  reach(overlay?.width ?? 0, overlay?.height ?? 0);
+
+  const cellBox: SketchCellBox = (row, column) => ({
+    x: left(column),
+    y: top(row),
+    width: widthOf(column),
+    height: row < 0 ? HEAD : ROW,
+  });
 
   const errorTop = bottom + 6;
   const errorWidth = 168;
@@ -316,7 +338,11 @@ export function GridSketch({
                 value,
                 column,
                 y + ROW / 2,
-                has("readonly") ? { fill: "var(--muted-foreground)" } : undefined,
+                has("pending")
+                  ? { fill: "var(--muted-foreground)", fontStyle: "italic" }
+                  : has("readonly")
+                    ? { fill: "var(--muted-foreground)" }
+                    : undefined,
               )}
               {checked === undefined ? null : <Box x={x + 9} y={y + 7} checked={checked} />}
               {has("changed") ? (
@@ -474,6 +500,8 @@ export function GridSketch({
           style={{ fill: ACCENT, stroke: "var(--card)" }}
         />
       ) : null}
+
+      {overlay?.draw(cellBox)}
 
       {arrow ? <Arrow from={at(arrow.from)} to={at(arrow.to)} both={arrow.both} /> : null}
 
