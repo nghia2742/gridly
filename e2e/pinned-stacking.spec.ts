@@ -5,6 +5,9 @@ test.beforeEach(async ({ page }) => {
   await openPlayground(page);
   // The message ignores the pointer, which would also hide it from elementFromPoint.
   await page.addStyleTag({ content: ".gridly-cell-error { pointer-events: auto !important; }" });
+  // Rows start below the fold. A click scrolls them in, but WebKit stops at the
+  // edge of the window and leaves the message under the cell outside it.
+  await page.locator(".gridly-grid").evaluate((grid) => grid.scrollIntoView({ block: "center" }));
 });
 
 async function pinLeft(page: Page, name: string) {
@@ -28,7 +31,8 @@ const isOnTop = (target: Locator, x: number) =>
   target.evaluate((element, offset) => {
     const rect = element.getBoundingClientRect();
     const hit = document.elementFromPoint(rect.left + offset, rect.top + rect.height / 2);
-    return hit !== null && element.contains(hit);
+    if (hit === null) throw new Error("The point is outside the window");
+    return element.contains(hit);
   }, x);
 
 test("a cell with an error scrolls under a pinned column, and its message stays readable", async ({
