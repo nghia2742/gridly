@@ -114,7 +114,7 @@ export default function KeyboardDocsPage() {
               "On the header text: change sorting. On the dots: open the column menu.",
             ],
             [<Keys key="keys">Enter</Keys>, "In the filter or width field: apply the value."],
-            [<Keys key="keys">Escape</Keys>, "In the menu: close it and return to its button."],
+            [<Keys key="keys">Escape</Keys>, "In the menu: close it and return to its button. From All columns: go back first."],
           ]}
         />
         <p>

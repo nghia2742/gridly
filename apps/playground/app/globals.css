@@ -1285,3 +1285,35 @@ body:has(.home-page) {
     @apply font-sans;
   }
 }
+
+/* ---- Column menu drawing (components/docs/column-menu-sketch.tsx) ---- */
+
+/* What a grid root gives its menu: the type of the theme. */
+.column-menu-sketch {
+  display: flex;
+  justify-content: center;
+  color: var(--gridly-color-text);
+  font-family: var(--gridly-font-family);
+  font-size: var(--gridly-font-size);
+  line-height: var(--gridly-line-height);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* An input is drawn as a line of text. */
+.column-menu-sketch span.gridly-filter-input {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  height: 32px;
+}
+
+.column-menu-sketch .gridly-filter-input[data-empty="true"] {
+  color: var(--gridly-color-muted);
+}
+
+@media (pointer: coarse) {
+  .column-menu-sketch span.gridly-filter-input {
+    height: 44px;
+  }
+}

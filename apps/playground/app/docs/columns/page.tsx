@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Fragment } from "react";
 import Link from "next/link";
 import { CodeBlock } from "@/components/docs/code-block";
+import { ColumnMenuSketch } from "@/components/docs/column-menu-sketch";
 import { Details } from "@/components/docs/details";
 import { DemoCaption, DocsPage, DocsSection } from "@/components/docs/docs-page";
 import { GridSketch, type GridSketchProps } from "@/components/docs/grid-sketch";
@@ -73,19 +74,19 @@ const settings = [
   },
   {
     name: "Pin",
-    how: "Pin left, Pin right or Unpin in the menu.",
+    how: "Left, None or Right under Pin in the menu.",
     fields: ["pinnable"],
     fallback: "On. Nothing is pinned.",
   },
   {
     name: "Order",
-    how: "Drag a header with a mouse or pen, or use Move left and Move right in the menu.",
+    how: "Drag a header with a mouse or pen, or use the Move arrows in the menu.",
     fields: ["reorderable"],
     fallback: "On. The order of your columns.",
   },
   {
     name: "Hide",
-    how: "Hide column, or the Columns list in the menu.",
+    how: "Hide column, or All columns in the menu.",
     fields: ["hideable"],
     fallback: "On. All columns are shown.",
   },
@@ -112,18 +113,7 @@ const menuPicture = [
     title: "Column menu",
     caption: "The dots open it. Disallowed settings are left out.",
     wide: true,
-    art: (
-      <GridSketch
-        columns={[
-          { ...name, width: 84 },
-          { ...team, width: 84, dots: true },
-          { ...score, width: 84 },
-        ]}
-        rows={[...rows, ["Di", "QA", "64"], ["Eve", "Data", "81"]]}
-        menu={{ column: 1, items: ["Pin left", "Move right", "Hide column"] }}
-        pointer={[-1, 1, 0.88, 0.6]}
-      />
-    ),
+    art: <ColumnMenuSketch view="settings" />,
   },
 ];
 
@@ -230,22 +220,8 @@ const hidePictures = [
   },
   {
     title: "Bring it back",
-    caption: "Tick it in the Columns list. One always stays.",
-    art: (
-      <GridSketch
-        columns={[{ ...name, dots: true, width: 96 }, score]}
-        rows={[...rows.map(([a, , c]) => [a!, c!]), ["Di", "64"]]}
-        menu={{
-          column: 0,
-          items: [
-            { label: "Name", checked: true },
-            { label: "Team", checked: false },
-            { label: "Score", checked: true },
-          ],
-        }}
-        pointer={[1, 0, 0.55, 0.5]}
-      />
-    ),
+    caption: "Tick it under All columns. One always stays.",
+    art: <ColumnMenuSketch view="columns" />,
   },
 ];
 
@@ -359,8 +335,8 @@ export default function ColumnsDocsPage() {
           Use <code>defaultColumnVisibility</code>, such as <code>{"{ email: false }"}</code>; a
           column that is missing or <code>true</code> is shown. Arrow keys, selection, copy, paste
           and fill skip hidden columns, and a selected range that covered one shrinks. Going to an
-          error from the error list shows its column again. The Columns list has a checkbox for
-          every column, so a hidden one comes back without its header.
+          error from the error list shows its column again. All columns has a checkbox for every
+          column and a Show all button, so a hidden one comes back without its header.
         </Details>
       </DocsSection>
 
