@@ -9,90 +9,75 @@ export const metadata: Metadata = {
   description: "Sort from the header, filter from the column menu, and control both from your app.",
 };
 
-const code = `import { useState } from "react";
-import {
-  Grid,
-  type GridColumnDef,
-  type GridColumnFiltersState,
-  type GridSortingState,
-} from "@niano/gridly";
-
-type Member = { id: string; name: string; team: string; score: number };
-
-const columns: GridColumnDef<Member>[] = [
+const code = `const columns: GridColumnDef<Member>[] = [
   { id: "name", header: "Name", filterable: true },
   { id: "team", header: "Team", filterable: true, sortable: false },
   { id: "score", header: "Score" },
 ];
 
-export function MembersGrid({ rows }: { rows: Member[] }) {
-  const [sorting, setSorting] = useState<GridSortingState>([{ id: "score", desc: true }]);
-  const [columnFilters, setColumnFilters] = useState<GridColumnFiltersState>([]);
-
-  return (
-    <Grid
-      data={rows}
-      columns={columns}
-      getRowId={(row) => row.id}
-      sorting={sorting}
-      onSortingChange={setSorting}
-      columnFilters={columnFilters}
-      onColumnFiltersChange={setColumnFilters}
-    />
-  );
-}`;
+// Highest score first, showing only the Data team at the start.
+<Grid
+  data={rows}
+  columns={columns}
+  getRowId={(row) => row.id}
+  defaultSorting={[{ id: "score", desc: true }]}
+  defaultColumnFilters={[{ id: "team", value: "Data" }]}
+/>;`;
 
 export default function SortingFilteringDocsPage() {
   return (
     <DocsPage
       title="Sorting and filtering"
-      lead="Click a header to sort by that column, and filter from its menu. Both change only what the grid shows, never the order of your data."
+      lead="Click a header to sort, and filter from its menu. Both change what the grid shows, never the order of your data."
     >
       <DocsSection title="Try it">
         <DemoCaption>
-          Click Name or Score to sort. Open the dots on Name or Team to filter. The line below the
-          grid shows the state your app would receive.
+          Click Name or Score to sort, or open their dots to filter. The line below the grid shows
+          what your app receives.
         </DemoCaption>
         <DirectoryGridDemo showInspector />
       </DocsSection>
 
       <DocsSection title="Sorting">
         <p>
-          Every column can be sorted unless it has <code>sortable: false</code>. Clicking the header
-          goes through both directions and then back to unsorted; text starts ascending and numbers
-          start descending. The column menu sets a direction directly. Sorting by one column
-          replaces the previous one.
+          Columns sort unless they have <code>sortable: false</code>. Clicking goes through both
+          directions, then unsorted. Text starts ascending, numbers descending.
         </p>
+        <p>The menu sets a direction directly. Sorting by one column replaces the previous one.</p>
       </DocsSection>
 
       <DocsSection title="Filtering">
         <p>
-          Set <code>filterable: true</code> on a column to add a filter to its menu. It keeps rows
-          whose value contains the text, ignoring case, and works on numbers too. Filters on several
-          columns add up, and an icon in the header marks each filtered column. When no row is left,
+          <code>filterable: true</code> adds a filter to the column menu. It keeps rows whose value
+          contains the text, ignoring case, numbers included.
+        </p>
+        <p>
+          Filters on several columns add up, and a header icon marks each one. With no row left,
           the grid shows &quot;No matching rows&quot;.
         </p>
       </DocsSection>
 
       <DocsSection title="Row identity">
         <p>
-          Gridly follows rows by the ID from <code>getRowId</code>, not by position. After sorting,
-          the active cell and the corners of the selection stay on the same rows. If a filter hides
-          the row of the active cell, no cell is active. Edits, undo and <code>onSubmit</code>{" "}
-          always work on your full data, in its own order.
+          Gridly follows rows by the ID from <code>getRowId</code>, so the active cell and the
+          selection corners stay on their rows after sorting.
+        </p>
+        <p>
+          If a filter hides the active cell&apos;s row, no cell is active. Edits, undo and{" "}
+          <code>onSubmit</code> always use your full data, in its own order.
         </p>
       </DocsSection>
 
       <DocsSection title="Controlled and uncontrolled">
         <p>
-          By default the grid keeps this state itself. Set a starting point with{" "}
-          <code>defaultSorting</code> and <code>defaultColumnFilters</code>, or pass{" "}
-          <code>sorting</code> and <code>columnFilters</code> to keep it in your app:
+          The grid keeps this state itself. Set a starting point with <code>defaultSorting</code>{" "}
+          and <code>defaultColumnFilters</code>:
         </p>
         <CodeBlock title="members-grid.tsx" code={code} />
         <p>
-          Widths, pinning, order and visibility work the same way; see <Link href="/docs/columns">Columns</Link>
-          . The exact types are in the <Link href="/docs/api#state-types">API reference</Link>.
+          To hold it in your app, pass <code>sorting</code> and <code>columnFilters</code>, as in{" "}
+          <Link href="/docs/controlled-state#examples">Controlled state</Link>. The types are in the{" "}
+          <Link href="/docs/api#state-types">API reference</Link>.
         </p>
       </DocsSection>
     </DocsPage>
