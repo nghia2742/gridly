@@ -353,8 +353,8 @@ describe("editing without layout shift", () => {
     return screen
       .findByRole("alert")
       .then((alert) => {
-        expect(alert.style.position).toBe("absolute");
-        expect(alert.style.bottom).toBe("100%");
+        expect(alert.parentElement?.style.position).toBe("absolute");
+        expect(alert.parentElement?.style.bottom).toBe("100%");
       })
       .finally(() => measure.mockRestore());
   });
