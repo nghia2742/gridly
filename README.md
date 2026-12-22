@@ -11,7 +11,7 @@
 
 ![The Gridly home page: an editable grid of what Gridly can do, beside a checklist of its features](docs/assets/readme-hero.png)
 
-**[Try it live](https://gridly-beta.vercel.app/playground)** · **[Documentation](https://gridly-beta.vercel.app/docs)** · **[Compare with other grids](https://gridly-beta.vercel.app/docs/compare)**
+**[Try it live](https://gridly-beta.vercel.app/playground)** · **[Preview (develop)](https://gridly-git-develop-nghia2742s-projects.vercel.app/playground)** · **[Documentation](https://gridly-beta.vercel.app/docs)** · **[Compare with other grids](https://gridly-beta.vercel.app/docs/compare)**
 
 [![Gridly demo: sort, filter, edit, drag to fill and undo in a 10,000-row grid, then paste a block with errors, fix them from the error list and save](docs/assets/gridly-demo.gif)](docs/assets/gridly-demo.mp4)
 
