@@ -25,48 +25,58 @@ export default function AccessibilityDocsPage() {
     >
       <DocsSection title="Try it">
         <DemoCaption>
-          On a touch screen, tap a cell, then tap it again to edit it. With a keyboard, press{" "}
-          <Keys>Tab</Keys> until a cell has focus and move with the arrow keys.
+          On a touch screen, tap a cell, then tap it again to edit. With a keyboard, press{" "}
+          <Keys>Tab</Keys> to reach a cell, then use the arrow keys.
         </DemoCaption>
         <DirectoryGridDemo />
       </DocsSection>
 
       <DocsSection title="Name the grid">
         <p>
-          Give every grid a name with <code>aria-label</code> or <code>aria-labelledby</code>, so a
-          screen reader can tell several on a page apart. Gridly adds no default name. When both are
-          set, <code>aria-labelledby</code> wins.
+          Name every grid, so screen readers can tell grids apart. Gridly adds no default name, and{" "}
+          <code>aria-labelledby</code> wins over <code>aria-label</code>.
         </p>
         <CodeBlock title="named-grid.tsx" code={nameCode} />
       </DocsSection>
 
       <DocsSection title="What screen readers get">
-        <ul>
-          <li>
-            The table is a <code>grid</code> with the full number of rows, and each row has its real
-            position, although only the visible ones are in the page. Virtualized columns work the
-            same way.
-          </li>
-          <li>
-            Selected cells have <code>aria-selected</code>, sorted headers <code>aria-sort</code>.
-          </li>
-          <li>
-            An invalid cell has <code>aria-invalid</code> and, while active, is described by its
-            message. A cell being checked on a server has <code>aria-busy</code>.
-          </li>
-          <li>
-            Error counts and clipboard problems are announced. In the error list every entry is a
-            button that moves focus to its cell.
-          </li>
-          <li>
-            Among the cells there is one tab stop, so <Keys>Tab</Keys> does not walk through thousands
-            of them. All keys are in <Link href="/docs/keyboard">Keyboard shortcuts</Link>.
-          </li>
-        </ul>
+        <DocsTable
+          head={["Part", "What they get"]}
+          rows={[
+            [
+              "Table",
+              <>
+                A <code>grid</code> with the full row count, virtualized columns counted too.
+              </>,
+            ],
+            ["Row", "Its real position, although only visible rows are in the page."],
+            ["Selected cell", <code key="selected">aria-selected</code>],
+            ["Sorted header", <code key="sort">aria-sort</code>],
+            [
+              "Invalid cell",
+              <>
+                <code>aria-invalid</code>, and its message while the cell is active.
+              </>,
+            ],
+            ["Cell being checked on a server", <code key="busy">aria-busy</code>],
+            ["Error counts and clipboard problems", "An announcement."],
+            ["Error list entry", "A button that moves focus to its cell."],
+            [
+              <Keys key="tab">Tab</Keys>,
+              <>
+                One tab stop among the cells. See{" "}
+                <Link href="/docs/keyboard">all keys</Link>.
+              </>,
+            ],
+          ]}
+        />
         <p>
-          Changed and invalid cells are marked by shape as well as color, and the default colors keep
-          text readable in both <Link href="/docs/theming">light and dark mode</Link>. In your own{" "}
-          <Link href="/docs/custom-cells">cells and editors</Link>, labels and focus are up to you.
+          Changed and invalid cells are marked by shape as well as color. The default colors keep
+          text readable in <Link href="/docs/theming#light-and-dark-mode">light and dark mode</Link>.
+        </p>
+        <p>
+          In your own <Link href="/docs/custom-cells">cells and editors</Link>, labels and focus are
+          up to you.
         </p>
       </DocsSection>
 
@@ -74,42 +84,45 @@ export default function AccessibilityDocsPage() {
         <DocsTable
           head={["Gesture", "What it does"]}
           rows={[
-            ["Tap", "Select a cell. On a read-only cell it never opens an editor."],
+            ["Tap", "Selects a cell. A read-only cell never opens an editor."],
             [
               "Tap the active cell, or double-tap",
-              "Open its editor. A checkbox cell toggles instead.",
+              "Opens its editor. A checkbox cell toggles instead.",
             ],
-            ["Swipe", "Scroll, without selecting anything."],
-            [
-              "Press and hold, then drag",
-              "Select a range. Near an edge the grid scrolls along.",
-            ],
-            ["Drag the fill handle", "Fill, as with a mouse."],
-            ["Drag the edge of a header", "Resize the column."],
+            ["Swipe", "Scrolls, without selecting."],
+            ["Press and hold, then drag", "Selects a range. The grid scrolls near an edge."],
+            ["Drag the fill handle", "Fills, as with a mouse."],
+            ["Drag the edge of a header", "Resizes the column."],
           ]}
         />
         <p>
-          On touch screens the stylesheet makes rows at least 44 px high and the handles easier to
-          hit. Headers cannot be dragged to a new place by touch: use Move left and Move right in the{" "}
-          <Link href="/docs/columns">column menu</Link>. To change a range, press and hold again.
+          The stylesheet makes rows at least 44 px high and handles easier to hit on touch screens.
+          To change a range, press and hold again.
+        </p>
+        <p>
+          Headers cannot be dragged by touch: move columns from the{" "}
+          <Link href="/docs/columns#order">column menu</Link>.
         </p>
       </DocsSection>
 
       <DocsSection title="Input methods">
         <p>
-          Typing on a cell opens its editor, also when the first key starts a composition, as with
-          Vietnamese Telex, Japanese or Chinese. The <Keys>Enter</Keys> that confirms composed text
-          does not save the cell, and <Keys>Escape</Keys> cancels only the composition; the next{" "}
-          <Keys>Enter</Keys> saves.
+          Typing on a cell opens its editor, also with Vietnamese Telex, Japanese or Chinese input.
+        </p>
+        <p>
+          The <Keys>Enter</Keys> that confirms composed text does not save; the next one does.{" "}
+          <Keys>Escape</Keys> cancels only the composition.
         </p>
       </DocsSection>
 
       <DocsSection title="What is not tested">
         <p>
           Touch and composition are tested with Chromium&apos;s emulation, not with real phones,
-          tablets, on-screen keyboards or input methods, and no screen reader is part of the
-          automated tests. If something does not work on your device, please open an issue with the
-          device, system and browser.
+          tablets, on-screen keyboards or input methods.
+        </p>
+        <p>
+          No screen reader is part of the automated tests. If something fails on your device, please
+          open an issue with the device, system and browser.
         </p>
       </DocsSection>
     </DocsPage>
