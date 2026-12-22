@@ -26,15 +26,15 @@ Follow these steps for every release. Run every command from the repository root
 - [ ] Update [`API.md`](API.md) for any changed public API, and the README's supported environments and known limitations.
 - [ ] Update the version-specific texts: the Gridly cell of the "Maturity" row and the "It is new" item in `apps/playground/app/docs/compare/page.tsx`.
 - [ ] Open a pull request against `develop` with these changes and merge it after review.
-- [ ] Merge `develop` into `main` right before publishing. The documentation site deploys from `main`, so merging earlier shows readers features npm does not have yet.
 
 ## 4. Publish
 
 The [`publish`](../.github/workflows/publish.yml) workflow runs all of `ci` again on the chosen commit, packs the three packages and publishes them to npm.
 
 - [ ] First time only: set up trusted publishing (below).
-- [ ] On GitHub, open **Actions → publish → Run workflow**, choose `main` and keep **Dry run** checked. In the `publish` job, check the version and the file lists.
-- [ ] Run it again on `main` with **Dry run** unchecked. This cannot be undone. If it stops halfway, run it again: versions already on npm are skipped.
+- [ ] On GitHub, open **Actions → publish → Run workflow**, choose `develop` and keep **Dry run** checked. In the `publish` job, check the version and the file lists.
+- [ ] Merge `develop` into `main` right before publishing. The documentation site deploys from `main`, so merging earlier shows readers features npm does not have yet.
+- [ ] Run the workflow again on `main` with **Dry run** unchecked. This cannot be undone. If it stops halfway, run it again: versions already on npm are skipped.
 - [ ] Tag the commit `vX.Y.Z` and push the tag.
 - [ ] Create a GitHub release from the tag, with the changelog entry as its notes.
 
