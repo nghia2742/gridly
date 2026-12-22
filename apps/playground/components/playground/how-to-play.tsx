@@ -139,7 +139,7 @@ const groups: Array<{ id: string; label: string; steps: Step[] }> = [
       {
         id: "restore",
         title: "Hide it, then bring it back",
-        text: "The Columns list in any menu shows it again.",
+        text: "All columns in any menu shows it again.",
         art: table("", "", { columns: [columns[0]!, { label: "Score", hidden: true }] }),
       },
     ],

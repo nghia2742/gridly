@@ -374,7 +374,7 @@ export function ColumnMenu({
                 {(
                   [
                     ["left", "Left", "Pin left"],
-                    [null, "None", "Unpin"],
+                    [null, "None", "None (unpin)"],
                     ["right", "Right", "Pin right"],
                   ] as const
                 ).map(([side, text, label]) => (

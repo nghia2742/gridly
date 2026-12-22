@@ -25,7 +25,7 @@ describe("columns demo checklist", () => {
     expect(status()).toBe("0 of 3 done.");
 
     openMenu("Name");
-    fireEvent.click(screen.getByRole("button", { name: "Unpin" }));
+    fireEvent.click(screen.getByRole("button", { name: "None (unpin)" }));
     expect(status()).toBe("0 of 3 done.");
 
     openMenu("Email");

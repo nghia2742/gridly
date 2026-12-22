@@ -115,8 +115,10 @@ describe("how to play", () => {
     expect(ticked()).not.toContain("3. Hide it, then bring it back");
 
     options("Role");
+    fireEvent.click(screen.getByRole("button", { name: /^All columns/ }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Email" }));
     expect(ticked()).toContain("3. Hide it, then bring it back");
+    fireEvent.click(screen.getByRole("button", { name: "Back from all columns" }));
     fireEvent.click(screen.getByRole("button", { name: "Pin left" }));
     expect(ticked()).toContain("2. Pin or drag a column");
   });

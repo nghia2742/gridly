@@ -107,7 +107,7 @@ describe("column menu", () => {
     const onColumnPinningChange = vi.fn();
     render(<Example onColumnPinningChange={onColumnPinningChange} />);
     fireEvent.click(menuButton("Team"));
-    const none = screen.getByRole("button", { name: "Unpin" });
+    const none = screen.getByRole("button", { name: "None (unpin)" });
     expect(none.getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(none);
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -172,9 +172,9 @@ describe("column pinning", () => {
     expect(shadows.map((shadow) => shadow.dataset.edge)).toEqual(["right", "left"]);
     chooseInMenu("Team", "Pin left");
     expect(document.querySelector(".gridly-pin-shadow")).toBeNull();
-    chooseInMenu("Team", "Unpin");
+    chooseInMenu("Team", "None (unpin)");
 
-    chooseInMenu("Score", "Unpin");
+    chooseInMenu("Score", "None (unpin)");
     expect(headers()).toEqual(["Team", "Score", "Name"]);
   });
 

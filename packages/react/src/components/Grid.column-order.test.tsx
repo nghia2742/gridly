@@ -96,7 +96,7 @@ describe("column order state", () => {
     render(<Example defaultColumnOrder={["city", "score", "team", "name"]} />);
     chooseInMenu("Team", "Pin left");
     expect(headers()).toEqual(["Team", "City", "Score", "Name"]);
-    chooseInMenu("Team", "Unpin");
+    chooseInMenu("Team", "None (unpin)");
     expect(headers()).toEqual(["City", "Score", "Team", "Name"]);
   });
 });
