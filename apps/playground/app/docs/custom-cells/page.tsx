@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AnnotatedSample } from "@/components/docs/annotated-sample";
 import { CodeBlock } from "@/components/docs/code-block";
-import { DemoCaption, DocsPage, DocsSection, Keys } from "@/components/docs/docs-page";
+import { DemoCaption, DocsPage, DocsSection, DocsTable, Keys } from "@/components/docs/docs-page";
 import { DirectoryGridDemo } from "@/components/demos/directory-grid";
 
 export const metadata: Metadata = {
@@ -22,7 +23,9 @@ const columns: GridColumnDef<Member>[] = [
     header: "Status",
     editable: true,
     validate: (value) =>
-      statuses.includes(value as (typeof statuses)[number]) ? null : "Choose a status",
+      statuses.includes(value as (typeof statuses)[number])
+        ? null
+        : "Choose a status",
     cell: ({ value, rowId, isActive, isSelected }) => (
       <StatusBadge
         value={String(value)}
@@ -48,7 +51,9 @@ import type { GridColumnDef, GridEditorContext } from "@niano/gridly";
 
 type Member = { id: string; startDate: string }; // "2026-12-21"
 
-function DateEditor({ value, commit, cancel }: GridEditorContext<Member>) {
+type Editor = GridEditorContext<Member>;
+
+function DateEditor({ value, commit, cancel }: Editor) {
   const closed = useRef(false);
   return (
     <input
@@ -80,39 +85,67 @@ const columns: GridColumnDef<Member>[] = [
     editable: true,
     // Also checks pasted text, which never opens the editor.
     validate: (value) =>
-      /^\\d{4}-\\d{2}-\\d{2}$/.test(String(value)) ? null : "Enter a date as YYYY-MM-DD",
+      /^\\d{4}-\\d{2}-\\d{2}$/.test(String(value))
+        ? null
+        : "Enter a date as YYYY-MM-DD",
     renderEditor: (editor) => <DateEditor {...editor} />,
   },
 ];`;
 
+const dateNotes = [
+  {
+    title: "Save on Enter",
+    body: "commit(value) runs the column's rules.",
+    at: 'if (event.key === "Enter")',
+  },
+  {
+    title: "Cancel on Escape",
+    body: "The ref stops the blur that follows from saving.",
+    at: ['if (event.key === "Escape")', "cancel();"] as [string, string],
+  },
+  {
+    title: "Save on blur",
+    body: "An incomplete date cancels.",
+    at: ["onBlur=", "else commit("] as [string, string],
+  },
+  {
+    title: "Check pasted text",
+    body: "Paste never opens the editor.",
+    at: ["// Also checks pasted text", ': "Enter a date'] as [string, string],
+  },
+];
+
 const contextTable = [
-  ["value", "unknown", "Raw value from the row data."],
-  ["row", "TData", "Typed row data for the current row."],
-  ["rowId", "string", "Stable row ID resolved by getRowId or the default."],
+  ["value", "unknown", "Raw value from the row."],
+  ["row", "TData", "The typed row."],
+  ["rowId", "string", "Stable row ID, from getRowId."],
   ["columnId", "string", "Stable column ID."],
-  ["column", "GridColumnMeta", "Non-renderer column metadata."],
+  ["column", "GridColumnMeta", "Column settings without renderers."],
 ];
 
 export default function CustomCellsDocsPage() {
   return (
     <DocsPage
       title="Custom cells and editors"
-      lead="Replace cell content with cell and the editing control with renderEditor while Gridly keeps the td semantics, focus, selection, keyboard handling, validation and immutable data boundary."
+      lead={
+        <>
+          Replace cell content with <code>cell</code> and the editor with <code>renderEditor</code>.
+          Gridly keeps focus, selection, keyboard handling and validation.
+        </>
+      }
     >
       <DocsSection title="Try it">
         <DemoCaption>
-          Double-click a Status cell. The badge is a custom cell and the menu a custom editor, both
-          built with shadcn/ui in this site. Gridly itself does not depend on shadcn/ui or Tailwind.
+          Double-click Status: a custom badge and menu. Gridly needs no shadcn/ui or Tailwind.
         </DemoCaption>
         <DirectoryGridDemo />
       </DocsSection>
 
       <DocsSection title="Cell rendering">
         <p>
-          A column&apos;s <code>cell</code> render function receives plain data and state flags; no
-          internal stores or table instances are exposed. Returned nodes render inside Gridly&apos;s{" "}
-          <code>&lt;td&gt;</code>, so selection and focus handlers stay on the cell. Return a
-          component element from the render function when you need hooks.
+          <code>cell</code> gets plain data and flags, never internal table instances. Its output
+          sits inside Gridly&apos;s <code>&lt;td&gt;</code>. Return a component element if you need
+          hooks.
         </p>
         <div className="table-scroll table-stack">
           <table>
@@ -142,7 +175,7 @@ export default function CustomCellsDocsPage() {
                 <td>
                   <code>boolean</code>
                 </td>
-                <td>Current focus and selection flags for the cell.</td>
+                <td>Focus and selection flags.</td>
               </tr>
             </tbody>
           </table>
@@ -151,49 +184,59 @@ export default function CustomCellsDocsPage() {
 
       <DocsSection title="Custom editor lifecycle">
         <p>
-          <code>renderEditor</code> mounts only for columns with <code>editable: true</code>, after
-          a double-click, <Keys>F2</Keys>, typing on the cell or a second tap, and takes precedence over the built-in editor kind. The
-          editor receives an initial <code>value</code>, typed <code>row</code>, stable IDs,{" "}
-          <code>column</code>, current validation <code>error</code>, and explicit{" "}
-          <code>commit(value)</code> / <code>cancel()</code> callbacks.
+          <code>renderEditor</code> needs <code>editable: true</code> and replaces the built-in
+          editor. It gets the cell context without the flags, plus <code>error</code>,{" "}
+          <code>commit</code> and <code>cancel</code>.
         </p>
-        <ul>
-          <li>
-            <code>commit(value)</code> validates through <code>validate</code>, <code>schema</code>,
-            then the default; a valid value is written to the form draft and the editor
-            closes.
-          </li>
-          <li>
-            An invalid commit keeps the editor open, exposes the message through <code>error</code>,
-            and renders an accessible <code>role=&quot;alert&quot;</code> message.{" "}
-            Nothing is written to the draft.
-          </li>
-          <li>
-            <code>cancel()</code> closes without committing. The custom editor owns Enter, Escape,
-            Tab, blur and focus behavior inside its control. If it does not take focus itself,
-            Gridly focuses its first control, and returns focus to the cell when it closes.
-          </li>
-          <li>
-            Grid shortcuts ignore keydown events from inside a custom editor, including React
-            portals such as a shadcn Select menu.
-          </li>
-        </ul>
+        <DocsTable
+          head={["Step", "What happens"]}
+          rows={[
+            [
+              "Open",
+              <>
+                Double-click, <Keys>F2</Keys>, typing or a second tap. Gridly focuses the first
+                control if your editor focuses none.
+              </>,
+            ],
+            [
+              "Keys and blur",
+              <>
+                Yours to handle: <Keys>Enter</Keys>, <Keys>Escape</Keys>, <Keys>Tab</Keys> and blur.
+                Grid shortcuts ignore keys from inside, portals too.
+              </>,
+            ],
+            [
+              <code key="valid">commit(value)</code>,
+              <>
+                Checks in <Link href="/docs/editing#validation-order">validation order</Link>. A
+                valid value goes to the draft and the editor closes.
+              </>,
+            ],
+            [
+              "Invalid commit",
+              <>
+                Nothing is written. The editor stays open, <code>error</code> holds the message,
+                shown with <code>role=&quot;alert&quot;</code>.
+              </>,
+            ],
+            [<code key="cancel">cancel()</code>, "Closes without saving."],
+            ["Closed", "Focus returns to the cell."],
+          ]}
+        />
         <CodeBlock title="columns.tsx" code={cellCode} />
         <p>
-          The editor gets the size of its cell; anything larger overflows it. Paste and fill do not
-          open the editor, so put the rules in <code>validate</code> or <code>schema</code> and not
-          only in the control. <Link href="/docs/editing">Editing &amp; validation</Link> and{" "}
-          <Link href="/docs/choice-editors">Select &amp; checkbox</Link> cover the built-in
-          editors.
+          The editor has the cell&apos;s size; larger content overflows. Paste and fill skip it, so
+          put rules in <code>validate</code> or <code>schema</code>. Built-in editors:{" "}
+          <Link href="/docs/editing">Editing &amp; validation</Link> and{" "}
+          <Link href="/docs/choice-editors">Select &amp; checkbox</Link>.
         </p>
       </DocsSection>
 
       <DocsSection title="Example: a date editor">
         <p>
-          Gridly has no built-in date editor yet. The browser&apos;s own date input makes a small
-          one; the Start date column of the <Link href="/playground">playground</Link> uses it.
+          There is no built-in date editor yet. The <Link href="/playground">playground</Link>&apos;s Start date column uses this one.
         </p>
-        <CodeBlock title="date-editor.tsx" code={dateCode} />
+        <AnnotatedSample title="date-editor.tsx" code={dateCode} notes={dateNotes} />
       </DocsSection>
     </DocsPage>
   );
