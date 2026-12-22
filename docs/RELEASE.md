@@ -44,6 +44,23 @@ Follow these steps for every release. Run every command from the repository root
 
 Delete this section after the release.
 
+**Remind the owner of these before starting the release:**
+
+- [ ] The owner gives the command for each step that others can see: version bump, `develop` into `main`, npm publish, tag, GitHub release. A publish to npm cannot be undone.
+- [ ] Merge `develop` into `main` and publish to npm together. The docs describe 0.2.0, and the StackBlitz links in the README point at `main`.
+- [ ] Run `pnpm perf` and compare with [`performance.md`](performance.md).
+- [ ] Review pull request #117 (from an outside contributor, for issue #111). It targets `main`; change it to `develop`.
+- [ ] Check whether issue #108 (IME test) is already covered by `e2e/ime.spec.ts`.
+
+**Record a new demo video:**
+
+- [ ] The current one predates 0.2.0. Ideas for what to add: the select and checkbox editors, hiding a column, the Undo and Redo buttons. The scenes are in `e2e/demo/demo.spec.ts`.
+- [ ] `pnpm build`, `pnpm demo:video`, then `pnpm demo:convert` (needs ffmpeg). This replaces `gridly-demo.webm`, `.mp4` and `.gif` in `docs/assets/`.
+- [ ] Keep the GIF small (now 10.3 MB): each new version stays in the git history, so commit only the final take.
+- [ ] Update the alt text of the GIF in the README if the scenes change.
+
+**Other items:**
+
 - [ ] README: drop "(`height` is new in 0.2.0)" from the features, or keep it until most readers are on 0.2.0.
 - [ ] Changelog: Zod became an optional peer dependency, so say in the release notes that apps using `schema` must install `zod`.
 - [ ] `examples/stackblitz`: use `height`, a `select` column and a `checkbox` column.
