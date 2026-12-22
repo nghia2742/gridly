@@ -216,7 +216,8 @@ export default function ChoiceEditorsDocsPage() {
       <DocsSection title="Columns">
         <p>
           Set <code>editor</code> to <code>&quot;select&quot;</code> with <code>options</code>, or
-          to <code>&quot;checkbox&quot;</code>, on an <code>editable</code> column.
+          to <code>&quot;checkbox&quot;</code>, on an <code>editable</code> column. All the{" "}
+          <Link href="/docs/cell-types">cell types</Link> are side by side on one page.
         </p>
         <PictureList columns={2} items={cellPictures} />
         <CodeBlock title="columns.tsx" code={taskColumnsCode} />
