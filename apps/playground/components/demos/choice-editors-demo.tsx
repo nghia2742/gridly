@@ -69,6 +69,8 @@ export function ChoiceEditorsDemo() {
         aria-label="Task list"
         className="demo-grid"
         actions={false}
+        // Room for the five rows and an open list, without a large empty area.
+        height={280}
       />
     </div>
   );

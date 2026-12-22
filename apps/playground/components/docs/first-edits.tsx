@@ -2,67 +2,24 @@
 
 import Link from "next/link";
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { Grid, useGridForm, type CellAddress } from "@niano/gridly";
 import {
-  Grid,
-  useGridForm,
-  type CellAddress,
-  type GridCellSelectionState,
-  type GridColumnDef,
-} from "@niano/gridly";
+  getMemberId,
+  memberColumns,
+  members,
+  startAt,
+  type Member,
+} from "@/components/docs/demo-members";
 import { Keys } from "@/components/docs/docs-page";
+import { shortcutOf } from "@/components/docs/gestures";
 import { TaskChecklist, type ChecklistTask } from "@/components/docs/task-checklist";
+import { TourLayout } from "@/components/docs/tour-layout";
 import { LineIcon } from "@/components/line-icon";
 import { Button } from "@/components/ui/button";
 
-type Member = { id: string; name: string; team: string; score: number };
-
-const members: Member[] = [
-  { id: "m1", name: "Maya Chen", team: "Design systems", score: 92 },
-  { id: "m2", name: "Jon Bell", team: "Platform", score: 78 },
-  { id: "m3", name: "Priya Shah", team: "Data", score: 88 },
-  { id: "m4", name: "Luca Rossi", team: "Platform", score: 64 },
-  { id: "m5", name: "Noor Haddad", team: "Product", score: 81 },
-  { id: "m6", name: "Sam Okafor", team: "Design systems", score: 73 },
-  { id: "m7", name: "Elena Voss", team: "Data", score: 95 },
-  { id: "m8", name: "Theo Martin", team: "Product", score: 69 },
-];
-
 const SAMPLE_SCORES = ["71", "84", "90"];
 
-const columns: GridColumnDef<Member>[] = [
-  {
-    id: "name",
-    header: "Name",
-    icon: <LineIcon name="person" />,
-    width: 150,
-    editable: true,
-    filterable: true,
-  },
-  {
-    id: "team",
-    header: "Team",
-    icon: <LineIcon name="team" />,
-    width: 150,
-    editable: true,
-    filterable: true,
-  },
-  {
-    id: "score",
-    header: "Score",
-    icon: <LineIcon name="score" />,
-    width: 120,
-    editable: true,
-    editor: "number",
-    cell: ({ value }) => <span className="block text-right tabular-nums">{String(value)}</span>,
-  },
-];
-
-const getRowId = (row: Member) => row.id;
-
-const firstScore: CellAddress = { rowId: "m1", columnId: "score" };
-const firstScoreSelected: GridCellSelectionState = [
-  { anchorRowId: "m1", anchorColumnId: "score", focusRowId: "m1", focusColumnId: "score" },
-];
+const { cell: firstScore, selection: firstScoreSelected } = startAt("m1", "score");
 
 type Task = "edit" | "fill" | "paste" | "undo";
 
@@ -99,7 +56,7 @@ const TASKS: ChecklistTask<Task>[] = [
 
 /** A live grid with four things to do; each one ticks when the reader does it. */
 export function FirstEdits() {
-  const form = useGridForm({ initialData: members, columns, getRowId });
+  const form = useGridForm({ initialData: members, columns: memberColumns, getRowId: getMemberId });
   const [activeCell, setActiveCell] = useState<CellAddress | null>(firstScore);
   const [selection, setSelection] = useState(firstScoreSelected);
   const [done, setDone] = useState<ReadonlySet<Task>>(new Set());
@@ -110,11 +67,10 @@ export function FirstEdits() {
   const finish = (task: Task) => setDone((tasks) => new Set(tasks).add(task));
 
   const handleKey = (event: KeyboardEvent) => {
-    const key = event.key.toLowerCase();
-    const command = event.ctrlKey || event.metaKey;
-    if (command && key === "z" && !event.shiftKey) gesture.current = "undo";
+    const shortcut = shortcutOf(event);
+    if (shortcut === "undo") gesture.current = "undo";
     // Redo and cut change cells too, but are not one of the tasks.
-    else if (command && ["z", "y", "x"].includes(key)) gesture.current = "other";
+    else if (shortcut === "redo" || shortcut === "cut") gesture.current = "other";
     else gesture.current = "edit";
   };
 
@@ -159,8 +115,8 @@ export function FirstEdits() {
   const next = TASKS.find((task) => !done.has(task.id));
 
   return (
-    <div className="@container mt-2">
-      <div className="grid items-start gap-x-6 gap-y-4 @3xl:grid-cols-[260px_minmax(0,1fr)]">
+    <TourLayout
+      checklist={
         <TaskChecklist
           tasks={TASKS.map((task) =>
             task.id === "paste"
@@ -193,37 +149,39 @@ export function FirstEdits() {
             </>
           }
         />
-        <div className="flex min-w-0 flex-col gap-2">
-          <div
-            data-ui
-            className="site-ui-fragment min-w-0 bg-background p-2"
-            onKeyDownCapture={handleKey}
-            onPointerDownCapture={handlePointer}
-            onPasteCapture={() => (gesture.current = "paste")}
-          >
-            <Grid<Member>
-              {...form.gridProps}
-              onDataChange={handleDataChange}
-              aria-label="Member scores"
-              className="demo-grid"
-              height={300}
-              activeCell={activeCell}
-              onActiveCellChange={setActiveCell}
-              cellSelection={selection}
-              onCellSelectionChange={setSelection}
-            />
-          </div>
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button type="button" variant="secondary" disabled={!form.canUndo} onClick={undo}>
-              <LineIcon name="undo" />
-              Undo
-            </Button>
-            <Button type="button" variant="secondary" onClick={reset}>
-              Start over
-            </Button>
-          </div>
+      }
+      grid={
+        <div
+          data-ui
+          className="site-ui-fragment min-w-0 bg-background p-2"
+          onKeyDownCapture={handleKey}
+          onPointerDownCapture={handlePointer}
+          onPasteCapture={() => (gesture.current = "paste")}
+        >
+          <Grid<Member>
+            {...form.gridProps}
+            onDataChange={handleDataChange}
+            aria-label="Member scores"
+            className="demo-grid"
+            height={300}
+            activeCell={activeCell}
+            onActiveCellChange={setActiveCell}
+            cellSelection={selection}
+            onCellSelectionChange={setSelection}
+          />
         </div>
-      </div>
-    </div>
+      }
+      actions={
+        <>
+          <Button type="button" variant="secondary" disabled={!form.canUndo} onClick={undo}>
+            <LineIcon name="undo" />
+            Undo
+          </Button>
+          <Button type="button" variant="secondary" onClick={reset}>
+            Start over
+          </Button>
+        </>
+      }
+    />
   );
 }

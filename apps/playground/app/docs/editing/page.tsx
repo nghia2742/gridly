@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CodeBlock } from "@/components/docs/code-block";
-import { DemoCaption, DocsPage, DocsSection, Keys } from "@/components/docs/docs-page";
+import { DemoCaption, DocsPage, DocsSection, DocsTable, Keys } from "@/components/docs/docs-page";
 import { DirectoryGridDemo } from "@/components/demos/directory-grid";
 
 export const metadata: Metadata = {
@@ -46,29 +46,26 @@ export default function EditingDocsPage() {
   return (
     <DocsPage
       title="Editing and validation"
-      lead="Edit cells in place with the built-in text, number, select and checkbox editors. Every value is checked first. An invalid one stays in its cell as an error, and Save is blocked until it is fixed."
+      lead="Edit cells in place with text, number, select and checkbox editors. An invalid value stays in its cell as an error and blocks Save."
     >
       <DocsSection title="Try it">
         <DemoCaption>
-          Double-click a cell or press <Keys>F2</Keys> on it. Try a name with one letter to see a
-          validation message. Status uses a custom editor.
+          Double-click a cell or press <Keys>F2</Keys>. Try a one-letter name.
         </DemoCaption>
         <DirectoryGridDemo />
       </DocsSection>
 
       <DocsSection title="Column editors">
         <p>
-          Set <code>editable: true</code> on each column that may change. The same setting allows
-          cut, paste and fill in that column. Double-clicking a cell, or pressing <Keys>F2</Keys> on
-          it, opens one editor inside that cell. Typing on a cell opens it too and replaces the
-          value; on a touch screen, tap the active cell again.
+          <code>editable: true</code> lets a column change, also by cut, paste and fill. Open an
+          editor with a double-click, <Keys>F2</Keys> or, on a touch screen, a second tap. Typing
+          opens text and number editors and replaces the value.
         </p>
         <CodeBlock title="columns.tsx" code={editorCode} />
         <p>
-          Without <code>editor</code>, a cell that holds a number gets the number editor and any
-          other cell the text editor. Set it yourself when cells can be empty. The number editor
-          saves numbers; left empty, it proposes <code>undefined</code>, which is rejected unless
-          the column&apos;s own rules allow it. For lists and boxes, see{" "}
+          Without <code>editor</code>, a number cell gets the number editor and any other cell the
+          text editor. Set it when cells can be empty. An empty number editor proposes{" "}
+          <code>undefined</code>, rejected unless your rules allow it. See{" "}
           <Link href="/docs/choice-editors">Select &amp; checkbox</Link>.
         </p>
       </DocsSection>
@@ -83,48 +80,46 @@ export default function EditingDocsPage() {
             <code>schema</code>, a Zod schema. Its first message is shown.
           </li>
           <li>
-            The default: a string for text, a number for numbers, one of the options or empty for a
-            select, a boolean for a checkbox.
+            The default: a string, a number, a select option or empty, or a checkbox boolean.
           </li>
         </ol>
         <p>
-          Paste, cut and fill use the same rules and write every value. An invalid one stays in its
-          cell and is marked, so write messages that make sense there too.
-        </p>
-        <p>
-          Every rule has a live example in{" "}
+          Paste, cut and fill use the same rules but write every value and mark invalid ones, so messages should make sense there too. See{" "}
+          <Link href="/docs/selection-clipboard#copy-cut-and-paste">Copy, cut and paste</Link> and{" "}
           <Link href="/docs/validation">Validation examples</Link>.
         </p>
       </DocsSection>
 
       <DocsSection title="Commit and cancel">
-        <ul>
-          <li>
-            <Keys>Enter</Keys> checks the value and saves it. If it is invalid, the editor stays
-            open with the message next to it, and typing clears the message.
-          </li>
-          <li>
-            <Keys>Escape</Keys> closes the editor without saving.
-          </li>
-          <li>
-            Leaving the cell, with <Keys>Tab</Keys> or a click elsewhere, saves the value as it is,
-            valid or not. An invalid one stays in the cell as an error. An unchanged value saves
-            nothing.
-          </li>
-          <li>
-            After <Keys>Enter</Keys> or <Keys>Escape</Keys>, focus returns to the cell, so the arrow
-            keys keep working.
-          </li>
-        </ul>
+        <DocsTable
+          head={["Key or action", "Result"]}
+          rows={[
+            [
+              <Keys key="enter">Enter</Keys>,
+              "Saves a valid value. If it is invalid, the editor stays open with the message; typing clears it.",
+            ],
+            [<Keys key="escape">Escape</Keys>, "Closes without saving."],
+            [
+              <>
+                <Keys>Tab</Keys> or a click elsewhere
+              </>,
+              "Saves the value, valid or not. An invalid one stays as an error. An unchanged value saves nothing.",
+            ],
+            [
+              <>
+                After <Keys>Enter</Keys> or <Keys>Escape</Keys>
+              </>,
+              "Focus returns to the cell, so the arrow keys work.",
+            ],
+          ]}
+        />
         <p>
-          A saved value becomes part of the draft. Save sends every change to{" "}
-          <code>onSubmit</code> at once, and your app owns the data: pass new rows as{" "}
-          <code>data</code> after saving.
+          Save sends every change to <code>onSubmit</code> at once. Your app owns the data, so pass the new rows as <code>data</code>.
         </p>
         <CodeBlock title="members-grid.tsx" code={commitCode} />
         <p>
-          Every saved edit can be undone; see <Link href="/docs/fill-undo">Fill &amp; undo</Link>.
-          For dates and other controls, see{" "}
+          Saved edits can be undone (<Link href="/docs/fill-undo">Fill &amp; undo</Link>). Custom
+          editors handle their own keys; see{" "}
           <Link href="/docs/custom-cells">Custom cells &amp; editors</Link>.
         </p>
       </DocsSection>

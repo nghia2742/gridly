@@ -4,6 +4,7 @@ import { useState, type ClipboardEvent, type KeyboardEvent, type SyntheticEvent 
 import type { GridForm } from "@niano/gridly";
 import { FormDemo, type Product } from "@/components/demos/form-demo";
 import { Keys } from "@/components/docs/docs-page";
+import { shortcutOf } from "@/components/docs/gestures";
 import { TaskChecklist, type ChecklistTask } from "@/components/docs/task-checklist";
 import { Button } from "@/components/ui/button";
 
@@ -136,9 +137,9 @@ export function BulkEditTour() {
 
   const handleKey = (event: KeyboardEvent) => {
     if (!inGrid(event)) return;
-    const command = event.ctrlKey || event.metaKey;
+    const shortcut = shortcutOf(event);
     // Undo, redo and cut change cells, but are not one of the tasks.
-    setGesture(command && ["z", "y", "x"].includes(event.key.toLowerCase()) ? "other" : "edit");
+    setGesture(shortcut === null || shortcut === "copy" ? "edit" : "other");
   };
 
   const handlePaste = (event: ClipboardEvent) => {

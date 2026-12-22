@@ -23,6 +23,7 @@ const clipboardSpecs = [
   "**/bulk-edit-checklist.spec.ts",
   "**/docs-home.spec.ts",
   "**/paste-performance.spec.ts",
+  "**/selection-checklist.spec.ts",
 ];
 
 // Touch and IME journeys drive Chromium through the DevTools protocol, which

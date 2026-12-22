@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CodeBlock } from "@/components/docs/code-block";
-import { DemoCaption, DocsPage, DocsSection, Keys } from "@/components/docs/docs-page";
+import { DemoCaption, DocsPage, DocsSection, DocsTable, Keys } from "@/components/docs/docs-page";
 import { ChoiceEditorsDemo } from "@/components/demos/choice-editors-demo";
 
 export const metadata: Metadata = {
@@ -17,7 +17,11 @@ const taskColumnsCode = `const columns: GridColumnDef<Task>[] = [
     editable: true,
     editor: "select",
     // A string is its own label; { value, label } shows another text.
-    options: ["open", { value: "in-progress", label: "In progress" }, "done"],
+    options: [
+      "open",
+      { value: "in-progress", label: "In progress" },
+      "done",
+    ],
   },
   {
     id: "priority",
@@ -47,13 +51,12 @@ export default function ChoiceEditorsDocsPage() {
   return (
     <DocsPage
       title="Select and checkbox editors"
-      lead="Pick a value from a list, or tick a box, without writing an editor. Both go through the same checks, undo, paste and fill as the text and number editors."
+      lead="Pick from a list or tick a box, with no editor to write."
     >
       <DocsSection title="Try it">
         <DemoCaption>
-          Double-click a cell in the Status column, or select it and press <Keys>F2</Keys>, to open
-          its list. To tick or untick a checkbox, select a cell in the last column, Done, and press{" "}
-          <Keys>Space</Keys>.
+          Double-click a Status cell for its list. Select a Done cell and press <Keys>Space</Keys>{" "}
+          to tick it.
         </DemoCaption>
         <ChoiceEditorsDemo />
       </DocsSection>
@@ -61,65 +64,85 @@ export default function ChoiceEditorsDocsPage() {
       <DocsSection title="Columns">
         <p>
           Set <code>editor</code> to <code>&quot;select&quot;</code> with <code>options</code>, or
-          to <code>&quot;checkbox&quot;</code>. Like every editor, the column must be{" "}
-          <code>editable</code>.
+          to <code>&quot;checkbox&quot;</code>. The column must be <code>editable</code>.
         </p>
         <CodeBlock title="columns.tsx" code={taskColumnsCode} />
         <p>
-          A select cell holds the option&apos;s <code>value</code>; the cell shows its label.
-          Sorting, filtering and copying use the value. A checkbox cell holds a boolean and shows a
-          box. A custom <code>cell</code> renderer or <code>renderEditor</code> still wins.
+          A select cell holds the option&apos;s <code>value</code> and shows its label; sorting,
+          filtering and copying use the value. A checkbox holds a boolean. A custom{" "}
+          <code>cell</code> or <code>renderEditor</code> still wins.
         </p>
       </DocsSection>
 
       <DocsSection title="Keys">
-        <ul>
-          <li>
-            <Keys>Space</Keys> ticks or unticks the selected checkbox cell at once, without opening
-            an editor. It is one undo step. Only checkbox columns do this: on a select cell{" "}
-            <Keys>Space</Keys> does nothing, and on a text cell it types a space, like any other
-            character.
-          </li>
-          <li>
-            <Keys>F2</Keys> or a double-click opens the editor. In a select, the arrow keys move
-            through the options and <Keys>Enter</Keys> saves; choosing with the mouse saves at once.
-            In a checkbox, <Keys>Space</Keys> toggles and <Keys>Enter</Keys> saves.
-          </li>
-          <li>
-            <Keys>Escape</Keys> closes the editor without saving. Leaving it with <Keys>Tab</Keys>{" "}
-            or a click saves a change.
-          </li>
-        </ul>
+        <DocsTable
+          head={["Key or action", "Result"]}
+          rows={[
+            [
+              <>
+                <Keys>Space</Keys> on a checkbox cell
+              </>,
+              "Ticks or unticks at once, as one undo step. On a select cell it does nothing; on a text cell it types a space.",
+            ],
+            [
+              <>
+                <Keys>F2</Keys> or double-click
+              </>,
+              "Opens the editor.",
+            ],
+            ["In a select", "Arrow keys move through the options. A mouse choice saves at once."],
+            [
+              <>
+                <Keys>Space</Keys> in a checkbox editor
+              </>,
+              "Toggles the box.",
+            ],
+            [<Keys key="enter">Enter</Keys>, "Saves."],
+            [<Keys key="escape">Escape</Keys>, "Closes without saving."],
+            [
+              <>
+                <Keys>Tab</Keys> or a click elsewhere
+              </>,
+              "Saves a change.",
+            ],
+          ]}
+        />
       </DocsSection>
 
       <DocsSection title="Validation">
         <p>
-          A select accepts one of its options, or an empty cell, which means no choice. A checkbox
-          accepts a boolean. As with other editors, <code>validate</code> and <code>schema</code>{" "}
-          come first.
+          A select accepts an option or an empty cell (no choice), a checkbox a boolean.{" "}
+          <code>validate</code> and <code>schema</code>{" "}
+          <Link href="/docs/editing#validation-order">come first</Link>.
         </p>
         <CodeBlock title="required-select.tsx" code={validateCode} />
       </DocsSection>
 
       <DocsSection title="Paste, cut and fill">
-        <ul>
-          <li>
-            Copy writes the value: <code>in-progress</code>, <code>true</code>.
-          </li>
-          <li>
-            Paste reads a select&apos;s text as a value or a label, ignoring case, so{" "}
-            <code>In progress</code> works. A checkbox reads <code>true</code>, <code>yes</code>,{" "}
-            <code>1</code> and <code>checked</code> as ticked, and <code>false</code>,{" "}
-            <code>no</code>, <code>0</code>, <code>unchecked</code> or nothing as not ticked.
-          </li>
-          <li>
-            Text that is not a choice is pasted anyway and marked as an error, as everywhere in
-            Gridly. Cut clears a select and unticks a checkbox. Fill copies values as they are.
-          </li>
-          <li>CSV import converts the same way.</li>
-        </ul>
+        <p>Paste and CSV import read text like this, ignoring case and surrounding spaces:</p>
+        <DocsTable
+          head={["Pasted text", "Becomes"]}
+          rows={[
+            [
+              "A value or a label",
+              <>
+                That select option, so <code>In progress</code> works.
+              </>,
+            ],
+            [<code key="yes">true, yes, y, 1, checked</code>, "A ticked checkbox."],
+            [
+              <>
+                <code>false, no, n, 0, unchecked</code> or nothing
+              </>,
+              "An unticked checkbox.",
+            ],
+            ["Anything else", "Pasted anyway and marked as an error."],
+          ]}
+        />
         <p>
-          See <Link href="/docs/editing">Editing &amp; validation</Link> for the rules these share.
+          Copy writes values, such as <code>in-progress</code> or <code>true</code>. Cut clears a
+          select and unticks a checkbox. Fill copies values as they are. See{" "}
+          <Link href="/docs/selection-clipboard">Selection &amp; clipboard</Link>.
         </p>
       </DocsSection>
     </DocsPage>
