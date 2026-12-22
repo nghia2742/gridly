@@ -1,0 +1,31 @@
+name: Cell type request
+description: Ask for a cell type Gridly does not have yet.
+labels: ["cell-type", "enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: Please check the [open cell type requests](https://github.com/nghia2742/gridly/issues?q=is%3Aissue+is%3Aopen+label%3Acell-type) first, and add a thumbs up to one that matches.
+  - type: input
+    id: type
+    attributes:
+      label: Which cell type
+      description: A short name for what the cell holds.
+    validations:
+      required: true
+  - type: textarea
+    id: use
+    attributes:
+      label: What you use it for
+      description: The table and the task where you need it.
+    validations:
+      required: true
+  - type: textarea
+    id: examples
+    attributes:
+      label: Example values and paste
+      description: A few values as the cell shows them, the text you expect to paste, and what paste should do with it, including bad text.
+  - type: textarea
+    id: today
+    attributes:
+      label: How you handle it today
+      description: For example a custom renderEditor, a text column or another grid.
