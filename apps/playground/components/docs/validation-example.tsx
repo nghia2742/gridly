@@ -10,6 +10,7 @@ import {
   type GridSubmitOutcome,
   type GridSubmitResult,
 } from "@niano/gridly";
+import { Details } from "@/components/docs/details";
 import { LiveCodeBlock } from "@/components/docs/live-code-block";
 import { LineIcon } from "@/components/line-icon";
 import { Badge } from "@/components/ui/badge";
@@ -41,6 +42,8 @@ export interface ValidationExampleProps<TData extends object> {
   /** The column code the grid runs. */
   code: string;
   codeTitle: string;
+  /** The part of `code` that matters, shown instead of it; `code` stays one click away. */
+  excerpt?: string;
   /** Adds a Save button that submits the form to this handler. */
   onSubmit?: (
     submission: GridSubmission<TData>,
@@ -48,6 +51,12 @@ export interface ValidationExampleProps<TData extends object> {
   /** Shown between the grid and the code, such as text to paste. */
   children?: ReactNode;
 }
+
+/**
+ * Just tall enough for the header and a few rows, plus room under the last one
+ * for an editor's error message. Sized for 44px rows, as on touch screens.
+ */
+const gridHeight = (rows: number) => 44 * (rows + 1) + 28;
 
 /** One validation rule at work: a small form grid, its current errors and its code. */
 export function ValidationExample<TData extends object>({
@@ -58,6 +67,7 @@ export function ValidationExample<TData extends object>({
   getRowId,
   code,
   codeTitle,
+  excerpt,
   onSubmit,
   children,
 }: ValidationExampleProps<TData>) {
@@ -102,7 +112,12 @@ export function ValidationExample<TData extends object>({
         <strong>Try this:</strong> {hint}
       </p>
       <div data-ui className="site-ui-fragment min-w-0 bg-background p-2">
-        <Grid<TData> {...form.gridProps} aria-label={`${label} grid`} className="demo-grid" />
+        <Grid<TData>
+          {...form.gridProps}
+          aria-label={`${label} grid`}
+          className="demo-grid"
+          height={gridHeight(initialData.length)}
+        />
       </div>
       {children}
       <div className="flex flex-wrap items-start gap-2">
@@ -146,7 +161,16 @@ export function ValidationExample<TData extends object>({
           </Button>
         ) : null}
       </div>
-      <LiveCodeBlock title={codeTitle} code={code} />
+      {excerpt === undefined ? (
+        <LiveCodeBlock title={codeTitle} code={code} />
+      ) : (
+        <div className="min-w-0">
+          <LiveCodeBlock title={codeTitle} code={excerpt} />
+          <Details summary="Full sample" className="max-w-none min-w-0">
+            <LiveCodeBlock title={`${codeTitle}, full`} code={code} />
+          </Details>
+        </div>
+      )}
     </div>
   );
 }

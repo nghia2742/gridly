@@ -22,72 +22,82 @@ export default function ValidationDocsPage() {
   return (
     <DocsPage
       title="Validation examples"
-      lead="One small grid per rule, each with its code. Every grid is a form: an invalid value stays in its cell as an error, listed below the grid with where it came from."
+      lead="One small grid per rule, with its code. An invalid value stays in its cell as an error, listed below with its source."
     >
       <DocsSection title="Built-in defaults">
         <p>
-          A column without <code>validate</code> or <code>schema</code> still checks the kind of
-          value. The text editor accepts any string. The number editor accepts numbers only, and an
-          empty number cell is <code>undefined</code>, which is rejected. A select accepts its options or
-          empty, a checkbox a boolean. Without{" "}
+          Without <code>validate</code> or <code>schema</code>, the editor kind decides. With no{" "}
           <code>editor</code>, the kind comes from the cell&apos;s original value.
         </p>
+        <DocsTable
+          head={["Editor", "Accepts"]}
+          rows={[
+            ["Text", "Any string."],
+            [
+              "Number",
+              <>
+                Numbers only. An empty cell is <code>undefined</code>, which is rejected.
+              </>,
+            ],
+            ["Select", "One of its options, or empty."],
+            ["Checkbox", "A boolean."],
+          ]}
+        />
         <p>
-          <Keys>Enter</Keys> keeps the editor open with the message. Leaving the cell saves the value
-          as it is, and the cell shows the error.
+          For what <Keys>Enter</Keys> and leaving the cell do, see{" "}
+          <Link href="/docs/editing#commit-and-cancel">Commit and cancel</Link>.
         </p>
         <DefaultsExample />
       </DocsSection>
 
       <DocsSection title="Validate function">
         <p>
-          <code>validate</code> receives the value and returns a message, or <code>null</code> to
-          accept it. It replaces the default check, so test the type yourself.
+          <code>validate</code> returns a message, or <code>null</code> to accept. It replaces the
+          default check, so test the type yourself.
         </p>
         <ValidateExample />
       </DocsSection>
 
       <DocsSection title="Zod schema">
         <p>
-          <code>schema</code> takes a Zod schema. The first failing check gives the message. Add{" "}
-          <code>.optional()</code> to let a number cell be empty. Zod is optional: Gridly does not
-          import it, so install <code>zod</code> (3.25 or 4) in your app only when you use{" "}
-          <code>schema</code>. The editor defaults and <code>validate</code> need no Zod. Any
-          object with a Zod-style <code>safeParse</code> also works.
+          The first failing check of <code>schema</code> gives the message. Add{" "}
+          <code>.optional()</code> to let a number cell be empty.
+        </p>
+        <p>
+          Gridly does not import Zod. Install <code>zod</code> (3.25 or 4) only if you use{" "}
+          <code>schema</code>. Any object with a Zod-style <code>safeParse</code> works too.
         </p>
         <SchemaExample />
       </DocsSection>
 
       <DocsSection title="Precedence">
         <p>
-          Gridly uses the first of <code>validate</code>, <code>schema</code> and the default that
-          a column has. With both, the schema is never run.
+          Here <code>validate</code> wins, so the schema never runs. See{" "}
+          <Link href="/docs/editing#validation-order">Validation order</Link>.
         </p>
         <PrecedenceExample />
       </DocsSection>
 
       <DocsSection title="Custom editors">
         <p>
-          A custom editor calls <code>commit(value)</code>, which runs the column&apos;s rules. An
-          invalid value keeps the editor open with the message under it. See{" "}
-          <Link href="/docs/custom-cells">Custom cells &amp; editors</Link>.
+          <code>commit(value)</code> runs the column&apos;s rules. An invalid value keeps the editor
+          open. See <Link href="/docs/custom-cells">Custom cells &amp; editors</Link>.
         </p>
         <CustomEditorExample />
       </DocsSection>
 
       <DocsSection title="Paste, cut and fill">
         <p>
-          Paste, cut and fill write every value and check it with the same rules. Invalid values
-          stay in their cells as errors, so the user fixes them in place. Save is blocked until
-          none are left. Read-only columns are skipped.
+          Invalid values stay in their cells and block Save. Read-only columns are skipped. See{" "}
+          <Link href="/docs/selection-clipboard#copy-cut-and-paste">Copy, cut and paste</Link>.
         </p>
         <PasteExample />
       </DocsSection>
 
       <DocsSection title="Async checks">
         <p>
-          <code>validateAsync</code> checks changed cells that pass the other rules, all at once,
-          for example on a server. A newer edit aborts the older check. See{" "}
+          <code>validateAsync</code> checks changed cells that pass the other rules, all at once. A
+          newer edit aborts the older check. See{" "}
           <Link href="/docs/async-validation">Async validation</Link>.
         </p>
         <AsyncExample />
@@ -95,8 +105,8 @@ export default function ValidationDocsPage() {
 
       <DocsSection title="Server errors">
         <p>
-          <code>onSubmit</code> can return <code>{"{ errors }"}</code> to reject cells. The draft
-          is kept and each cell shows its message until its value changes. See{" "}
+          <code>onSubmit</code> can return <code>{"{ errors }"}</code> to reject cells. Each message
+          stays until its value changes. See{" "}
           <Link href="/docs/form-errors-submit">Errors &amp; submit</Link>.
         </p>
         <ServerExample />
@@ -112,15 +122,10 @@ export default function ValidationDocsPage() {
             [
               <code key="validation">validation</code>,
               <>
-                The column&apos;s <code>validate</code>, <code>schema</code> or editor default
+                <code>validate</code>, <code>schema</code> or the editor default
               </>,
             ],
-            [
-              <code key="async">async</code>,
-              <>
-                The column&apos;s <code>validateAsync</code>
-              </>,
-            ],
+            [<code key="async">async</code>, <code key="from">validateAsync</code>],
             [
               <code key="server">server</code>,
               <>
@@ -130,9 +135,8 @@ export default function ValidationDocsPage() {
           ]}
         />
         <p>
-          Rules see one value at a time. A rule that compares fields of the same row, such as an
-          end date after a start date, is not supported yet; check it in <code>onSubmit</code> and
-          return the cell as a server error.
+          Rules see one value at a time. Comparing fields of a row, such as start and end dates, is
+          not supported yet. Check it in <code>onSubmit</code> and return a server error.
         </p>
       </DocsSection>
     </DocsPage>
