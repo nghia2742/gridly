@@ -4,25 +4,26 @@ test.use({ viewport: { width: 1440, height: 900 } });
 
 const outline = (page: Page) => page.getByRole("navigation", { name: "On this page" });
 const current = (page: Page) => outline(page).locator("[aria-current='location']");
-/** How far the progress bar reaches down the list, from 0 to 1. */
-const progress = (page: Page) =>
+/** Distance in pixels between the marker and the current link, at both ends. */
+const markerGap = (page: Page) =>
   outline(page)
     .locator("ul")
     .evaluate((list) => {
-      const bar = list.lastElementChild!.getBoundingClientRect();
-      return bar.height / list.getBoundingClientRect().height;
+      const marker = list.lastElementChild!.getBoundingClientRect();
+      const link = list.querySelector("[aria-current='location']")!.getBoundingClientRect();
+      return Math.abs(marker.top - link.top) + Math.abs(marker.bottom - link.bottom);
     });
 const scrollTo = (page: Page, top: number) =>
   page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), top);
 
 for (const path of ["/docs", "/docs/compare", "/docs/api"]) {
-  test(`${path}: every section becomes current on the way down, and the bar fills`, async ({
+  test(`${path}: every section becomes current on the way down, with the marker beside it`, async ({
     page,
   }) => {
     await page.goto(path);
     const titles = await outline(page).getByRole("link").allTextContents();
     await expect(current(page)).toHaveText(titles[0]!);
-    expect(await progress(page)).toBeLessThan(0.05);
+    await expect.poll(() => markerGap(page)).toBeLessThan(2);
 
     const seen = await page.evaluate(async () => {
       const nav = document.querySelector("nav[aria-labelledby='docs-toc-title']")!;
@@ -39,10 +40,12 @@ for (const path of ["/docs", "/docs/compare", "/docs/api"]) {
       return found;
     });
     expect(seen).toEqual(titles);
-    await expect.poll(() => progress(page)).toBeGreaterThan(0.98);
+    await expect.poll(() => markerGap(page)).toBeLessThan(2);
 
+    // Also after one long jump, which moves no other link.
     await scrollTo(page, 0);
     await expect(current(page)).toHaveText(titles[0]!);
+    await expect.poll(() => markerGap(page)).toBeLessThan(2);
   });
 }
 

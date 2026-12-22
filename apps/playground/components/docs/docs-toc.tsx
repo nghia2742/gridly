@@ -50,14 +50,11 @@ export function DocsToc() {
       const index = jumped ? targetIndex : Math.max(0, reached);
       setActiveId(ids[index]);
 
-      // The bar ends inside the current link, as far down as the reader is in its section.
+      // The marker lies along the current link, over all its lines.
       const row = list.current?.children[index];
-      const box = boxes[index];
-      if (!(row instanceof HTMLElement) || box === undefined) return;
-      const end = boxes[index + 1]?.top ?? box.bottom;
-      const read = Math.min(1, Math.max(0, (line - box.top) / Math.max(1, end - box.top)));
-      const progress = row.offsetTop + read * row.offsetHeight;
-      list.current?.style.setProperty("--toc-progress", `${progress}px`);
+      if (!(row instanceof HTMLElement)) return;
+      list.current?.style.setProperty("--toc-top", `${row.offsetTop}px`);
+      list.current?.style.setProperty("--toc-height", `${row.offsetHeight}px`);
     };
     const schedule = () => {
       frame ||= requestAnimationFrame(update);
@@ -94,7 +91,8 @@ export function DocsToc() {
       </p>
       <ul
         ref={list}
-        className="relative before:absolute before:inset-y-0 before:left-[3px] before:w-0.5 before:rounded-full before:bg-border"
+        // A hairline that fades out at both ends.
+        className="relative isolate before:absolute before:inset-y-0 before:left-0 before:-z-20 before:w-px before:bg-linear-to-b before:from-transparent before:via-border before:via-15% before:to-transparent"
       >
         {sections.map((section) => {
           const active = section.id === activeId;
@@ -106,10 +104,11 @@ export function DocsToc() {
                   target.current = section.id;
                 }}
                 aria-current={active ? "location" : undefined}
+                // One weight for all: a bolder current link could wrap and move the others.
                 className={cn(
-                  "block rounded-sm py-1.5 pl-5 leading-snug transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                  "block font-medium rounded-sm py-1.5 pl-4 leading-snug transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                   active
-                    ? "font-semibold text-link"
+                    ? "text-link"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
@@ -118,10 +117,10 @@ export function DocsToc() {
             </li>
           );
         })}
-        {/* The part already read, ending in a square like the grid's fill handle. */}
+        {/* Slides to the current link: a rounded line with a soft light beside it. */}
         <li
           aria-hidden="true"
-          className="pointer-events-none absolute top-0 left-[3px] h-(--toc-progress,0px) w-0.5 rounded-full bg-primary transition-[height] duration-150 ease-out after:absolute after:bottom-0 after:left-1/2 after:size-2 after:-translate-x-1/2 after:translate-y-1/2 after:bg-primary after:ring-2 after:ring-card motion-reduce:transition-none"
+          className="pointer-events-none absolute top-0 left-0 -z-10 h-(--toc-height,0px) w-full translate-y-(--toc-top,0px) rounded-r-lg bg-linear-to-r from-primary/15 to-transparent to-80% transition-[translate,height] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] before:absolute before:inset-y-1 before:-left-px before:w-[3px] before:rounded-full before:bg-primary motion-reduce:transition-none"
         />
       </ul>
     </nav>
