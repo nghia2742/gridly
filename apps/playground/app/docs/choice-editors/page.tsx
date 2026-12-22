@@ -43,7 +43,7 @@ const validateCode = `{
   editable: true,
   editor: "select",
   options: ["open", "done"],
-  // Empty is a valid choice by default. Make one required yourself.
+  // Rejecting "" makes a choice required and removes "No selection" from the list.
   validate: (value) => (value === "" ? "Choose a status" : null),
 }`;
 
@@ -116,6 +116,11 @@ export default function ChoiceEditorsDocsPage() {
           <Link href="/docs/editing#validation-order">come first</Link>.
         </p>
         <CodeBlock title="required-select.tsx" code={validateCode} />
+        <p>
+          While empty is allowed, the list starts with <code>No selection</code>. To word it
+          yourself, add an option with an empty value, such as{" "}
+          <code>{`{ value: "", label: "Unassigned" }`}</code>.
+        </p>
       </DocsSection>
 
       <DocsSection title="Paste, cut and fill">

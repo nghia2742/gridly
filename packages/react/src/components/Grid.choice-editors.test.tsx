@@ -41,11 +41,11 @@ const columns: GridColumnDef<Task>[] = [
 
 let current: Task[] = tasks;
 
-function show(overrides: Partial<{ columns: GridColumnDef<Task>[] }> = {}) {
-  current = tasks;
+function show(overrides: Partial<{ columns: GridColumnDef<Task>[]; data: Task[] }> = {}) {
+  current = overrides.data ?? tasks;
   render(
     createElement(Grid<Task>, {
-      data: tasks,
+      data: overrides.data ?? tasks,
       columns: overrides.columns ?? columns,
       getRowId: (row) => row.id,
       onDataChange: (next) => {
@@ -97,11 +97,55 @@ describe("select editor", () => {
     const select = open(1);
     expect(select.value).toBe("wip");
     expect([...select.options].map((option) => option.textContent)).toEqual([
-      "",
+      "No selection",
       "open",
       "In progress",
       "Done",
     ]);
+  });
+
+  const labels = (select: HTMLSelectElement) =>
+    [...select.options].map((option) => option.textContent);
+  const required = (value: unknown) => (value === "" ? "Choose a status" : null);
+
+  it("clears the cell with the empty choice", async () => {
+    show();
+    const select = open(0);
+    fireEvent.change(select, { target: { value: "" } });
+    fireEvent.keyDown(select, { key: "Enter" });
+    await waitFor(() => expect(statuses()[0]).toBe(""));
+  });
+
+  it("leaves the empty choice out when the column rejects it", () => {
+    show({ columns: [columns[0]!, { ...columns[1]!, validate: required }, columns[2]!] });
+    expect(labels(open(0))).toEqual(["open", "In progress", "Done"]);
+  });
+
+  it("shows a placeholder, not the first option, in an empty cell that needs a choice", () => {
+    show({
+      columns: [columns[0]!, { ...columns[1]!, validate: required }, columns[2]!],
+      data: [{ ...tasks[0]!, status: "" }],
+    });
+    const select = open(0);
+    expect(select.value).toBe("");
+    expect(select.selectedOptions[0]?.textContent).toBe("Select…");
+    expect(select.selectedOptions[0]?.disabled).toBe(true);
+    fireEvent.keyDown(select, { key: "Enter" });
+    expect(screen.getByRole("alert").textContent).toBe("Choose a status");
+    fireEvent.change(select, { target: { value: "open" } });
+    expect(labels(select)).toEqual(["open", "In progress", "Done"]);
+  });
+
+  it("uses the column's own empty option instead of the built-in one", () => {
+    const options = [...columns[1]!.options!, { value: "", label: "Unassigned" }];
+    show({
+      columns: [columns[0]!, { ...columns[1]!, options }, columns[2]!],
+      data: [{ ...tasks[0]!, status: "" }],
+    });
+    expect(cellAt(0, 1).textContent).toBe("Unassigned");
+    const select = open(0);
+    expect(labels(select)).toEqual(["open", "In progress", "Done", "Unassigned"]);
+    expect(select.selectedOptions[0]?.textContent).toBe("Unassigned");
   });
 
   it("Enter commits the chosen value, not its label", async () => {

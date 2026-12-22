@@ -122,6 +122,10 @@ export interface GridColumnMeta {
    * The choices of a `select` editor. A value is a string or a number; a plain string or
    * number is its own label. The cell holds the value, never the label. Ignored by the
    * other editors.
+   *
+   * The list starts with "No selection" when the column accepts an empty value (`""`).
+   * Add an option with the value `""` to word it yourself, or reject `""` in `validate` or
+   * `schema` to leave it out.
    */
   options?: readonly GridSelectOption[];
   /**

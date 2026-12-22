@@ -12,7 +12,7 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 
 ### Added
 
-- **`select` and `checkbox` editors.** `editor: "select"` edits a value from the column's `options` in a drop-down, and `editor: "checkbox"` edits a boolean. Paste, cut, fill and CSV import follow the same rules.
+- **`select` and `checkbox` editors.** `editor: "select"` edits a value from the column's `options` in a drop-down, and `editor: "checkbox"` edits a boolean. The list starts with "No selection" when the column accepts an empty value; an option with the value `""` replaces it with your own label. Paste, cut, fill and CSV import follow the same rules.
 - **Type to edit.** Typing on an editable cell opens its editor and replaces the value, as in a spreadsheet. Escape keeps the old value.
 - **Hide and show columns** from the column menu, or with the controllable `columnVisibility` state. `hideable: false` keeps a column in place. Pass `columnVisibility` to `exportCsv` to leave hidden columns out of the file.
 - **Column virtualization.** Grids with 30 or more visible columns mount only the columns in view. `columnVirtualization` forces it on or off, and `columnOverscan` sets how many extra columns are mounted.
