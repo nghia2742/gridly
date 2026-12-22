@@ -18,6 +18,7 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 
 ### Changed
 
+- **No blank line in the `select` editor.** The empty choice now reads "No selection", and is left out when the column's `validate` or `schema` rejects `""`. An option with the value `""` replaces it with your own label.
 - **Zod is now an optional peer dependency** (`^3.25.0 || ^4`) of `@niano/gridly`. Apps that use `schema` must install `zod` themselves.
 
 ### Fixed
