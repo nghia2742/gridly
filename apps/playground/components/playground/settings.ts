@@ -69,6 +69,10 @@ export const heights = ["400", "60vh", "80vh"] as const;
 export const latencies = [200, 800, 2_000] as const;
 export const failRates = [0, 20, 50] as const;
 
+/** Whether the grid mounts only the columns in view: on "auto" it does from 30 columns. */
+export const columnsAreVirtual = ({ columnVirtualization, columns }: PlaygroundSettings) =>
+  columnVirtualization === "on" || (columnVirtualization === "auto" && columns >= 30);
+
 export type BooleanSetting = {
   [Key in keyof PlaygroundSettings]: PlaygroundSettings[Key] extends boolean ? Key : never;
 }[keyof PlaygroundSettings];

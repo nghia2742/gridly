@@ -7,6 +7,7 @@ import {
   columnCounts,
   columnFeatures,
   columnOverscans,
+  columnsAreVirtual,
   columnVirtualizations,
   failRates,
   heights,
@@ -252,11 +253,11 @@ export function SettingsPanel({
       />
       <Choice
         label="Extra columns"
-        hint="Drawn outside the view, when On"
+        hint="Drawn outside the view"
         value={settings.columnOverscan}
         options={columnOverscans}
         onChange={(columnOverscan) => onChange({ columnOverscan })}
-        disabled={settings.columnVirtualization !== "on"}
+        disabled={!columnsAreVirtual(settings)}
       />
       <Toggle name="inspector" label="State inspector" settings={settings} onChange={onChange} />
       <Toggle name="csv" label="CSV import and export" settings={settings} onChange={onChange} />

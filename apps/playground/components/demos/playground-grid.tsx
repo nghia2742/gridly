@@ -32,9 +32,8 @@ import {
   type Person,
 } from "@/components/demos/people";
 import { wait } from "@/components/demos/form-demo";
-import { LiveCodeBlock } from "@/components/docs/live-code-block";
 import { CodeActions } from "@/components/playground/code-actions";
-import { playgroundCode } from "@/components/playground/playground-code";
+import { SetupCode } from "@/components/playground/setup-code";
 import { SettingsPanel } from "@/components/playground/settings-panel";
 import {
   columnCounts,
@@ -517,9 +516,7 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
         showCode={settings.code}
         onShowCodeChange={(code) => changeSettings({ code })}
       />
-      {settings.code ? (
-        <LiveCodeBlock title="Code for this setup" code={playgroundCode(settings)} />
-      ) : null}
+      {settings.code ? <SetupCode settings={settings} /> : null}
       <FormHost key={`form-${dataset}`} initialData={rows} columns={columns} onSubmit={save}>
         {body}
       </FormHost>

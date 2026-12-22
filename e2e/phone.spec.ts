@@ -84,9 +84,9 @@ test("the playground shows its table on the first screen, with the settings clos
 
 test("Show code takes the place of the table, which comes back with its rows", async ({ page }) => {
   await page.goto("/playground?code=1");
-  await expect(page.getByLabel("Code for this setup")).toBeVisible();
+  await expect(page.getByLabel("App.tsx")).toBeVisible();
   await expect(page.getByRole("grid")).toBeHidden();
   await page.getByRole("button", { name: "Show table" }).click();
-  await expect(page.getByLabel("Code for this setup")).toHaveCount(0);
+  await expect(page.getByLabel("App.tsx")).toHaveCount(0);
   await expect(page.locator('tbody tr[data-index="5"]')).toBeVisible();
 });

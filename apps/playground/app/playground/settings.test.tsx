@@ -7,7 +7,6 @@ import { exportCsv } from "@niano/gridly";
 import { createPeople, parsePeople, peopleColumns } from "@/components/demos/people";
 import PlaygroundPage from "./page.js";
 import { defaultSettings, readSettings, writeSettings } from "@/components/playground/settings";
-import { playgroundCode } from "@/components/playground/playground-code";
 
 beforeAll(() => {
   Object.defineProperty(HTMLElement.prototype, "clientHeight", {
@@ -110,10 +109,12 @@ describe("playground settings", () => {
     expect(screen.queryByRole("button", { name: "Hide column" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Show code" }));
-    const code = screen.getByLabelText("Code for this setup").textContent;
-    expect(code).toContain("hideable: false");
+    const code = screen.getByLabelText("App.tsx").textContent;
     expect(code).toContain("columnVirtualization={true}");
     expect(code).toContain("columnOverscan={1}");
+    fireEvent.click(screen.getByRole("button", { name: "columns.tsx" }));
+    expect(screen.queryByLabelText("App.tsx")).toBeNull();
+    expect(screen.getByLabelText("columns.tsx").textContent).toContain("hideable: false");
   });
 
   it("shows the code in place of the table, and brings the table back as it was", () => {
@@ -126,12 +127,32 @@ describe("playground settings", () => {
 
     // The settings stay in reach, and the code follows them.
     choose("Row height", "44 px");
-    expect(screen.getByLabelText("Code for this setup").textContent).toContain("rowHeight={44}");
+    expect(screen.getByLabelText("App.tsx").textContent).toContain("rowHeight={44}");
 
     fireEvent.click(screen.getByRole("button", { name: "Show table" }));
-    expect(screen.queryByLabelText("Code for this setup")).toBeNull();
+    expect(screen.queryByLabelText("App.tsx")).toBeNull();
     expect(cellAt(0).textContent).toBe("Maya Draft");
     expect(status()).toContain("1 changed cell");
+  });
+
+  it("drops the stylesheet from the code with the custom theme", () => {
+    open("?code=1&theme=custom");
+    fireEvent.click(screen.getByRole("button", { name: "styles.css" }));
+    expect(screen.getByLabelText("styles.css").textContent).toContain(".my-grid-theme");
+    choose("Theme", "Default");
+    expect(screen.queryByRole("button", { name: "styles.css" })).toBeNull();
+    expect(screen.getByLabelText("App.tsx")).toBeTruthy();
+  });
+
+  it("lets extra columns be set once only the visible columns are drawn", () => {
+    open("?columns=12");
+    const extra = () =>
+      within(
+        screen.getByRole("radiogroup", { name: "Extra columns", hidden: true }),
+      ).getByLabelText("10") as HTMLInputElement;
+    expect(extra().disabled).toBe(true);
+    choose("Columns", "30");
+    expect(extra().disabled).toBe(false);
   });
 
   it("hides the panels it is told to", () => {
@@ -145,11 +166,11 @@ describe("playground settings", () => {
   it("shows the code for the current setup", () => {
     open("?sortable=0&rowHeight=44&height=60vh");
     fireEvent.click(screen.getByRole("button", { name: "Show code" }));
-    const code = screen.getByLabelText("Code for this setup").textContent;
-    expect(code).toContain("sortable: false");
+    const code = screen.getByLabelText("App.tsx").textContent;
     expect(code).toContain("rowHeight={44}");
     expect(code).toContain(`height="60vh"`);
-    expect(code).not.toContain("useGridForm");
+    fireEvent.click(screen.getByRole("button", { name: "columns.tsx" }));
+    expect(screen.getByLabelText("columns.tsx").textContent).toContain("sortable: false");
   });
 });
 
@@ -225,18 +246,6 @@ describe("playground settings in the address", () => {
       ...defaultSettings,
       rows: 100,
     });
-  });
-
-  it("writes code with onSubmit and async validation", () => {
-    const code = playgroundCode(defaultSettings);
-    expect(code).toContain("onSubmit=");
-    expect(code).toContain("validateAsync: checkEmails");
-    expect(code).not.toContain("useGridForm");
-  });
-
-  it("writes read-only code when editing is off", () => {
-    const code = playgroundCode({ ...defaultSettings, editable: false });
-    expect(code).not.toContain("onSubmit");
   });
 });
 
@@ -323,12 +332,5 @@ describe("playground columns", () => {
     expect(cellAt(29).textContent).toBe("30");
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
-  });
-
-  it("writes the added columns into the code", () => {
-    const code = playgroundCode({ ...defaultSettings, columns: 120 });
-    expect(code).toContain("Array.from({ length: 108 }");
-    expect(code).toContain("const columns: GridColumnDef<Person>[] = allColumns.map");
-    expect(playgroundCode(defaultSettings)).not.toContain("allColumns");
   });
 });

@@ -1,15 +1,24 @@
 // @vitest-environment jsdom
 
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import ts from "typescript";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { openStackblitz } from "./open-stackblitz";
 import { defaultSettings, type PlaygroundSettings } from "./settings";
-import { stackblitzNote, stackblitzProject, type ProjectFiles } from "./stackblitz-project";
+import {
+  setupCode,
+  stackblitzNote,
+  stackblitzProject,
+  type ProjectFiles,
+} from "./stackblitz-project";
 
 const project = (change: Partial<PlaygroundSettings> = {}, version = "0.1.0") =>
   stackblitzProject({ ...defaultSettings, ...change }, version);
 const app = (change: Partial<PlaygroundSettings> = {}, version = "0.1.0") =>
   project(change, version)["src/App.tsx"] as string;
+const columns = (change: Partial<PlaygroundSettings> = {}, version = "0.1.0") =>
+  project(change, version)["src/columns.tsx"] as string;
 
 /** Settings whose props exist only from 0.2.0. */
 const newer: Partial<PlaygroundSettings> = {
@@ -32,15 +41,15 @@ describe("the StackBlitz project", () => {
     expect(code).toContain("useGridForm<Person>");
     expect(code).toContain("{...form.gridProps}");
     expect(code).toContain("<GridErrorList form={form} />");
-    expect(code).toContain("validateAsync: checkEmails");
-    expect(code).toContain("setTimeout(resolve, 800)");
+    expect(columns()).toContain("validateAsync: checkEmails");
+    expect(columns()).toContain("setTimeout(resolve, 800)");
     expect(code).toContain("row.salary > 500_000");
     expect(code).toContain('defaultColumnPinning={{ left: ["name"], right: [] }}');
     expect(code).not.toContain("rowHeight");
   });
 
   it("follows the settings", () => {
-    const code = app({
+    const change = {
       rows: 100,
       sortable: false,
       filterable: false,
@@ -51,14 +60,16 @@ describe("the StackBlitz project", () => {
       overscan: 20,
       asyncEmail: false,
       serverErrors: false,
-    });
+    };
+    const code = app(change);
     expect(code).toContain("createPeople(100)");
-    expect(code).toContain("sortable: false, pinnable: false");
-    expect(code).toContain("resizable: false, reorderable: false");
-    expect(code).not.toContain("filterable");
+    for (const off of ["sortable", "pinnable", "resizable", "reorderable"]) {
+      expect(columns(change)).toContain(`${off}: false`);
+    }
+    expect(columns(change)).not.toContain("filterable");
     expect(code).toContain("rowHeight={44}");
     expect(code).toContain("overscan={20}");
-    expect(code).not.toContain("checkEmails");
+    expect(columns(change)).not.toContain("checkEmails");
     expect(code).not.toContain("500_000");
   });
 
@@ -69,15 +80,15 @@ describe("the StackBlitz project", () => {
   it("is a plain read-only grid with editing off", () => {
     const code = app({ editable: false });
     expect(code).not.toContain("useGridForm");
-    expect(code).not.toContain("editable");
-    expect(code).not.toContain("validate");
+    expect(columns({ editable: false })).not.toContain("editable");
+    expect(columns({ editable: false })).not.toContain("validate");
     expect(code).toContain("data={people}");
   });
 
   it("adds the custom theme's stylesheet only when chosen", () => {
     expect(project()["src/styles.css"]).toBeUndefined();
     const files = project({ theme: "custom" });
-    expect(files["src/main.tsx"]).toContain('import "./styles.css";');
+    expect(files["src/App.tsx"]).toContain('import "./styles.css";');
     expect(files["src/App.tsx"]).toContain('className="my-grid-theme"');
   });
 
@@ -93,7 +104,7 @@ describe("the StackBlitz project", () => {
   });
 
   it("uses only the 0.1.0 API for 0.1.x", () => {
-    const code = app(newer);
+    const code = app(newer) + columns(newer);
     for (const absent of ["height=", "hideable", "columnVirtualization", "columnOverscan"]) {
       expect(code).not.toContain(absent);
     }
@@ -103,7 +114,7 @@ describe("the StackBlitz project", () => {
   });
 
   it("uses the newer API from 0.2.0", () => {
-    const code = app(newer, "0.2.0");
+    const code = app(newer, "0.2.0") + columns(newer, "0.2.0");
     expect(code).toContain('height="60vh"');
     expect(code).toContain("hideable: false");
     expect(code).toContain("columnVirtualization={true}");
@@ -114,10 +125,9 @@ describe("the StackBlitz project", () => {
   });
 
   it("adds number columns up to the chosen count", () => {
-    const code = app({ columns: 120 });
-    expect(code).toContain("Array.from({ length: 113 }, (_, index) => index + 8)");
-    expect(code).toContain("...extraNumbers.map((column) => ({");
-    expect(app()).not.toContain("extraNumbers");
+    expect(app({ columns: 120 })).toContain("createPeople(10000, 120)");
+    expect(columns({ columns: 120 })).toContain("Array.from({ length: 108 }, (_, index)");
+    expect(columns()).not.toContain("Array.from");
     expect(stackblitzNote({ ...defaultSettings, columns: 30 }, "0.1.0")).toBe(
       "Virtual columns need Gridly 0.2.0.",
     );
@@ -136,6 +146,96 @@ describe("the StackBlitz project", () => {
     );
     expect(stackblitzNote(changed, "0.2.0")).toBeNull();
   });
+});
+
+/** One other value for each setting. */
+const others: Omit<PlaygroundSettings, "inspector" | "code"> = {
+  rows: 100,
+  columns: 120,
+  editable: false,
+  sortable: false,
+  filterable: false,
+  pinnable: false,
+  resizable: false,
+  reorderable: false,
+  hideable: false,
+  rowHeight: 44,
+  overscan: 20,
+  columnVirtualization: "on",
+  columnOverscan: 10,
+  height: "60vh",
+  theme: "custom",
+  csv: false,
+  asyncEmail: false,
+  latency: 200,
+  failRate: 50,
+  serverErrors: false,
+  submitFails: true,
+};
+
+describe("the code shown on the page", () => {
+  it.each(Object.entries(others))("follows the setting %s", (key, value) => {
+    // Extra columns count only once the visible ones are drawn alone.
+    const base = { ...defaultSettings, columns: key === "columnOverscan" ? 30 : 12 };
+    expect(setupCode({ ...base, [key]: value })).not.toEqual(setupCode(base));
+  });
+
+  it("is what StackBlitz opens, once that version is published", () => {
+    const files = project({}, "0.2.0");
+    for (const [name, code] of Object.entries(setupCode(defaultSettings))) {
+      expect(files[`src/${name}`]).toBe(code);
+    }
+  });
+
+  it("compiles for every setting", () => {
+    const setups: Partial<PlaygroundSettings>[] = [
+      {},
+      others,
+      { ...others, editable: true, asyncEmail: true, csv: true },
+      { ...others, csv: true },
+      { editable: false, filterable: false },
+      { columns: 300, hideable: false },
+      { failRate: 20, serverErrors: false },
+    ];
+    // The files exist only in memory, in the playground, so its packages resolve.
+    const files = new Map<string, string>();
+    setups.forEach((setup, index) => {
+      for (const [name, code] of Object.entries(setupCode({ ...defaultSettings, ...setup }))) {
+        files.set(resolve(`apps/playground/setup-${index}/${name}`), code);
+      }
+    });
+    const options: ts.CompilerOptions = {
+      target: ts.ScriptTarget.ES2022,
+      module: ts.ModuleKind.ESNext,
+      moduleResolution: ts.ModuleResolutionKind.Bundler,
+      jsx: ts.JsxEmit.ReactJSX,
+      strict: true,
+      skipLibCheck: true,
+      noEmit: true,
+      noUnusedLocals: true,
+      types: [],
+    };
+    const host = ts.createCompilerHost(options);
+    const { fileExists, readFile, getSourceFile } = host;
+    host.fileExists = (path) => files.has(path) || fileExists(path);
+    // Without it, TypeScript does not look inside folders that are not on disk.
+    host.directoryExists = () => true;
+    host.readFile = (path) => files.get(path) ?? readFile(path);
+    host.getSourceFile = (path, target, ...rest) => {
+      const code = files.get(path);
+      return code === undefined
+        ? getSourceFile(path, target, ...rest)
+        : ts.createSourceFile(path, code, target);
+    };
+    const roots = [...files.keys()].filter((path) => !path.endsWith(".css"));
+    const problems = ts.getPreEmitDiagnostics(ts.createProgram(roots, options, host));
+    expect(
+      problems.map(
+        ({ file, messageText }) =>
+          `${file?.fileName}: ${ts.flattenDiagnosticMessageText(messageText, " ")}`,
+      ),
+    ).toEqual([]);
+  }, 30_000);
 });
 
 describe("boilerplate shared with examples/stackblitz", () => {

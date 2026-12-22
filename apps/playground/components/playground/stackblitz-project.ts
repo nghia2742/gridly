@@ -1,4 +1,9 @@
-import { columnFeatures, defaultSettings, type PlaygroundSettings } from "./settings";
+import {
+  columnFeatures,
+  columnsAreVirtual,
+  defaultSettings,
+  type PlaygroundSettings,
+} from "./settings";
 
 /** A runnable project: file paths and their text. */
 export type ProjectFiles = Record<string, string>;
@@ -17,11 +22,7 @@ export function stackblitzNote(settings: PlaygroundSettings, version: string): s
   if (!isGridly01(version)) return null;
   const lost = [
     ...(settings.height !== defaultSettings.height ? ["height"] : []),
-    ...(settings.columnVirtualization === "on" ||
-    // On "auto" a newer grid turns it on from 30 columns.
-    (settings.columnVirtualization === "auto" && settings.columns >= 30)
-      ? ["virtual columns"]
-      : []),
+    ...(columnsAreVirtual(settings) ? ["virtual columns"] : []),
   ];
   if (lost.length === 0) return null;
   const text = `${lost.join(" and ")} ${lost.join() === "height" ? "needs" : "need"} Gridly 0.2.0.`;
@@ -89,11 +90,9 @@ function packageJson(version: string): string {
   return `${JSON.stringify(manifest, null, 2)}\n`;
 }
 
-function mainTsx(customTheme: boolean): string {
-  return `import { StrictMode } from "react";
+const mainTsx = `import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import "@niano/gridly-themes/styles.css";
-${customTheme ? 'import "./styles.css";\n' : ""}import { App } from "./App";
+import { App } from "./App";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -101,7 +100,6 @@ createRoot(document.getElementById("root")!).render(
   </StrictMode>,
 );
 `;
-}
 
 /** The playground's "Custom tokens" theme (app/globals.css), as a class of your own. */
 const stylesCss = `/* Gridly is themed with CSS custom properties. Change these and see. */
@@ -144,61 +142,81 @@ const stylesCss = `/* Gridly is themed with CSS custom properties. Change these 
 }
 `;
 
-function dataTs(): string {
+/** The rows, made up as in the playground (components/demos/people.tsx). */
+function dataTs(settings: PlaygroundSettings): string {
+  const extra = settings.columns > defaultSettings.columns;
+  const count = extra ? "count: number, columnCount: number" : "count: number";
   return `export type Person = {
   id: string;
   name: string;
   email: string;
   role: string;
   team: string;
+  location: string;
+  status: string;
   score: number;
   salary: number;
+  startDate: string;
   remote: boolean;
+  phone: string;
+  notes: string;
 };
 
 export const teams = ["Design systems", "Platform", "Data", "Product"];
+export const locations = ["Hanoi", "Berlin", "Lagos", "Lisbon", "Osaka"];
+export const statuses = ["active", "pending", "paused"];
 
 const firstNames = ["Maya", "Jon", "Priya", "Luca", "Noor", "Sam", "Elena", "Theo", "Aiko", "Omar"];
 const lastNames = ["Chen", "Bell", "Shah", "Rossi", "Haddad", "Okafor", "Voss", "Martin", "Sato"];
 const roles = ["Designer", "Engineer", "Analyst", "Manager", "Support", "Writer", "Researcher"];
+const notes = ["", "On leave until Monday", "", "Mentors two new hires", "Prefers async", ""];
 
 const pick = (items: string[], index: number) => items[index % items.length]!;
-
-/** A validation message for numbers outside the range, or null. */
-export const between = (value: unknown, min: number, max: number) =>
-  Number(value) >= min && Number(value) <= max ? null : \`Use a number from \${min} to \${max}\`;
+const twoDigits = (value: number) => String(value).padStart(2, "0");
 
 /** Made-up rows, the same on every load. Replace them with your own data. */
-export function createPeople(count: number): Person[] {
+export function createPeople(${count}): Person[] {
   return Array.from({ length: count }, (_, index) => {
     const first = pick(firstNames, index);
     const last = pick(lastNames, index);
+    const month = twoDigits(1 + ((index * 5) % 12));
+    const day = twoDigits(1 + ((index * 11) % 28));
     return {
       id: \`p\${index + 1}\`,
       name: \`\${first} \${last}\`,
       email: \`\${first}.\${last}\${index + 1}@example.com\`.toLowerCase(),
       role: pick(roles, index),
       team: pick(teams, index),
+      location: pick(locations, index),
+      status: pick(statuses, index),
       score: 40 + ((index * 37) % 61),
       salary: 42_000 + ((index * 1_700) % 78_000),
+      startDate: \`\${2016 + (index % 10)}-\${month}-\${day}\`,
       remote: index % 2 === 0,
+      phone: \`555-01\${twoDigits(index % 100)}\`,
+      notes: pick(notes, index),${extra ? "\n      ...extraValues(index, columnCount)," : ""}
     };
   });
 }
-`;
+${
+  extra
+    ? `
+/** The values of the number columns: c13, c14 and on. */
+function extraValues(row: number, columnCount: number): Record<string, number> {
+  const values: Record<string, number> = {};
+  for (let column = ${defaultSettings.columns + 1}; column <= columnCount; column++) {
+    values[\`c\${column}\`] = row * 1000 + column;
+  }
+  return values;
+}
+`
+    : ""
+}`;
 }
 
-/** The columns of the project's own table, before any number columns. */
-const PROJECT_COLUMNS = 7;
-
-/** How many number columns the chosen column count adds to the project's table. */
-const extraColumns = (settings: PlaygroundSettings) =>
-  settings.columns > defaultSettings.columns ? settings.columns - PROJECT_COLUMNS : 0;
-
-/** The column features as one object that every column spreads. */
-function sharedFeatures(settings: PlaygroundSettings, old: boolean): string {
-  // Narrow enough for most of the columns to show at once.
-  const fields = ["width: 130"];
+/** The column features every column shares, or null when all are at their defaults. */
+function sharedFeatures(settings: PlaygroundSettings, old: boolean): string | null {
+  const fields: string[] = [];
   for (const [key] of columnFeatures) {
     // `editable` and `filterable` are off by default, the others are on.
     if (key === "editable" || key === "filterable") {
@@ -207,18 +225,30 @@ function sharedFeatures(settings: PlaygroundSettings, old: boolean): string {
       fields.push(`${key}: false`);
     }
   }
-  return `{ ${fields.join(", ")} }`;
+  if (fields.length === 0) return null;
+  const oneLine = `const shared = { ${fields.join(", ")} };`;
+  return oneLine.length <= 100
+    ? oneLine
+    : ["const shared = {", ...fields.map((field) => `  ${field},`), "};"].join("\n");
 }
 
-function column(fields: string[]): string {
-  const oneLine = `  { ...shared, ${fields.join(", ")} },`;
-  if (oneLine.length <= 100) return oneLine;
-  return ["  {", "    ...shared,", ...fields.map((field) => `    ${field},`), "  },"].join("\n");
-}
-
-function columnsCode(settings: PlaygroundSettings, old: boolean): string {
+function columnsTsx(settings: PlaygroundSettings, old: boolean): string {
   const { editable } = settings;
-  const rules = (rule: string) => (editable ? [rule] : []);
+  const check = editable && settings.asyncEmail;
+  const shared = sharedFeatures(settings, old);
+
+  const column = (...fields: string[]) => {
+    const all = [...(shared === null ? [] : ["...shared"]), ...fields];
+    const oneLine = `  { ${all.join(", ")} },`;
+    if (oneLine.length <= 100 && !oneLine.includes("\n")) return oneLine;
+    return ["  {", ...all.map((field) => `    ${field},`), "  },"].join("\n");
+  };
+  const rule = (code: string) => (editable ? [`validate: ${code}`] : []);
+  // 0.1 has no select editor, so its text is checked against the list.
+  const choice = (options: string) =>
+    old ? rule(`oneOf(${options})`) : editable ? ['editor: "select"', `options: ${options}`] : [];
+  const number = editable ? ['editor: "number"'] : [];
+
   const remote = old
     ? [
         // 0.1 has no checkbox editor, and its text editor would turn true into "true".
@@ -226,63 +256,126 @@ function columnsCode(settings: PlaygroundSettings, old: boolean): string {
         'cell: ({ value }) => (value ? "Yes" : "No")',
       ]
     : ['editor: "checkbox"'];
+
   const columns = [
-    column([
+    column(
       'id: "name"',
       'header: "Name"',
-      ...rules(
-        'validate: (value) => (String(value).trim().length < 2 ? "Name is too short" : null)',
+      "width: 175",
+      ...rule(
+        '(value) =>\n      String(value).trim().length >= 2 ? null : "Name must be at least 2 characters"',
       ),
-    ]),
-    column([
+    ),
+    column(
       'id: "email"',
       'header: "Email"',
-      "width: 230",
-      ...rules(
-        'validate: (value) => (/^\\S+@\\S+\\.\\S+$/.test(String(value)) ? null : "Enter an email")',
+      "width: 235",
+      ...rule(
+        '(value) => (/^\\S+@\\S+\\.\\S+$/.test(String(value)) ? null : "Enter an email address")',
       ),
-      ...(editable && settings.asyncEmail ? ["validateAsync: checkEmails"] : []),
-    ]),
-    column(['id: "role"', 'header: "Role"']),
-    column([
-      'id: "team"',
-      'header: "Team"',
-      ...(old ? [] : ['editor: "select"', "options: teams"]),
-      ...(old
-        ? rules('validate: (value) => (teams.includes(String(value)) ? null : "Unknown team")')
-        : []),
-    ]),
-    column([
+      ...(check ? ["validateAsync: checkEmails"] : []),
+    ),
+    column('id: "role"', 'header: "Role"', "width: 140"),
+    column('id: "team"', 'header: "Team"', "width: 160", ...choice("teams")),
+    column('id: "location"', 'header: "Location"', "width: 155", ...choice("locations")),
+    column('id: "status"', 'header: "Status"', "width: 165", ...choice("statuses")),
+    column(
       'id: "score"',
       'header: "Score"',
-      'editor: "number"',
-      ...rules("validate: (value) => between(value, 0, 100)"),
-    ]),
-    column([
+      "width: 140",
+      ...number,
+      ...rule('between("Score", 0, 100)'),
+    ),
+    column(
       'id: "salary"',
       'header: "Salary"',
-      'editor: "number"',
-      ...rules("validate: (value) => between(value, 0, 1_000_000)"),
+      "width: 145",
+      ...number,
+      ...rule('between("Salary", 0, 1_000_000)'),
       'cell: ({ value }) => `$${Number(value).toLocaleString("en-US")}`',
-    ]),
+    ),
+    column(
+      'id: "startDate"',
+      'header: "Start date"',
+      "width: 165",
+      ...rule('(value) => (isDate(value) ? null : "Enter a date as YYYY-MM-DD")'),
+    ),
     ...(old && editable
       ? ["  // Gridly 0.1 has no checkbox editor, so Remote is read-only here."]
       : []),
-    column(['id: "remote"', 'header: "Remote"', ...remote]),
-    ...(extraColumns(settings) > 0
-      ? [
-          [
-            "  ...extraNumbers.map((column) => ({",
-            "    ...shared,",
-            "    id: `c${column}`,",
-            "    header: `Column ${column}`,",
-            '    editor: "number" as const,',
-            "  })),",
-          ].join("\n"),
-        ]
-      : []),
+    column('id: "remote"', 'header: "Remote"', "width: 140", ...remote),
+    column('id: "phone"', 'header: "Phone"', "width: 140"),
+    column('id: "notes"', 'header: "Notes"', "width: 220"),
   ];
-  return `const columns: GridColumnDef<Person>[] = [\n${columns.join("\n")}\n];`;
+
+  const first = defaultSettings.columns + 1;
+  const extra = settings.columns - defaultSettings.columns;
+  if (extra > 0) {
+    columns.push(
+      [
+        `  // Column ${first} and on: numbers.`,
+        `  ...Array.from({ length: ${extra} }, (_, index): GridColumnDef<Person> => ({`,
+        ...(shared === null ? [] : ["    ...shared,"]),
+        `    id: \`c\${index + ${first}}\`,`,
+        `    header: \`Column \${index + ${first}}\`,`,
+        "    width: 110,",
+        ...(editable
+          ? [
+              '    editor: "number",',
+              '    validate: (value) => (Number.isFinite(value) ? null : "Enter a number"),',
+            ]
+          : []),
+        "  })),",
+      ].join("\n"),
+    );
+  }
+
+  const lists = editable ? ["locations", "statuses", "teams"] : [];
+  const blocks = [
+    [
+      `import type { ${check ? "GridAsyncValidate, " : ""}GridColumnDef } from "@niano/gridly";`,
+      lists.length > 0
+        ? `import { ${lists.join(", ")}, type Person } from "./data";`
+        : 'import type { Person } from "./data";',
+    ].join("\n"),
+  ];
+  if (editable) {
+    blocks.push(`const between = (name: string, min: number, max: number) => (value: unknown) =>
+  typeof value === "number" && value >= min && value <= max
+    ? null
+    : \`\${name} must be a number from \${min} to \${max}\`;`);
+    if (old) {
+      blocks.push(`const oneOf = (options: string[]) => (value: unknown) =>
+  options.includes(String(value)) ? null : \`Choose \${options.join(", ")}\`;`);
+    }
+    blocks.push(`function isDate(value: unknown): boolean {
+  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  const date = new Date(\`\${value}T00:00:00Z\`);
+  // Dates such as 2024-02-31 roll over to another day.
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+}`);
+  }
+  if (check) {
+    blocks.push(
+      [
+        '// Call your API here. This stand-in refuses emails that contain "taken".',
+        "const checkEmails: GridAsyncValidate<Person> = async (cells) => {",
+        `  await new Promise((resolve) => setTimeout(resolve, ${settings.latency}));`,
+        ...(settings.failRate > 0
+          ? [
+              `  if (Math.random() < ${settings.failRate / 100}) throw new Error("The check failed");`,
+            ]
+          : []),
+        "  return cells.map((cell) =>",
+        '    String(cell.value).toLowerCase().includes("taken") ? "This email is already in use" : null,',
+        "  );",
+        "};",
+      ].join("\n"),
+    );
+  }
+  if (shared !== null) blocks.push(`// What every column gets.\n${shared}`);
+  blocks.push(`export const peopleColumns: GridColumnDef<Person>[] = [\n${columns.join("\n")}\n];`);
+  return `${blocks.join("\n\n")}\n`;
 }
 
 /** The props of `<Grid>` that differ from its defaults. */
@@ -300,77 +393,132 @@ function gridProps(settings: PlaygroundSettings, old: boolean): string[] {
   if (settings.columnVirtualization !== "auto") {
     props.push(`columnVirtualization={${settings.columnVirtualization === "on"}}`);
   }
-  if (settings.columnOverscan !== defaultSettings.columnOverscan) {
+  if (settings.columnOverscan !== defaultSettings.columnOverscan && columnsAreVirtual(settings)) {
     props.push(`columnOverscan={${settings.columnOverscan}}`);
   }
   return props;
 }
 
+/** The `<Grid>` element, on one line when it fits. */
+function gridElement(props: string[]): string[] {
+  const oneLine = `      <Grid<Person> ${props.join(" ")} />`;
+  return oneLine.length <= 100
+    ? [oneLine]
+    : ["      <Grid<Person>", ...props.map((prop) => `        ${prop}`), "      />"];
+}
+
+/** Export and import, each a function of the component. `load` puts the rows in place. */
+function csvFunctions(data: string, load: string, old: boolean): string[] {
+  return [
+    "  const exportFile = () => {",
+    `    const csv = new Blob([exportCsv(${data}, peopleColumns)], { type: "text/csv" });`,
+    '    const link = document.createElement("a");',
+    "    link.href = URL.createObjectURL(csv);",
+    '    link.download = "people.csv";',
+    "    link.click();",
+    "    URL.revokeObjectURL(link.href);",
+    "  };",
+    "  const importFile = async (file: File) => {",
+    "    const { rows, errors } = importCsv(await file.text(), peopleColumns, { hasHeaderRow: true });",
+    "    if (rows === null || errors.length > 0) {",
+    '      setMessage(errors[0]?.message ?? "Nothing to import.");',
+    "      return;",
+    "    }",
+    ...(old
+      ? [
+          "    // Gridly 0.1 gives every cell as text.",
+          "    const typed = (key: string, text: string) =>",
+          '      /^(score|salary|c\\d+)$/.test(key) ? Number(text) : key === "remote" ? text === "true" : text;',
+          "    const people = rows.map((row, index) => ({",
+          "      ...Object.fromEntries(Object.entries(row).map(([key, text]) => [key, typed(key, text)])),",
+          "      id: `csv${index + 1}`,",
+          "    }));",
+          `    ${load}(people as Person[]);`,
+        ]
+      : [
+          "    const people = rows.map((row, index) => ({ ...row, id: `csv${index + 1}` }));",
+          `    ${load}(people as Person[]);`,
+        ]),
+    "    setMessage(`Imported ${rows.length} rows.`);",
+    "  };",
+  ];
+}
+
+const csvButtons = [
+  "      <p>",
+  '        <button onClick={exportFile}>Export CSV</button>{" "}',
+  "        <label>",
+  '          Import CSV{" "}',
+  "          <input",
+  '            type="file"',
+  '            accept=".csv"',
+  "            onChange={(event) => {",
+  "              const file = event.target.files?.[0];",
+  "              if (file) void importFile(file);",
+  "            }}",
+  "          />",
+  "        </label>",
+  "      </p>",
+];
+
 function appTsx(settings: PlaygroundSettings, old: boolean): string {
-  const { editable } = settings;
-  const check = editable && settings.asyncEmail;
-  const imports = editable
-    ? [
-        "Grid",
-        "GridErrorList",
-        "useGridForm",
-        ...(check ? ["type GridAsyncValidate"] : []),
-        "type GridColumnDef",
-      ]
-    : ["Grid", "type GridColumnDef"];
-  const usesTeams = !old || editable;
+  const { editable, csv } = settings;
+  const imports = [
+    ...(csv ? ["exportCsv"] : []),
+    "Grid",
+    ...(editable ? ["GridErrorList"] : []),
+    ...(csv ? ["importCsv"] : []),
+    ...(editable ? ["useGridForm"] : []),
+  ];
+  const create =
+    settings.columns > defaultSettings.columns
+      ? `createPeople(${settings.rows}, ${settings.columns})`
+      : `createPeople(${settings.rows})`;
 
   const blocks = [
     [
       `import { ${imports.join(", ")} } from "@niano/gridly";`,
-      ...(editable ? ['import { useState } from "react";'] : []),
-      `import { ${editable ? "between, " : ""}createPeople, ${usesTeams ? "teams, " : ""}type Person } from "./data";`,
+      'import "@niano/gridly-themes/styles.css";',
+      ...(editable || csv ? ['import { useState } from "react";'] : []),
+      'import { peopleColumns } from "./columns";',
+      'import { createPeople, type Person } from "./data";',
+      ...(settings.theme === "custom" ? ['import "./styles.css";'] : []),
     ].join("\n"),
     [
-      ...(extraColumns(settings) > 0
-        ? [
-            "// Number columns after the named ones, with a value in every row.",
-            `const extraNumbers = Array.from({ length: ${extraColumns(settings)} }, (_, index) => index + ${PROJECT_COLUMNS + 1});`,
-            `const people = createPeople(${settings.rows}).map((person, row) => ({`,
-            "  ...person,",
-            "  ...Object.fromEntries(extraNumbers.map((column) => [`c${column}`, row * 1000 + column])),",
-            "}));",
-          ]
-        : [`const people = createPeople(${settings.rows});`]),
+      `const ${!editable && csv ? "firstPeople" : "people"} = ${create};`,
       "const getRowId = (row: Person) => row.id;",
     ].join("\n"),
   ];
 
-  if (check) {
-    blocks.push(`// Call your API here. This stand-in refuses emails that contain "taken".
-const checkEmails: GridAsyncValidate<Person> = async (cells) => {
-  await new Promise((resolve) => setTimeout(resolve, ${settings.latency}));
-  return cells.map((cell) => (String(cell.value).includes("taken") ? "Already in use" : null));
-};`);
-  }
-
-  blocks.push(
-    `// What every column gets.\nconst shared = ${sharedFeatures(settings, old)};`,
-    columnsCode(settings, old),
-  );
-
   const main = `    <main style={{ margin: "2rem", fontFamily: "system-ui" }}>`;
-  const props = gridProps(settings, old).map((prop) => `        ${prop}`);
+  const props = gridProps(settings, old);
+  const message = '  const [message, setMessage] = useState("");';
 
   if (!editable) {
     blocks.push(
       [
         "export function App() {",
+        ...(csv
+          ? [
+              "  const [people, setPeople] = useState(firstPeople);",
+              message,
+              "",
+              ...csvFunctions("people", "setPeople", old),
+              "",
+            ]
+          : []),
         "  return (",
         main,
         "      <h1>Gridly example</h1>",
         "      <p>A read-only table. Sort a column, or select cells and copy them.</p>",
-        "      <Grid<Person>",
-        "        data={people}",
-        "        columns={columns}",
-        "        getRowId={getRowId}",
-        ...props,
-        "      />",
+        ...(csv ? csvButtons : []),
+        ...gridElement([
+          "data={people}",
+          "columns={peopleColumns}",
+          "getRowId={getRowId}",
+          ...props,
+        ]),
+        ...(csv ? ['      <p role="status">{message}</p>'] : []),
         "    </main>",
         "  );",
         "}",
@@ -392,7 +540,11 @@ const checkEmails: GridAsyncValidate<Person> = async (cells) => {
           "      // Send changedRows to your API here. This stand-in refuses large salaries.",
           "      const errors = changedRows",
           "        .filter((row) => row.salary > 500_000)",
-          '        .map((row) => ({ rowId: row.id, columnId: "salary", message: "Over budget" }));',
+          "        .map((row) => ({",
+          "          rowId: row.id,",
+          '          columnId: "salary",',
+          '          message: "Over the approved budget of $500,000",',
+          "        }));",
           "      return { errors };",
           "    },",
         ]
@@ -406,10 +558,10 @@ const checkEmails: GridAsyncValidate<Person> = async (cells) => {
   blocks.push(
     [
       "export function App() {",
-      '  const [message, setMessage] = useState("");',
+      message,
       "  const form = useGridForm<Person>({",
       "    initialData: people,",
-      "    columns,",
+      "    columns: peopleColumns,",
       "    getRowId,",
       ...save,
       "  });",
@@ -422,15 +574,14 @@ const checkEmails: GridAsyncValidate<Person> = async (cells) => {
       "    form.reset();",
       '    setMessage("");',
       "  };",
+      ...(csv ? csvFunctions("form.data", "form.reset", old) : []),
       "",
       "  return (",
       main,
       "      <h1>Gridly example</h1>",
       "      <p>Double-click a cell to edit it. Edits stay a draft until you save.</p>",
-      "      <Grid<Person>",
-      "        {...form.gridProps}",
-      ...props,
-      "      />",
+      ...(csv ? csvButtons : []),
+      ...gridElement(["{...form.gridProps}", ...props]),
       "      <p>",
       "        <button onClick={save} disabled={form.isSubmitting || !form.isDirty}>",
       "          Save changes",
@@ -449,18 +600,37 @@ const checkEmails: GridAsyncValidate<Person> = async (cells) => {
   return `${blocks.join("\n\n")}\n`;
 }
 
+/** The files a reader copies into an app of their own. */
+function sourceFiles(settings: PlaygroundSettings, old: boolean): ProjectFiles {
+  return {
+    "src/App.tsx": appTsx(settings, old),
+    "src/columns.tsx": columnsTsx(settings, old),
+    "src/data.ts": dataTs(settings),
+    ...(settings.theme === "custom" ? { "src/styles.css": stylesCss } : {}),
+  };
+}
+
+/**
+ * The code of the grid as it is set up now, by file name. Like the docs, it is for the
+ * Gridly in this repository.
+ */
+export function setupCode(settings: PlaygroundSettings): ProjectFiles {
+  return Object.fromEntries(
+    Object.entries(sourceFiles(settings, false)).map(([path, code]) => [
+      path.replace("src/", ""),
+      code,
+    ]),
+  );
+}
+
 /** The Vite project for the grid as it is set up now, for Gridly `version` from npm. */
 export function stackblitzProject(settings: PlaygroundSettings, version: string): ProjectFiles {
-  const old = isGridly01(version);
-  const customTheme = settings.theme === "custom";
   return {
     "package.json": packageJson(version),
     "index.html": indexHtml,
     "vite.config.ts": viteConfig,
     "tsconfig.json": tsconfig,
-    "src/main.tsx": mainTsx(customTheme),
-    "src/App.tsx": appTsx(settings, old),
-    "src/data.ts": dataTs(),
-    ...(customTheme ? { "src/styles.css": stylesCss } : {}),
+    "src/main.tsx": mainTsx,
+    ...sourceFiles(settings, isGridly01(version)),
   };
 }
