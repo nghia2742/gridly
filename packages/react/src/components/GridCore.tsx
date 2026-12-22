@@ -1519,6 +1519,15 @@ export function GridCore<TData extends RowData>({
                         : undefined
                     }
                     menuOpen={menuColumnId === columnId}
+                    onUnpin={
+                      column?.pinnable !== false
+                        ? () => {
+                            // The pin goes away; the menu button stays, and can pin again.
+                            menuButton(columnId)?.focus({ preventScroll: true });
+                            setColumnPinning((pinning) => pinColumn(pinning, columnId, null));
+                          }
+                        : undefined
+                    }
                     viewHeight={viewHeight}
                     pinShadow={hasScrollingColumn && headerLayout?.pinEdge === true}
                     resizing={resizingColumnId === columnId}

@@ -21,6 +21,7 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 - **Typed CSV import.** `importCsv` takes a parser per column in `parsers`. `csvParsers` has ready-made ones for numbers, booleans and ISO dates.
 - **Touch.** Tap to select, tap again to edit, long press and drag to select a range, and larger touch targets for fill and resize. Verified with Chromium's touch emulation, not on real devices.
 - **Accessible name.** `aria-label` and `aria-labelledby` on `Grid`.
+- **Pin icon in the header.** A pinned column shows a pin before its header text; clicking it unpins the column. With `pinnable: false` the icon is only a mark.
 - **shadcn/ui theme.** The optional `@niano/gridly-themes/shadcn.css` gives the grid the colors and radius of a shadcn/ui app, in light and dark mode. It adds no dependency.
 
 ### Changed

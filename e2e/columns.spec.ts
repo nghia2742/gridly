@@ -47,3 +47,31 @@ test("the last shown column cannot be hidden", async ({ page }) => {
     "true",
   );
 });
+
+test("the pin in a header unpins its column, by mouse on either side and by keyboard", async ({
+  page,
+}) => {
+  const pin = (name: string) => page.getByRole("button", { name: `Unpin ${name}`, exact: true });
+
+  // Name starts pinned left. A press on the pin must not sort.
+  await expect(header(page, "name")).toHaveCSS("position", "sticky");
+  await pin("Name").click();
+  await expect(pin("Name")).toHaveCount(0);
+  await expect(header(page, "name")).toHaveCSS("position", "relative");
+  await expect(header(page, "name")).not.toHaveAttribute("aria-sort", /./);
+  await expect(menu(page, "Name")).toBeFocused();
+
+  // Pinned right, the resize handle is on the same side as the pin.
+  await menu(page, "Role").click();
+  await page.getByRole("button", { name: "Pin right" }).click();
+  await pin("Role").click();
+  await expect(pin("Role")).toHaveCount(0);
+
+  // The header moves back to its place, and focus stays with it.
+  await menu(page, "Role").click();
+  await page.getByRole("button", { name: "Pin left" }).click();
+  await pin("Role").focus();
+  await page.keyboard.press("Enter");
+  await expect(pin("Role")).toHaveCount(0);
+  await expect(menu(page, "Role")).toBeFocused();
+});

@@ -9,6 +9,8 @@ const ICONS = {
   pinLeft: { line: "M2.5 3h11v10h-11z", solid: "M2.5 3h4v10h-4z" },
   pinRight: { line: "M2.5 3h11v10h-11z", solid: "M9.5 3h4v10h-4z" },
   unpin: { line: "M2.5 3h11v10h-11zM6.5 3v10M9.5 3v10" },
+  // A drawing pin: the column is pinned.
+  pin: { line: "M4 2.5h8M5.5 2.5v6M10.5 2.5v6M3.5 8.5h9M8 8.5v5" },
   moveLeft: { line: "M13 8H3.5M7 4.5 3.5 8 7 11.5" },
   moveRight: { line: "M3 8h9.5M9 4.5 12.5 8 9 11.5" },
   reset: { line: "M2.5 3v10M13.5 3v10M5 8h6M6.5 6 4.5 8l2 2M9.5 6l2 2-2 2" },
