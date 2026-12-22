@@ -81,9 +81,15 @@ export interface SelectEditorProps extends ChoiceEditorProps {
  * popup of its own and works with every assistive technology. Picking an option
  * with the pointer saves it; with the keyboard, arrows move through the options
  * and Enter saves.
+ *
+ * The empty choice is listed only where the column accepts it, and never as a
+ * blank line. An option of the column with the value `""` takes its place.
  */
 export function SelectEditor(props: SelectEditorProps) {
-  const { options, initial } = props;
+  const { options, initial, prepare } = props;
+  const ownEmpty = options.some((option) => option.value === "");
+  // Asked once, when the editor opens: a column that rejects "" cannot be cleared.
+  const [clearable] = useState(() => !ownEmpty && prepare("").ok);
   const [value, setValue] = useState<unknown>(initial ?? "");
   const pointer = useRef(false);
   const { error, setError, commit, handleKeyDown, handleBlur } = useChoiceEditor({
@@ -125,7 +131,13 @@ export function SelectEditor(props: SelectEditorProps) {
         }}
         onBlur={() => handleBlur(value)}
       >
-        <option value=""></option>
+        {clearable ? <option value="">No selection</option> : null}
+        {/* Without it the browser would show the first option as if it were chosen. */}
+        {!clearable && !ownEmpty && value === "" ? (
+          <option value="" disabled hidden>
+            Select…
+          </option>
+        ) : null}
         {known ? null : <option value={String(value)}>{String(value)}</option>}
         {options.map((option) => (
           <option key={String(option.value)} value={String(option.value)}>

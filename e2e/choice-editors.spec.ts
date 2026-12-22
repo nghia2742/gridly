@@ -48,6 +48,17 @@ test("a select can be picked with the mouse and keeps a numeric value", async ({
   expect(await readClipboard(page)).toBe("1");
 });
 
+test("the empty choice of a select is named, and clears the cell", async ({ page }) => {
+  await cell(page, 0, COLUMN.priority).dblclick();
+  const select = page.locator("select.gridly-editor-select");
+  await expect(select.locator("option")).toHaveText(["No selection", "High", "Medium", "Low"]);
+  await select.selectOption({ label: "No selection" });
+  await select.press("Enter");
+  await expect(select).toHaveCount(0);
+  await expect(cell(page, 0, COLUMN.priority)).toHaveText("");
+  await expect(cell(page, 0, COLUMN.priority)).not.toHaveClass(/gridly-cell-invalid/);
+});
+
 test("Space toggles a checkbox cell, and Ctrl+Z undoes it", async ({ page }) => {
   const done = cell(page, 0, COLUMN.done);
   await expect(done.locator(".gridly-checkbox")).toHaveAttribute("data-checked", "false");
