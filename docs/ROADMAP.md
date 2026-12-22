@@ -32,7 +32,7 @@ GRID-031 to GRID-038 are done. The forms are documented in `docs/API.md` section
 - Default theme with its own palette and dark mode (GRID-039; done, see `docs/API.md` section 24).
 - Optional `shadcn.css` that maps shadcn/ui tokens to the grid's (done; see `docs/API.md` section 24). It does not replace the default theme.
 - Select and checkbox editors built into `@niano/gridly` (done; see `docs/API.md` section 39).
-- Date editor built into `@niano/gridly` (no issue yet). Until then, a custom `renderEditor` covers dates.
+- Date editor built into `@niano/gridly` (no issue yet). Until then, a custom `renderEditor` covers dates. How it and later cell types fit together: `docs/cell-types-design.md`.
 - 10,000-row performance report (GRID-027; done, see `docs/performance.md`).
 - Package build, clean consumer fixture and documentation (GRID-028, GRID-029, GRID-030).
 - Publish the npm beta (Milestone 2).
