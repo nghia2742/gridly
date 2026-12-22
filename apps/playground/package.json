@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "pnpm --filter \"./packages/*\" run build && next dev",
+    "dev": "pnpm --filter \"../../packages/*\" run build && next dev",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc -p tsconfig.json",

@@ -51,8 +51,9 @@ export default function ChoiceEditorsDocsPage() {
     >
       <DocsSection title="Try it">
         <DemoCaption>
-          Press <Keys>F2</Keys> or double-click Status to open the list. On Done, select a cell and
-          press <Keys>Space</Keys> to toggle it. Try copying a Status cell and pasting it over Done.
+          Double-click a cell in the Status column, or select it and press <Keys>F2</Keys>, to open
+          its list. To tick or untick a checkbox, select a cell in the last column, Done, and press{" "}
+          <Keys>Space</Keys>.
         </DemoCaption>
         <ChoiceEditorsDemo />
       </DocsSection>
@@ -74,8 +75,10 @@ export default function ChoiceEditorsDocsPage() {
       <DocsSection title="Keys">
         <ul>
           <li>
-            <Keys>Space</Keys> on a checkbox cell toggles it at once, without opening the editor.
-            It is one undo step.
+            <Keys>Space</Keys> ticks or unticks the selected checkbox cell at once, without opening
+            an editor. It is one undo step. Only checkbox columns do this: on a select cell{" "}
+            <Keys>Space</Keys> does nothing, and on a text cell it types a space, like any other
+            character.
           </li>
           <li>
             <Keys>F2</Keys> or a double-click opens the editor. In a select, the arrow keys move

@@ -20,6 +20,10 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 
 - **Zod is now an optional peer dependency** (`^3.25.0 || ^4`) of `@niano/gridly`. Apps that use `schema` must install `zod` themselves.
 
+### Fixed
+
+- **Space on a cell no longer scrolls the page**, for example on a select or read-only cell.
+
 ## [0.1.0] - 2026-12-21
 
 The first release.

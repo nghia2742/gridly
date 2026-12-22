@@ -232,6 +232,18 @@ describe("Space on a checkbox cell", () => {
     fireEvent.keyDown(cellAt(0, 0), { key: " " });
     expect(current).toEqual(tasks);
   });
+
+  it("does not scroll the page from a read-only, select or checkbox cell", () => {
+    show({
+      columns: [{ ...columns[0]!, editable: false }, columns[1]!, columns[2]!],
+    });
+    for (const column of [0, 1, 2]) {
+      fireEvent.click(cellAt(0, column));
+      // fireEvent returns false when the default action was prevented.
+      expect(fireEvent.keyDown(cellAt(0, column), { key: " " })).toBe(false);
+    }
+    expect(document.querySelector("td.gridly-cell-editing")).toBeNull();
+  });
 });
 
 describe("clipboard and fill", () => {
