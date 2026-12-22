@@ -57,7 +57,7 @@ beforeAll(() => {
 });
 
 const docsPages: Array<[string, string, ComponentType]> = [
-  ["/docs", "Getting started with Gridly", DocsGettingStartedPage],
+  ["/docs", "Your first grid, in one file", DocsGettingStartedPage],
   ["/docs/editing", "Editing and validation", EditingDocsPage],
   ["/docs/validation", "Validation examples", ValidationDocsPage],
   ["/docs/choice-editors", "Select and checkbox editors", ChoiceEditorsDocsPage],
@@ -97,28 +97,25 @@ describe("documentation site", () => {
     route.pathname = "/docs/editing";
   });
 
-  it("renders every docs page with a heading and valid internal links", () => {
-    for (const [, expectedTitle, Page] of docsPages) {
+  // One test for each page: all of them in one test outgrew the time limit on a busy machine.
+  it.each(docsPages)(
+    "%s has its heading, valid internal links and the sections in the navigation data",
+    (href, expectedTitle, Page) => {
       const { container } = render(createElement(Page));
-      const heading = screen.getByRole("heading", { level: 1 });
-      expect(heading.textContent).toBe(expectedTitle);
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(expectedTitle);
       assertKnownInternalLinks(container);
-      cleanup();
-    }
-  });
 
-  it("lists every page and section in the navigation data", () => {
-    expect(docsEntries.map((page) => page.href)).toEqual(docsPages.map(([href]) => href));
-    for (const [href, , Page] of docsPages) {
-      const { container } = render(createElement(Page));
       const rendered = Array.from(container.querySelectorAll("section[id]"), (section) => ({
         id: section.id,
         title: section.querySelector("h2")?.textContent,
       }));
       const listed = docsEntries.find((page) => page.href === href)?.sections;
-      expect(rendered, href).toEqual(listed?.map(({ id, title }) => ({ id, title })));
-      cleanup();
-    }
+      expect(rendered).toEqual(listed?.map(({ id, title }) => ({ id, title })));
+    },
+  );
+
+  it("lists every page in the navigation data", () => {
+    expect(docsEntries.map((page) => page.href)).toEqual(docsPages.map(([href]) => href));
   });
 
   it("finds pages and sections by name, keyword and several words", () => {

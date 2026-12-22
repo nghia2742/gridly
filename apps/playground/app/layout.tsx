@@ -1,7 +1,7 @@
 import { Analytics } from "@vercel/analytics/next";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { Geist } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import "@niano/gridly-themes/styles.css";
 import "./globals.css";
 import { SiteFooter } from "@/components/site-footer";
@@ -11,6 +11,7 @@ import { getGitHubStars } from "@/lib/github";
 import { cn } from "@/lib/utils";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
+const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
 
 export const metadata: Metadata = {
   title: {
@@ -25,7 +26,11 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   // Fetched on the server and revalidated hourly; `null` when GitHub cannot be reached.
   const githubStars = await getGitHubStars();
   return (
-    <html lang="en" className={cn("font-sans", geist.variable)} suppressHydrationWarning>
+    <html
+      lang="en"
+      className={cn("font-sans", geist.variable, geistMono.variable)}
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

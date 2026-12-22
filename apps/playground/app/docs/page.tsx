@@ -1,158 +1,180 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CodeBlock } from "@/components/docs/code-block";
-import { DemoCaption, DocsPage, DocsSection, Keys } from "@/components/docs/docs-page";
-import { DirectoryGridDemo } from "@/components/demos/directory-grid";
+import { AnnotatedCode, type CodeNote } from "@/components/docs/annotated-code";
+import { CodeTokens } from "@/components/docs/code-block";
+import { DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
+import { FirstEdits } from "@/components/docs/first-edits";
+import { GuideMap } from "@/components/docs/guide-map";
+import { highlightLines } from "@/components/docs/highlight";
+import { InstallCommand } from "@/components/docs/install-command";
 
 export const metadata: Metadata = {
   title: "Getting started",
   description: "Install Gridly, import the optional theme, and render a typed React data grid.",
 };
 
+const quickStartTitle = "members-grid.tsx";
+
 const quickStartCode = `"use client";
 
-import { useState } from "react";
 import { Grid, type GridColumnDef } from "@niano/gridly";
 import "@niano/gridly-themes/styles.css";
 
 type Member = { id: string; name: string; score: number };
 
 const columns: GridColumnDef<Member>[] = [
-  { id: "name", header: "Name", editable: true, filterable: true },
-  { id: "score", header: "Score", editable: true, editor: "number" },
+  { id: "name", header: "Name", editable: true },
+  {
+    id: "score",
+    header: "Score",
+    editable: true,
+    editor: "number",
+  },
 ];
 
-export function MembersGrid({ initialMembers }: { initialMembers: Member[] }) {
+type Props = { members: Member[] };
+
+export function MembersGrid({ members }: Props) {
   return (
     <Grid
-      data={initialMembers}
+      data={members}
       columns={columns}
       getRowId={(row) => row.id}
-      onSubmit={({ changedRows }) => saveMembers(changedRows)}
+      onSubmit={({ changedRows }) => {
+        console.log(changedRows); // your API call
+      }}
     />
   );
 }`;
 
-const installCode = `npm install @niano/gridly @niano/gridly-themes
-# only if you pass a Zod schema to a column:
-npm install zod`;
+const quickStartLines = quickStartCode.split("\n");
+
+/** Lines from the one with `first` to the next one with `last`, so the notes follow an edit of the code. */
+function linesOf(first: string, last = first): number[] {
+  const start = quickStartLines.findIndex((line) => line.includes(first));
+  const end = quickStartLines.findIndex((line, index) => index >= start && line.includes(last));
+  return Array.from({ length: end - start + 1 }, (_, index) => start + index);
+}
+
+const notes: CodeNote[] = [
+  {
+    title: "Mark the client file",
+    body: "Next.js needs it, because some props are functions.",
+    lines: linesOf('"use client"'),
+  },
+  {
+    title: "Import the styles once",
+    body: "Without them the grid works, almost unstyled.",
+    lines: linesOf("styles.css"),
+  },
+  {
+    title: "Describe the columns",
+    body: (
+      <>
+        <code>id</code> names the field; <code>accessorKey</code> overrides it.{" "}
+        <code>editable</code> also allows paste, cut and fill.
+      </>
+    ),
+    lines: linesOf("const columns", "];"),
+  },
+  {
+    title: "Give each row a stable ID",
+    body: "Selection, undo and changes stay on the right rows.",
+    lines: linesOf("getRowId"),
+  },
+  {
+    title: "Save once",
+    body: "Edits stay a draft until the user saves. Your rows are never changed.",
+    lines: linesOf("onSubmit", "}}"),
+  },
+];
+
+function Hero() {
+  return (
+    <header className="docs-hero cell-corner flex flex-col gap-6 rounded-xl bg-brand p-6 text-brand-foreground [--cell-opacity:0.14] sm:p-9">
+      <div className="flex flex-col gap-4">
+        <h1 className="text-[clamp(2.5rem,5.5vw,4rem)] leading-[0.98] font-bold tracking-[-0.045em]">
+          Your first grid, <span className="block">in one file</span>
+        </h1>
+        <p className="max-w-[44ch] text-lg leading-normal text-pretty">
+          Install it, paste one component, and edit rows like a spreadsheet.
+        </p>
+      </div>
+      <InstallCommand />
+      <p className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        <a
+          href="https://stackblitz.com/github/nghia2742/gridly/tree/main/examples/stackblitz?file=src/App.tsx"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Open in StackBlitz
+        </a>
+        <span className="text-sm">React 19, ESM only. Add zod if you use Zod schemas.</span>
+      </p>
+    </header>
+  );
+}
 
 export default function DocsGettingStartedPage() {
   return (
-    <DocsPage
-      title="Getting started with Gridly"
-      lead="Gridly is a typed React data grid that edits like a spreadsheet: select, paste, fill, validate and undo, over thousands of rows."
-    >
+    <DocsPage header={<Hero />}>
       <DocsSection title="Try it">
-        <DemoCaption>
-          This grid is live. Double-click a cell or press <Keys>F2</Keys> to edit it, click a header
-          to sort, and open the dots in a header to filter, pin, move or resize its column.
-        </DemoCaption>
-        <DirectoryGridDemo />
-      </DocsSection>
-
-      <DocsSection title="Installation">
-        <p>
-          Install Gridly and its optional stylesheet. Your app provides React 19 through{" "}
-          <code>react</code> and <code>react-dom</code>. Gridly is ESM only.
-        </p>
-        <CodeBlock title="Terminal" code={installCode} />
-        <p>
-          Want to try it before you install anything?{" "}
-          <a
-            href="https://stackblitz.com/github/nghia2742/gridly/tree/main/examples/stackblitz?file=src/App.tsx"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Open the example in StackBlitz
-          </a>
-          : a small editable grid with validation, an error list and a save button, built from the
-          published package.
-        </p>
-        <p>
-          Gridly is at 0.x: until 1.0, a minor version can change the API. The changelog is in the
-          repository.
-        </p>
+        <FirstEdits />
       </DocsSection>
 
       <DocsSection title="Render your first grid">
+        <AnnotatedCode
+          title={quickStartTitle}
+          code={quickStartCode}
+          lines={highlightLines(quickStartCode, quickStartTitle).map((tokens, index) => (
+            <CodeTokens key={index} tokens={tokens} />
+          ))}
+          notes={notes}
+        />
         <p>
-          Pass your rows, your columns, and a function that returns a stable ID for a row. Import
-          the stylesheet once in your app; without it the grid works but has almost no styling.
+          No <code>editable</code> column? Then the grid is a read-only table.
         </p>
-        <CodeBlock title="members-grid.tsx" code={quickStartCode} />
-        <ul>
-          <li>
-            A column reads the field named by its <code>id</code>. Set <code>accessorKey</code> when
-            the field has another name.
-          </li>
-          <li>
-            <code>editable: true</code> allows editing, paste, cut and fill in a column.{" "}
-            <code>filterable: true</code> adds a filter to its menu.
-          </li>
-          <li>
-            A grid with an editable column is a form: edits stay a draft, and{" "}
-            <code>onSubmit</code> receives every change when the user saves. Gridly never changes
-            the rows you pass in. A grid with no editable column is a read-only table.
-          </li>
-          <li>
-            <code>getRowId</code> is required. It keeps selection, undo and changes on the right
-            rows.
-          </li>
-          <li>
-            In Next.js, render the grid from a file that starts with{" "}
-            <code>&quot;use client&quot;</code>, because some of its props are functions.
-          </li>
-        </ul>
+      </DocsSection>
+
+      <DocsSection title="What do you need to do?" id="next-steps">
+        <GuideMap />
       </DocsSection>
 
       <DocsSection title="Current limits">
-        <ul>
-          <li>The grid is 400 px high unless you pass <code>height</code>, and scrolls inside.</li>
-          <li>
-            Only visible rows are in the page. From 30 shown columns, only visible{" "}
-            <Link href="/docs/columns#wide-grids">columns</Link> are too.
-          </li>
-          <li>
-            A validation rule sees one value, not the whole row; check rules across fields in{" "}
-            <code>onSubmit</code>.
-          </li>
-          <li>
-            Copy and cut need HTTPS or localhost; elsewhere they fall back to an older browser
-            command that can fail. Paste works on any page.
-          </li>
-          <li>There is no row grouping, formula support or built-in date editor.</li>
-          <li>Touch and input methods are tested by emulation, not on real devices.</li>
-        </ul>
-      </DocsSection>
-
-      <DocsSection title="Next steps">
-        <ul>
-          <li>
-            <Link href="/docs/editing">Editing &amp; validation</Link>: check values before they
-            reach your data.
-          </li>
-          <li>
-            <Link href="/docs/selection-clipboard">Selection &amp; clipboard</Link>: paste from a
-            spreadsheet.
-          </li>
-          <li>
-            <Link href="/docs/columns">Columns</Link>: widths, pinning, order and hiding.
-          </li>
-          <li>
-            <Link href="/docs/sizing">Size &amp; scrolling</Link>: give the grid a height.
-          </li>
-          <li>
-            <Link href="/docs/accessibility">Touch &amp; accessibility</Link>: name the grid, and how
-            it works by touch.
-          </li>
-          <li>
-            <Link href="/docs/forms">Bulk-edit forms</Link>: edit a table as a form and save once.
-          </li>
-          <li>
-            <Link href="/playground">Playground</Link>: every feature in one 10,000-row grid.
-          </li>
-        </ul>
+        <DocsTable
+          head={["Topic", "What to know"]}
+          rows={[
+            [
+              "Height",
+              <>
+                400 px unless you pass <code>height</code>. The grid scrolls inside.
+              </>,
+            ],
+            [
+              "Large tables",
+              <>
+                Only visible rows are in the page. From 30 shown columns, only visible{" "}
+                <Link href="/docs/columns#wide-grids">columns</Link> are too.
+              </>,
+            ],
+            [
+              "Rules across fields",
+              <>
+                A validation rule sees one value, not the row. Check those in <code>onSubmit</code>.
+              </>,
+            ],
+            [
+              "Copy and cut",
+              "Need HTTPS or localhost; elsewhere they fall back to an older browser command that can fail. Paste works on any page.",
+            ],
+            ["Not included", "Row grouping, formulas and a built-in date editor."],
+            ["Touch and input methods", "Tested by emulation, not on real devices."],
+            [
+              "Version 0.x",
+              "Until 1.0, a minor version can change the API. The changelog is in the repository.",
+            ],
+          ]}
+        />
       </DocsSection>
     </DocsPage>
   );

@@ -4,7 +4,7 @@ import type { GridAsyncValidate, GridColumnDef, GridSubmission } from "@niano/gr
 import { z } from "zod";
 import { DateEditor } from "@/components/demos/cell-editors";
 import { wait } from "@/components/demos/form-demo";
-import { CodeBlock } from "@/components/docs/code-block";
+import { LiveCodeBlock } from "@/components/docs/live-code-block";
 import { Keys } from "@/components/docs/docs-page";
 import { ValidationExample } from "@/components/docs/validation-example";
 
@@ -472,7 +472,7 @@ export function PasteExample() {
       codeTitle="columns.tsx"
       onSubmit={acceptOrders}
     >
-      <CodeBlock title="Rows to paste (tab-separated)" code={pasteSample} />
+      <LiveCodeBlock title="Rows to paste (tab-separated)" code={pasteSample} />
     </ValidationExample>
   );
 }
