@@ -141,7 +141,17 @@ test("editing and resizing work next to unmounted columns", async ({ page }) => 
   await input.press("Enter");
   await expect(cellAt(page, 0, 25)).toHaveText("42");
   // Widen the column under the cursor: the columns after it move over.
+  // Scrolled away from the right edge first, so the drag stays inside the window.
+  await scroller(page).evaluate((element) => {
+    element.scrollLeft += 220;
+  });
   const header = page.locator('th[data-column-id="c26"]');
+  await expect
+    .poll(async () => {
+      const box = (await header.boundingBox())!;
+      return box.x + box.width;
+    })
+    .toBeLessThan(1100);
   const before = (await header.boundingBox())!;
   const handle = header.locator(".gridly-resize-handle");
   const handleBox = (await handle.boundingBox())!;
