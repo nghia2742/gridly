@@ -304,7 +304,7 @@ Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exp
 | `gridly-header-cell` | Header `<th>`; `data-dragging` is set while the column is dragged |
 | `gridly-header-sort` | Sort `<button>` wrapping the header text |
 | `gridly-sort-indicator` | Sort direction mark; `data-sort` is `asc`, `desc` or `none` |
-| `gridly-filter-input` | Filter, width and column search `<input>` in the column menu |
+| `gridly-filter-input` | Filter and column search `<input>` in the column menu |
 | `gridly-header-cell-pinned` | Header cell of a pinned column |
 | `gridly-header-content` | Row with the controls inside a header cell |
 | `gridly-header-label` | Header text |
@@ -312,16 +312,16 @@ Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exp
 | `gridly-header-pin` | Pin icon of a pinned column: a `<button>` that unpins it, or a `<span>` when the column has `pinnable: false` |
 | `gridly-column-menu-button` | Button that opens the column menu |
 | `gridly-column-menu` | Column menu panel |
-| `gridly-column-menu-section` | One setting's row in the menu: sort, filter, pin, move or width |
-| `gridly-column-menu-title` | Label of a setting row, and other quiet text in the menu |
-| `gridly-column-menu-segments` | Buttons joined into one control |
-| `gridly-column-menu-position` | Position of the column, between the two move buttons |
+| `gridly-column-menu-section` | One setting's row in the menu: pin, move or width |
+| `gridly-column-menu-title` | Quiet text in the menu, such as the place of the column |
+| `gridly-column-menu-controls` | Round buttons at the end of a setting row |
+| `gridly-column-menu-value` | Place or width of the column, between two buttons |
 | `gridly-column-menu-item` | Button in the column menu |
-| `gridly-column-menu-field` | Input with a unit or a clear button inside it |
-| `gridly-column-menu-footer` | "Hide column" and "All columns", below the settings |
-| `gridly-column-menu-header` | Back and "Show all" above the list of columns |
-| `gridly-column-menu-columns` | Scrollable list of columns with checkboxes in the column menu |
-| `gridly-column-menu-check` | One column's checkbox row in that list |
+| `gridly-column-menu-field` | Filter or search input with its icon and clear button |
+| `gridly-column-menu-group` | Rows that belong together, with a line between groups |
+| `gridly-column-menu-header` | Name and place of the column, or back and "Show all" above the list of columns |
+| `gridly-column-menu-columns` | Scrollable list of columns in the column menu |
+| `gridly-column-menu-check` | One column's row in that list: a checkbox drawn as an eye |
 | `gridly-resize-handle` | Drag handle on the edge of a header cell; `data-edge` is `left` or `right`, `data-resizing` is set during a drag |
 | `gridly-header-icon` | Icon before the header text (`icon` on the column) |
 | `gridly-pin-shadow` | Shadow strip where columns scroll under a pinned one; `data-edge` is `left` or `right` |
@@ -620,14 +620,14 @@ function ControlledGrid({ users, columns }: Props) {
 
 ## 29. Column menu, widths, pinning and order
 
-- **Menu:** the button at the right of a header opens a panel with the settings of that column, one row each: sort, filter, pin, move and width, then "Hide column" and "All columns". A setting is left out when the column does not allow it (`sortable`, `pinnable`, `reorderable`, `hideable` and `resizable` default to true, `filterable` to false); with none left there is no button. Sort and pin choices close the menu, and pressing the pressed sort direction clears the sort. "Clear filter", the button inside a filled filter, keeps the menu open with focus in the input. Escape or Enter in the filter closes the menu, and focus returns to the button. A press outside closes it and leaves focus alone. The panel is never taller than the window; in a low window it scrolls.
-- **All columns:** replaces the settings with a checkbox per column, "Show all" and a "Find a column" search. Focus moves to the back button, and going back puts it on "All columns". Escape goes back to the settings first; a second Escape closes the menu.
+- **Menu:** the button at the right of a header opens a panel headed by the name and place of that column, with its settings: filter, sort, pin, move and width, then "Hide column" and "All columns". A setting is left out when the column does not allow it (`sortable`, `pinnable`, `reorderable`, `hideable` and `resizable` default to true, `filterable` to false); with none left there is no button. The sort directions read "Sort A to Z" for text, "Sort low to high" for numbers and "Sort ascending" for anything else, going by the first filled row. Sort and pin choices close the menu, and pressing the pressed one clears the sort or unpins the column. Opening the menu focuses its first button rather than the filter, so a phone does not open its keyboard. "Clear filter", the button inside a filled filter, keeps the menu open with focus in the input. Escape or Enter in the filter closes the menu, and focus returns to the button. A press outside closes it and leaves focus alone. The panel is never taller than the window; in a low window it scrolls.
+- **All columns:** replaces the settings with a checkbox per column, drawn as an eye, "Show all" and a "Find a column" search. Focus moves to the back button, and going back puts it on "All columns". Escape goes back to the settings first; a second Escape closes the menu.
 - **Header:** clicking the header text still sorts. An icon shows that a column is filtered, and a shadow marks the edge of the pinned columns. The menu button's accessible name says both. A pinned column also has a pin icon before its header text.
 - **Filtering:** a typed filter keeps rows whose value contains the text, ignoring case. It also works on numbers.
 - **Widths:** columns have fixed widths and no longer follow their content. The width is `columnSizing[id]`, else `width`, else 160 px, kept between `minWidth` (default 60) and `maxWidth`. When the columns are narrower than the grid, the last column that is not pinned right takes the remaining space. Text that does not fit is cut off with an ellipsis (stylesheet).
 - **Icon:** `icon` on a column puts a decorative icon before its header text. Screen readers skip it, and the accessible names and CSV headers stay the same.
-- **Resizing:** drag the edge of a header. A guide line over the rows shows the new edge and the width in pixels. Double-click it to go back to the column's own width. Escape during the drag restores the width from before. `onColumnSizingChange` is called while dragging. The menu has a width input for keyboard users.
-- **Pinning:** pinned columns stay visible on their side while the others scroll. `left` and `right` list IDs in display order; a newly pinned column goes next to the scrolling ones. Keyboard movement, selection, copy, paste and fill follow the displayed order. Clicking the pin icon in the header unpins the column, like "None" under Pin in the menu, and focus moves to the column's menu button; with `pinnable: false` the icon is only a mark. Unpinning returns a column to its place in the column order. The stylesheet gives pinned cells the opaque background they need, and a shadow at the edge where other columns scroll under them (`--gridly-color-pin-shadow`).
+- **Resizing:** drag the edge of a header. A guide line over the rows shows the new edge and the width in pixels. Double-click it to go back to the column's own width. Escape during the drag restores the width from before. `onColumnSizingChange` is called while dragging. The menu has a width input, buttons that change the width by 10 pixels and, for a changed width, "Reset width".
+- **Pinning:** pinned columns stay visible on their side while the others scroll. `left` and `right` list IDs in display order; a newly pinned column goes next to the scrolling ones. Keyboard movement, selection, copy, paste and fill follow the displayed order. Clicking the pin icon in the header unpins the column, like pressing the pressed pin button in the menu, and focus moves to the column's menu button; with `pinnable: false` the icon is only a mark. Unpinning returns a column to its place in the column order. The stylesheet gives pinned cells the opaque background they need, and a shadow at the edge where other columns scroll under them (`--gridly-color-pin-shadow`).
 - **Editing:** the editor covers its cell, so opening one does not change the width of the column or the height of the row. Validation messages float next to the cell. A custom editor gets the size of the cell; anything larger overflows it.
 - **Order:** drag a header with a mouse or pen to move its column. A line shows where it lands, and the order changes on release. Escape, the window losing focus, or a change of `data` or of the columns ends the drag without a move. A press without a drag still sorts. Near an edge the grid scrolls sideways. Touch keeps scrolling the grid; "Move left" and "Move right" in the menu work for touch and keyboard, and the menu stays open between steps.
 - **Order state:** `columnOrder` lists column IDs. Columns it does not list follow in the order of `columns`, and unknown IDs are ignored. `onColumnOrderChange` is called once per move with the whole order. Pinned columns only change places on their own side, which is reported through `onColumnPinningChange`; a move never pins or unpins. A column with `reorderable: false` cannot be moved itself, but other columns can be moved past it.

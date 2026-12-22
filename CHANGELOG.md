@@ -29,7 +29,7 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 
 ### Changed
 
-- **A shorter column menu.** One row per setting, about 275 pixels tall instead of 700. The list of columns moved to a second view, "All columns", with a search and "Show all"; Escape goes back to the first view, then closes the menu.
+- **A redesigned column menu.** It names its column, and every action has an icon and its own row, about 375 pixels tall instead of 700. "Sort A to Z" reads "Sort low to high" in a number column, pressing the pressed pin side unpins, and two buttons change the width in steps. The list of columns moved to a second view, "All columns", with an eye per column, a search and "Show all"; Escape goes back to the first view, then closes the menu.
 - **Wide grids are a setting in the playground.** Columns can be 12, 30, 120 or 300, always with 10,000 rows. The old `/playground/wide` address redirects there.
 - **Clearer docs and playground.** An illustrated "How to play" replaces the list of things to try, the docs sidebar folds by group, the outline of a page marks the section in view, and every code block uses the Dracula theme.
 - **Zod is an optional peer dependency** (`^3.25.0 || ^4`) of `@niano/gridly`. A column `schema` can be any object with a compatible `safeParse`.

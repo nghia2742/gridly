@@ -1349,6 +1349,9 @@ export function GridCore<TData extends RowData>({
     const group = columnGroup(columnId);
     const groupIndex = group.indexOf(columnId);
     const filterValue = columnFilters.find(({ id }) => id === columnId)?.value;
+    const field = String(column.accessorKey ?? column.id) as keyof TData;
+    // The first filled row speaks for the column.
+    const sample = typeof data.find((row) => row[field] != null)?.[field];
     return (
       <ColumnMenu
         key={columnId}
@@ -1358,9 +1361,14 @@ export function GridCore<TData extends RowData>({
           if (returnFocus) focusMenuButton.current = columnId;
           setMenuColumnId(null);
         }}
+        position={{
+          place: columnIds.indexOf(columnId) + 1,
+          count: columnIds.length,
+        }}
         {...(column.sortable !== false && {
           sort: {
             value: tableColumn.getIsSorted() || null,
+            kind: sample === "string" ? "text" : sample === "number" ? "number" : "other",
             onChange: (value) =>
               setSorting(value === null ? [] : [{ id: columnId, desc: value === "desc" }]),
           },
@@ -1429,7 +1437,7 @@ export function GridCore<TData extends RowData>({
           width: {
             value: menuLayout.width,
             onChange: (width) => setWidth(columnId, width),
-            onReset: () => resetWidth(columnId),
+            onReset: columnSizing[columnId] === undefined ? undefined : () => resetWidth(columnId),
           },
         })}
       />

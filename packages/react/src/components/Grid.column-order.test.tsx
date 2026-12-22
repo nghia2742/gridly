@@ -96,7 +96,7 @@ describe("column order state", () => {
     render(<Example defaultColumnOrder={["city", "score", "team", "name"]} />);
     chooseInMenu("Team", "Pin left");
     expect(headers()).toEqual(["Team", "City", "Score", "Name"]);
-    chooseInMenu("Team", "None (unpin)");
+    chooseInMenu("Team", "Pin left");
     expect(headers()).toEqual(["City", "Score", "Team", "Name"]);
   });
 });
@@ -269,7 +269,7 @@ describe("moving from the menu", () => {
     render(<Example defaultColumnPinning={{ left: [], right: ["name", "team"] }} />);
     chooseInMenu("Team", "Move left");
     expect(headers()).toEqual(["Score", "City", "Team", "Name"]);
-    expect(screen.getByRole("status").textContent).toBe("1 of 2");
+    expect(screen.getByRole("status").textContent).toBe("3 of 4");
   });
 
   it("is not offered for a column that cannot be moved, which others can still pass", () => {

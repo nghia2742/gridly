@@ -68,13 +68,13 @@ export function MembersGrid({ rows }: { rows: Member[] }) {
 const settings = [
   {
     name: "Width",
-    how: "Drag the edge of a header, or type a width in the menu. Double-click the edge to reset.",
+    how: "Drag the edge of a header, or set a width in the menu. Double-click the edge to reset.",
     fields: ["resizable", "width", "minWidth", "maxWidth"],
     fallback: "On. 160 px wide, at least 60 px.",
   },
   {
     name: "Pin",
-    how: "Left, None or Right under Pin in the menu.",
+    how: "Pin left or Pin right in the menu. Press it again to unpin.",
     fields: ["pinnable"],
     fallback: "On. Nothing is pinned.",
   },
@@ -120,7 +120,7 @@ const menuPicture = [
 const widthPictures = [
   {
     title: "Drag the edge",
-    caption: "Or type it in the menu. Double-click resets.",
+    caption: "Or set it in the menu. Double-click resets.",
     art: (
       <GridSketch
         columns={[{ ...name, width: 100 }, team]}
@@ -220,7 +220,7 @@ const hidePictures = [
   },
   {
     title: "Bring it back",
-    caption: "Tick it under All columns. One always stays.",
+    caption: "Press its eye under All columns. One always stays.",
     art: <ColumnMenuSketch view="columns" />,
   },
 ];

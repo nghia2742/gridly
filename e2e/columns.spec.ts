@@ -54,7 +54,7 @@ test("the menu fits a low, narrow window and swaps views without closing", async
     expect(box.y + box.height).toBeLessThanOrEqual(600);
     return box;
   };
-  expect((await inWindow()).height).toBeLessThan(320);
+  expect((await inWindow()).height).toBeLessThan(400);
 
   await allColumns(page).click();
   await expect(page.getByRole("button", { name: "Back from all columns" })).toBeFocused();

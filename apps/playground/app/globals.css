@@ -1374,20 +1374,9 @@ body:has(.playground-page) {
   user-select: none;
 }
 
-/* An input is drawn as a line of text. */
+/* An empty input is drawn as its placeholder. */
 .column-menu-sketch span.gridly-filter-input {
   display: flex;
-  flex: 1;
   align-items: center;
-  height: 32px;
-}
-
-.column-menu-sketch .gridly-filter-input[data-empty="true"] {
-  color: var(--gridly-color-muted);
-}
-
-@media (pointer: coarse) {
-  .column-menu-sketch span.gridly-filter-input {
-    height: 44px;
-  }
+  color: inherit;
 }
