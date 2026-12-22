@@ -30,9 +30,28 @@ Follow these steps for every release. Run every command from the repository root
 
 ## 4. Publish
 
-- [ ] From a clean checkout of the merged commit, build the packages (`pnpm --filter "./packages/*" run build`), then `pnpm -r publish --dry-run` and check the file lists. Then `pnpm -r publish`: pnpm replaces `workspace:*` with the real version and skips the private root and playground. Each package sets `publishConfig.access: public`.
+The [`publish`](../.github/workflows/publish.yml) workflow runs all of `ci` again on the chosen commit, packs the three packages and publishes them to npm.
+
+- [ ] First time only: set up trusted publishing (below).
+- [ ] On GitHub, open **Actions → publish → Run workflow**, choose `main` and keep **Dry run** checked. In the `publish` job, check the version and the file lists.
+- [ ] Run it again on `main` with **Dry run** unchecked. This cannot be undone. If it stops halfway, run it again: versions already on npm are skipped.
 - [ ] Tag the commit `vX.Y.Z` and push the tag.
 - [ ] Create a GitHub release from the tag, with the changelog entry as its notes.
+
+### Trusted publishing (once)
+
+npm accepts the workflow itself instead of a token, so the repository stores no npm secret. On npmjs.com, open the settings of `@niano/gridly-core`, `@niano/gridly-themes` and `@niano/gridly`, and add the same trusted publisher to each:
+
+| Field | Value |
+|---|---|
+| Publisher | GitHub Actions |
+| Organization or user | `nghia2742` |
+| Repository | `gridly` |
+| Workflow filename | `publish.yml` |
+| Environment name | leave empty |
+| Allowed actions | `npm publish` |
+
+Do this shortly before the release: npm drops a new trusted publisher that has not published within 2 days. See [npm's documentation](https://docs.npmjs.com/trusted-publishers).
 
 ## 5. After publishing
 
