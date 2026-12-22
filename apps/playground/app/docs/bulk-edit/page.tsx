@@ -4,6 +4,9 @@ import { AnnotatedSample } from "@/components/docs/annotated-sample";
 import { BulkEditTour } from "@/components/docs/bulk-edit-tour";
 import { CodeBlock } from "@/components/docs/code-block";
 import { DemoCaption, DocsPage, DocsSection, Keys } from "@/components/docs/docs-page";
+import { GridSketch, type GridSketchProps } from "@/components/docs/grid-sketch";
+import { PictureList } from "@/components/docs/picture-list";
+import { ErrorLines, ServerBox, Stack } from "@/components/docs/sketch-parts";
 
 export const metadata: Metadata = {
   title: "Build a bulk-edit table",
@@ -146,11 +149,76 @@ const skuColumn: GridColumnDef<Product> = {
   validateAsync: checkSkus,
 };`;
 
+const productColumns: GridSketchProps["columns"] = [
+  { label: "SKU", width: 84 },
+  { label: "Stock", width: 64, align: "right" },
+];
+
+const errorPicture = [
+  {
+    title: "Jump to errors",
+    caption: "GridErrorList has a button for each error, even in rows a filter hides.",
+    wide: true,
+    art: (
+      <Stack>
+        <GridSketch
+          columns={productColumns}
+          rows={[
+            ["TEA-001", "120"],
+            ["TEA-002", { text: "abc", mark: ["invalid", "changed", "active"] }],
+          ]}
+        />
+        <ErrorLines
+          count="1 error"
+          items={["Row 2, Stock: Stock must be a whole number from 0"]}
+          current={0}
+          width={330}
+        />
+      </Stack>
+    ),
+  },
+];
+
+const savePictures = [
+  {
+    title: "Errors block Save",
+    caption: "Nothing is sent while a cell has an error.",
+    art: (
+      <Stack>
+        <GridSketch
+          columns={productColumns}
+          rows={[
+            ["TEA-001", { text: "95", mark: "changed" }],
+            ["TEA-002", { text: "abc", mark: ["invalid", "changed"] }],
+          ]}
+        />
+        <ServerBox lines={["onSubmit", "not called"]} tone="off" />
+      </Stack>
+    ),
+  },
+  {
+    title: "One call",
+    caption: "onSubmit gets every change at once.",
+    art: (
+      <Stack>
+        <GridSketch
+          columns={productColumns}
+          rows={[
+            ["TEA-001", { text: "95", mark: "changed" }],
+            ["TEA-002", { text: "80", mark: "changed" }],
+          ]}
+        />
+        <ServerBox lines={["onSubmit", "2 changed rows"]} />
+      </Stack>
+    ),
+  },
+];
+
 export default function BulkEditWalkthroughPage() {
   return (
     <DocsPage
       title="Build a bulk-edit table"
-      lead="Build a product table where users paste a block, fix the errors and save once. Five short steps, all from @niano/gridly."
+      lead="Users paste a block, fix errors and save once. Five steps, all from @niano/gridly."
     >
       <DocsSection title="Try it">
         <DemoCaption>
@@ -161,7 +229,7 @@ export default function BulkEditWalkthroughPage() {
       </DocsSection>
 
       <DocsSection title="Step 1: Describe the columns">
-        <p>Define the columns once, outside the component.</p>
+        <p>Define columns once, outside the component.</p>
         <AnnotatedSample
           title="columns.ts"
           code={columnsCode}
@@ -187,7 +255,7 @@ export default function BulkEditWalkthroughPage() {
             },
             {
               title: "Give each row an ID",
-              body: "Changes and errors stay on their rows through sorting and filtering.",
+              body: "Changes and errors follow rows through sorting and filtering.",
               at: "getRowId",
             },
           ]}
@@ -196,24 +264,19 @@ export default function BulkEditWalkthroughPage() {
 
       <DocsSection title="Step 2: Run the form">
         <p>
-          Spread <code>gridProps</code> from <code>useGridForm</code> onto <code>Grid</code>: edits
-          now go to a <Link href="/docs/forms">draft</Link>, and invalid values stay as errors.
+          Spread <code>gridProps</code> onto <code>Grid</code>: edits go to a{" "}
+          <Link href="/docs/forms">draft</Link>, invalid values stay as errors.
         </p>
         <CodeBlock title="product-table.tsx" code={formCode} />
       </DocsSection>
 
       <DocsSection title="Step 3: List the errors">
-        <p>
-          <code>GridErrorList</code> adds a button per error that jumps to its cell, even one a
-          filter hides.
-        </p>
+        <PictureList items={errorPicture} />
         <CodeBlock title="product-table.tsx" code={errorListCode} />
       </DocsSection>
 
       <DocsSection title="Step 4: Save once">
-        <p>
-          <code>onSubmit</code> gets every change in one call, only when no cell has an error.
-        </p>
+        <PictureList columns={2} items={savePictures} />
         <AnnotatedSample
           title="save.ts"
           code={submitCode}
@@ -227,7 +290,7 @@ export default function BulkEditWalkthroughPage() {
               title: "Refuse cells",
               body: (
                 <>
-                  Return <code>errors</code>: they show on the cells.{" "}
+                  Return <code>errors</code> to show them on their cells.{" "}
                   <Link href="/docs/form-errors-submit">Errors &amp; submit</Link>
                 </>
               ),
@@ -284,8 +347,7 @@ export default function BulkEditWalkthroughPage() {
 
       <DocsSection title="Undo and redo buttons">
         <p>
-          <Keys>Ctrl/Cmd + Z</Keys> already works in the grid. Buttons use the same history through{" "}
-          <code>form.undo()</code> and <code>form.redo()</code>.
+          <Keys>Ctrl/Cmd + Z</Keys> already works in the grid. Buttons use the same history.
         </p>
         <CodeBlock title="undo-redo.tsx" code={undoCode} />
       </DocsSection>
