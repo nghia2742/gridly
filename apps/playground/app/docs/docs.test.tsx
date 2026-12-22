@@ -34,6 +34,8 @@ import ChoiceEditorsDocsPage from "./choice-editors/page.js";
 import CompareDocsPage from "./compare/page.js";
 import SizingDocsPage from "./sizing/page.js";
 import AccessibilityDocsPage from "./accessibility/page.js";
+import CellTypesDocsPage from "./cell-types/page.js";
+import PerformanceDocsPage from "./performance/page.js";
 
 const route = vi.hoisted(() => ({ pathname: "/docs/editing" }));
 
@@ -58,6 +60,7 @@ beforeAll(() => {
 
 const docsPages: Array<[string, string, ComponentType]> = [
   ["/docs", "Your first grid, in one file", DocsGettingStartedPage],
+  ["/docs/cell-types", "Cell types", CellTypesDocsPage],
   ["/docs/editing", "Editing and validation", EditingDocsPage],
   ["/docs/validation", "Validation examples", ValidationDocsPage],
   ["/docs/choice-editors", "Select and checkbox editors", ChoiceEditorsDocsPage],
@@ -76,6 +79,7 @@ const docsPages: Array<[string, string, ComponentType]> = [
   ["/docs/controlled-state", "Controlled and uncontrolled state", ControlledStateDocsPage],
   ["/docs/theming", "Theming", ThemingDocsPage],
   ["/docs/compare", "Compare with other grids", CompareDocsPage],
+  ["/docs/performance", "Performance", PerformanceDocsPage],
   ["/docs/keyboard", "Keyboard shortcuts", KeyboardDocsPage],
   ["/docs/api", "API reference", ApiReferencePage],
 ];
@@ -198,7 +202,7 @@ describe("documentation site", () => {
       Array.from(render(createElement(DocsPager)).container.querySelectorAll("a"), (link) =>
         link.getAttribute("href"),
       );
-    expect(pagerLinks()).toEqual(["/docs", "/docs/validation"]);
+    expect(pagerLinks()).toEqual(["/docs/cell-types", "/docs/validation"]);
     cleanup();
     route.pathname = "/docs/api";
     expect(pagerLinks()).toEqual(["/docs/keyboard"]);

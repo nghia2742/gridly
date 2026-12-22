@@ -67,6 +67,15 @@ export function Keys({ children }: { children: string }) {
   );
 }
 
+/** The column name before a cell of a `table-stack` table, on phones where the header row is not shown. */
+export function StackLabel({ children }: { children: ReactNode }) {
+  return (
+    <span aria-hidden="true" className="text-muted-foreground sm:hidden">
+      {children}:{" "}
+    </span>
+  );
+}
+
 /** Two columns: a key or a term, and what it does. */
 export function DocsTable({
   head,

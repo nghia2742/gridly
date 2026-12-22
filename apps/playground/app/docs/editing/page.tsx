@@ -211,6 +211,7 @@ export default function EditingDocsPage() {
           Without <code>editor</code>, a number cell gets the number editor and any other cell the
           text editor, so set it when cells can be empty. An empty number editor proposes{" "}
           <code>undefined</code>, rejected unless your rules allow it. See{" "}
+          <Link href="/docs/cell-types">Cell types</Link> and{" "}
           <Link href="/docs/choice-editors">Select &amp; checkbox</Link>.
         </p>
       </DocsSection>

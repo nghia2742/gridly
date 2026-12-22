@@ -152,15 +152,7 @@ export default function SizingDocsPage() {
         </p>
         <p>
           Columns are virtualized too in <Link href="/docs/columns#wide-grids">wide grids</Link>.
-          Timings with 10,000 rows are in the{" "}
-          <a
-            href="https://github.com/nghia2742/gridly/blob/main/docs/performance.md"
-            target="_blank"
-            rel="noreferrer"
-          >
-            performance report
-          </a>
-          .
+          Timings with 10,000 rows are on the <Link href="/docs/performance">Performance</Link> page.
         </p>
       </DocsSection>
 
