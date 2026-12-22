@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createElement } from "react";
 import { AnnotatedSample, type SampleNote } from "@/components/docs/annotated-sample";
 import { Details } from "@/components/docs/details";
+import { LiveCodeBlock } from "@/components/docs/live-code-block";
 import { TaskChecklist } from "@/components/docs/task-checklist";
 
 afterEach(cleanup);
@@ -63,6 +64,25 @@ describe("annotated sample", () => {
         notes: [{ title: "Gone", body: "a", at: ["export", "const first"] }],
       }),
     ).toThrow("const first");
+  });
+});
+
+describe("live code block", () => {
+  it("shows plain text until Shiki has loaded, then colours whatever code it has", async () => {
+    const block = (value: string) =>
+      createElement(LiveCodeBlock, { title: "sample.ts", code: value });
+    const { container, rerender } = render(block("const first = 1;"));
+    const text = () => container.querySelector("code")!.textContent;
+    const coloured = () => container.querySelectorAll("code span[style]").length;
+    expect(text()).toBe("const first = 1;");
+    expect(coloured()).toBe(0);
+    await waitFor(() => expect(coloured()).toBeGreaterThan(0), { timeout: 5_000 });
+    // A new sample is highlighted at once: no old colours and no plain frame in between.
+    rerender(block("// gone"));
+    expect(text()).toBe("// gone");
+    expect(container.querySelector<HTMLElement>("code span[style]")!.style.color).toBe(
+      "rgb(139, 154, 201)",
+    );
   });
 });
 

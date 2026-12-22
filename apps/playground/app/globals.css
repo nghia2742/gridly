@@ -214,10 +214,8 @@ body {
   --gridly-color-control-border: #4a625e;
 }
 
-/* The one navy section of the home page: code blocks inside it take the next steps of the ramp. */
+/* The one navy section of the home page. */
 .band {
-  --ink: var(--band-code);
-  --ink-raised: var(--band-code-raised);
   background-color: var(--band);
   color: var(--band-foreground);
 }
@@ -242,6 +240,53 @@ body:has(.home-page) {
 
 .dark body:has(.home-page) {
   background-image: url("/home-cells-dark.svg");
+}
+
+/*
+ * Docs and changelog: faint cells in the top corners of the page, fading downwards. They show above
+ * the text and beside it; the text itself keeps a flat background.
+ */
+.cell-backdrop {
+  position: relative;
+  isolation: isolate;
+}
+
+.cell-backdrop::before,
+.cell-backdrop::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: -1;
+  width: min(100%, 1056px);
+  height: 480px;
+  background: linear-gradient(var(--primary) 20%, transparent);
+  mask: url("/corner-cells.svg") top right / 1056px 480px no-repeat;
+  opacity: 0.1;
+  pointer-events: none;
+}
+
+/* The same corner, mirrored. */
+.cell-backdrop::after {
+  right: auto;
+  left: 0;
+  transform: scaleX(-1);
+}
+
+.cell-backdrop-content {
+  background: var(--card);
+  box-shadow: 0 0 0 24px var(--card);
+}
+
+/* The version card above the docs menu, in the panel colour of the footer. */
+.version-card {
+  --cell-opacity: 0.18;
+  background: var(--brand);
+  color: var(--brand-foreground);
+}
+
+.version-card.cell-corner::before {
+  mask-size: 704px auto;
 }
 
 /* Cells in the top right corner of a home section, tinted by the section. */
@@ -1099,6 +1144,11 @@ body:has(.home-page) {
   --color-ink: var(--ink);
   --color-ink-raised: var(--ink-raised);
   --color-paper: var(--paper);
+  --color-code: var(--code);
+  --color-code-raised: var(--code-raised);
+  --color-code-foreground: var(--code-foreground);
+  --color-code-lit: var(--code-lit);
+  --color-code-number: var(--code-number);
   --color-hero: var(--hero);
   --color-hero-foreground: var(--hero-foreground);
   --color-band: var(--band);
@@ -1188,7 +1238,15 @@ body:has(.home-page) {
   --link: #1c4d8d;
   --on-primary-selection-bg: #ffffff;
   --on-primary-selection-fg: #1c4d8d;
-  /* Surfaces that stay dark in both modes: code blocks and the footer. */
+  /* Code blocks: Shiki's Dracula theme, the same in both modes. */
+  --code: #282a36;
+  --code-raised: #343746;
+  --code-foreground: #f8f8f2;
+  /* A noted line: any lighter and the comments on it fall under 4.5:1. */
+  --code-lit: #313342;
+  --code-mark: #bd93f9;
+  --code-number: #8be9fd;
+  /* A surface that stays dark in both modes: the footer. */
   --ink: #1c1c1c;
   --ink-raised: #262626;
   --paper: #f2f2f0;
@@ -1198,11 +1256,9 @@ body:has(.home-page) {
   --hero-action-bg: #ffffff;
   --hero-action-fg: #1c4d8d;
   --hero-action-hover: #e6e6e3;
-  /* The one navy section of the home page, and the code block inside it. */
+  /* The one navy section of the home page. */
   --band: #0f2854;
   --band-foreground: #f2f2f0;
-  --band-code: #163566;
-  --band-code-raised: #1c4d8d;
   /* The panel that closes the footer. */
   --brand: #1c4d8d;
   --brand-foreground: #ffffff;
@@ -1262,8 +1318,6 @@ body:has(.home-page) {
   /* In dark mode the hero carries the navy, so this section stays black. */
   --band: #080808;
   --band-foreground: #efefec;
-  --band-code: #080808;
-  --band-code-raised: #161616;
   --brand: #0f2854;
   --brand-foreground: #efefec;
   --glass-hi: rgb(255 255 255 / 12%);

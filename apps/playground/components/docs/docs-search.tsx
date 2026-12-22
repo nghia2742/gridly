@@ -124,7 +124,7 @@ export function DocsSearch() {
           aria-label="Search docs"
           aria-keyshortcuts="/"
           className={cn(
-            "h-full w-full rounded-xl bg-transparent pr-3 pl-11 text-base placeholder:text-foreground/75 md:h-9 md:w-44 md:rounded-lg md:bg-(--glass-hi) md:pl-9 md:text-sm md:transition-colors md:focus:bg-popover",
+            "h-full w-full rounded-xl bg-transparent pr-3 pl-11 text-base placeholder:text-foreground/75 md:h-9 md:w-38 md:rounded-lg md:bg-(--glass-hi) md:pl-9 md:text-sm md:transition-colors md:focus:bg-popover lg:w-44",
             focusRing,
           )}
         />
