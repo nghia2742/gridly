@@ -40,6 +40,8 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 
 ### Fixed
 
+- **Text sits in the middle of a row taller than it**, on touch screens or with a larger `rowHeight`, instead of at the top.
+- **The playground fits a phone.** The settings start closed, so the table is on the first screen, and the buttons line up in rows.
 - **The column menu opens by touch.** The touch area of the resize handle covered its button.
 - **Safari on iPhone no longer zooms the page** when a cell editor or a filter opens. Their text is at least 16 pixels on touch screens. Not checked on a real iPhone.
 - **Input methods (IME).** The Enter or Escape that ends a composition, for example in Vietnamese or Japanese, no longer commits or cancels the cell. Checked with simulated composition in Chromium, not with real input methods.

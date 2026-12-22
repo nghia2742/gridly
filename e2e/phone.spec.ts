@@ -68,3 +68,16 @@ test("the fields a grid opens do not make an iPhone zoom in", async ({ page }) =
   expect(await smallFields(page)).toEqual([]);
   expect(await sticksOut(page)).toEqual([]);
 });
+
+test("the playground shows its table on the first screen, with the settings closed", async ({
+  page,
+}) => {
+  await page.goto("/playground");
+  const rows = page.getByRole("combobox", { name: "Rows", exact: true });
+  await expect(rows).toBeHidden();
+  const table = (await page.locator(".gridly-grid").boundingBox())!;
+  expect(table.y).toBeLessThan(700);
+
+  await page.getByText("Settings", { exact: true }).tap();
+  await expect(rows).toBeVisible();
+});

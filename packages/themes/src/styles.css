@@ -247,7 +247,7 @@
   padding: var(--gridly-spacing-cell-y) var(--gridly-spacing-cell-x);
   text-align: left;
   font-weight: 600;
-  vertical-align: top;
+  vertical-align: middle;
   border-bottom: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
   border-right: var(--gridly-border-width) var(--gridly-border-style)
     color-mix(in oklab, var(--gridly-color-border) 45%, var(--gridly-color-bg));
@@ -791,7 +791,8 @@ button.gridly-header-pin:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-  vertical-align: top;
+  /* Rows can be taller than their text, on touch screens or with a larger rowHeight. */
+  vertical-align: middle;
   border-bottom: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
   border-right: var(--gridly-border-width) var(--gridly-border-style)
     color-mix(in oklab, var(--gridly-color-border) 45%, var(--gridly-color-bg));
@@ -924,6 +925,7 @@ button.gridly-header-pin:hover {
 
 .gridly-cell-editing {
   padding: 0;
+  vertical-align: top;
   background-color: var(--gridly-color-control-bg);
 }
 

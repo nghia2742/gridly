@@ -45,6 +45,7 @@ import {
 } from "@/components/playground/settings";
 import { useBadPaste, usePlayGestures } from "@/components/playground/use-play-gestures";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 /** Keeps the person in view while the other columns scroll. */
 const initialPinning: GridColumnPinningState = { left: ["name"], right: [] };
@@ -56,6 +57,10 @@ const MAX_LISTED_ERRORS = 5;
 
 /** Salaries above this are refused by the pretend server. */
 const SALARY_LIMIT = 500_000;
+
+/** Buttons that belong together: a full row on phones, side by side above. */
+const buttonGroup =
+  "flex w-full flex-wrap gap-2 *:flex-auto max-[350px]:*:px-2 max-[350px]:[&_svg]:hidden sm:w-auto sm:*:flex-none";
 
 const getRowId = (row: Person) => row.id;
 
@@ -137,6 +142,31 @@ function FormHost({
 }) {
   const form = useGridForm({ initialData, columns, getRowId, onSubmit });
   return children(form);
+}
+
+/**
+ * The settings, open from the tablet width up. On a phone they start closed, so the table
+ * is on the first screen; until React knows the width, CSS hides them there.
+ */
+function SettingsDetails({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState<boolean | null>(null);
+  useEffect(() => setOpen(window.matchMedia("(min-width: 40rem)").matches), []);
+  return (
+    <details
+      open={open ?? true}
+      onToggle={(event) => {
+        if (open !== null) setOpen(event.currentTarget.open);
+      }}
+      className="group rounded-lg bg-secondary px-4 py-3 sm:px-5"
+    >
+      <summary className="flex cursor-pointer items-center gap-2 text-sm font-semibold select-none">
+        <LineIcon name="sliders" />
+        Settings
+        <LineIcon name="chevron" className="ml-auto transition-transform group-open:rotate-180" />
+      </summary>
+      <div className={cn("pt-4 pb-1", open === null && "max-sm:hidden")}>{children}</div>
+    </details>
+  );
 }
 
 const outcomeText: Record<GridSubmitOutcome["status"], string> = {
@@ -328,9 +358,10 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
     const changed = form.changes.length;
     return (
       <>
+        {/* On phones each group is a row of its own, shared evenly by its buttons. */}
         <div className="flex flex-wrap items-center gap-2 px-2 pb-1">
           {settings.csv ? (
-            <>
+            <div className={buttonGroup}>
               <Button
                 type="button"
                 onClick={() => downloadCsv(exportCsv(data, columns, { columnVisibility }))}
@@ -338,7 +369,7 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
                 <LineIcon name="download" />
                 Export CSV
               </Button>
-              <label className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg bg-secondary px-4 text-sm font-medium text-secondary-foreground transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring hover:bg-secondary/75 sm:h-10">
+              <label className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-secondary px-4 text-sm font-medium text-secondary-foreground transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring hover:bg-secondary/75 sm:h-10">
                 <LineIcon name="upload" />
                 <span>Import CSV</span>
                 <input
@@ -353,65 +384,69 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
                   onChange={(event) => void handleImport(event.target.files?.item(0) ?? null)}
                 />
               </label>
-            </>
+            </div>
           ) : null}
-          <Button type="button" variant="secondary" onClick={resetTable}>
-            <LineIcon name="undo" />
-            Reset table
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={!form.canUndo}
-            onClick={() => {
-              play.gesture.current = "undo";
-              form.undo();
-            }}
-          >
-            Undo
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={!form.canRedo}
-            onClick={() => {
-              play.gesture.current = "other";
-              form.redo();
-            }}
-          >
-            Redo
-          </Button>
-          <p role="status" className="ml-auto text-sm text-muted-foreground">
-            {changed === 0
-              ? "No changes"
-              : `${changed.toLocaleString("en-US")} changed ${changed === 1 ? "cell" : "cells"}`}
-            {form.isValidating ? " · checking emails…" : ""}
-            {saveMessage !== null ? ` · ${saveMessage}` : ""}
-          </p>
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={!form.isDirty}
-            onClick={() => {
-              form.reset();
-              setSaveMessage(null);
-            }}
-          >
-            Discard changes
-          </Button>
-          <Button
-            type="button"
-            disabled={form.isSubmitting}
-            onClick={async () => {
-              setSaveMessage(null);
-              const outcome = await form.submit();
-              setSaveMessage(outcomeText[outcome.status]);
-              if (outcome.status === "submitted") play.tick("save");
-            }}
-          >
-            <LineIcon name="send" />
-            {form.isSubmitting ? "Saving…" : "Save changes"}
-          </Button>
+          <div className={buttonGroup}>
+            <Button type="button" variant="secondary" onClick={resetTable}>
+              <LineIcon name="undo" />
+              Reset table
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={!form.canUndo}
+              onClick={() => {
+                play.gesture.current = "undo";
+                form.undo();
+              }}
+            >
+              Undo
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={!form.canRedo}
+              onClick={() => {
+                play.gesture.current = "other";
+                form.redo();
+              }}
+            >
+              Redo
+            </Button>
+          </div>
+          <div className={`${buttonGroup} items-center sm:ml-auto`}>
+            <p role="status" className="w-full px-0! text-sm text-muted-foreground sm:w-auto">
+              {changed === 0
+                ? "No changes"
+                : `${changed.toLocaleString("en-US")} changed ${changed === 1 ? "cell" : "cells"}`}
+              {form.isValidating ? " · checking emails…" : ""}
+              {saveMessage !== null ? ` · ${saveMessage}` : ""}
+            </p>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={!form.isDirty}
+              onClick={() => {
+                form.reset();
+                setSaveMessage(null);
+              }}
+            >
+              Discard changes
+            </Button>
+            <Button
+              type="button"
+              disabled={form.isSubmitting}
+              onClick={async () => {
+                setSaveMessage(null);
+                const outcome = await form.submit();
+                setSaveMessage(outcomeText[outcome.status]);
+                if (outcome.status === "submitted") play.tick("save");
+              }}
+            >
+              <LineIcon name="send" />
+              {form.isSubmitting ? "Saving…" : "Save changes"}
+            </Button>
+          </div>
         </div>
 
         {notice !== null ? (
@@ -475,16 +510,9 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
-      <details open className="group rounded-lg bg-secondary px-4 py-3 sm:px-5">
-        <summary className="flex cursor-pointer items-center gap-2 text-sm font-semibold select-none">
-          <LineIcon name="sliders" />
-          Settings
-          <LineIcon name="chevron" className="ml-auto transition-transform group-open:rotate-180" />
-        </summary>
-        <div className="pt-4 pb-1">
-          <SettingsPanel settings={settings} onChange={changeSettings} />
-        </div>
-      </details>
+      <SettingsDetails>
+        <SettingsPanel settings={settings} onChange={changeSettings} />
+      </SettingsDetails>
       <OpenInStackblitz settings={settings} version={gridlyVersion} />
       <FormHost key={`form-${dataset}`} initialData={rows} columns={columns} onSubmit={save}>
         {body}
