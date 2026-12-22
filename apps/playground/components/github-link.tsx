@@ -30,7 +30,8 @@ export function GitHubLink({
     return (
       <a
         href={GITHUB_REPO_URL}
-        className="flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-foreground transition-colors hover:bg-(--glass-lo) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        // The narrowest phones have no room for it; the footer has the link too.
+        className="flex h-9 items-center gap-1.5 rounded-lg px-2 max-[350px]:hidden text-sm font-medium text-foreground transition-colors hover:bg-(--glass-lo) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <GitHubMark />
         <span className="sr-only">Gridly on GitHub</span>

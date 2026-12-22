@@ -313,7 +313,10 @@ button.gridly-header-pin:hover {
   background-color: color-mix(in oklab, var(--gridly-color-active-ring) 18%, transparent);
 }
 
+/* Above the resize handle too: on touch screens its wider strip reaches over this button. */
 .gridly-column-menu-button {
+  position: relative;
+  z-index: 1;
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -408,6 +411,13 @@ button.gridly-header-pin:hover {
     bottom: 0;
     left: -18px;
     right: -18px;
+  }
+
+  /* As high as a finger, and wider on the side away from the resize handle. */
+  .gridly-column-menu-button::after {
+    content: "";
+    position: absolute;
+    inset: -11px 0 -11px -8px;
   }
 
   .gridly-cell,
@@ -890,6 +900,14 @@ button.gridly-header-pin:hover {
 
 .gridly-editor-select {
   cursor: pointer;
+}
+
+/* Safari on iPhone zooms the page into a focused field with smaller text, and stays there. */
+@media (pointer: coarse) {
+  .gridly-editor-input,
+  .gridly-filter-input {
+    font-size: max(16px, 1em);
+  }
 }
 
 .gridly-editor-checkbox {

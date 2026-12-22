@@ -140,6 +140,11 @@ test("a column can be resized by touch", async ({ page }) => {
     .toBeGreaterThan(before + 40);
 });
 
+test("a tap on the dots opens the column menu, not a resize", async ({ page }) => {
+  await page.getByRole("button", { name: "Role column options" }).tap();
+  await expect(page.locator(".gridly-column-menu")).toBeVisible();
+});
+
 test("the resize and fill handles have finger-sized hit areas", async ({ page }) => {
   await cell(page, 0, COL.role).tap();
   const sizes = await page.evaluate(() => {

@@ -27,8 +27,8 @@ const clipboardSpecs = [
 ];
 
 // Touch and IME journeys drive Chromium through the DevTools protocol, which
-// the other engines do not offer.
-const chromiumOnlySpecs = ["**/touch.spec.ts", "**/ime.spec.ts"];
+// the other engines do not offer. Phone emulation (`isMobile`) is not in Firefox.
+const chromiumOnlySpecs = ["**/touch.spec.ts", "**/ime.spec.ts", "**/phone.spec.ts"];
 
 /**
  * Real-browser journeys against the playground, built and served like a

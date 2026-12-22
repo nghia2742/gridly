@@ -28,6 +28,15 @@ html {
   scroll-padding-top: var(--header-height);
 }
 
+/* Safari on iPhone zooms the page into a focused field with smaller text, and stays there. */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}
+
 body {
   margin: 0;
   background: var(--background);

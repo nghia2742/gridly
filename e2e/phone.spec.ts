@@ -1,0 +1,63 @@
+import { expect, test, type Page } from "@playwright/test";
+import { docsPages } from "../apps/playground/components/docs/docs-pages";
+
+test.use({ hasTouch: true, isMobile: true, viewport: { width: 430, height: 932 } });
+
+const pages = ["/", "/playground", "/changelog", ...docsPages.map(({ href }) => href)];
+
+/** Elements that stick out of the window sideways and that no scroll box holds. */
+const sticksOut = (page: Page) =>
+  page.evaluate(() => {
+    const width = document.documentElement.clientWidth;
+    const held = (element: Element) => {
+      for (let up = element.parentElement; up && up !== document.body; up = up.parentElement) {
+        if (getComputedStyle(up).overflowX !== "visible") return true;
+      }
+      return false;
+    };
+    return Array.from(document.body.querySelectorAll("*"))
+      .filter((element) => {
+        const box = element.getBoundingClientRect();
+        if (box.width === 0 || box.height === 0) return false;
+        return (box.right > width + 1 || box.left < -1) && !held(element);
+      })
+      .map((element) => element.outerHTML.slice(0, 120));
+  });
+
+/** Text fields that make Safari on iPhone zoom into the page when they get focus. */
+const smallFields = (page: Page) =>
+  page.evaluate(() =>
+    Array.from(
+      document.querySelectorAll("input:not([type=checkbox], [type=radio]), select, textarea"),
+    )
+      .filter((field) => parseFloat(getComputedStyle(field).fontSize) < 16)
+      .map((field) => field.outerHTML.slice(0, 120)),
+  );
+
+for (const width of [430, 375, 320]) {
+  test(`no page is wider than a ${width} px phone`, async ({ page }) => {
+    test.slow();
+    await page.setViewportSize({ width, height: 932 });
+    for (const path of pages) {
+      await page.goto(path);
+      expect.soft(await sticksOut(page), path).toEqual([]);
+      expect.soft(await smallFields(page), path).toEqual([]);
+    }
+  });
+}
+
+test("the fields a grid opens do not make an iPhone zoom in", async ({ page }) => {
+  await page.goto("/docs");
+  const score = page.locator("tbody td[role='gridcell']").nth(2);
+  await score.tap();
+  await score.tap();
+  await expect(page.locator(".gridly-editor-input")).toBeVisible();
+  expect(await smallFields(page)).toEqual([]);
+  await page.keyboard.press("Escape");
+
+  await page.goto("/playground");
+  await page.getByRole("button", { name: "Name column options" }).tap();
+  await expect(page.locator(".gridly-column-menu .gridly-filter-input").first()).toBeVisible();
+  expect(await smallFields(page)).toEqual([]);
+  expect(await sticksOut(page)).toEqual([]);
+});

@@ -40,6 +40,8 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 
 ### Fixed
 
+- **The column menu opens by touch.** The touch area of the resize handle covered its button.
+- **Safari on iPhone no longer zooms the page** when a cell editor or a filter opens. Their text is at least 16 pixels on touch screens. Not checked on a real iPhone.
 - **Input methods (IME).** The Enter or Escape that ends a composition, for example in Vietnamese or Japanese, no longer commits or cancels the cell. Checked with simulated composition in Chromium, not with real input methods.
 - **Space on a cell no longer scrolls the page**, for example on a select or read-only cell.
 - **A cell with an error, scrolled sideways, no longer covers a pinned column**. Its error message goes under the pinned column too, and moves along the cell to stay readable while there is room.
