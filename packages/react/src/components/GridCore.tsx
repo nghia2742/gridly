@@ -1054,10 +1054,13 @@ export function GridCore<TData extends RowData>({
       return;
     }
     if (event.key === " ") {
-      // Space on a checkbox cell toggles it without opening the editor.
       if (visibleActiveCell === null) return;
       if (event.target instanceof Element && isInteractiveTarget(event.target)) return;
-      if (toggleCheckbox(visibleActiveCell)) event.preventDefault();
+      if (bodyRef.current?.contains(event.target) !== true) return;
+      // On a cell, Space never scrolls the page, whether or not it toggles.
+      event.preventDefault();
+      // Space on a checkbox cell toggles it without opening the editor.
+      toggleCheckbox(visibleActiveCell);
       return;
     }
     if (event.key === "Escape") {
