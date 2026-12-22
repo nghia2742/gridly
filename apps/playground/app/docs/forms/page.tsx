@@ -43,6 +43,22 @@ const shortCode = `<Grid
   onSubmit={({ changedRows }) => saveProducts(changedRows)}
 />`;
 
+const actionsCode = `<Grid
+  data={products}
+  columns={columns}
+  getRowId={(row) => row.id}
+  onSubmit={({ changedRows }) => saveProducts(changedRows)}
+  renderActions={(form) => (
+    <div className="toolbar">
+      <span>{form.changes.length} changed</span>
+      <button disabled={!form.canUndo} onClick={() => form.undo()}>Undo</button>
+      <button disabled={!form.isDirty} onClick={() => form.reset()}>Discard</button>
+      <button disabled={form.isSubmitting} onClick={() => form.submit()}>Save</button>
+      <GridErrorList form={form} />
+    </div>
+  )}
+/>`;
+
 const changesCode = `form.changes;
 // [{ rowId: "r2", columnId: "stock", previous: 80, next: 95 }]
 
@@ -81,6 +97,19 @@ export default function FormsDocsPage() {
         <CodeBlock title="product-form.tsx" code={shortCode} />
       </DocsSection>
 
+      <DocsSection title="Replace the bar">
+        <p>
+          <code>renderActions</code> receives the form that <code>Grid</code> runs and replaces both
+          the bar above the grid and the error list below it. What it returns is shown above the
+          grid, so add <code>GridErrorList</code> yourself if you want one.
+        </p>
+        <CodeBlock title="product-form.tsx" code={actionsCode} />
+        <p>
+          To place something below the grid, or to use the form elsewhere on the page, set it up
+          yourself as follows.
+        </p>
+      </DocsSection>
+
       <DocsSection title="Set up a form">
         <p>
           To build your own toolbar, run the form yourself. <code>useGridForm</code> holds the draft of the table. Spread its <code>gridProps</code>{" "}
@@ -106,8 +135,7 @@ export default function FormsDocsPage() {
 
       <DocsSection title="Invalid values stay">
         <p>
-          Outside a form, one invalid value rejects a whole paste, fill or cut. In a form, every
-          value is written, and the invalid ones become errors on their cells. Users fix them in
+          Paste, fill and cut write every value, and the invalid ones become errors on their cells. Users fix them in
           place instead of starting over. Errors use the same rules as{" "}
           <Link href="/docs/editing">Editing &amp; validation</Link>: <code>validate</code>, then{" "}
           <code>schema</code>, then the default for the cell kind. Each has a live example in{" "}
@@ -119,7 +147,7 @@ export default function FormsDocsPage() {
             pasted into a number cell stays an error.
           </li>
           <li>
-            The number editor is a text input in a form, so it shows the text that failed. Leaving
+            The number editor is a text input, so it shows the text that failed. Leaving
             the editor saves the value; <Keys>Escape</Keys> still cancels.
           </li>
           <li>Only changed cells are checked. Rows you loaded as they are never show errors.</li>

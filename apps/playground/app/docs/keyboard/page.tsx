@@ -49,6 +49,14 @@ export default function KeyboardDocsPage() {
               "Open the editor of the active cell when its column is editable.",
             ],
             [
+              "Any character",
+              "Open the text or number editor of the active cell and replace its value. Input methods work too.",
+            ],
+            [
+              <Keys key="keys">Space</Keys>,
+              "On a cell of an editable checkbox column: toggle it without opening the editor.",
+            ],
+            [
               <Keys key="keys">Enter</Keys>,
               "In a built-in editor: validate and save. An invalid value keeps the editor open.",
             ],
@@ -58,7 +66,7 @@ export default function KeyboardDocsPage() {
             ],
             [
               <Keys key="keys">Tab</Keys>,
-              "In a built-in editor: leave the cell without saving, like a click outside it.",
+              "In a built-in editor: leave the cell and save the value as it is, like a click outside it. An invalid value stays as an error.",
             ],
           ]}
         />
@@ -111,7 +119,7 @@ export default function KeyboardDocsPage() {
           ]}
         />
         <p>
-          The menu also pins, moves and resizes a column, so none of this needs a mouse. See{" "}
+          The menu also pins, moves, hides and resizes a column, so none of this needs a mouse. See{" "}
           <Link href="/docs/columns">Columns</Link>.
         </p>
       </DocsSection>

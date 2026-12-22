@@ -96,8 +96,8 @@ export default function DocsGettingStartedPage() {
             the rows you pass in. A grid with no editable column is a read-only table.
           </li>
           <li>
-            <code>getRowId</code> keeps selection and undo on the right rows. Without it, IDs come
-            from the position of a row when the grid first sees it.
+            <code>getRowId</code> is required. It keeps selection, undo and changes on the right
+            rows.
           </li>
           <li>
             In Next.js, render the grid from a file that starts with{" "}
@@ -110,15 +110,19 @@ export default function DocsGettingStartedPage() {
         <ul>
           <li>The grid is 400 px high unless you pass <code>height</code>, and scrolls inside.</li>
           <li>
-            Rows are virtual, columns are not: only visible rows are in the page, with all their
-            columns.
+            Only visible rows are in the page. From 30 shown columns, only visible{" "}
+            <Link href="/docs/columns#wide-grids">columns</Link> are too.
           </li>
           <li>
-            Outside a <Link href="/docs/forms">form</Link>, an invalid value rejects the whole
-            edit, paste or fill. Async checks run in forms only.
+            A validation rule sees one value, not the whole row; check rules across fields in{" "}
+            <code>onSubmit</code>.
           </li>
-          <li>The default theme is light only. A dark one is a set of tokens you override.</li>
-          <li>There is no row grouping or formula support.</li>
+          <li>
+            Copy and cut need HTTPS or localhost; elsewhere they fall back to an older browser
+            command that can fail. Paste works on any page.
+          </li>
+          <li>There is no row grouping, formula support or built-in date editor.</li>
+          <li>Touch and input methods are tested by emulation, not on real devices.</li>
         </ul>
       </DocsSection>
 
@@ -133,7 +137,14 @@ export default function DocsGettingStartedPage() {
             spreadsheet.
           </li>
           <li>
-            <Link href="/docs/columns">Columns</Link>: widths, pinning and order.
+            <Link href="/docs/columns">Columns</Link>: widths, pinning, order and hiding.
+          </li>
+          <li>
+            <Link href="/docs/sizing">Size &amp; scrolling</Link>: give the grid a height.
+          </li>
+          <li>
+            <Link href="/docs/accessibility">Touch &amp; accessibility</Link>: name the grid, and how
+            it works by touch.
           </li>
           <li>
             <Link href="/docs/forms">Bulk-edit forms</Link>: edit a table as a form and save once.

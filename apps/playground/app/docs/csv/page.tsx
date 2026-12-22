@@ -23,9 +23,9 @@ const csv = exportCsv(members, columns, { includeHeader: true });
 
 const result = importCsv(csv, columns, { hasHeaderRow: true });
 if (result.ok) {
-  console.log(result.rows); // Array<Record<string, string>> | null
+  console.log(result.rows); // Array<Record<string, unknown>> | null
 } else {
-  console.error(result.errors); // { row: number | null; message: string }[]
+  console.error(result.errors); // { row: number | null; message: string; column?: string }[]
 }`;
 
 const typedCode = `import { csvParsers, importCsv, type GridColumnDef } from "@niano/gridly";
@@ -87,8 +87,8 @@ export default function CsvDocsPage() {
           <code>columns.length</code> fields, validated all-or-nothing. With{" "}
           <code>hasHeaderRow: true</code>, the first row is validated against the column count and
           excluded from data rows. Imported cells are keyed by the column field. Text stays a string
-          unless the column has the <code>number</code> editor (converted like pasted text) or you
-          pass a parser.
+          unless the column has the <code>number</code>, <code>select</code> or{" "}
+          <code>checkbox</code> editor (converted like pasted text) or you pass a parser.
         </p>
         <CodeBlock title="csv.ts" code={csvCode} />
         <p>
@@ -105,8 +105,8 @@ export default function CsvDocsPage() {
           <code>csvParsers.number</code>, <code>csvParsers.boolean</code> and{" "}
           <code>csvParsers.isoDate</code> cover the common cases; a parser is any{" "}
           <code>(text: string) =&gt; unknown</code> that throws an <code>Error</code> for invalid
-          text. Columns with the <code>number</code> editor convert to numbers without a parser, the
-          same way pasting does.
+          text. Columns with the <code>number</code>, <code>select</code> or{" "}
+          <code>checkbox</code> editor convert without a parser, the same way pasting does.
         </p>
         <p>
           A cell that cannot be converted does not reject the file. It keeps its raw text in{" "}

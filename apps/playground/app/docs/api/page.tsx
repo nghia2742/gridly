@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 const gridProps = [
   ["data", "TData[]", "Consumer-owned rows; Gridly never mutates them."],
   ["columns", "GridColumnDef<TData>[]", "Typed column definitions (required)."],
-  ["getRowId", "(row, index) => string", "Stable row ID. Default: gridly-row-<ingestIndex>."],
+  ["getRowId", "(row, index) => string", "Stable row ID (required). Selection, undo and changes follow it."],
   ["className", "string", "Appended after the semantic gridly-grid root class."],
   [
     "aria-label / aria-labelledby",
@@ -120,11 +120,6 @@ const gridProps = [
     "(next: GridColumnVisibilityState) => void",
     "Proposed next visibility.",
   ],
-  [
-    "form",
-    "GridFormBinding",
-    "Binding from useGridForm; pass it with form.gridProps. Keeps invalid values as cell errors.",
-  ],
 ];
 
 const columnProps = [
@@ -145,7 +140,16 @@ const columnProps = [
   ],
   ["width", "number", "Initial width in px. Default 160."],
   ["minWidth / maxWidth", "number", "Limits for resizing in px. Default 60 and unlimited."],
-  ["editor", '"text" | "number"', "Built-in editor kind; inferred from value when omitted."],
+  [
+    "editor",
+    '"text" | "number" | "select" | "checkbox"',
+    "Built-in editor kind. When omitted, number for numeric values and text otherwise.",
+  ],
+  [
+    "options",
+    "GridSelectOption[]",
+    "Choices of a select editor: a string, a number, or { value, label }.",
+  ],
   ["schema", "GridColumnSchema", "Zod schema (3.25+ or 4, or any safeParse-shaped validator) overriding default validation. Install zod yourself to use it."],
   [
     "validate",
@@ -212,7 +216,11 @@ interface GridEditorContext<TData> {
   cancel: () => void;
 }`;
 
-const csvCode = `exportCsv(rows, columns, { includeHeader?: boolean }) : string
+const csvCode = `exportCsv(rows, columns, {
+  includeHeader?: boolean;                      // default true
+  columnVisibility?: GridColumnVisibilityState; // leaves hidden columns out
+  includeHiddenColumns?: boolean;               // default false
+}) : string
 
 importCsv(text, columns, {
   hasHeaderRow?: boolean;
@@ -266,9 +274,11 @@ const exportedTypes = [
   "GridColumnMeta",
   "GridColumnOrderState",
   "GridColumnPinningState",
+  "GridColumnSchema",
   "GridColumnSizingState",
   "GridColumnVisibilityState",
   "GridEditorContext",
+  "GridEditorKind",
   "GridEditorRenderer",
   "GridSort",
   "GridSortingState",
@@ -286,11 +296,24 @@ const exportedTypes = [
   "GridFormBinding",
   "GridFormGridProps",
   "GridHistoryOutcome",
+  "GridProps",
+  "GridSelectOption",
   "GridServerError",
   "GridSubmission",
   "GridSubmitOutcome",
   "GridSubmitResult",
   "UseGridFormOptions",
+];
+
+const coreExports = [
+  ["applyBatch, updateCell, updateRowData, updateRowFields", "Immutable updates by row and column ID."],
+  ["TransactionHistory, replayHistory", "Undo and redo of multi-cell transactions."],
+  ["invertTransaction, applyTransaction", "Reverse or replay one transaction."],
+  ["parseTsv, serializeTsv, parseCsv, serializeCsv", "The clipboard and CSV text formats."],
+  ["rangeBounds, rangeAddresses, rangeContains", "The cells of a rectangular range."],
+  ["fillTarget, fillSourceCell", "Which cells a fill covers and copies."],
+  ["diffRows", "The cells that differ between two versions of the rows."],
+  ["cellAddress, isSameCell, resolveRowId", "Row, column and cell identity."],
 ];
 
 const classes = [
@@ -310,9 +333,11 @@ const classes = [
   ["gridly-header-state", "Icon that shows a filtered column"],
   ["gridly-column-menu-button", "Button that opens the column menu"],
   ["gridly-column-menu", "Column menu panel"],
-  ["gridly-column-menu-section", "Sort, filter, pin, order or width group in the menu"],
+  ["gridly-column-menu-section", "Sort, filter, pin, order, columns or width group in the menu"],
   ["gridly-column-menu-title", "Title of a menu group"],
   ["gridly-column-menu-item", "Button in the column menu"],
+  ["gridly-column-menu-columns", "List of columns with checkboxes in the column menu"],
+  ["gridly-column-menu-check", "One column's checkbox row in that list"],
   ["gridly-resize-handle", "Drag handle on the edge of a header cell"],
   ["gridly-header-icon", "Icon before the header text (icon on the column)"],
   ["gridly-pin-shadow", "Shadow where columns scroll under a pinned one"],
@@ -328,14 +353,21 @@ const classes = [
   ["gridly-fill-handle", "Fill handle of the selection"],
   ["gridly-cell-editing", "Editing cell modifier"],
   ["gridly-editor-form", "Active editor wrapper"],
-  ["gridly-editor-input", "Default editor input"],
+  ["gridly-editor-input", "Built-in editor input or select"],
+  ["gridly-editor-select", "Select of a select editor"],
+  ["gridly-editor-checkbox", "Checkbox of a checkbox editor"],
+  ["gridly-checkbox", "Box shown for a boolean in a checkbox column"],
   ["gridly-editor-error", "Validation error inside editing cell"],
   ["gridly-clipboard-error", "Alert for a failed copy, cut, paste, fill, undo or redo"],
-  ["gridly-spacer", "Virtualizer spacer row"],
+  ["gridly-spacer", "Virtualizer spacer for rows and columns that are not mounted"],
   ["gridly-cell-changed", "Cell whose value differs from the original in a form"],
   ["gridly-cell-invalid", "Cell with an error in a form"],
   ["gridly-cell-error", "Error message of the active invalid cell"],
   ["gridly-cell-pending", "Cell whose value validateAsync is checking"],
+  ["gridly-form-actions", "Bar with the change count, Discard and Save"],
+  ["gridly-form-summary", "Changed-cell count and last save result in the bar"],
+  ["gridly-form-button", "Discard and Save buttons in the bar"],
+  ["gridly-form-button-primary", "Modifier of the Save button"],
   ["gridly-error-list", "Root of GridErrorList"],
   ["gridly-error-list-summary", "Error count of GridErrorList"],
   ["gridly-error-list-items", "List of errors"],
@@ -472,8 +504,9 @@ export default function ApiReferencePage() {
       <DocsSection title="CSV helpers" id="csv">
         <CodeBlock title="exportCsv / importCsv" code={csvCode} />
         <p>
-          Imported rows stay strings keyed by column field; validation is all-or-nothing and
-          row-indexed. See <Link href="/docs/csv">CSV import &amp; export</Link> for the dialect and
+          Imported rows are keyed by column field. Cells stay strings unless the column has a
+          parser or a number, select or checkbox editor. A wrong field count rejects the file; a
+          cell that cannot be converted keeps its text and is listed in <code>errors</code>. See <Link href="/docs/csv">CSV import &amp; export</Link> for the dialect and
           examples.
         </p>
       </DocsSection>
@@ -499,10 +532,40 @@ export default function ApiReferencePage() {
         </p>
       </DocsSection>
 
+      <DocsSection title="Core package" id="core">
+        <p>
+          <code>@niano/gridly-core</code> is the logic under the grid, without React or browser APIs.
+          It is installed with <code>@niano/gridly</code>. You do not need it to use the grid; use it
+          to work with rows on a server or in a script. The main exports:
+        </p>
+        <div className="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Exports</th>
+                <th>Purpose</th>
+              </tr>
+            </thead>
+            <tbody>
+              {coreExports.map(([names, purpose]) => (
+                <tr key={names}>
+                  <td>
+                    <code>{names}</code>
+                  </td>
+                  <td>{purpose}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </DocsSection>
+
       <DocsSection title="Styling" id="styling">
         <p>
           Import <code>@niano/gridly-themes/styles.css</code> once, then override semantic classes or CSS
-          custom properties. Tailwind and shadcn/ui are never required.
+          custom properties. Tailwind and shadcn/ui are never required;
+          apps that use shadcn/ui can add{" "}
+          <Link href="/docs/theming#shadcn-ui">a stylesheet that follows its tokens</Link>.
         </p>
         <div className="table-scroll">
           <table>

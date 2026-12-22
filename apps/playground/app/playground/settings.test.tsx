@@ -79,6 +79,19 @@ describe("playground settings", () => {
     expect(screen.queryByLabelText("Filter Team")).toBeNull();
   });
 
+  it("turns hiding columns off and forces column virtualization on", () => {
+    open("?hideable=0&columnVirtualization=on&columnOverscan=1");
+    expect(grid().getAttribute("aria-colcount")).toBe("12");
+    fireEvent.click(screen.getByRole("button", { name: "Email column options" }));
+    expect(screen.queryByRole("button", { name: "Hide column" })).toBeNull();
+
+    fireEvent.click(screen.getByLabelText("Code for this setup"));
+    const code = screen.getByLabelText("Code for this setup", { selector: "pre" }).textContent;
+    expect(code).toContain("hideable: false");
+    expect(code).toContain("columnVirtualization={true}");
+    expect(code).toContain("columnOverscan={1}");
+  });
+
   it("hides the panels it is told to", () => {
     open();
     fireEvent.click(screen.getByLabelText("CSV import and export"));

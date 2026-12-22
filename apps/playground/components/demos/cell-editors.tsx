@@ -75,23 +75,3 @@ export function DateEditor({ value, commit, cancel, label }: EditorProps) {
     />
   );
 }
-
-/** Commits as soon as it is toggled. Yes and No stay text, so they paste and export as they read. */
-export function CheckboxEditor({ value, commit, cancel, label }: EditorProps) {
-  return (
-    <label className="flex h-full w-full items-center gap-2 bg-(--gridly-color-control-bg) px-2.5 text-sm outline-2 -outline-offset-2 outline-[var(--gridly-focus-ring-color)]">
-      <input
-        type="checkbox"
-        aria-label={label}
-        autoFocus
-        defaultChecked={value === "Yes"}
-        onChange={(event) => commit(event.currentTarget.checked ? "Yes" : "No")}
-        onKeyDown={(event) => {
-          if (event.key === "Escape" || event.key === "Enter") cancel();
-        }}
-        onBlur={cancel}
-      />
-      {value === "Yes" ? "Yes" : "No"}
-    </label>
-  );
-}

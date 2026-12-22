@@ -8,9 +8,13 @@ export interface PlaygroundSettings {
   pinnable: boolean;
   resizable: boolean;
   reorderable: boolean;
+  hideable: boolean;
   // Grid.
   rowHeight: number;
   overscan: number;
+  /** "auto" leaves the prop out: on from 30 shown columns. */
+  columnVirtualization: "auto" | "on" | "off";
+  columnOverscan: number;
   /** "400" is the default 400 px; the others are CSS lengths. */
   height: "400" | "60vh" | "80vh";
   theme: "default" | "custom";
@@ -34,8 +38,11 @@ export const defaultSettings: PlaygroundSettings = {
   pinnable: true,
   resizable: true,
   reorderable: true,
+  hideable: true,
   rowHeight: 35,
   overscan: 5,
+  columnVirtualization: "auto",
+  columnOverscan: 3,
   height: "400",
   theme: "default",
   inspector: true,
@@ -51,6 +58,8 @@ export const defaultSettings: PlaygroundSettings = {
 export const rowCounts = [100, 1_000, 10_000] as const;
 export const rowHeights = [28, 35, 44] as const;
 export const overscans = [2, 5, 20] as const;
+export const columnVirtualizations = ["auto", "on", "off"] as const;
+export const columnOverscans = [1, 3, 10] as const;
 export const heights = ["400", "60vh", "80vh"] as const;
 export const latencies = [200, 800, 2_000] as const;
 export const failRates = [0, 20, 50] as const;
@@ -66,12 +75,15 @@ export const columnFeatures: Array<[BooleanSetting, string]> = [
   ["pinnable", "Pin"],
   ["resizable", "Resize"],
   ["reorderable", "Move columns"],
+  ["hideable", "Hide columns"],
 ];
 
 const choices: Partial<Record<keyof PlaygroundSettings, readonly (number | string)[]>> = {
   rows: rowCounts,
   rowHeight: rowHeights,
   overscan: overscans,
+  columnVirtualization: columnVirtualizations,
+  columnOverscan: columnOverscans,
   height: heights,
   latency: latencies,
   failRate: failRates,

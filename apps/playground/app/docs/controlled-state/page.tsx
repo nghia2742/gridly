@@ -78,7 +78,7 @@ export default function ControlledStateDocsPage() {
   return (
     <DocsPage
       title="Controlled and uncontrolled state"
-      lead="Seven kinds of grid state can live in your app or in the grid. Pass the controlled prop to own one yourself, or leave it out and let Gridly keep it."
+      lead="Eight kinds of grid state can live in your app or in the grid. Pass the controlled prop to own one yourself, or leave it out and let Gridly keep it."
     >
       <DocsSection title="Try it">
         <DemoCaption>

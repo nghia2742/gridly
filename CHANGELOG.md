@@ -14,6 +14,7 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 - **`select` and `checkbox` editors.**
 - **Column virtualization**, automatic for wide grids (`columnVirtualization`, `columnOverscan`).
 - **Touch and IME.** Tap, double tap, long-press range selection, touch fill and resize; composition no longer fires shortcuts or commits early. Verified with Chromium emulation, not real devices.
+- **shadcn/ui theme.** The optional `@niano/gridly-themes/shadcn.css` gives the grid the colors and radius of a shadcn/ui app, in light and dark mode. It needs neither shadcn/ui nor Tailwind as a dependency.
 
 ### Changed
 

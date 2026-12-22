@@ -94,11 +94,11 @@ After that, every push to `main` deploys to production and every push to `develo
 
 ## Branches, commits and pull requests
 
-1. Branch from the latest `main`, named `feat/<issue-id>-<short-description>`, `fix/...` or `refactor/...`, for example `feat/grid-001-pnpm-workspace`. One task per branch.
+1. Branch from the latest `develop`, named `feat/<issue-id>-<short-description>`, `fix/...` or `refactor/...`, for example `feat/grid-001-pnpm-workspace`. One task per branch.
 2. Keep commits focused on that task. Do not add a dependency without agreeing it in the issue first.
 3. Before you open the pull request, run `pnpm lint`, `pnpm typecheck` and `pnpm test`, plus `pnpm build` and `pnpm e2e` when you change UI behavior.
 4. Update `docs/API.md` and the documentation pages when public behavior changes.
-5. Open the pull request against `main` and fill in the template. A maintainer reviews and merges it.
+5. Open the pull request against `develop`, not `main`, and fill in the template. A maintainer reviews and merges it. `main` is the released, deployed branch; it only takes merges from `develop` at release time.
 
 ## CI
 

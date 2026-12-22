@@ -80,6 +80,10 @@ export default function SelectionClipboardDocsPage() {
           ]}
         />
         <p>
+          On a touch screen, tap a cell to select it, and tap it again to edit it. A swipe scrolls.
+          Press and hold for half a second, then drag, to select a range.
+        </p>
+        <p>
           The corners of a range are stored by row and column ID, so they stay on the same cells
           when rows are sorted or columns move. If a filter hides a corner, the range comes back
           with it. All keys are listed in <Link href="/docs/keyboard">Keyboard shortcuts</Link>.
@@ -99,10 +103,10 @@ export default function SelectionClipboardDocsPage() {
           </li>
           <li>
             <strong>Paste checks every value first.</strong> Text for a number column is turned into
-            a number. An invalid value is still pasted, marked as an error with its reason, so a block can be fixed cell by cell.
+            a number, and for a select or checkbox into its value. An invalid value is still pasted, marked as an error with its reason, so a block can be fixed cell by cell.
           </li>
           <li>
-            <strong>Cut</strong> replaces the cells with an empty string. If a column rejects an
+            <strong>Cut</strong> replaces the cells with an empty string, or unticks a checkbox. If a column rejects an
             empty value, the cell is marked as an error until it is filled.
           </li>
           <li>
@@ -113,8 +117,9 @@ export default function SelectionClipboardDocsPage() {
         <p>
           Error messages show inside the grid for three seconds and are announced to screen readers.
           Paste uses the browser's own paste event, so it works on any page, including plain HTTP,
-          without a permission prompt. Copy and cut write to the clipboard, which browsers allow only
-          on HTTPS or localhost.
+          without a permission prompt. Copy and cut use the Clipboard API, which browsers offer only
+          on HTTPS or localhost; elsewhere they fall back to an older browser command, and the grid
+          shows an error if that fails too.
         </p>
       </DocsSection>
 

@@ -39,13 +39,15 @@ Gridly is young (0.x) and lacks features a mature suite has; read [Known limitat
 - **Spreadsheet clipboard.** Copy, cut and paste ranges to and from Excel and Google Sheets.
 - **Drag to fill and undo.** Every edit, paste and fill is one undo step.
 - **Bulk-edit forms.** A grid with an editable column is a form: changes stay a draft, invalid cells are listed, and `onSubmit` gets every change at once.
-- **Sorting, filters and column menus.** Resize, pin and reorder columns.
+- **Sorting, filters and column menus.** Resize, pin and reorder columns; wide grids mount only the columns in view.
 - **CSV import and export.** Typed import with per-column parsers.
-- **Hide and show columns, select and checkbox editors, touch and IME support.**
+- **Hide and show columns** from the column menu or your own state.
+- **Built-in editors.** Text, number, select and checkbox, or your own.
+- **Touch and IME.** Tap, long-press selection and composed input, tested by emulation only.
 - **10,000 rows.** Rows are virtualized; see the [performance report](docs/performance.md).
 - **Any height.** Set `height` to a number of pixels or a CSS length such as `"60vh"`; the default is 400 px (`height` is new in 0.2.0).
 - **Keyboard and screen readers.** Arrow keys, Enter, F2, Escape and clipboard shortcuts, with grid semantics.
-- **Theming without Tailwind.** One optional stylesheet with `--gridly-*` CSS variables, semantic class names, and a light and a dark theme.
+- **Theming without Tailwind.** One optional stylesheet with `--gridly-*` CSS variables, semantic class names, and a light and a dark theme. On shadcn/ui, a second stylesheet takes your app's colors.
 
 ## Quick start
 
@@ -103,7 +105,7 @@ You need Node 22 or later. `corepack enable pnpm` installs the pnpm version the 
 
 Then open <http://localhost:3000>. The site has:
 
-- `/docs`: getting started, and guides to editing and validation, selection and clipboard, fill and undo, columns, sorting and filtering, custom cells and editors, bulk-edit forms, CSV, controlled state and theming.
+- `/docs`: getting started, and guides to editing and validation, selection and clipboard, fill and undo, columns, sorting and filtering, select and checkbox editors, custom cells and editors, bulk-edit forms, CSV, controlled state, sizing, touch and accessibility, and theming.
 - `/docs/keyboard`: every keyboard shortcut.
 - `/docs/compare`: how Gridly differs from TanStack Table, AG Grid and react-datasheet-grid, and when to pick another.
 - `/docs/api`: the API reference.
@@ -124,7 +126,7 @@ In the repository:
 | ---------------------- | -------------------------------------------------------------------- |
 | `@niano/gridly`        | The `Grid` component, `useGridForm`, `GridErrorList` and CSV helpers |
 | `@niano/gridly-core`   | Framework-independent data, selection, clipboard and history logic   |
-| `@niano/gridly-themes` | The optional default stylesheet                                      |
+| `@niano/gridly-themes` | The optional default stylesheet, and one for shadcn/ui apps          |
 
 The packages are ESM only, and `react` and `react-dom` are peer dependencies. Gridly is built on [TanStack Table](https://tanstack.com/table) and [TanStack Virtual](https://tanstack.com/virtual).
 
@@ -135,16 +137,16 @@ The packages are ESM only, and `react` and `react-dom` are peer dependencies. Gr
 | React             | 19 (`react` and `react-dom` `^19.0.0`, as peer dependencies)                                                                                                                     |
 | Modules           | ESM only; `require()` does not work. TypeScript resolves the types with `moduleResolution` `Bundler` or `NodeNext`                                                               |
 | Server rendering  | Renders on the server and hydrates; interaction starts after hydration ([`docs/API.md` §38](docs/API.md#38-installing-outside-the-monorepo-ssr-and-import-constraints-grid-029)) |
-| Browsers          | Current evergreen browsers. The end-to-end tests run in Chromium only                                                                                                            |
+| Browsers          | Current evergreen browsers. The end-to-end tests run in Chromium, Firefox and WebKit; see [Known limitations](#known-limitations) for what they skip                             |
 | Developing Gridly | Node 22 or later, pnpm 10                                                                                                                                                        |
 
 ## Known limitations
 
 - **Copy and cut need the Clipboard API** (HTTPS or `localhost`), with a `document.execCommand("copy")` fallback. Paste uses the browser `paste` event and has no such limit.
-- **Columns are virtualized only past a threshold.** Column virtualization turns on automatically for wide grids (`columnVirtualization`, `columnOverscan`); see `docs/API.md` section 14.
+- **Columns are virtualized only past a threshold.** Column virtualization turns on automatically from 30 shown columns (`columnVirtualization`, `columnOverscan`); see `docs/API.md` section 14.
 - **Not built in:** row grouping, formulas and a date editor. Select and checkbox editors are built in; use a custom editor for anything else.
 - **Zod is optional.** Install `zod` (3.25 or 4) only if you use `schema`.
-- **Test coverage:** automated end-to-end tests run in Chromium, Firefox and WebKit (Playwright's builds, not Safari). Clipboard copy, cut and paste is covered on Chromium only. Touch and IME are covered by Chromium emulation only, not real devices or input methods. Not covered by automation: pasting from a real spreadsheet application, real touch devices and IME, and real Safari. A manual checklist is in [`docs/agents/testing.md`](docs/agents/testing.md).
+- **Test coverage:** automated end-to-end tests run in Chromium, Firefox and WebKit (Playwright's builds, not Safari). Paste through the browser's `paste` event is covered on all three; copy, cut and Ctrl/Cmd+V against the real clipboard on Chromium only. Touch and IME are covered by Chromium emulation only, not real devices or input methods. Not covered by automation: pasting from a real spreadsheet application, real touch devices and IME, and real Safari. A manual checklist is in [`docs/agents/testing.md`](docs/agents/testing.md).
 
 ## Community
 

@@ -6,7 +6,7 @@ import { DirectoryGridDemo } from "@/components/demos/directory-grid";
 
 export const metadata: Metadata = {
   title: "Editing and validation",
-  description: "Gridly text and number editors, validation order, and commit/cancel behavior.",
+  description: "Gridly text, number, select and checkbox editors, validation order, and commit/cancel behavior.",
 };
 
 const editorCode = `import { z } from "zod";
@@ -46,7 +46,7 @@ export default function EditingDocsPage() {
   return (
     <DocsPage
       title="Editing and validation"
-      lead="Edit cells in place with the built-in text and number editors. Every value is checked first. An invalid one stays in its cell as an error, and Save is blocked until it is fixed."
+      lead="Edit cells in place with the built-in text, number, select and checkbox editors. Every value is checked first. An invalid one stays in its cell as an error, and Save is blocked until it is fixed."
     >
       <DocsSection title="Try it">
         <DemoCaption>
@@ -60,14 +60,16 @@ export default function EditingDocsPage() {
         <p>
           Set <code>editable: true</code> on each column that may change. The same setting allows
           cut, paste and fill in that column. Double-clicking a cell, or pressing <Keys>F2</Keys> on
-          it, opens one editor inside that cell.
+          it, opens one editor inside that cell. Typing on a cell opens it too and replaces the
+          value; on a touch screen, tap the active cell again.
         </p>
         <CodeBlock title="columns.tsx" code={editorCode} />
         <p>
           Without <code>editor</code>, a cell that holds a number gets the number editor and any
           other cell the text editor. Set it yourself when cells can be empty. The number editor
           saves numbers; left empty, it proposes <code>undefined</code>, which is rejected unless
-          the column&apos;s own rules allow it.
+          the column&apos;s own rules allow it. For lists and boxes, see{" "}
+          <Link href="/docs/choice-editors">Select &amp; checkbox</Link>.
         </p>
       </DocsSection>
 
@@ -80,7 +82,10 @@ export default function EditingDocsPage() {
           <li>
             <code>schema</code>, a Zod schema. Its first message is shown.
           </li>
-          <li>The default: a string for text, a number for numbers.</li>
+          <li>
+            The default: a string for text, a number for numbers, one of the options or empty for a
+            select, a boolean for a checkbox.
+          </li>
         </ol>
         <p>
           Paste, cut and fill use the same rules and write every value. An invalid one stays in its
@@ -119,7 +124,7 @@ export default function EditingDocsPage() {
         <CodeBlock title="members-grid.tsx" code={commitCode} />
         <p>
           Every saved edit can be undone; see <Link href="/docs/fill-undo">Fill &amp; undo</Link>.
-          For selects, dates and other controls, see{" "}
+          For dates and other controls, see{" "}
           <Link href="/docs/custom-cells">Custom cells &amp; editors</Link>.
         </p>
       </DocsSection>

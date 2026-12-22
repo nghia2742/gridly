@@ -34,6 +34,21 @@ export function ThemedGrid({ rows }: { rows: Member[] }) {
   );
 }`;
 
+const shadcnCode = `import "./globals.css"; // your shadcn/ui tokens
+import "@niano/gridly-themes/styles.css";
+import "@niano/gridly-themes/shadcn.css";`;
+
+const shadcnTokens = [
+  ["--background, --foreground", "Cells and text"],
+  ["--muted", "Header and row hover"],
+  ["--muted-foreground", "Secondary text"],
+  ["--border, --input", "Cell lines and control borders"],
+  ["--primary", "Active cell, selection, fill and the Save button"],
+  ["--popover", "Column menu, editors and other controls"],
+  ["--destructive", "Errors and invalid cells"],
+  ["--radius", "Corners"],
+];
+
 const colorModeCode = `<!-- Follows the system: nothing to set. -->
 
 <!-- Force a palette for the whole page. -->
@@ -42,7 +57,7 @@ const colorModeCode = `<!-- Follows the system: nothing to set. -->
 
 <!-- Or for one grid, whatever the page is. -->
 <div data-gridly-theme="dark">
-  <Grid data={rows} columns={columns} />
+  <Grid data={rows} columns={columns} getRowId={getRowId} />
 </div>`;
 
 const colorModeToggleCode = `// Your own switch: put the choice on the root.
@@ -141,6 +156,49 @@ export default function ThemingDocsPage() {
           dark selector, as the playground themes do.
         </p>
         <CodeBlock title="my-grid.css" code={customDarkCode} />
+      </DocsSection>
+
+      <DocsSection title="Use with shadcn/ui" id="shadcn-ui">
+        <p>
+          If your app uses shadcn/ui, add one more stylesheet and the grid takes your app&apos;s
+          colors and corners, also when you change them later. It only reads your CSS variables:
+          Gridly depends on neither shadcn/ui nor Tailwind, and other apps do not need this file.
+        </p>
+        <CodeBlock title="layout.tsx" code={shadcnCode} />
+        <div className="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Your token</th>
+                <th>Where the grid uses it</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shadcnTokens.map(([names, use]) => (
+                <tr key={names}>
+                  <td>
+                    <code>{names}</code>
+                  </td>
+                  <td>{use}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li>
+            Dark mode follows the <code>dark</code> class of your app, not the system.
+          </li>
+          <li>
+            The variables must hold complete colors, as in shadcn/ui for Tailwind CSS v4. Older
+            templates store bare HSL channels; there, set the <code>--gridly-*</code> tokens yourself,
+            for example <code>--gridly-color-bg: hsl(var(--background))</code>.
+          </li>
+          <li>
+            You can still override any <code>--gridly-*</code> token. If your primary color is dark
+            in dark mode, set a lighter <code>--gridly-color-active-ring</code>.
+          </li>
+        </ul>
       </DocsSection>
 
       <DocsSection title="Selected tokens">

@@ -70,11 +70,11 @@ function emailCheck(latency: number, failRate: number): GridAsyncValidate<Person
 }
 
 function useColumns(settings: PlaygroundSettings): GridColumnDef<Person>[] {
-  const { editable, sortable, filterable, pinnable, resizable, reorderable } = settings;
+  const { editable, sortable, filterable, pinnable, resizable, reorderable, hideable } = settings;
   const { asyncEmail, latency, failRate } = settings;
   return useMemo(() => {
     const check = editable && asyncEmail ? emailCheck(latency, failRate) : undefined;
-    const off = { editable, sortable, filterable, pinnable, resizable, reorderable };
+    const off = { editable, sortable, filterable, pinnable, resizable, reorderable, hideable };
     return peopleColumns.map((column) => {
       const next: GridColumnDef<Person> = { ...column };
       for (const [key, on] of Object.entries(off) as Array<[keyof typeof off, boolean]>) {
@@ -90,6 +90,7 @@ function useColumns(settings: PlaygroundSettings): GridColumnDef<Person>[] {
     pinnable,
     resizable,
     reorderable,
+    hideable,
     asyncEmail,
     latency,
     failRate,
@@ -215,6 +216,11 @@ export function PlaygroundGrid() {
     className: settings.theme === "custom" ? "demo-grid demo-grid--custom" : "demo-grid",
     rowHeight: settings.rowHeight,
     overscan: settings.overscan,
+    // Left out on "auto", so the grid decides from the number of columns.
+    ...(settings.columnVirtualization === "auto"
+      ? {}
+      : { columnVirtualization: settings.columnVirtualization === "on" }),
+    columnOverscan: settings.columnOverscan,
     height: settings.height === "400" ? 400 : settings.height,
     activeCell,
     onActiveCellChange: setActiveCell,
@@ -269,6 +275,22 @@ export function PlaygroundGrid() {
           <Button type="button" variant="secondary" onClick={resetTable}>
             <LineIcon name="undo" />
             Reset table
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={!form.canUndo}
+            onClick={() => form.undo()}
+          >
+            Undo
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={!form.canRedo}
+            onClick={() => form.redo()}
+          >
+            Redo
           </Button>
           <p role="status" className="ml-auto text-sm text-muted-foreground">
             {changed === 0

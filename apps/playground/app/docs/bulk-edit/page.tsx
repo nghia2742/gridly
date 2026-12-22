@@ -184,7 +184,15 @@ export default function BulkEditWalkthroughPage() {
       <DocsSection title="Large pastes">
         <p>
           In the playground, a paste of 5,000 cells into 10,000 rows shows its result in under half a
-          second on a laptop. The full report is planned; see the roadmap.
+          second on a laptop. See the{" "}
+          <a
+            href="https://github.com/nghia2742/gridly/blob/main/docs/performance.md"
+            target="_blank"
+            rel="noreferrer"
+          >
+            performance report
+          </a>{" "}
+          for the method and all results.
         </p>
       </DocsSection>
     </DocsPage>

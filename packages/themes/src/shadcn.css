@@ -1,0 +1,75 @@
+/*
+ * Gridly in the colors of a shadcn/ui app (optional).
+ *
+ * Import both files once in an app that already defines the shadcn/ui tokens:
+ *   import "@niano/gridly-themes/styles.css";
+ *   import "@niano/gridly-themes/shadcn.css";
+ *
+ * It only reads custom properties such as --background and --primary. They must
+ * be complete colors, as in shadcn/ui for Tailwind CSS v4, not the bare HSL
+ * channels of the v3 templates. Neither shadcn/ui nor Tailwind is imported.
+ *
+ * `:not(gridly-none)` matches every element (no such tag exists) and counts as
+ * one type selector. That is just enough to win over the :where() defaults of
+ * styles.css in any import order, while your own :root or class rule still wins.
+ *
+ * Every color is declared on the root and on each .dark element, because a
+ * custom property resolves its var() where it is declared. The mode is the one
+ * of the app: the .dark class, not the operating system.
+ */
+
+:not(gridly-none):where(:root, .dark) {
+  --gridly-color-bg: var(--background);
+  --gridly-color-text: var(--foreground);
+  --gridly-color-muted: var(--muted-foreground);
+  --gridly-color-border: var(--border);
+  --gridly-color-header-bg: var(--muted);
+  --gridly-color-header-text: var(--foreground);
+  /* Mixed, not translucent: pinned cells must hide what scrolls below them. */
+  --gridly-color-row-hover-bg: color-mix(in oklab, var(--muted) 50%, var(--background));
+  --gridly-color-active-ring: var(--primary);
+  --gridly-color-fill-target-border: var(--primary);
+  --gridly-color-fill-handle: var(--primary);
+  --gridly-focus-ring-color: var(--primary);
+  --gridly-color-control-bg: var(--popover);
+  --gridly-color-control-border: var(--input);
+  --gridly-color-error: var(--destructive);
+  --gridly-border-radius: max(0px, calc(var(--radius) - 4px));
+}
+
+:not(gridly-none):where(:root:not(.dark)) {
+  color-scheme: light;
+  --gridly-color-selection-bg: color-mix(in oklab, var(--primary) 20%, var(--background));
+  --gridly-color-active-bg: color-mix(in oklab, var(--primary) 6%, var(--background));
+  --gridly-color-fill-target-bg: color-mix(in oklab, var(--primary) 11%, var(--background));
+  --gridly-color-invalid-bg: color-mix(in oklab, var(--destructive) 8%, var(--background));
+  --gridly-color-pin-shadow: rgb(0 0 0 / 18%);
+  --gridly-color-changed-marker: #c8800d;
+}
+
+:not(gridly-none):where(.dark) {
+  color-scheme: dark;
+  --gridly-color-selection-bg: color-mix(in oklab, var(--primary) 28%, var(--background));
+  --gridly-color-active-bg: color-mix(in oklab, var(--primary) 8%, var(--background));
+  --gridly-color-fill-target-bg: color-mix(in oklab, var(--primary) 16%, var(--background));
+  --gridly-color-invalid-bg: color-mix(in oklab, var(--destructive) 14%, var(--background));
+  --gridly-color-pin-shadow: rgb(0 0 0 / 45%);
+  --gridly-color-changed-marker: #eba941;
+}
+
+/*
+ * What sits on the primary color uses its paired foreground. Not inside a
+ * data-gridly-theme or .light wrapper, which keeps Gridly's own palette.
+ */
+.gridly-form-button-primary:not(gridly-none):where(
+    :not(:is([data-gridly-theme], .light):not(:root) *)
+  ),
+.gridly-resize-size:not(gridly-none):where(:not(:is([data-gridly-theme], .light):not(:root) *)) {
+  color: var(--primary-foreground);
+}
+
+.gridly-checkbox[data-checked="true"]:not(gridly-none):where(
+    :not(:is([data-gridly-theme], .light):not(:root) *)
+  )::after {
+  border-color: var(--primary-foreground);
+}
