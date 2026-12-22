@@ -49,7 +49,7 @@ describe("how to play", () => {
 
   it("shows every step before JavaScript runs", () => {
     const html = renderToString(createElement(PlaygroundPage));
-    expect(html).not.toContain('role="tablist"');
+    expect(html).not.toContain('id="play-tab-');
     expect(html).not.toMatch(/id="play-panel-[a-z]+"[^>]* hidden/);
     for (const title of ["Edit a cell", "Drag a range", "Open the column menu", "Save once"]) {
       expect(html).toContain(title);
@@ -58,12 +58,12 @@ describe("how to play", () => {
 
   it("switches tabs with the arrow keys", () => {
     open();
-    const tab = (name: string) => screen.getByRole("tab", { name });
-    expect(screen.getByRole("tabpanel").textContent).toContain("Edit a cell");
+    const tab = (name: string) => within(section()).getByRole("tab", { name });
+    expect(within(section()).getByRole("tabpanel").textContent).toContain("Edit a cell");
     fireEvent.keyDown(tab("Edit"), { key: "ArrowRight" });
     expect(tab("Select and fill").getAttribute("aria-selected")).toBe("true");
     expect(document.activeElement).toBe(tab("Select and fill"));
-    expect(screen.getByRole("tabpanel").textContent).toContain("Drag a range");
+    expect(within(section()).getByRole("tabpanel").textContent).toContain("Drag a range");
     fireEvent.keyDown(tab("Select and fill"), { key: "End" });
     fireEvent.keyDown(tab("Save"), { key: "ArrowRight" });
     expect(tab("Edit").getAttribute("aria-selected")).toBe("true");

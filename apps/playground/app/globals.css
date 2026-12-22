@@ -1360,6 +1360,61 @@ body:has(.playground-page) {
   }
 }
 
+/* ---- Settings of the playground (components/playground/settings-panel.tsx) ---- */
+
+/* A checkbox drawn as a switch. */
+.settings-switch {
+  flex: none;
+  width: 44px;
+  height: 26px;
+  padding: 3px;
+  appearance: none;
+  background: var(--muted-foreground);
+  border-radius: 99px;
+  cursor: inherit;
+}
+
+.settings-switch::before {
+  content: "";
+  display: block;
+  width: 20px;
+  height: 20px;
+  background: var(--card);
+  border-radius: 99px;
+  transition: translate 150ms ease;
+}
+
+.settings-switch:checked {
+  background: var(--primary);
+}
+
+.settings-switch:checked::before {
+  background: var(--primary-foreground);
+  translate: 18px 0;
+}
+
+.settings-switch:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-switch::before {
+    transition: none;
+  }
+}
+
+/* The state must show without background colors too. */
+@media (forced-colors: active) {
+  .settings-switch {
+    appearance: auto;
+  }
+
+  .settings-switch::before {
+    content: none;
+  }
+}
+
 /* ---- Column menu drawing (components/docs/column-menu-sketch.tsx) ---- */
 
 /* What a grid root gives its menu: the type of the theme. */

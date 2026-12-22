@@ -1,5 +1,5 @@
 import { expect, test, type CDPSession, type Locator, type Page } from "@playwright/test";
-import { COL, activeCell, cell, openPlayground } from "./helpers";
+import { COL, activeCell, cell, openPlayground, setting } from "./helpers";
 
 // Touch emulation: Chromium only. Playwright's `touchscreen.tap` and the DevTools
 // `Input.dispatchTouchEvent` go through the browser's real input pipeline (hit
@@ -86,6 +86,7 @@ test("a double tap on another cell opens its editor", async ({ page }) => {
 test("a swipe scrolls the grid and selects nothing", async ({ page }) => {
   await cell(page, 2, COL.role).tap();
   const before = await scrollTop(page);
+  await cell(page, 4, COL.role).scrollIntoViewIfNeeded();
   const start = await center(cell(page, 4, COL.role));
   await gesture(page, start, [
     { x: start.x, y: start.y - 40 },
@@ -162,7 +163,7 @@ test("the resize and fill handles have finger-sized hit areas", async ({ page })
 
 test("touch works with virtualized columns on a wide grid", async ({ page }) => {
   await page.goto("/playground?columns=120");
-  await expect(page.locator("label", { hasText: /^Columns/ }).locator("select")).toHaveValue("120");
+  await expect(setting(page, "Columns", "120")).toBeChecked();
   const cellAt = (row: number, column: number) =>
     page.locator(`tbody tr[data-index="${row}"] td[data-column-index="${column}"]`);
   const target = cellAt(1, 1);

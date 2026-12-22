@@ -73,7 +73,7 @@ test("the playground shows its table on the first screen, with the settings clos
   page,
 }) => {
   await page.goto("/playground");
-  const rows = page.getByRole("combobox", { name: "Rows", exact: true });
+  const rows = page.getByRole("radiogroup", { name: "Rows", exact: true });
   await expect(rows).toBeHidden();
   const table = (await page.locator(".gridly-grid").boundingBox())!;
   expect(table.y).toBeLessThan(700);

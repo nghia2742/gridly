@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { setting } from "./helpers";
 
 // Column virtualization on /playground?columns=120: 10,000 rows by 120 columns, the Name
 // column pinned left. No clipboard permission is needed, so this runs on every browser.
@@ -16,9 +17,7 @@ const scroller = (page: Page) => page.locator(".gridly-grid");
 async function openWide(page: Page, query = "") {
   await page.goto(`/playground?columns=${COLUMNS}${query}`);
   // The columns come from the address after the page hydrates.
-  await expect(page.locator("label", { hasText: /^Columns/ }).locator("select")).toHaveValue(
-    String(COLUMNS),
-  );
+  await expect(setting(page, "Columns", String(COLUMNS))).toBeChecked();
   await expect(body(page).locator("tr[data-index]").first()).toBeVisible();
 }
 

@@ -1,4 +1,5 @@
 import { expect, test, type Locator } from "@playwright/test";
+import { setting } from "./helpers";
 
 test("the playground route renders the grid a consumer would build", async ({ page }) => {
   const errors: string[] = [];
@@ -53,20 +54,14 @@ test("the old wide grid address opens the playground with its columns", async ({
 
 test("the column count is a setting that keeps the page and the rows", async ({ page }) => {
   await page.goto("/playground");
-  // The tabs appear once the page has hydrated, so the choice is not lost.
-  await expect(page.getByRole("tablist")).toBeVisible();
-  await page
-    .locator("label", { hasText: /^Columns/ })
-    .locator("select")
-    .selectOption("300");
+  // The tabs of How to play appear once the page has hydrated, so the choice is not lost.
+  await expect(page.getByRole("tablist", { name: "How to play" })).toBeVisible();
+  await setting(page, "Columns", "300").check();
   const grid = page.getByRole("grid");
   await expect(grid).toHaveAttribute("aria-colcount", "300");
   await expect(grid).toHaveAttribute("aria-rowcount", "10001");
   await expect(page).toHaveURL(/\/playground\?columns=300$/);
-  await page
-    .locator("label", { hasText: /^Columns/ })
-    .locator("select")
-    .selectOption("12");
+  await setting(page, "Columns", "12").check();
   await expect(page.getByRole("columnheader")).toHaveCount(12);
 });
 

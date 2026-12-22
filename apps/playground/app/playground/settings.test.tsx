@@ -34,6 +34,11 @@ const status = () =>
     .map((node) => node.textContent)
     .join(" | ");
 const slow = { timeout: 3_000 };
+/** Picks a value in the settings, also in a tab that is not open. */
+const choose = (label: string, value: string) =>
+  fireEvent.click(
+    within(screen.getByRole("radiogroup", { name: label, hidden: true })).getByLabelText(value),
+  );
 const errorList = () => screen.getByRole("region", { name: "Errors" });
 
 function open(query = "") {
@@ -65,9 +70,25 @@ describe("playground settings", () => {
     expect(window.location.search).toBe("?rows=100&sortable=0&resizable=0&theme=custom");
   });
 
+  it("shows one group of settings at a time, and moves between them with the arrow keys", () => {
+    open();
+    const settings = within(screen.getByRole("group", { name: "Playground settings" }));
+    expect(settings.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+      "Table",
+      "Features",
+      "Server",
+      "Display",
+    ]);
+    expect(settings.queryByRole("switch")).toBeNull();
+    fireEvent.keyDown(settings.getByRole("tab", { name: "Table" }), { key: "ArrowRight" });
+    expect(document.activeElement).toBe(settings.getByRole("tab", { name: "Features" }));
+    expect(settings.getAllByRole("switch")).toHaveLength(7);
+    expect(settings.queryByRole("radiogroup")).toBeNull();
+  });
+
   it("changes the number of rows", () => {
     open();
-    fireEvent.change(screen.getByLabelText("Rows"), { target: { value: "1000" } });
+    choose("Rows", "1,000");
     expect(grid().getAttribute("aria-rowcount")).toBe("1001");
   });
 
@@ -208,10 +229,7 @@ describe("playground columns", () => {
   });
 
   // With column virtualization off, the first row has a cell for every column.
-  const settings = () => screen.getByRole("group", { name: "Playground settings" });
   const columnCount = () => String(firstRow().length);
-  const choose = (columns: string) =>
-    fireEvent.change(within(settings()).getByLabelText("Columns"), { target: { value: columns } });
   const openWide = async (query: string, count: string) => {
     open(query);
     await waitFor(() => expect(columnCount()).toBe(count));
@@ -220,7 +238,7 @@ describe("playground columns", () => {
   it("adds number columns without touching the rows, the edits or the address path", () => {
     open("?sortable=0&columnVirtualization=off");
     type(0, "Maya Draft");
-    choose("30");
+    choose("Columns", "30");
     expect(columnCount()).toBe("30");
     expect(grid().getAttribute("aria-rowcount")).toBe("10001");
     expect(window.location.pathname + window.location.search).toBe(
@@ -235,8 +253,8 @@ describe("playground columns", () => {
   it("reads the column count from the address and gives every column its value", async () => {
     await openWide("?columns=300&columnVirtualization=off&rows=100", "300");
     await waitFor(() => expect(grid().getAttribute("aria-rowcount")).toBe("101"));
-    choose("30");
-    choose("300");
+    choose("Columns", "30");
+    choose("Columns", "300");
     await waitFor(() => expect(firstRow()).toHaveLength(300));
     expect(cellAt(12).textContent).toBe("13");
     expect(cellAt(299).textContent).toBe("300");
@@ -247,7 +265,7 @@ describe("playground columns", () => {
     fireEvent.click(screen.getByRole("button", { name: "Column 13 column options" }));
     fireEvent.click(screen.getByRole("button", { name: "Pin right" }));
     expect(document.querySelector("aside dl")?.textContent).toContain("c13 right");
-    choose("12");
+    choose("Columns", "12");
     expect(document.querySelector("aside dl")?.textContent).not.toContain("c13");
     expect(firstRow()).toHaveLength(12);
   });
@@ -269,7 +287,7 @@ describe("playground columns", () => {
     expect((wide.rows[1] as unknown as Record<string, unknown>).c30).toBe(1030);
 
     // A file with more columns than are shown brings them along.
-    choose("12");
+    choose("Columns", "12");
     fireEvent.change(screen.getByLabelText("Import CSV file"), {
       target: { files: { length: 1, item: () => new File([text], "rows.csv") } },
     });
