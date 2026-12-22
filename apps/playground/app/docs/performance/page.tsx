@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { CodeBlock } from "@/components/docs/code-block";
 import { DocsPage, DocsSection, StackLabel } from "@/components/docs/docs-page";
-import { columnRun, rowRun } from "@/components/docs/performance-data";
+import { columnRun, conditions, rowRun } from "@/components/docs/performance-data";
 
 export const metadata: Metadata = {
   title: "Performance",
@@ -170,7 +170,7 @@ export default function PerformanceDocsPage() {
                   </td>
                   <td>
                     <StackLabel>Longest task</StackLabel>
-                    {longest === null ? "Not recorded" : count(longest)}
+                    {longest === null ? "Not recorded" : longest === 0 ? "Under 50" : count(longest)}
                   </td>
                 </tr>
               ))}
@@ -178,7 +178,7 @@ export default function PerformanceDocsPage() {
           </table>
         </div>
         <p>
-          {count(columnRun.rows)} rows, {columnRun.mountedRows} of them mounted, with more and more
+          The same {count(rowRun.totalRows)} rows, {rowRun.mountedRows} of them mounted, with more
           columns:
         </p>
         <div className="table-scroll table-stack">
@@ -235,32 +235,24 @@ export default function PerformanceDocsPage() {
             <thead>
               <tr>
                 <th>Condition</th>
-                <th>Row test</th>
-                <th>Column test</th>
+                <th>Value</th>
               </tr>
             </thead>
             <tbody>
               {(
                 [
-                  ["Date", rowRun.date, columnRun.date],
-                  ["Browser", rowRun.browser, columnRun.browser],
-                  ["Machine", rowRun.machine, columnRun.machine],
-                  [
-                    "Runs of each measurement",
-                    `${rowRun.runs}, median shown`,
-                    `${columnRun.runs}, median shown`,
-                  ],
+                  ["Date", conditions.date],
+                  ["Browser", conditions.browser],
+                  ["Machine", conditions.machine],
+                  ["Runs of each row test", `${rowRun.runs}, median shown`],
+                  ["Runs of each column test", `${columnRun.runs}, median shown`],
                 ] as const
-              ).map(([condition, rows, columns]) => (
+              ).map(([condition, value]) => (
                 <tr key={condition}>
                   <td>{condition}</td>
                   <td>
-                    <StackLabel>Row test</StackLabel>
-                    {rows}
-                  </td>
-                  <td>
-                    <StackLabel>Column test</StackLabel>
-                    {columns}
+                    <StackLabel>Value</StackLabel>
+                    {value}
                   </td>
                 </tr>
               ))}
@@ -268,7 +260,7 @@ export default function PerformanceDocsPage() {
           </table>
         </div>
         <p>
-          Both use the production build of the playground with <code>next start</code>.
+          The server is the production build of the playground, run with <code>next start</code>.
         </p>
       </DocsSection>
 
@@ -286,12 +278,8 @@ export default function PerformanceDocsPage() {
             A {count(rowRun.pastes.at(-1)!.cells)}-cell paste pauses the page for about{" "}
             {(rowRun.largePasteTaskMs / 1000).toFixed(1)} seconds.
           </li>
-          <li>Undo and sorting after a very large paste vary the most between runs.</li>
           <li>Some work still grows with the column count, so very wide grids respond slower.</li>
-          <li>
-            Each set of numbers comes from one machine, and the two sets come from different
-            machines. Do not compare across them.
-          </li>
+          <li>All numbers come from one machine. Yours will differ.</li>
           <li>
             No frame rates are claimed. Memory growth, other browsers, slower or mobile devices and
             custom cell renderers were not measured.
