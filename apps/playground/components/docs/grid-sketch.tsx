@@ -130,6 +130,18 @@ function wave(x: number, y: number, width: number) {
   return `M${x + 4} ${y}q1.5 -3 3 0t3 0${"t3 0t3 0".repeat(Math.max(0, count - 1))}`;
 }
 
+/**
+ * The caret after the last letter of a `<text>`. Part of the text, so it follows the
+ * letters in any font. Safari does not pass the baseline of the text on to it.
+ */
+export function Caret() {
+  return (
+    <tspan dx="-1" dominantBaseline="central" fontWeight="200" fontStyle="normal">
+      |
+    </tspan>
+  );
+}
+
 export function GridSketch({
   columns,
   rows,
@@ -219,7 +231,7 @@ export function GridSketch({
   const height = bottom + above + PAD * 2;
   const lastPinned = columns.reduce((last, column, index) => (column.pinned ? index : last), -1);
 
-  const text = (value: string, column: number, y: number, style?: CSSProperties) => {
+  const text = (value: ReactNode, column: number, y: number, style?: CSSProperties) => {
     const end = columns[column]?.align === "right";
     return (
       <text
@@ -364,20 +376,30 @@ export function GridSketch({
                 />
               ) : null}
               {text(
-                value,
+                has("editing") ? (
+                  <>
+                    <tspan
+                      dominantBaseline="central"
+                      textDecoration={has("composing") ? "underline" : undefined}
+                    >
+                      {value}
+                    </tspan>
+                    <Caret />
+                  </>
+                ) : (
+                  value
+                ),
                 column,
                 y + ROW / 2,
                 has("pending")
                   ? { fill: "var(--muted-foreground)", fontStyle: "italic" }
                   : has("readonly")
                     ? { fill: "var(--muted-foreground)" }
-                    : has("composing")
-                      ? { textDecoration: "underline" }
-                      : undefined,
+ : undefined,
               )}
               {has("editing") ? (
                 <path
-                  d={`M1 1h${w - 2}v${ROW - 2}h${2 - w}zM${10 + value.length * 6.6} 6v${ROW - 12}`}
+                  d={`M1 1h${w - 2}v${ROW - 2}h${2 - w}z`}
                   transform={`translate(${x} ${y})`}
                   fill="none"
                   strokeWidth="2"

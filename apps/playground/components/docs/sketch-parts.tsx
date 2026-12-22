@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { SketchCellBox } from "@/components/docs/grid-sketch";
+import { Caret, type SketchCellBox } from "@/components/docs/grid-sketch";
 
 /**
  * More pieces of the docs drawings, in the style of `GridSketch`: what opens
@@ -64,11 +64,7 @@ export function CellInput({ box, value }: { box: Box; value: string }) {
       />
       <Label x={box.x + 8} y={box.y + box.height / 2}>
         {value}
-        {/* Part of the text, so it follows the last letter in any font. Safari does not
-            pass the baseline of the text on to it. */}
-        <tspan dx="-1" dominantBaseline="central" fontWeight="200">
-          |
-        </tspan>
+        <Caret />
       </Label>
     </g>
   );
