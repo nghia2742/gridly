@@ -287,6 +287,32 @@
   color: var(--gridly-color-active-ring);
 }
 
+/* Above the resize handle, which sits on this side when the column is pinned right. */
+.gridly-header-pin {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 22px;
+  margin-left: -3px;
+  padding: 0;
+  color: var(--gridly-color-active-ring);
+  background: none;
+  border: 0;
+  border-radius: var(--gridly-border-radius);
+}
+
+button.gridly-header-pin {
+  cursor: pointer;
+}
+
+button.gridly-header-pin:hover {
+  background-color: color-mix(in oklab, var(--gridly-color-active-ring) 18%, transparent);
+}
+
 .gridly-column-menu-button {
   display: inline-flex;
   flex: none;
@@ -310,6 +336,7 @@
   opacity: 1;
 }
 
+.gridly-header-pin:focus-visible,
 .gridly-column-menu-button:focus-visible,
 .gridly-column-menu-item:focus-visible {
   outline: var(--gridly-focus-ring-width) var(--gridly-focus-ring-style)

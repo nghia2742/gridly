@@ -96,6 +96,7 @@ describe("themes styling contract", () => {
       "gridly-header-cell-pinned",
       "gridly-header-label",
       "gridly-header-state",
+      "gridly-header-pin",
       "gridly-column-menu-button",
       "gridly-column-menu",
       "gridly-column-menu-section",

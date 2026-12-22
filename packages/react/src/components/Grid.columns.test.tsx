@@ -165,6 +165,44 @@ describe("column pinning", () => {
     expect(headers()).toEqual(["Team", "Score", "Name"]);
   });
 
+  it("shows a pin in pinned headers, which unpins without sorting", () => {
+    const onColumnPinningChange = vi.fn();
+    const onSortingChange = vi.fn();
+    render(
+      <Example
+        defaultColumnPinning={{ left: ["score"], right: ["name"] }}
+        onColumnPinningChange={onColumnPinningChange}
+        onSortingChange={onSortingChange}
+      />,
+    );
+    expect(document.querySelectorAll(".gridly-header-pin")).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: "Unpin Team" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Unpin Score" }));
+    expect(onColumnPinningChange).toHaveBeenLastCalledWith({ left: [], right: ["name"] });
+    expect(headers()).toEqual(["Team", "Score", "Name"]);
+    expect(screen.queryByRole("button", { name: "Unpin Score" })).toBeNull();
+    expect(document.activeElement).toBe(menuButton("Score"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Unpin Name" }));
+    expect(headers()).toEqual(["Name", "Team", "Score"]);
+    expect(document.activeElement).toBe(menuButton("Name"));
+    expect(onSortingChange).not.toHaveBeenCalled();
+  });
+
+  it("only marks a pinned column that the user cannot unpin", () => {
+    render(
+      <Example
+        columns={columns.map((column) => ({ ...column, pinnable: false }))}
+        defaultColumnPinning={{ left: ["score"], right: [] }}
+      />,
+    );
+    const pin = document.querySelector(".gridly-header-pin");
+    expect(pin?.tagName).toBe("SPAN");
+    expect(pin?.getAttribute("aria-hidden")).toBe("true");
+    expect(screen.queryByRole("button", { name: /^Unpin/ })).toBeNull();
+  });
+
   it("moves and selects in the displayed order", () => {
     render(<Example defaultColumnPinning={{ left: ["score"], right: [] }} />);
     fireEvent.mouseDown(cell("12"));

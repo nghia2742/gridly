@@ -338,6 +338,7 @@ const classes = [
   ["gridly-header-content", "Row with the controls inside a header cell"],
   ["gridly-header-label", "Header text"],
   ["gridly-header-state", "Icon that shows a filtered column"],
+  ["gridly-header-pin", "Pin icon of a pinned column; click it to unpin"],
   ["gridly-column-menu-button", "Button that opens the column menu"],
   ["gridly-column-menu", "Column menu panel"],
   ["gridly-column-menu-section", "Sort, filter, pin, order, columns or width group in the menu"],
