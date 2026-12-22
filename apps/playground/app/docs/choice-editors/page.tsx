@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CodeBlock } from "@/components/docs/code-block";
+import { Details } from "@/components/docs/details";
 import { DemoCaption, DocsPage, DocsSection, DocsTable, Keys } from "@/components/docs/docs-page";
+import { GridSketch, type GridSketchProps } from "@/components/docs/grid-sketch";
+import { BeforeAfter, PictureList } from "@/components/docs/picture-list";
+import { Chevron, SelectList } from "@/components/docs/sketch-parts";
 import { ChoiceEditorsDemo } from "@/components/demos/choice-editors-demo";
 
 export const metadata: Metadata = {
@@ -43,9 +47,157 @@ const validateCode = `{
   editable: true,
   editor: "select",
   options: ["open", "done"],
-  // Empty is a valid choice by default. Make one required yourself.
+  // Rejecting "" makes a choice required and removes "No selection" from the list.
   validate: (value) => (value === "" ? "Choose a status" : null),
 }`;
+
+const taskStatus: GridSketchProps["columns"] = [
+  { label: "Task", width: 72 },
+  { label: "Status", width: 104 },
+];
+const doneColumns: GridSketchProps["columns"] = [
+  { label: "Task", width: 60 },
+  { label: "Done", width: 52 },
+];
+
+const doneSketch = (checked: boolean) => (
+  <GridSketch
+    columns={doneColumns}
+    rows={[
+      ["Plan", { checked: true }],
+      ["Ship", { checked, mark: checked ? ["active", "changed"] : "active" }],
+    ]}
+  />
+);
+
+const cellPictures = [
+  {
+    title: "Select",
+    caption: "The cell shows the label. Sorting and filtering use the value.",
+    art: (
+      <GridSketch
+        columns={taskStatus}
+        rows={[
+          ["Plan", "Done"],
+          ["Ship", { text: "Open", mark: "active" }],
+        ]}
+        overlay={{
+          height: 170,
+          draw: (cell) => (
+            <>
+              <Chevron box={cell(1, 1)} />
+              <SelectList
+                box={cell(1, 1)}
+                options={["No selection", "Open", "In progress", "Done"]}
+                current={2}
+              />
+            </>
+          ),
+        }}
+      />
+    ),
+  },
+  {
+    title: "Checkbox",
+    caption: "The cell holds true or false.",
+    art: (
+      <GridSketch
+        columns={doneColumns}
+        rows={[
+          ["Plan", { checked: true }],
+          ["Ship", { checked: false }],
+          ["Test", { checked: true }],
+        ]}
+      />
+    ),
+  },
+];
+
+const keyPictures = [
+  {
+    title: "Space ticks",
+    caption: "It toggles a checkbox cell at once, as one undo step.",
+    art: <BeforeAfter before={doneSketch(false)} after={doneSketch(true)} />,
+  },
+  {
+    title: "Choose in a list",
+    caption: (
+      <>
+        <Keys>F2</Keys> or a double-click opens it. Click, or use the arrows and <Keys>Enter</Keys>.
+      </>
+    ),
+    art: (
+      <GridSketch
+        columns={taskStatus}
+        rows={[
+          ["Plan", "Done"],
+          ["Ship", { text: "Open", mark: "active" }],
+        ]}
+        overlay={{
+          height: 170,
+          draw: (cell) => (
+            <>
+              <Chevron box={cell(1, 1)} />
+              <SelectList
+                box={cell(1, 1)}
+                options={["No selection", "Open", "In progress", "Done"]}
+                current={2}
+              />
+            </>
+          ),
+        }}
+        pointer={[4, 1, 0.75, 0.3]}
+      />
+    ),
+  },
+];
+
+const pastePictures = [
+  {
+    title: "Pasted text becomes values",
+    caption: "Labels and yes or no work, in any case. Anything else becomes an error.",
+    wide: true,
+    art: (
+      <BeforeAfter
+        before={
+          <GridSketch
+            columns={[
+              { label: "A", width: 104 },
+              { label: "B", width: 52 },
+            ]}
+            rows={[
+              ["in progress", "YES"],
+              ["Done", "0"],
+              ["later", "y"],
+            ]}
+          />
+        }
+        after={
+          <GridSketch
+            columns={[
+              { label: "Status", width: 104 },
+              { label: "Done", width: 52 },
+            ]}
+            rows={[
+              [
+                { text: "In progress", mark: "changed" },
+                { checked: true, mark: "changed" },
+              ],
+              [
+                { text: "Done", mark: "changed" },
+                { checked: false, mark: "changed" },
+              ],
+              [
+                { text: "later", mark: ["invalid", "changed"] },
+                { checked: true, mark: "changed" },
+              ],
+            ]}
+          />
+        }
+      />
+    ),
+  },
+];
 
 export default function ChoiceEditorsDocsPage() {
   return (
@@ -64,49 +216,51 @@ export default function ChoiceEditorsDocsPage() {
       <DocsSection title="Columns">
         <p>
           Set <code>editor</code> to <code>&quot;select&quot;</code> with <code>options</code>, or
-          to <code>&quot;checkbox&quot;</code>. The column must be <code>editable</code>.
+          to <code>&quot;checkbox&quot;</code>, on an <code>editable</code> column.
         </p>
+        <PictureList columns={2} items={cellPictures} />
         <CodeBlock title="columns.tsx" code={taskColumnsCode} />
         <p>
-          A select cell holds the option&apos;s <code>value</code> and shows its label; sorting,
-          filtering and copying use the value. A checkbox holds a boolean. A custom{" "}
-          <code>cell</code> or <code>renderEditor</code> still wins.
+          A custom <code>cell</code> or <code>renderEditor</code> still wins.
         </p>
       </DocsSection>
 
       <DocsSection title="Keys">
-        <DocsTable
-          head={["Key or action", "Result"]}
-          rows={[
-            [
-              <>
-                <Keys>Space</Keys> on a checkbox cell
-              </>,
-              "Ticks or unticks at once, as one undo step. On a select cell it does nothing; on a text cell it types a space.",
-            ],
-            [
-              <>
-                <Keys>F2</Keys> or double-click
-              </>,
-              "Opens the editor.",
-            ],
-            ["In a select", "Arrow keys move through the options. A mouse choice saves at once."],
-            [
-              <>
-                <Keys>Space</Keys> in a checkbox editor
-              </>,
-              "Toggles the box.",
-            ],
-            [<Keys key="enter">Enter</Keys>, "Saves."],
-            [<Keys key="escape">Escape</Keys>, "Closes without saving."],
-            [
-              <>
-                <Keys>Tab</Keys> or a click elsewhere
-              </>,
-              "Saves a change.",
-            ],
-          ]}
-        />
+        <PictureList columns={2} items={keyPictures} />
+        <Details summary="All keys">
+          <DocsTable
+            head={["Key or action", "Result"]}
+            rows={[
+              [
+                <>
+                  <Keys>Space</Keys> on a checkbox cell
+                </>,
+                "Ticks or unticks at once, as one undo step. On a select cell it does nothing; on a text cell it types a space.",
+              ],
+              [
+                <>
+                  <Keys>F2</Keys> or double-click
+                </>,
+                "Opens the editor.",
+              ],
+              ["In a select", "Arrow keys move through the options. A mouse choice saves at once."],
+              [
+                <>
+                  <Keys>Space</Keys> in a checkbox editor
+                </>,
+                "Toggles the box.",
+              ],
+              [<Keys key="enter">Enter</Keys>, "Saves."],
+              [<Keys key="escape">Escape</Keys>, "Closes without saving."],
+              [
+                <>
+                  <Keys>Tab</Keys> or a click elsewhere
+                </>,
+                "Saves a change.",
+              ],
+            ]}
+          />
+        </Details>
       </DocsSection>
 
       <DocsSection title="Validation">
@@ -116,34 +270,42 @@ export default function ChoiceEditorsDocsPage() {
           <Link href="/docs/editing#validation-order">come first</Link>.
         </p>
         <CodeBlock title="required-select.tsx" code={validateCode} />
+        <p>
+          While empty is allowed, the list starts with <code>No selection</code>. To word it
+          yourself, add an option with an empty value, such as{" "}
+          <code>{`{ value: "", label: "Unassigned" }`}</code>.
+        </p>
       </DocsSection>
 
       <DocsSection title="Paste, cut and fill">
-        <p>Paste and CSV import read text like this, ignoring case and surrounding spaces:</p>
-        <DocsTable
-          head={["Pasted text", "Becomes"]}
-          rows={[
-            [
-              "A value or a label",
-              <>
-                That select option, so <code>In progress</code> works.
-              </>,
-            ],
-            [<code key="yes">true, yes, y, 1, checked</code>, "A ticked checkbox."],
-            [
-              <>
-                <code>false, no, n, 0, unchecked</code> or nothing
-              </>,
-              "An unticked checkbox.",
-            ],
-            ["Anything else", "Pasted anyway and marked as an error."],
-          ]}
-        />
+        <PictureList items={pastePictures} />
         <p>
-          Copy writes values, such as <code>in-progress</code> or <code>true</code>. Cut clears a
-          select and unticks a checkbox. Fill copies values as they are. See{" "}
+          Cut clears a select and unticks a checkbox. Copy writes values, such as{" "}
+          <code>in-progress</code> or <code>true</code>. Fill copies values as they are. See{" "}
           <Link href="/docs/selection-clipboard">Selection &amp; clipboard</Link>.
         </p>
+        <Details summary="Every accepted spelling">
+          <p className="mb-2">Paste and CSV import ignore case and surrounding spaces.</p>
+          <DocsTable
+            head={["Pasted text", "Becomes"]}
+            rows={[
+              [
+                "A value or a label",
+                <>
+                  That select option, so <code>In progress</code> works.
+                </>,
+              ],
+              [<code key="yes">true, yes, y, 1, checked</code>, "A ticked checkbox."],
+              [
+                <>
+                  <code>false, no, n, 0, unchecked</code> or nothing
+                </>,
+                "An unticked checkbox.",
+              ],
+              ["Anything else", "Pasted anyway and marked as an error."],
+            ]}
+          />
+        </Details>
       </DocsSection>
     </DocsPage>
   );

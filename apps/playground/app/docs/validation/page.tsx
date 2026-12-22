@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Details } from "@/components/docs/details";
 import { DocsPage, DocsSection, DocsTable, Keys } from "@/components/docs/docs-page";
 import {
   AsyncExample,
@@ -22,12 +23,12 @@ export default function ValidationDocsPage() {
   return (
     <DocsPage
       title="Validation examples"
-      lead="One small grid per rule, with its code. An invalid value stays in its cell as an error, listed below with its source."
+      lead="One live grid per rule, with its code. Invalid values stay as errors."
     >
       <DocsSection title="Built-in defaults">
         <p>
-          Without <code>validate</code> or <code>schema</code>, the editor kind decides. With no{" "}
-          <code>editor</code>, the kind comes from the cell&apos;s original value.
+          Without a rule, the editor kind decides. Without <code>editor</code>, the kind comes from
+          the cell&apos;s original value.
         </p>
         <DocsTable
           head={["Editor", "Accepts"]}
@@ -64,9 +65,11 @@ export default function ValidationDocsPage() {
           <code>.optional()</code> to let a number cell be empty.
         </p>
         <p>
-          Gridly does not import Zod. Install <code>zod</code> (3.25 or 4) only if you use{" "}
-          <code>schema</code>. Any object with a Zod-style <code>safeParse</code> works too.
+          Install <code>zod</code> (3.25 or 4) only if you use <code>schema</code>.
         </p>
+        <Details summary="Without Zod">
+          Gridly does not import Zod. Any object with a Zod-style <code>safeParse</code> works too.
+        </Details>
         <SchemaExample />
       </DocsSection>
 
@@ -88,7 +91,7 @@ export default function ValidationDocsPage() {
 
       <DocsSection title="Paste, cut and fill">
         <p>
-          Invalid values stay in their cells and block Save. Read-only columns are skipped. See{" "}
+          Invalid values are written and block Save. Read-only columns are skipped. See{" "}
           <Link href="/docs/selection-clipboard#copy-cut-and-paste">Copy, cut and paste</Link>.
         </p>
         <PasteExample />
@@ -97,17 +100,15 @@ export default function ValidationDocsPage() {
       <DocsSection title="Async checks">
         <p>
           <code>validateAsync</code> checks changed cells that pass the other rules, all at once. A
-          newer edit aborts the older check. See{" "}
-          <Link href="/docs/async-validation">Async validation</Link>.
+          newer edit aborts it. See <Link href="/docs/async-validation">Async validation</Link>.
         </p>
         <AsyncExample />
       </DocsSection>
 
       <DocsSection title="Server errors">
         <p>
-          <code>onSubmit</code> can return <code>{"{ errors }"}</code> to reject cells. Each message
-          stays until its value changes. See{" "}
-          <Link href="/docs/form-errors-submit">Errors &amp; submit</Link>.
+          <code>onSubmit</code> returns <code>{"{ errors }"}</code> to reject cells, until their
+          values change. See <Link href="/docs/form-errors-submit">Errors &amp; submit</Link>.
         </p>
         <ServerExample />
       </DocsSection>
@@ -135,8 +136,8 @@ export default function ValidationDocsPage() {
           ]}
         />
         <p>
-          Rules see one value at a time. Comparing fields of a row, such as start and end dates, is
-          not supported yet. Check it in <code>onSubmit</code> and return a server error.
+          Rules see one value at a time. Comparing fields of a row is not supported yet: check it in{" "}
+          <code>onSubmit</code> and return a server error.
         </p>
       </DocsSection>
     </DocsPage>
