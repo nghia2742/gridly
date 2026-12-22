@@ -21,21 +21,21 @@ export default function KeyboardDocsPage() {
           rows={[
             [
               <Keys key="keys">Tab</Keys>,
-              "Enter the cells at the active cell, or at the first cell when none is active. Tab again leaves them.",
+              "Enter the cells at the active cell, or the first cell if none. Tab again leaves them.",
             ],
             [
               <Keys key="keys">Arrow keys</Keys>,
-              "Move the active cell and the selection by one cell. They stop at the edges of the grid.",
+              "Move the active cell and selection one cell. They stop at the grid edges.",
             ],
             [
               <Keys key="keys">Enter</Keys>,
-              "Move down one row. On a button or link inside a cell, Enter works that control instead.",
+              "Move down one row. On a button or link in a cell, it works that control instead.",
             ],
             [
               <Keys key="keys">Shift + Arrow keys</Keys>,
-              "Extend the selected range from its starting cell. The grid scrolls along.",
+              "Extend the range from its starting cell. The grid scrolls along.",
             ],
-            [<Keys key="keys">Escape</Keys>, "Clear the active cell and the selection."],
+            [<Keys key="keys">Escape</Keys>, "Clear the active cell and selection."],
           ]}
         />
       </DocsSection>
@@ -46,32 +46,32 @@ export default function KeyboardDocsPage() {
           rows={[
             [
               <Keys key="keys">F2</Keys>,
-              "Open the editor of the active cell when its column is editable.",
+              "Open the active cell's editor, if its column is editable.",
             ],
             [
               "Any character",
-              "Open the text or number editor of the active cell and replace its value. Input methods work too.",
+              "Open the active cell's text or number editor, replacing the value. Input methods work too.",
             ],
             [
               <Keys key="keys">Space</Keys>,
-              "Tick or untick the active checkbox cell. Only checkbox columns toggle; in a text cell Space types a space, like any other character.",
+              "Tick or untick the active checkbox cell. Only checkbox columns toggle; in a text cell, Space types a space like any character.",
             ],
             [
               <Keys key="keys">Enter</Keys>,
-              "In a built-in editor: validate and save. An invalid value keeps the editor open.",
+              "Built-in editor: validate and save. An invalid value keeps it open.",
             ],
             [
               <Keys key="keys">Escape</Keys>,
-              "In a built-in editor: close without saving and return to the cell.",
+              "Built-in editor: close without saving, back to the cell.",
             ],
             [
               <Keys key="keys">Tab</Keys>,
-              "In a built-in editor: leave the cell and save the value as it is, like a click outside it. An invalid value stays as an error.",
+              "Built-in editor: leave the cell, saving the value as is, like clicking outside. An invalid value stays as an error.",
             ],
           ]}
         />
         <p>
-          A custom editor decides about these keys itself. See{" "}
+          A custom editor decides what these keys do. See{" "}
           <Link href="/docs/custom-cells">Custom cells &amp; editors</Link>.
         </p>
       </DocsSection>
@@ -94,7 +94,7 @@ export default function KeyboardDocsPage() {
               <>
                 <Keys>Ctrl/Cmd + Shift + Z</Keys> or <Keys>Ctrl/Cmd + Y</Keys>
               </>,
-              "Redo the step you undid.",
+              "Redo the undone step.",
             ],
           ]}
         />
@@ -102,8 +102,7 @@ export default function KeyboardDocsPage() {
 
       <DocsSection title="Column headers">
         <p>
-          <Keys>Tab</Keys> reaches the sort button and the menu button of every column before it
-          reaches the cells.
+          <Keys>Tab</Keys> reaches every column&apos;s sort and menu buttons before the cells.
         </p>
         <DocsTable
           head={KEY_HEAD}
@@ -112,34 +111,34 @@ export default function KeyboardDocsPage() {
               <>
                 <Keys>Enter</Keys> or <Keys>Space</Keys>
               </>,
-              "On the header text: change the sorting. On the dots: open the column menu.",
+              "On the header text: change sorting. On the dots: open the column menu.",
             ],
             [<Keys key="keys">Enter</Keys>, "In the filter or width field: apply the value."],
             [<Keys key="keys">Escape</Keys>, "In the menu: close it and return to its button."],
           ]}
         />
         <p>
-          The menu also pins, moves, hides and resizes a column, so none of this needs a mouse. See{" "}
+          The menu also pins, moves, hides and resizes columns, so none of this needs a mouse. See{" "}
           <Link href="/docs/columns">Columns</Link>.
         </p>
       </DocsSection>
 
       <DocsSection title="Cancel a drag">
         <p>
-          <Keys>Escape</Keys> ends a fill or a column move without changing anything, and gives a
-          column you are resizing its earlier width back.
+          <Keys>Escape</Keys> cancels a fill or column move, changing nothing. A column being
+          resized gets its earlier width back.
         </p>
       </DocsSection>
 
       <DocsSection title="When shortcuts are ignored">
-        <p>The grid leaves keys alone in these cases:</p>
+        <p>The grid ignores keys when:</p>
         <ul>
           <li>
-            Focus is in a text input, a select or other editable text, or anywhere in a custom
-            editor, including menus it opens outside the cell.
+            Focus is in a text input, select or other editable text, or anywhere in a custom editor,
+            including its menus outside the cell.
           </li>
           <li>An input method is composing text, such as Vietnamese, Japanese or Chinese.</li>
-          <li>A control inside a cell has already handled the key.</li>
+          <li>A control inside a cell has handled the key.</li>
         </ul>
       </DocsSection>
     </DocsPage>
