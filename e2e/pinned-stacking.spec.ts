@@ -1,6 +1,9 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { COL, cell, editCell, openPlayground } from "./helpers";
 
+/** Far enough to hide the start of a cell; the rest still fits its message in any font. */
+const SCROLL = 30;
+
 test.beforeEach(async ({ page }) => {
   await openPlayground(page);
   // The message ignores the pointer, which would also hide it from elementFromPoint.
@@ -54,7 +57,7 @@ test("a cell with an error scrolls under a pinned column, and its message moves 
   const message = page.locator(".gridly-cell-error");
   await expect(message).toBeVisible();
 
-  await scrollGrid(page, 60);
+  await scrollGrid(page, SCROLL);
   await expect.poll(() => isOnTop(cell(page, 2, COL.email), 20)).toBe(false);
   expect(await isOnTop(cell(page, 2, COL.email), 100)).toBe(true);
   await expectBesidePinned(page, message);
@@ -77,7 +80,7 @@ test("an open editor scrolls under a pinned column, and its message moves beside
   const message = page.locator(".gridly-editor-error");
   await expect(message).toBeVisible();
 
-  await scrollGrid(page, 60);
+  await scrollGrid(page, SCROLL);
   await expect.poll(() => isOnTop(input, 20)).toBe(false);
   await expectBesidePinned(page, message);
 });
