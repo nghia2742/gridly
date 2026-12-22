@@ -959,6 +959,25 @@ body:has(.home-page) {
   font-weight: 500;
 }
 
+/* Docs drawings: the cells of a fill appear one by one, and stay. */
+@media (prefers-reduced-motion: no-preference) {
+  .sketch-step {
+    animation: sketch-step 5s ease-in-out infinite backwards;
+    animation-delay: calc(var(--step) * 300ms);
+  }
+}
+
+@keyframes sketch-step {
+  0%,
+  8% {
+    opacity: 0.15;
+  }
+  18%,
+  100% {
+    opacity: 1;
+  }
+}
+
 .docs-prose a {
   color: var(--link);
   font-weight: 500;
