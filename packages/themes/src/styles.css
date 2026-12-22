@@ -232,8 +232,8 @@
 .gridly-header {
   position: sticky;
   top: 0;
-  /* Above pinned cells (1) and an open editor in one (2). */
-  z-index: 3;
+  /* Above pinned cells (2), also one with an error or an open editor (3). */
+  z-index: 4;
   color: var(--gridly-color-header-text);
   background-color: var(--gridly-color-header-bg);
 }
