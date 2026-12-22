@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { DocsPage, DocsSection } from "@/components/docs/docs-page";
+import { DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
 
 export const metadata: Metadata = {
   title: "Compare with other grids",
@@ -138,19 +138,49 @@ export default function CompareDocsPage() {
   return (
     <DocsPage
       title="Compare with other grids"
-      lead="How Gridly differs from TanStack Table, AG Grid and react-datasheet-grid, where it is weaker today, and when another library is the better choice."
+      lead="How Gridly differs from TanStack Table, AG Grid and react-datasheet-grid, where it is weaker, and when to pick another."
     >
-      <DocsSection title="How this was checked">
+      <DocsSection title="When to pick another library" id="when-to-pick-another">
         <p>
-          Checked on {CHECKED_ON}. Every statement about another library below was read on its
-          official documentation, pricing page, repository or npm page that day; the{" "}
-          <a href="#sources">sources</a> are listed at the end. Libraries change, so check their
-          pages before you decide. Where we could not confirm something, the table says so.
+          Gridly is our own project. Other libraries were{" "}
+          <a href="#how-this-was-checked">checked</a> on {CHECKED_ON}.
         </p>
-        <p>
-          Gridly is our own project, so read its column with that in mind. Its statements come from
-          these docs and the repository&apos;s README.
-        </p>
+        <DocsTable
+          head={["Pick", "If you need"]}
+          rows={[
+            [
+              <strong key="pick">TanStack Table</strong>,
+              <>
+                Control of every element and style, or you already have a table design system.
+                Gridly is built on it, so the same engine is available without Gridly&apos;s
+                component. You then build editing, paste and undo yourself.
+              </>,
+            ],
+            [
+              <strong key="pick">AG Grid</strong>,
+              <>
+                Grouping, pivoting, a server-side row model or Excel export, or a vendor with paid
+                support, and a commercial licence is acceptable. Community is free but leaves out
+                clipboard, range selection and the fill handle.
+              </>,
+            ],
+            [
+              <strong key="pick">react-datasheet-grid</strong>,
+              <>
+                A spreadsheet-style grid that updates your state on every edit and has no form step,
+                and you do not need built-in validation or undo.
+              </>,
+            ],
+            [
+              <strong key="pick">Gridly</strong>,
+              <>
+                A table that behaves as a form: edits stay a draft, invalid cells are listed, and
+                one submit sends every change, under an MIT licence. See{" "}
+                <Link href="/docs/forms">Bulk-edit forms</Link>.
+              </>,
+            ],
+          ]}
+        />
       </DocsSection>
 
       <DocsSection title="At a glance" id="at-a-glance">
@@ -191,19 +221,28 @@ export default function CompareDocsPage() {
             between minor versions until 1.0.
           </li>
           <li>
-            <strong>Fewer features than AG Grid.</strong> There is no row grouping,
-            pivoting or formulas, and the built-in editors are text, number, select and checkbox;
-            anything else, such as a date, is a custom editor. AG Grid Enterprise lists row grouping, pivot tables and a server-side
-            row model among its features.
+            <strong>Fewer features than AG Grid.</strong> No row grouping, pivoting or formulas.
+            Built-in editors are text, number, select and checkbox; anything else, such as a date,
+            is a custom editor. AG Grid Enterprise lists row grouping, pivot tables and a
+            server-side row model among its features.
           </li>
           <li>
             <strong>All rows live in memory.</strong> You pass the full array in <code>data</code>.
           </li>
           <li>
-            <strong>Less tested across browsers and input.</strong> Automated end-to-end tests
-            run in Chromium, Firefox and WebKit (Playwright&apos;s builds, not real Safari).
-            Paste through the paste event is covered on all three; copy, cut and Ctrl+V against the real clipboard on Chromium only. IME composition and touch are only emulated, on Chromium. Real devices and input methods, pasting from
-            a real spreadsheet application and real Safari are not covered by automation. Paste uses the browser paste event; copy and cut need HTTPS or localhost.
+            <strong>Less tested across browsers.</strong> Automated end-to-end tests run in
+            Chromium, Firefox and WebKit (Playwright&apos;s builds, not real Safari). Paste through
+            the paste event is covered on all three; copy, cut and Ctrl+V against the real clipboard
+            on Chromium only.
+          </li>
+          <li>
+            <strong>Gaps in input testing.</strong> IME composition and touch are only emulated, on
+            Chromium. Automation does not cover real devices and input methods, pasting from a real
+            spreadsheet application or real Safari.
+          </li>
+          <li>
+            <strong>Clipboard requirements.</strong> Paste uses the browser paste event; copy and
+            cut need HTTPS or localhost.
           </li>
           <li>
             <strong>Fill copies values.</strong> It does not continue a series such as 1, 2, 3.
@@ -215,34 +254,22 @@ export default function CompareDocsPage() {
         </ul>
         <p>
           These are the main ones. The full, current list is in the README&apos;s{" "}
-          <Ext href={sources.gridlyReadme}>Known limitations</Ext>. See also the Current limits section of{" "}
-          <Link href="/docs">Getting started</Link>.
+          <Ext href={sources.gridlyReadme}>Known limitations</Ext>. See also the Current limits
+          section of <Link href="/docs">Getting started</Link>.
         </p>
       </DocsSection>
 
-      <DocsSection title="When to pick another library" id="when-to-pick-another">
-        <ul>
-          <li>
-            <strong>TanStack Table</strong> if you want to own every element and style, or already
-            have a table design system. Gridly is built on it, so the same engine is available
-            without Gridly&apos;s component. You then build editing, paste and undo yourself.
-          </li>
-          <li>
-            <strong>AG Grid</strong> if you need grouping, pivoting, a server-side row model or
-            Excel export, or a vendor with paid support, and a commercial licence is acceptable.
-            Community is free but leaves out clipboard, range selection and the fill handle.
-          </li>
-          <li>
-            <strong>react-datasheet-grid</strong> if you want a spreadsheet-style grid that updates
-            your state on every edit and has no form step, and you do not need built-in
-            validation or undo.
-          </li>
-          <li>
-            <strong>Gridly</strong> if you want a table that behaves as a form: edits stay a draft,
-            invalid cells are listed, and one submit sends every change, under an MIT licence. See{" "}
-            <Link href="/docs/forms">Bulk-edit forms</Link>.
-          </li>
-        </ul>
+      <DocsSection title="How this was checked">
+        <p>
+          Every statement about another library was read on {CHECKED_ON} on its official
+          documentation, pricing page, repository or npm page. Where we could not confirm
+          something, the table says so.
+        </p>
+        <p>
+          Libraries change, so check their pages before you decide. Gridly is our own project, so
+          read its column with that in mind. Its statements come from these docs and the
+          repository&apos;s README.
+        </p>
       </DocsSection>
 
       <DocsSection title="Sources" id="sources">

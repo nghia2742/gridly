@@ -470,7 +470,11 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         label: "Compare with other grids",
         icon: "select",
         sections: [
-          { id: "how-this-was-checked", title: "How this was checked", keywords: "sources date" },
+          {
+            id: "when-to-pick-another",
+            title: "When to pick another library",
+            keywords: "choose alternative",
+          },
           {
             id: "at-a-glance",
             title: "At a glance",
@@ -481,11 +485,7 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
             title: "Where Gridly is weaker today",
             keywords: "limitations drawbacks",
           },
-          {
-            id: "when-to-pick-another",
-            title: "When to pick another library",
-            keywords: "choose alternative",
-          },
+          { id: "how-this-was-checked", title: "How this was checked", keywords: "sources date" },
           { id: "sources", title: "Sources" },
         ],
       },

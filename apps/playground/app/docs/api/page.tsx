@@ -218,16 +218,22 @@ interface GridEditorContext<TData> {
 
 const csvCode = `exportCsv(rows, columns, {
   includeHeader?: boolean;                      // default true
-  columnVisibility?: GridColumnVisibilityState; // leaves hidden columns out
+  // leaves hidden columns out
+  columnVisibility?: GridColumnVisibilityState;
   includeHiddenColumns?: boolean;               // default false
 }) : string
 
 importCsv(text, columns, {
   hasHeaderRow?: boolean;
-  parsers?: Record<columnId, (text: string) => unknown>; // throw to reject a cell
+  // throw to reject a cell
+  parsers?: Record<columnId, (text: string) => unknown>;
 }) : {
   ok: boolean; // false only for a malformed document
-  errors: Array<{ row: number | null; message: string; column?: string }>;
+  errors: Array<{
+    row: number | null;
+    message: string;
+    column?: string;
+  }>;
   rows: Array<Record<string, unknown>> | null;
   header: string[] | null;
 }
@@ -245,15 +251,16 @@ const formCode = `useGridForm<TData>(options: {
 interface GridForm<TData> {
   data: TData[];
   gridProps: GridFormGridProps<TData>; // spread onto <Grid />
-  changes: GridCellChange[];           // { rowId, columnId, previous, next }
+  changes: GridCellChange[];    // { rowId, columnId, previous, next }
   isDirty: boolean;
-  errors: GridCellError[];             // { rowId, columnId, message, source }
+  errors: GridCellError[];      // { rowId, columnId, message, source }
   submit: () => Promise<GridSubmitOutcome>;
   isSubmitting: boolean;
   pendingCells: CellAddress[];
   isValidating: boolean;
   goToCell: (address: CellAddress) => boolean;
-  undo: () => GridHistoryOutcome;      // { status: "applied" | "empty" | "conflict" | "unmounted" }
+  // { status: "applied" | "empty" | "conflict" | "unmounted" }
+  undo: () => GridHistoryOutcome;
   redo: () => GridHistoryOutcome;
   canUndo: boolean;
   canRedo: boolean;
@@ -538,7 +545,7 @@ export default function ApiReferencePage() {
           It is installed with <code>@niano/gridly</code>. You do not need it to use the grid; use it
           to work with rows on a server or in a script. The main exports:
         </p>
-        <div className="table-scroll">
+        <div className="table-scroll table-stack">
           <table>
             <thead>
               <tr>
@@ -567,7 +574,7 @@ export default function ApiReferencePage() {
           apps that use shadcn/ui can add{" "}
           <Link href="/docs/theming#shadcn-ui">a stylesheet that follows its tokens</Link>.
         </p>
-        <div className="table-scroll">
+        <div className="table-scroll table-stack">
           <table>
             <thead>
               <tr>
@@ -587,7 +594,7 @@ export default function ApiReferencePage() {
             </tbody>
           </table>
         </div>
-        <div className="table-scroll">
+        <div className="table-scroll table-stack">
           <table>
             <thead>
               <tr>
