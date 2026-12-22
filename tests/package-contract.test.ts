@@ -59,12 +59,15 @@ describe("package manifests", () => {
       ) as Array<{ files: Array<{ path: string }> }>;
       const paths = packed[0]!.files.map((file) => file.path);
       const allowed =
-        name === "themes" ? ["package.json", "src/shadcn.css", "src/styles.css"] : null;
+        name === "themes"
+          ? ["README.md", "package.json", "src/shadcn.css", "src/styles.css"]
+          : null;
       if (allowed) expect(paths.sort()).toEqual(allowed);
       else {
-        expect(
-          paths.filter((path) => !path.startsWith("dist/") && path !== "package.json"),
-        ).toEqual([]);
+        expect(paths.filter((path) => !path.startsWith("dist/")).sort()).toEqual([
+          "README.md",
+          "package.json",
+        ]);
         expect(paths.some((path) => /\.test\.|\/testing\//.test(path))).toBe(false);
         expect(paths).toContain("dist/index.js");
         expect(paths).toContain("dist/index.d.ts");

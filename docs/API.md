@@ -767,9 +767,9 @@ This is what an install from npm contains. Each package sets `publishConfig.acce
 
 | Package | Entry points | Ships |
 |---|---|---|
-| `@niano/gridly` | `.` | `dist/` (JavaScript and `.d.ts`) |
-| `@niano/gridly-core` | `.` | `dist/` |
-| `@niano/gridly-themes` | `./styles.css` only | `src/styles.css` |
+| `@niano/gridly` | `.` | `dist/` (JavaScript and `.d.ts`), `README.md` |
+| `@niano/gridly-core` | `.` | `dist/`, `README.md` |
+| `@niano/gridly-themes` | `./styles.css`, `./shadcn.css` | `src/styles.css`, `src/shadcn.css`, `README.md` |
 
 - **Module format: ESM only.** `exports` has an `import` condition and no `require`, so a CommonJS `require("@niano/gridly")` fails; use `import`, or a bundler. Declarations are `.d.ts` files next to the JavaScript, listed under the `types` condition (first, so TypeScript finds it). They resolve under `moduleResolution` `Bundler` (the playground) and `NodeNext` (`tests/package-contract.test.ts`); `Node16` and the legacy `node10` are not tested.
 - **Only the entry points are importable.** `exports` blocks deep imports such as `@niano/gridly/dist/...`. `@niano/gridly`'s runtime API is `Grid`, `GridErrorList`, `useGridForm`, `exportCsv`, `importCsv` and `csvParsers`, plus types; a test keeps it that way. `@niano/gridly-core` is the engine `@niano/gridly` builds on; use it directly only for headless data, selection and history logic.
