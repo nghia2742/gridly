@@ -82,11 +82,15 @@ const cellPictures = [
           ["Ship", { text: "Open", mark: "active" }],
         ]}
         overlay={{
-          height: 148,
+          height: 170,
           draw: (cell) => (
             <>
               <Chevron box={cell(1, 1)} />
-              <SelectList box={cell(1, 1)} options={["Open", "In progress", "Done"]} current={1} />
+              <SelectList
+                box={cell(1, 1)}
+                options={["No selection", "Open", "In progress", "Done"]}
+                current={2}
+              />
             </>
           ),
         }}
@@ -130,15 +134,19 @@ const keyPictures = [
           ["Ship", { text: "Open", mark: "active" }],
         ]}
         overlay={{
-          height: 148,
+          height: 170,
           draw: (cell) => (
             <>
               <Chevron box={cell(1, 1)} />
-              <SelectList box={cell(1, 1)} options={["Open", "In progress", "Done"]} current={1} />
+              <SelectList
+                box={cell(1, 1)}
+                options={["No selection", "Open", "In progress", "Done"]}
+                current={2}
+              />
             </>
           ),
         }}
-        pointer={[3, 1, 0.75, 0.45]}
+        pointer={[4, 1, 0.75, 0.3]}
       />
     ),
   },
