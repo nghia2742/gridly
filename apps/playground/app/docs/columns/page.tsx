@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Fragment } from "react";
 import Link from "next/link";
 import { CodeBlock } from "@/components/docs/code-block";
+import { ColumnMenuSketch } from "@/components/docs/column-menu-sketch";
 import { Details } from "@/components/docs/details";
 import { DemoCaption, DocsPage, DocsSection } from "@/components/docs/docs-page";
 import { GridSketch, type GridSketchProps } from "@/components/docs/grid-sketch";
@@ -67,25 +68,25 @@ export function MembersGrid({ rows }: { rows: Member[] }) {
 const settings = [
   {
     name: "Width",
-    how: "Drag the edge of a header, or type a width in the menu. Double-click the edge to reset.",
+    how: "Drag the edge of a header, or set a width in the menu. Double-click the edge to reset.",
     fields: ["resizable", "width", "minWidth", "maxWidth"],
     fallback: "On. 160 px wide, at least 60 px.",
   },
   {
     name: "Pin",
-    how: "Pin left, Pin right or Unpin in the menu.",
+    how: "Pin left or Pin right in the menu. Press it again to unpin.",
     fields: ["pinnable"],
     fallback: "On. Nothing is pinned.",
   },
   {
     name: "Order",
-    how: "Drag a header with a mouse or pen, or use Move left and Move right in the menu.",
+    how: "Drag a header with a mouse or pen, or use the Move arrows in the menu.",
     fields: ["reorderable"],
     fallback: "On. The order of your columns.",
   },
   {
     name: "Hide",
-    how: "Hide column, or the Columns list in the menu.",
+    how: "Hide column, or All columns in the menu.",
     fields: ["hideable"],
     fallback: "On. All columns are shown.",
   },
@@ -112,25 +113,14 @@ const menuPicture = [
     title: "Column menu",
     caption: "The dots open it. Disallowed settings are left out.",
     wide: true,
-    art: (
-      <GridSketch
-        columns={[
-          { ...name, width: 84 },
-          { ...team, width: 84, dots: true },
-          { ...score, width: 84 },
-        ]}
-        rows={[...rows, ["Di", "QA", "64"], ["Eve", "Data", "81"]]}
-        menu={{ column: 1, items: ["Pin left", "Move right", "Hide column"] }}
-        pointer={[-1, 1, 0.88, 0.6]}
-      />
-    ),
+    art: <ColumnMenuSketch view="settings" />,
   },
 ];
 
 const widthPictures = [
   {
     title: "Drag the edge",
-    caption: "Or type it in the menu. Double-click resets.",
+    caption: "Or set it in the menu. Double-click resets.",
     art: (
       <GridSketch
         columns={[{ ...name, width: 100 }, team]}
@@ -230,22 +220,8 @@ const hidePictures = [
   },
   {
     title: "Bring it back",
-    caption: "Tick it in the Columns list. One always stays.",
-    art: (
-      <GridSketch
-        columns={[{ ...name, dots: true, width: 96 }, score]}
-        rows={[...rows.map(([a, , c]) => [a!, c!]), ["Di", "64"]]}
-        menu={{
-          column: 0,
-          items: [
-            { label: "Name", checked: true },
-            { label: "Team", checked: false },
-            { label: "Score", checked: true },
-          ],
-        }}
-        pointer={[1, 0, 0.55, 0.5]}
-      />
-    ),
+    caption: "Press its eye under All columns. One always stays.",
+    art: <ColumnMenuSketch view="columns" />,
   },
 ];
 
@@ -359,15 +335,16 @@ export default function ColumnsDocsPage() {
           Use <code>defaultColumnVisibility</code>, such as <code>{"{ email: false }"}</code>; a
           column that is missing or <code>true</code> is shown. Arrow keys, selection, copy, paste
           and fill skip hidden columns, and a selected range that covered one shrinks. Going to an
-          error from the error list shows its column again. The Columns list has a checkbox for
-          every column, so a hidden one comes back without its header.
+          error from the error list shows its column again. All columns has a checkbox for every
+          column and a Show all button, so a hidden one comes back without its header.
         </Details>
       </DocsSection>
 
       <DocsSection title="Wide grids">
         <PictureList items={widePictures} />
         <p>
-          Try 1,000 rows by 120 columns in the <Link href="/playground/wide">wide grid</Link>.
+          Try 10,000 rows by 120 columns in the{" "}
+          <Link href="/playground?columns=120">playground</Link>.
         </p>
         <CodeBlock
           title="wide-grid.tsx"

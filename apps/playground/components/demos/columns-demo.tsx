@@ -12,7 +12,7 @@ type TaskId = "resize" | "pin" | "hide";
 
 const tasks: ChecklistTask<TaskId>[] = [
   { id: "resize", title: "Resize a column", hint: "Drag the edge of a header." },
-  { id: "pin", title: "Pin another column", hint: "Open the dots, then Pin left or Pin right." },
+  { id: "pin", title: "Pin another column", hint: "Open the dots, then Left or Right under Pin." },
   { id: "hide", title: "Hide a column", hint: "Open the dots, then Hide column." },
 ];
 

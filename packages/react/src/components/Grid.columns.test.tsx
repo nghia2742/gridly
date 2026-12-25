@@ -59,15 +59,16 @@ afterEach(cleanup);
 describe("column menu", () => {
   it("sorts, marks the active direction and clears the sort", () => {
     render(<Example />);
-    chooseInMenu("Name", "Sort descending");
+    chooseInMenu("Name", "Sort Z to A");
     expect(rowTexts(0)[0]).toBe("Gamma");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(menuButton("Name"));
 
     fireEvent.click(menuButton("Name"));
-    const pressed = screen.getByRole("button", { name: "Sort descending" });
+    const pressed = screen.getByRole("button", { name: "Sort Z to A" });
     expect(pressed.getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(screen.getByRole("button", { name: "Clear sort" }));
+    expect(pressed.getAttribute("title")).toBe("Clear sort");
+    fireEvent.click(pressed);
     expect(rowTexts(0)[0]).toBe("Alpha");
   });
 
@@ -80,6 +81,7 @@ describe("column menu", () => {
     expect(menuButton("Score").getAttribute("aria-label")).toBe("Score column options, filtered");
     fireEvent.click(screen.getByRole("button", { name: "Clear filter" }));
     expect(screen.getByText("Gamma")).not.toBeNull();
+    expect(document.activeElement).toBe(screen.getByLabelText("Filter Score"));
   });
 
   it("closes on Escape, on its own button and on a press outside", () => {
@@ -99,6 +101,32 @@ describe("column menu", () => {
     fireEvent.click(button);
     fireEvent.pointerDown(document.body);
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("names the directions of the sort by what the column holds", () => {
+    render(<Example />);
+    fireEvent.click(menuButton("Score"));
+    expect(screen.getByRole("button", { name: "Sort low to high" })).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Sort high to low" })).not.toBeNull();
+  });
+
+  it("starts with the focus on a button, so a phone does not open its keyboard", () => {
+    render(<Example />);
+    fireEvent.click(menuButton("Name"));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Sort A to Z" }));
+  });
+
+  it("marks the pin side, and unpins when the pressed one is chosen", () => {
+    render(<Example />);
+    chooseInMenu("Team", "Pin left");
+    expect(headers()[0]).toBe("Team");
+    fireEvent.click(menuButton("Team"));
+    const left = screen.getByRole("button", { name: "Pin left" });
+    expect(left.getAttribute("aria-pressed")).toBe("true");
+    expect(left.getAttribute("title")).toBe("Unpin");
+    fireEvent.click(left);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(headers()[0]).toBe("Name");
   });
 
   it("keeps grid shortcuts away from keys pressed in the menu", () => {
@@ -159,9 +187,9 @@ describe("column pinning", () => {
     expect(shadows.map((shadow) => shadow.dataset.edge)).toEqual(["right", "left"]);
     chooseInMenu("Team", "Pin left");
     expect(document.querySelector(".gridly-pin-shadow")).toBeNull();
-    chooseInMenu("Team", "Unpin");
+    chooseInMenu("Team", "Pin left");
 
-    chooseInMenu("Score", "Unpin");
+    chooseInMenu("Score", "Pin left");
     expect(headers()).toEqual(["Team", "Score", "Name"]);
   });
 
@@ -316,6 +344,22 @@ describe("column resizing", () => {
     expect(onColumnSizingChange).toHaveBeenLastCalledWith({ team: 300 });
     fireEvent.click(screen.getByRole("button", { name: "Reset width" }));
     expect(onColumnSizingChange).toHaveBeenLastCalledWith({});
+  });
+
+  it("steps the width, and offers the reset only for a changed one", () => {
+    const onColumnSizingChange = vi.fn();
+    render(
+      <Example defaultColumnSizing={{ name: 130 }} onColumnSizingChange={onColumnSizingChange} />,
+    );
+    fireEvent.click(menuButton("Name"));
+    fireEvent.click(screen.getByRole("button", { name: "Wider" }));
+    expect(onColumnSizingChange).toHaveBeenLastCalledWith({ name: 140 });
+    fireEvent.click(screen.getByRole("button", { name: "Narrower" }));
+    expect(onColumnSizingChange).toHaveBeenLastCalledWith({ name: 130 });
+    expect(screen.queryByRole("button", { name: "Reset width" })).not.toBeNull();
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    fireEvent.click(menuButton("Team"));
+    expect(screen.queryByRole("button", { name: "Reset width" })).toBeNull();
   });
 
   it("keeps a typed width when a press outside closes the menu", () => {

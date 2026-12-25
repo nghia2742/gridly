@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
+import { setting } from "./helpers";
 
 test("the playground route renders the grid a consumer would build", async ({ page }) => {
   const errors: string[] = [];
@@ -40,4 +41,49 @@ test("the docs home and the playground link to each other", async ({ page }) => 
     .click();
   // Navigation from the docs home is slow on a loaded machine in Firefox.
   await expect(page).toHaveURL(/\/playground$/, { timeout: 15_000 });
+});
+
+test("the old wide grid address opens the playground with its columns", async ({ page }) => {
+  await page.goto("/playground/wide");
+  await expect(page).toHaveURL(/\/playground\?columns=120$/);
+  await expect(page.getByRole("grid")).toHaveAttribute("aria-colcount", "120");
+  await page.goto("/playground/wide?columns=300");
+  await expect(page).toHaveURL(/\/playground\?columns=300$/);
+  await expect(page.getByRole("grid")).toHaveAttribute("aria-colcount", "300");
+});
+
+test("the column count is a setting that keeps the page and the rows", async ({ page }) => {
+  await page.goto("/playground");
+  // The tabs of How to play appear once the page has hydrated, so the choice is not lost.
+  await expect(page.getByRole("tablist", { name: "How to play" })).toBeVisible();
+  await setting(page, "Columns", "300").check();
+  const grid = page.getByRole("grid");
+  await expect(grid).toHaveAttribute("aria-colcount", "300");
+  await expect(grid).toHaveAttribute("aria-rowcount", "10001");
+  await expect(page).toHaveURL(/\/playground\?columns=300$/);
+  await setting(page, "Columns", "12").check();
+  await expect(page.getByRole("columnheader")).toHaveCount(12);
+});
+
+test("steps of How to play tick from a drag, a fill and an undo", async ({ page }) => {
+  await page.goto("/playground");
+  const steps = page.getByRole("region", { name: "How to play" });
+  await expect(steps.getByRole("status")).toHaveText("0 of 12 done");
+  const cell = (row: number, column: number) =>
+    page.locator(`tbody tr[data-index="${row}"] td`).nth(column);
+  const drag = async (from: Locator, to: Locator) => {
+    await from.hover();
+    await page.mouse.down();
+    await to.hover();
+    await page.mouse.up();
+  };
+
+  await drag(cell(0, 2), cell(2, 2));
+  await expect(steps.getByRole("status")).toHaveText("1 of 12 done");
+  await cell(0, 2).click();
+  await drag(page.locator(".gridly-fill-handle"), cell(2, 2));
+  await expect(cell(2, 2)).toHaveText("Designer");
+  await expect(steps.getByRole("status")).toHaveText("2 of 12 done");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(steps.getByRole("status")).toHaveText("3 of 12 done");
 });

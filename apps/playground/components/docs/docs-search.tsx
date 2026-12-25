@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { searchDocs } from "@/components/docs/docs-pages";
 import { LineIcon } from "@/components/line-icon";
+import { Kbd } from "@/components/ui/kbd";
 import { cn } from "@/lib/utils";
 
 const focusRing =
@@ -124,17 +125,17 @@ export function DocsSearch() {
           aria-label="Search docs"
           aria-keyshortcuts="/"
           className={cn(
-            "h-full w-full rounded-xl bg-transparent pr-3 pl-11 text-base placeholder:text-foreground/75 md:h-9 md:w-44 md:rounded-lg md:bg-(--glass-hi) md:pl-9 md:text-sm md:transition-colors md:focus:bg-popover",
+            "h-full w-full rounded-xl bg-transparent pr-3 pl-11 text-base placeholder:text-foreground/75 md:h-9 md:w-38 md:rounded-lg md:bg-(--glass-hi) md:pl-9 md:text-sm md:transition-colors md:focus:bg-popover lg:w-44",
             focusRing,
           )}
         />
         {query === "" ? (
-          <kbd
+          <Kbd
             aria-hidden="true"
-            className="pointer-events-none absolute right-2 hidden rounded-sm bg-(--glass-key) px-1.5 font-sans text-sm md:block"
+            className="pointer-events-none absolute right-2 hidden border-transparent bg-(--glass-key) text-current md:inline-flex"
           >
             /
-          </kbd>
+          </Kbd>
         ) : null}
         <button
           type="button"

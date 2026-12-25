@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CodeBlock } from "@/components/docs/code-block";
 import { Details } from "@/components/docs/details";
-import { DemoCaption, DocsPage, DocsSection, DocsTable, Keys } from "@/components/docs/docs-page";
+import { DemoCaption, DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
+import { Keys } from "@/components/keys";
 import { GridSketch, type GridSketchProps } from "@/components/docs/grid-sketch";
 import { BeforeAfter, PictureList } from "@/components/docs/picture-list";
 import { Chevron, SelectList } from "@/components/docs/sketch-parts";
@@ -216,7 +217,8 @@ export default function ChoiceEditorsDocsPage() {
       <DocsSection title="Columns">
         <p>
           Set <code>editor</code> to <code>&quot;select&quot;</code> with <code>options</code>, or
-          to <code>&quot;checkbox&quot;</code>, on an <code>editable</code> column.
+          to <code>&quot;checkbox&quot;</code>, on an <code>editable</code> column. All the{" "}
+          <Link href="/docs/cell-types">cell types</Link> are side by side on one page.
         </p>
         <PictureList columns={2} items={cellPictures} />
         <CodeBlock title="columns.tsx" code={taskColumnsCode} />

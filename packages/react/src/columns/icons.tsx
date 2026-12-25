@@ -5,17 +5,29 @@ const ICONS = {
   sortAsc: { line: "M8 13V3.5M4.5 7 8 3.5 11.5 7" },
   sortDesc: { line: "M8 3v9.5M4.5 9 8 12.5 11.5 9" },
   filter: { line: "M2.5 3.5h11L9.5 8.5V13l-3-1.5v-3z" },
-  // A small table with the pinned column filled in.
-  pinLeft: { line: "M2.5 3h11v10h-11z", solid: "M2.5 3h4v10h-4z" },
-  pinRight: { line: "M2.5 3h11v10h-11z", solid: "M9.5 3h4v10h-4z" },
-  unpin: { line: "M2.5 3h11v10h-11zM6.5 3v10M9.5 3v10" },
   // A drawing pin: the column is pinned.
   pin: { line: "M4 2.5h8M5.5 2.5v6M10.5 2.5v6M3.5 8.5h9M8 8.5v5" },
+  // An arrow against a bar: the column goes to that side of the grid.
+  pinLeft: { line: "M2.8 3v10M13.5 8H6M9 5 6 8l3 3" },
+  pinRight: { line: "M13.2 3v10M2.5 8H10M7 5l3 3-3 3" },
+  move: { line: "M2 8h12M4.8 5.2 2 8l2.8 2.8M11.2 5.2 14 8l-2.8 2.8" },
   moveLeft: { line: "M13 8H3.5M7 4.5 3.5 8 7 11.5" },
   moveRight: { line: "M3 8h9.5M9 4.5 12.5 8 9 11.5" },
-  reset: { line: "M2.5 3v10M13.5 3v10M5 8h6M6.5 6 4.5 8l2 2M9.5 6l2 2-2 2" },
-  // An eye with a slash.
-  hide: { line: "M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8zM3 13 13 3" },
+  chevronLeft: { line: "M10 3.5 5.5 8l4.5 4.5" },
+  chevronRight: { line: "M6 3.5 10.5 8 6 12.5" },
+  width: { line: "M2.5 3v10M13.5 3v10M5 8h6M6.8 6l-2 2 2 2M9.2 6l2 2-2 2" },
+  minus: { line: "M4 8h8" },
+  plus: { line: "M4 8h8M8 4v8" },
+  reset: { line: "M5.5 3 2.5 6l3 3M2.5 6h7a4 4 0 0 1 0 8H6" },
+  search: { line: "M7 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM10.3 10.3l3.2 3.2" },
+  columns: { line: "M2.5 3h11v10h-11zM6.2 3v10M9.8 3v10" },
+  eye: {
+    line: "M2 8c.7-1.8 2.7-4.2 6-4.2s5.3 2.4 6 4.2c-.7 1.8-2.7 4.2-6 4.2S2.7 9.8 2 8zM8 6.3a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4z",
+  },
+  eyeOff: {
+    line: "m2.5 2.5 11 11M6.3 4a7 7 0 0 1 1.7-.2c3.3 0 5.3 2.4 6 4.2a7.6 7.6 0 0 1-1.7 2.5M4.2 5.3A7.6 7.6 0 0 0 2 8c.7 1.8 2.7 4.2 6 4.2 1 0 1.9-.2 2.7-.6",
+  },
+  check: { line: "M3.5 8.3 6.7 11.5 12.5 4.8" },
   clear: { line: "m4 4 8 8M12 4l-8 8" },
 } satisfies Record<string, { line?: string; solid?: string }>;
 

@@ -37,13 +37,13 @@ export function AnnotatedCode({
               <span
                 key={index}
                 data-lit={lit.includes(index) || undefined}
-                className="flex min-h-[1lh] pr-4 transition-colors data-lit:bg-[#6a9fd8]/22"
+                className="flex min-h-[1lh] pr-4 transition-colors data-lit:bg-code-lit data-lit:shadow-[inset_3px_0_0_var(--code-mark)]"
               >
                 {/* Generated text: the numbers are not part of the code. */}
                 <span
                   aria-hidden="true"
                   data-number={note === -1 ? undefined : note + 1}
-                  className="w-9 shrink-0 text-center text-xs leading-[inherit] text-[#8cc4f5] select-none before:content-[attr(data-number)]"
+                  className="w-9 shrink-0 text-center text-xs leading-[inherit] text-code-number select-none before:content-[attr(data-number)]"
                 />
                 <span>{line}</span>
                 {index < lines.length - 1 ? "\n" : null}

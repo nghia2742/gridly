@@ -27,7 +27,7 @@ The playground demonstrates the library; it is not the library itself. The archi
 | Library styling | CSS variables + semantic class names | Must not require Tailwind |
 | UI primitives | Optional, internal to playground | Do not make shadcn/ui a consumer requirement |
 | Icons | lucide-react, where needed | Avoid making icons mandatory in the core API |
-| Docs code samples | Shiki 4.7.0, playground only | Runs in server components (`components/docs/highlight.ts`), never in the browser bundle; client components use `LiveCodeBlock` |
+| Docs code samples | Shiki 4.7.0 with its Dracula theme (comment colour lightened for contrast), playground only | Samples are highlighted in server components (`components/docs/highlight.ts`), so Shiki is not in the JavaScript a page starts with; a sample that changes in the browser (`LiveCodeBlock`) loads it with `import()` when it appears |
 
 ## Grid and data
 

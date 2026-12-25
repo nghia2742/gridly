@@ -46,6 +46,22 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
     title: "Cells",
     pages: [
       {
+        href: "/docs/cell-types",
+        label: "Cell types",
+        icon: "types",
+        sections: [
+          { id: "the-types", title: "The types", keywords: "text number select checkbox gallery" },
+          { id: "try-it", title: "Try it", keywords: "demo example stored value" },
+          { id: "choose-a-type", title: "Choose a type", keywords: "editor column infer" },
+          { id: "compare", title: "Compare", keywords: "paste cut csv import stored value" },
+          {
+            id: "need-another-cell-type",
+            title: "Need another cell type?",
+            keywords: "request issue custom renderEditor",
+          },
+        ],
+      },
+      {
         href: "/docs/editing",
         label: "Editing & validation",
         icon: "edit",
@@ -487,6 +503,23 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
           },
           { id: "how-this-was-checked", title: "How this was checked", keywords: "sources date" },
           { id: "sources", title: "Sources" },
+        ],
+      },
+      {
+        href: "/docs/performance",
+        label: "Performance",
+        icon: "score",
+        sections: [
+          {
+            id: "at-a-glance",
+            title: "At a glance",
+            keywords: "10,000 rows virtualization paste sort edit columns speed chart",
+          },
+          {
+            id: "good-to-know",
+            title: "Good to know",
+            keywords: "benchmark report limits slow large paste measure",
+          },
         ],
       },
       {

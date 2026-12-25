@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 export interface Picture {
   /** Two to four words. */
-  title: string;
+  title: ReactNode;
   /** About a dozen words. With the title it says all that the drawing shows. */
   caption: ReactNode;
   /** A drawing; hidden from assistive technology. */
@@ -33,10 +33,10 @@ export function PictureList({
           columns === 2 ? "@[32rem]:grid-cols-2" : "@[28rem]:grid-cols-2 @[38rem]:grid-cols-3",
         )}
       >
-        {items.map(({ title, caption, art, wide }) => (
+        {items.map(({ title, caption, art, wide }, index) => (
           // Subgrid: panels of one row share their height, and titles line up.
           <li
-            key={title}
+            key={index}
             className={cn("row-span-2 grid grid-rows-subgrid gap-0", wide && "col-span-full")}
           >
             <figure className="row-span-2 grid min-w-0 grid-rows-subgrid gap-2">

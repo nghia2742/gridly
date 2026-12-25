@@ -3,12 +3,12 @@ import os from "node:os";
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * Benchmark of column virtualization on /playground/wide: 1,000 rows by 120 or 300
- * columns, with virtualization on and off (`?virtual=0`). It reports numbers and only asserts
+ * Benchmark of column virtualization on /playground: 10,000 rows by 120 or 300
+ * columns, with virtualization on and off (`columnVirtualization`). It reports numbers and only asserts
  * that few columns are mounted. See docs/performance.md. Every sample starts from a fresh load.
  */
 const RUNS = 5;
-const ROWS = 1_000;
+const ROWS = 10_000;
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -30,7 +30,15 @@ const round = (value: number) => Math.round(value * 10) / 10;
 
 async function load(page: Page, query: string): Promise<number> {
   const started = Date.now();
-  await page.goto(`/playground/wide${query}`, { waitUntil: "commit" });
+  await page.goto(`/playground${query}`, { waitUntil: "commit" });
+  // The added columns appear once the page has read the address.
+  await page.waitForFunction(
+    (columns) =>
+      [...document.querySelectorAll("label")]
+        .find((label) => label.textContent?.startsWith("Columns"))
+        ?.querySelector("select")?.value === columns,
+    new URLSearchParams(query).get("columns"),
+  );
   await page.locator("tbody tr[data-index]").first().waitFor();
   const elapsed = Date.now() - started;
   await page.evaluate(() => {
@@ -78,7 +86,7 @@ const results: Record<string, unknown> = {};
 test("wide grid benchmark", async ({ page, browser }) => {
   for (const columns of [120, 300]) {
     for (const virtual of [true, false]) {
-      const query = `?columns=${columns}${virtual ? "" : "&virtual=0"}`;
+      const query = `?columns=${columns}&columnVirtualization=${virtual ? "on" : "off"}`;
       const label = `${columns} columns, virtualization ${virtual ? "on" : "off"}`;
       const loads: number[] = [];
       const cells: number[] = [];
@@ -100,7 +108,7 @@ test("wide grid benchmark", async ({ page, browser }) => {
             `(() => { const el = document.querySelector('.gridly-grid'); return el.scrollLeft > 0 && !!document.querySelector('tbody tr[data-index="0"] td:nth-child(5)'); })()`,
           ),
         );
-        // Thirty presses of the arrow key, from the first data column.
+        // Thirty presses of the arrow key, from the first column.
         await page.evaluate(() => {
           (document.querySelector(".gridly-grid") as HTMLElement).scrollLeft = 0;
         });
@@ -111,7 +119,7 @@ test("wide grid benchmark", async ({ page, browser }) => {
             async () => {
               for (let step = 0; step < 30; step++) await page.keyboard.press("ArrowRight");
             },
-            `document.querySelector('td.gridly-cell-active')?.textContent === '30'`,
+            `document.querySelector('td.gridly-cell-active')?.textContent === '31'`,
           ),
         );
       }

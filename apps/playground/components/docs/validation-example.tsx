@@ -10,8 +10,6 @@ import {
   type GridSubmitOutcome,
   type GridSubmitResult,
 } from "@niano/gridly";
-import { Details } from "@/components/docs/details";
-import { LiveCodeBlock } from "@/components/docs/live-code-block";
 import { LineIcon } from "@/components/line-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -39,11 +37,8 @@ export interface ValidationExampleProps<TData extends object> {
   initialData: TData[];
   columns: GridColumnDef<TData>[];
   getRowId: (row: TData) => string;
-  /** The column code the grid runs. */
-  code: string;
-  codeTitle: string;
-  /** The part of `code` that matters, shown instead of it; `code` stays one click away. */
-  excerpt?: string;
+  /** The column code the grid runs, highlighted on the server. */
+  code: ReactNode;
   /** Adds a Save button that submits the form to this handler. */
   onSubmit?: (
     submission: GridSubmission<TData>,
@@ -66,8 +61,6 @@ export function ValidationExample<TData extends object>({
   columns,
   getRowId,
   code,
-  codeTitle,
-  excerpt,
   onSubmit,
   children,
 }: ValidationExampleProps<TData>) {
@@ -161,16 +154,7 @@ export function ValidationExample<TData extends object>({
           </Button>
         ) : null}
       </div>
-      {excerpt === undefined ? (
-        <LiveCodeBlock title={codeTitle} code={code} />
-      ) : (
-        <div className="min-w-0">
-          <LiveCodeBlock title={codeTitle} code={excerpt} />
-          <Details summary="Full sample" className="max-w-none min-w-0">
-            <LiveCodeBlock title={`${codeTitle}, full`} code={code} />
-          </Details>
-        </div>
-      )}
+      {code}
     </div>
   );
 }

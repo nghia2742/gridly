@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CodeBlock } from "@/components/docs/code-block";
-import { DemoCaption, DocsPage, DocsSection, Keys } from "@/components/docs/docs-page";
+import { DemoCaption, DocsPage, DocsSection } from "@/components/docs/docs-page";
+import { Keys } from "@/components/keys";
 import { GridSketch, type GridSketchProps } from "@/components/docs/grid-sketch";
 import { OrderFlow } from "@/components/docs/order-flow";
 import { BeforeAfter, PictureList } from "@/components/docs/picture-list";
@@ -211,6 +212,7 @@ export default function EditingDocsPage() {
           Without <code>editor</code>, a number cell gets the number editor and any other cell the
           text editor, so set it when cells can be empty. An empty number editor proposes{" "}
           <code>undefined</code>, rejected unless your rules allow it. See{" "}
+          <Link href="/docs/cell-types">Cell types</Link> and{" "}
           <Link href="/docs/choice-editors">Select &amp; checkbox</Link>.
         </p>
       </DocsSection>
