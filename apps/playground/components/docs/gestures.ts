@@ -1,4 +1,6 @@
-/** What the live checklists of the docs need to know about a reader's gesture. */
+/** What the live checklists of the docs and the playground need to know about a gesture. */
+
+import type { GridCellSelectionState } from "@niano/gridly";
 
 type KeyPress = {
   key: string;
@@ -26,6 +28,14 @@ export function rowsDiffer<Row extends object>(before: readonly Row[], after: re
     ),
   );
 }
+
+/** Whether the selection covers more than one cell. */
+export const isRange = (selection: GridCellSelectionState) =>
+  selection.some(
+    (range) =>
+      range.operation !== "exclude" &&
+      (range.anchorRowId !== range.focusRowId || range.anchorColumnId !== range.focusColumnId),
+  );
 
 /** `done` with `task` ticked, unless the task it follows, `after`, is still open. */
 export function withTask<Task extends string>(

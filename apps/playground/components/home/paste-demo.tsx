@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Grid, type GridCellSelectionState, type GridColumnDef } from "@niano/gridly";
+import { Keys } from "@/components/keys";
 import { Button } from "@/components/ui/button";
 
 type Product = { id: string; name: string; price: number; stock: number };
@@ -129,13 +130,20 @@ export function PasteDemo() {
           </label>
         </div>
         <p role="status" className="min-h-[3lh] max-w-[44ch] text-base">
-          {copied === "yes"
-            ? "Copied. Now press Ctrl+V, or Cmd+V on a Mac."
-            : copied === "failed"
-              ? "The browser did not allow copying. Select cells in any spreadsheet and copy those."
-              : withMistake
-                ? "Copy and paste again. A bad price stays in its cell, marked, so you can fix it."
-                : "Then paste them into the table. Ctrl+Z takes the whole paste back in one step."}
+          {copied === "yes" ? (
+            <>
+              Copied. Now press <Keys>Ctrl/Cmd + V</Keys>.
+            </>
+          ) : copied === "failed" ? (
+            "The browser did not allow copying. Select cells in any spreadsheet and copy those."
+          ) : withMistake ? (
+            "Copy and paste again. A bad price stays in its cell, marked, so you can fix it."
+          ) : (
+            <>
+              Then paste them into the table. <Keys>Ctrl/Cmd + Z</Keys> takes the whole paste back
+              in one step.
+            </>
+          )}
         </p>
       </div>
       <div

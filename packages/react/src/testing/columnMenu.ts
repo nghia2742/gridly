@@ -12,6 +12,11 @@ export function filterInput(column = "Name"): HTMLInputElement {
   return screen.getByLabelText(label) as HTMLInputElement;
 }
 
+/** Swaps an open column menu to its list of columns. */
+export function showAllColumns(): void {
+  fireEvent.click(screen.getByRole("button", { name: /^All columns/ }));
+}
+
 /** Opens the menu of a column and clicks one of its items. */
 export function chooseInMenu(column: string, item: string): void {
   fireEvent.click(menuButton(column));

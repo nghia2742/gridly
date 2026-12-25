@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 // `@niano/gridly-themes/shadcn.css` in a page with shadcn/ui's default neutral tokens.
-// The wide grid is used because it has no theme class of its own.
+// The playground grid is used, with its own theme class taken off.
 
 const theme = readFileSync(resolve("packages/themes/src/shadcn.css"), "utf8");
 const tokens = `
@@ -21,8 +21,12 @@ const tokens = `
 }`;
 
 async function open(page: Page, mode: "light" | "dark", position: "first" | "last" = "last") {
-  await page.goto("/playground/wide");
+  await page.goto("/playground");
   await expect(page.locator("tbody tr[data-index]").first()).toBeVisible();
+  // The site's demo theme would win over the one under test.
+  await page.evaluate(() =>
+    document.querySelectorAll(".demo-grid").forEach((grid) => grid.classList.remove("demo-grid")),
+  );
   await page.evaluate(
     ([css, themeCss, dark, first]) => {
       document.documentElement.classList.remove("light", "dark");
@@ -124,6 +128,13 @@ test("a .dark wrapper in a light page gets the dark colors", async ({ page }) =>
 
 test("text on the primary color uses its paired foreground", async ({ page }) => {
   await open(page, "dark");
+  // The playground has buttons of its own, so this puts Gridly's Save button beside the grid.
+  await page.locator(".gridly-grid").evaluate((grid) => {
+    const button = document.createElement("button");
+    button.className = "gridly-form-button gridly-form-button-primary";
+    button.textContent = "Save changes";
+    grid.parentElement?.append(button);
+  });
   const save = page.locator(".gridly-form-button-primary");
   await expect(save).toHaveCSS("color", "oklch(0.205 0 0)");
   await expect(save).toHaveCSS("background-color", "oklch(0.922 0 0)");

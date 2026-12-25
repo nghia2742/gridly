@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 
-import { describe, it, expect, beforeAll, afterEach } from "vitest";
+import { describe, it, expect, beforeAll, afterEach, vi } from "vitest";
 import { render, screen, fireEvent, cleanup, waitFor, within } from "@testing-library/react";
 import { createElement } from "react";
+import { exportCsv } from "@niano/gridly";
+import { createPeople, parsePeople, peopleColumns } from "@/components/demos/people";
 import PlaygroundPage from "./page.js";
 import { defaultSettings, readSettings, writeSettings } from "@/components/playground/settings";
-import { playgroundCode } from "@/components/playground/playground-code";
 
 beforeAll(() => {
   Object.defineProperty(HTMLElement.prototype, "clientHeight", {
@@ -32,6 +33,12 @@ const status = () =>
     .map((node) => node.textContent)
     .join(" | ");
 const slow = { timeout: 3_000 };
+/** Picks a value in the settings, also in a tab that is not open. */
+const choose = (label: string, value: string) =>
+  fireEvent.click(
+    within(screen.getByRole("radiogroup", { name: label, hidden: true })).getByLabelText(value),
+  );
+const errorList = () => screen.getByRole("region", { name: "Errors" });
 
 function open(query = "") {
   window.history.replaceState(null, "", `/playground${query}`);
@@ -62,9 +69,25 @@ describe("playground settings", () => {
     expect(window.location.search).toBe("?rows=100&sortable=0&resizable=0&theme=custom");
   });
 
+  it("shows one group of settings at a time, and moves between them with the arrow keys", () => {
+    open();
+    const settings = within(screen.getByRole("group", { name: "Playground settings" }));
+    expect(settings.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+      "Table",
+      "Features",
+      "Server",
+      "Display",
+    ]);
+    expect(settings.queryByRole("switch")).toBeNull();
+    fireEvent.keyDown(settings.getByRole("tab", { name: "Table" }), { key: "ArrowRight" });
+    expect(document.activeElement).toBe(settings.getByRole("tab", { name: "Features" }));
+    expect(settings.getAllByRole("switch")).toHaveLength(7);
+    expect(settings.queryByRole("radiogroup")).toBeNull();
+  });
+
   it("changes the number of rows", () => {
     open();
-    fireEvent.change(screen.getByLabelText("Rows"), { target: { value: "1000" } });
+    choose("Rows", "1,000");
     expect(grid().getAttribute("aria-rowcount")).toBe("1001");
   });
 
@@ -85,11 +108,51 @@ describe("playground settings", () => {
     fireEvent.click(screen.getByRole("button", { name: "Email column options" }));
     expect(screen.queryByRole("button", { name: "Hide column" })).toBeNull();
 
-    fireEvent.click(screen.getByLabelText("Code for this setup"));
-    const code = screen.getByLabelText("Code for this setup", { selector: "pre" }).textContent;
-    expect(code).toContain("hideable: false");
+    fireEvent.click(screen.getByRole("button", { name: "Show code" }));
+    const code = screen.getByLabelText("App.tsx").textContent;
     expect(code).toContain("columnVirtualization={true}");
     expect(code).toContain("columnOverscan={1}");
+    fireEvent.click(screen.getByRole("button", { name: "columns.tsx" }));
+    expect(screen.queryByLabelText("App.tsx")).toBeNull();
+    expect(screen.getByLabelText("columns.tsx").textContent).toContain("hideable: false");
+  });
+
+  it("shows the code in place of the table, and brings the table back as it was", () => {
+    open();
+    type(0, "Maya Draft");
+    fireEvent.click(screen.getByRole("button", { name: "Show code" }));
+    expect(screen.queryByRole("grid")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
+    expect(window.location.search).toBe("?code=1");
+
+    // The settings stay in reach, and the code follows them.
+    choose("Row height", "44 px");
+    expect(screen.getByLabelText("App.tsx").textContent).toContain("rowHeight={44}");
+
+    fireEvent.click(screen.getByRole("button", { name: "Show table" }));
+    expect(screen.queryByLabelText("App.tsx")).toBeNull();
+    expect(cellAt(0).textContent).toBe("Maya Draft");
+    expect(status()).toContain("1 changed cell");
+  });
+
+  it("drops the stylesheet from the code with the custom theme", () => {
+    open("?code=1&theme=custom");
+    fireEvent.click(screen.getByRole("button", { name: "styles.css" }));
+    expect(screen.getByLabelText("styles.css").textContent).toContain(".my-grid-theme");
+    choose("Theme", "Default");
+    expect(screen.queryByRole("button", { name: "styles.css" })).toBeNull();
+    expect(screen.getByLabelText("App.tsx")).toBeTruthy();
+  });
+
+  it("lets extra columns be set once only the visible columns are drawn", () => {
+    open("?columns=12");
+    const extra = () =>
+      within(
+        screen.getByRole("radiogroup", { name: "Extra columns", hidden: true }),
+      ).getByLabelText("10") as HTMLInputElement;
+    expect(extra().disabled).toBe(true);
+    choose("Columns", "30");
+    expect(extra().disabled).toBe(false);
   });
 
   it("hides the panels it is told to", () => {
@@ -102,12 +165,12 @@ describe("playground settings", () => {
 
   it("shows the code for the current setup", () => {
     open("?sortable=0&rowHeight=44&height=60vh");
-    fireEvent.click(screen.getByLabelText("Code for this setup"));
-    const code = screen.getByLabelText("Code for this setup", { selector: "pre" }).textContent;
-    expect(code).toContain("sortable: false");
+    fireEvent.click(screen.getByRole("button", { name: "Show code" }));
+    const code = screen.getByLabelText("App.tsx").textContent;
     expect(code).toContain("rowHeight={44}");
     expect(code).toContain(`height="60vh"`);
-    expect(code).not.toContain("useGridForm");
+    fireEvent.click(screen.getByRole("button", { name: "columns.tsx" }));
+    expect(screen.getByLabelText("columns.tsx").textContent).toContain("sortable: false");
   });
 });
 
@@ -122,7 +185,7 @@ describe("playground as a form", () => {
     await waitFor(() => expect(grid().getAttribute("aria-rowcount")).toBe("101"));
     type(6, "abc");
     expect(cellAt(6).className).toContain("gridly-cell-invalid");
-    expect(screen.getByText("1 error")).toBeTruthy();
+    expect(within(errorList()).getByText("1 error")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(status()).toContain("Fix the errors first."));
@@ -130,7 +193,7 @@ describe("playground as a form", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Row 1, Score:/ }));
     expect(cellAt(6).className).toContain("gridly-cell-active");
     type(6, "55");
-    expect(screen.getByText("No errors")).toBeTruthy();
+    expect(within(errorList()).getByText("No errors")).toBeTruthy();
     expect(status()).toContain("1 changed cell");
 
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
@@ -184,16 +247,90 @@ describe("playground settings in the address", () => {
       rows: 100,
     });
   });
+});
 
-  it("writes code with onSubmit and async validation", () => {
-    const code = playgroundCode(defaultSettings);
-    expect(code).toContain("onSubmit=");
-    expect(code).toContain("validateAsync: checkEmails");
-    expect(code).not.toContain("useGridForm");
+describe("playground columns", () => {
+  afterEach(() => {
+    cleanup();
+    window.history.replaceState(null, "", "/playground");
   });
 
-  it("writes read-only code when editing is off", () => {
-    const code = playgroundCode({ ...defaultSettings, editable: false });
-    expect(code).not.toContain("onSubmit");
+  // With column virtualization off, the first row has a cell for every column.
+  const columnCount = () => String(firstRow().length);
+  const openWide = async (query: string, count: string) => {
+    open(query);
+    await waitFor(() => expect(columnCount()).toBe(count));
+  };
+
+  it("adds number columns without touching the rows, the edits or the address path", () => {
+    open("?sortable=0&columnVirtualization=off");
+    type(0, "Maya Draft");
+    choose("Columns", "30");
+    expect(columnCount()).toBe("30");
+    expect(grid().getAttribute("aria-rowcount")).toBe("10001");
+    expect(window.location.pathname + window.location.search).toBe(
+      "/playground?columns=30&sortable=0&columnVirtualization=off",
+    );
+    expect(cellAt(0).textContent).toBe("Maya Draft");
+    expect(status()).toContain("1 changed cell");
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(cellAt(0).textContent).toBe("Maya Chen");
+  });
+
+  it("reads the column count from the address and gives every column its value", async () => {
+    await openWide("?columns=300&columnVirtualization=off&rows=100", "300");
+    await waitFor(() => expect(grid().getAttribute("aria-rowcount")).toBe("101"));
+    choose("Columns", "30");
+    choose("Columns", "300");
+    await waitFor(() => expect(firstRow()).toHaveLength(300));
+    expect(cellAt(12).textContent).toBe("13");
+    expect(cellAt(299).textContent).toBe("300");
+  });
+
+  it("forgets the state of columns that go away", async () => {
+    await openWide("?columns=30&columnVirtualization=off&rows=100", "30");
+    fireEvent.click(screen.getByRole("button", { name: "Column 13 column options" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pin right" }));
+    expect(document.querySelector("aside dl")?.textContent).toContain("c13 right");
+    choose("Columns", "12");
+    expect(document.querySelector("aside dl")?.textContent).not.toContain("c13");
+    expect(firstRow()).toHaveLength(12);
+  });
+
+  it("exports and imports the added columns", async () => {
+    const createObjectURL = vi.fn((blob: Blob) => `blob:${blob.size}`);
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }));
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    await openWide("?columns=30&columnVirtualization=off&rows=100", "30");
+    fireEvent.click(screen.getByRole("button", { name: "Export CSV" }));
+    const text = await new Promise<string>((done) => {
+      const reader = new FileReader();
+      reader.onload = () => done(String(reader.result));
+      reader.readAsText(createObjectURL.mock.calls[0]![0]);
+    });
+    expect(text.split(/\r?\n/)[0]).toMatch(/Notes,Column 13,.*,Column 30$/);
+    const wide = parsePeople(text);
+    expect(wide.errors).toEqual([]);
+    expect((wide.rows[1] as unknown as Record<string, unknown>).c30).toBe(1030);
+
+    // A file with more columns than are shown brings them along.
+    choose("Columns", "12");
+    fireEvent.change(screen.getByLabelText("Import CSV file"), {
+      target: { files: { length: 1, item: () => new File([text], "rows.csv") } },
+    });
+    await screen.findByText("Imported 100 rows.");
+    expect(columnCount()).toBe("30");
+    expect(window.location.search).toContain("columns=30");
+
+    // A file of the 12 people columns gets made-up values for the others.
+    const plain = exportCsv(createPeople(1), peopleColumns);
+    fireEvent.change(screen.getByLabelText("Import CSV file"), {
+      target: { files: { length: 1, item: () => new File([plain], "people.csv") } },
+    });
+    await screen.findByText("Imported 1 row.");
+    expect(firstRow()).toHaveLength(30);
+    expect(cellAt(29).textContent).toBe("30");
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 });

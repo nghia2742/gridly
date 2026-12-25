@@ -5,6 +5,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "@niano/gridly-themes/styles.css";
 import "./globals.css";
 import { SiteFooter } from "@/components/site-footer";
+import { ScrollToTop } from "@/components/scroll-to-top";
 import { SiteHeader } from "@/components/site-header";
 import { themeScript } from "@/components/theme-toggle";
 import { getGitHubStars } from "@/lib/github";
@@ -28,6 +29,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html
       lang="en"
+      // Lets Next.js turn smooth scrolling off while it moves to the top of a new page.
+      data-scroll-behavior="smooth"
       className={cn("font-sans", geist.variable, geistMono.variable)}
       suppressHydrationWarning
     >
@@ -35,6 +38,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="flex min-h-dvh flex-col bg-background text-foreground antialiased">
+        <ScrollToTop />
         <a href="#main" className="skip-link">
           Skip to content
         </a>

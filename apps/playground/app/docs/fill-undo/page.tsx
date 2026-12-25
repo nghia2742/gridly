@@ -1,7 +1,10 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CodeBlock } from "@/components/docs/code-block";
-import { DemoCaption, DocsPage, DocsSection, Keys } from "@/components/docs/docs-page";
+import { DemoCaption, DocsPage, DocsSection } from "@/components/docs/docs-page";
+import { Keys } from "@/components/keys";
+import { Kbd } from "@/components/ui/kbd";
 import { Details } from "@/components/docs/details";
 import { FillTour } from "@/components/docs/fill-tour";
 import { GridSketch, type GridSketchProps, type SketchCell } from "@/components/docs/grid-sketch";
@@ -48,7 +51,7 @@ const filled = (step: number): SketchCell => ({
 });
 
 /** A drawing with a short line under it. */
-function Labelled({ label, ...sketch }: GridSketchProps & { label: string }) {
+function Labelled({ label, ...sketch }: GridSketchProps & { label: ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-2">
       <GridSketch {...sketch} />
@@ -166,9 +169,7 @@ const fillPictures = [
           handle={[0, 1]}
           pointer={[2, 1, 0.7, 0.4]}
         />
-        <kbd className="rounded-md border border-b-[3px] border-border bg-card px-2.5 py-0.5 text-sm font-semibold">
-          Esc
-        </kbd>
+        <Kbd className="h-8 px-2.5 text-sm font-semibold">Esc</Kbd>
       </div>
     ),
   },
@@ -242,7 +243,11 @@ const conflictPicture = [
         }
         after={
           <Labelled
-            label="Then Ctrl/Cmd + Z"
+            label={
+              <>
+                Then <Keys>Ctrl/Cmd + Z</Keys>
+              </>
+            }
             columns={nameTeam}
             rows={[
               ["Ada", { text: "QA", mark: "active" }],

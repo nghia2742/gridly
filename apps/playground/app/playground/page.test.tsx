@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { describe, it, expect, beforeAll, afterEach, vi } from "vitest";
-import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup, waitFor, within } from "@testing-library/react";
 import { createElement } from "react";
 import PlaygroundPage from "./page.js";
 
@@ -156,7 +156,9 @@ describe("playground", () => {
 
   it("switches to the custom theme", () => {
     render(createElement(PlaygroundPage));
-    fireEvent.change(screen.getByLabelText("Theme"), { target: { value: "custom" } });
+    fireEvent.click(
+      within(screen.getByRole("radiogroup", { name: "Theme" })).getByLabelText("Custom"),
+    );
     expect(document.querySelector(".gridly-grid")?.className).toContain("demo-grid--custom");
   });
 

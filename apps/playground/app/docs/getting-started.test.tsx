@@ -43,6 +43,9 @@ function changeFirstScore(value: string) {
   fireEvent.keyDown(input, { key: "Enter" });
 }
 
+const stubClipboard = (writeText: () => Promise<void>) =>
+  vi.stubGlobal("navigator", { userAgent: navigator.userAgent, clipboard: { writeText } });
+
 describe("first edits", () => {
   it("ticks an edit and an undo, each for its own action", async () => {
     render(createElement(FirstEdits));
@@ -76,10 +79,7 @@ describe("first edits", () => {
   });
 
   it("does not tick a cut", async () => {
-    vi.stubGlobal(
-      "navigator",
-      Object.assign(Object.create(navigator), { clipboard: { writeText: async () => {} } }),
-    );
+    stubClipboard(async () => {});
     render(createElement(FirstEdits));
     fireEvent.keyDown(score(1), { key: "x", ctrlKey: true });
     await waitFor(() => expect(score(1).textContent).not.toBe("92"));
@@ -96,12 +96,7 @@ describe("first edits", () => {
   });
 
   it("says so when the browser refuses to copy the sample", async () => {
-    vi.stubGlobal(
-      "navigator",
-      Object.assign(Object.create(navigator), {
-        clipboard: { writeText: () => Promise.reject(new Error("denied")) },
-      }),
-    );
+    stubClipboard(() => Promise.reject(new Error("denied")));
     render(createElement(FirstEdits));
     fireEvent.click(screen.getByRole("button", { name: "Copy three scores" }));
     expect(await screen.findByText(/did not allow copying/)).toBeTruthy();

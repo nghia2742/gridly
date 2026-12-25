@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CodeBlock } from "@/components/docs/code-block";
 import { Details } from "@/components/docs/details";
-import { DemoCaption, DocsPage, DocsSection, DocsTable, Keys } from "@/components/docs/docs-page";
+import { DemoCaption, DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
+import { Keys } from "@/components/keys";
 import { GridSketch, type GridSketchProps, type SketchCell } from "@/components/docs/grid-sketch";
 import { BeforeAfter, PictureList } from "@/components/docs/picture-list";
 import { SelectionTour } from "@/components/docs/selection-tour";
@@ -95,7 +96,7 @@ const selectionPictures = [
     title: "Drag a range",
     caption: (
       <>
-        Or <Keys>Shift + click</Keys> the far corner, or <Keys>Shift + Arrow keys</Keys>. Scrolls at
+        Or <Keys>Shift</Keys> + click the far corner, or <Keys>Shift + Arrow keys</Keys>. Scrolls at
         the edge.
       </>
     ),

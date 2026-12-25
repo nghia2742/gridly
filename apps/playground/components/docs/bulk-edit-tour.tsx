@@ -3,7 +3,7 @@
 import { useState, type ClipboardEvent, type KeyboardEvent, type SyntheticEvent } from "react";
 import type { GridForm } from "@niano/gridly";
 import { FormDemo, type Product } from "@/components/demos/form-demo";
-import { Keys } from "@/components/docs/docs-page";
+import { Keys } from "@/components/keys";
 import { shortcutOf } from "@/components/docs/gestures";
 import { TaskChecklist, type ChecklistTask } from "@/components/docs/task-checklist";
 import { Button } from "@/components/ui/button";

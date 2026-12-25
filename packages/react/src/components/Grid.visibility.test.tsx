@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createElement, useState, type ComponentProps } from "react";
-import { menuButton } from "../testing/columnMenu.js";
+import { menuButton, showAllColumns } from "../testing/columnMenu.js";
 import { cellAt, select, stubClipboard } from "../testing/formGrid.js";
 import { COLUMN, stubGridLayout } from "../testing/gridLayout.js";
 import { EditGrid as Grid } from "../testing/editGrid.js";
@@ -50,9 +50,13 @@ const root = () => document.querySelector(".gridly-grid") as HTMLElement;
 const key = (name: string, init: KeyboardEventInit = {}) =>
   fireEvent.keyDown(document.activeElement ?? root(), { key: name, ...init });
 const checkbox = (name: string) => screen.getByRole("checkbox", { name }) as HTMLInputElement;
+const openColumns = (column: string) => {
+  fireEvent.click(menuButton(column));
+  showAllColumns();
+};
 /** Opens the menu of a column and toggles one box of its column list. */
 const toggle = (column: string, target: string) => {
-  if (screen.queryByRole("dialog") === null) fireEvent.click(menuButton(column));
+  if (screen.queryByRole("dialog") === null) openColumns(column);
   fireEvent.click(checkbox(target));
 };
 let clipboard = "";
@@ -135,7 +139,7 @@ describe("column menu", () => {
 
   it("shows a hidden column again from the menu of another one", () => {
     render(<Example defaultColumnVisibility={{ team: false, score: false }} />);
-    fireEvent.click(menuButton("Name"));
+    openColumns("Name");
     expect(checkbox("Team").checked).toBe(false);
     fireEvent.click(checkbox("Team"));
     expect(headers()).toEqual(["Name", "Team", "City"]);
@@ -155,6 +159,7 @@ describe("column menu", () => {
     const hide = screen.getByRole("button", { name: "Hide column" });
     expect(hide.getAttribute("aria-disabled")).toBe("true");
     fireEvent.click(hide);
+    showAllColumns();
     fireEvent.click(checkbox("Name"));
     expect(onColumnVisibilityChange).not.toHaveBeenCalled();
     expect(headers()).toEqual(["Name"]);
@@ -165,7 +170,7 @@ describe("column menu", () => {
       column.id === "name" ? { ...column, hideable: false } : column,
     );
     render(<Example columns={fixed} />);
-    fireEvent.click(menuButton("Team"));
+    openColumns("Team");
     fireEvent.click(checkbox("Name"));
     expect(headers()).toContain("Name");
     expect(checkbox("Name").getAttribute("aria-disabled")).toBe("true");
@@ -196,6 +201,61 @@ describe("column menu", () => {
     expect(document.querySelectorAll("col")).toHaveLength(2);
     toggle("Name", "City");
     expect(headers()).toEqual(["City", "Name", "Team"]);
+  });
+});
+
+describe("all columns view", () => {
+  const button = (name: string | RegExp) => screen.getByRole("button", { name });
+
+  it("swaps views, moving focus in and back, one Escape at a time", () => {
+    render(<Example />);
+    openColumns("Team");
+    expect(document.activeElement).toBe(button("Back from all columns"));
+    expect(screen.queryByRole("button", { name: "Hide column" })).toBeNull();
+
+    fireEvent.click(button("Back from all columns"));
+    expect(document.activeElement).toBe(button("All columns 4 of 4"));
+
+    showAllColumns();
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    expect(document.activeElement).toBe(button("All columns 4 of 4"));
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(menuButton("Team"));
+  });
+
+  it("finds a column by part of its name", () => {
+    render(<Example />);
+    openColumns("Name");
+    const search = screen.getByRole("searchbox", { name: "Find a column" });
+    fireEvent.change(search, { target: { value: " TE " } });
+    expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+    expect(checkbox("Team").checked).toBe(true);
+    fireEvent.change(search, { target: { value: "zzz" } });
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("No column matches.");
+  });
+
+  it("shows every column in one change, also when the state is controlled", () => {
+    const onColumnVisibilityChange = vi.fn();
+    render(
+      <Example
+        columnVisibility={{ team: false, city: false }}
+        onColumnVisibilityChange={onColumnVisibilityChange}
+      />,
+    );
+    openColumns("Name");
+    fireEvent.click(button("Show all"));
+    expect(onColumnVisibilityChange).toHaveBeenCalledExactlyOnceWith({ team: true, city: true });
+  });
+
+  it("has nothing to show when every column is shown", () => {
+    const onColumnVisibilityChange = vi.fn();
+    render(<Example onColumnVisibilityChange={onColumnVisibilityChange} />);
+    openColumns("Name");
+    expect(button("Show all").getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(button("Show all"));
+    expect(onColumnVisibilityChange).not.toHaveBeenCalled();
   });
 });
 

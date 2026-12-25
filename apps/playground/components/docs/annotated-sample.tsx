@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { AnnotatedCode } from "@/components/docs/annotated-code";
-import { CodeTokens } from "@/components/docs/code-block";
+import { CodeTokens } from "@/components/docs/code-tokens";
 import { highlightLines } from "@/components/docs/highlight";
 
 export interface SampleNote {

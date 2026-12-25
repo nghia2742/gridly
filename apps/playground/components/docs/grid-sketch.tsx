@@ -74,8 +74,6 @@ export interface GridSketchProps {
   resize?: number;
   /** A line at the left edge of this column, where a dragged column lands. */
   dropAt?: number;
-  /** An open menu under this column's header. */
-  menu?: { column: number; items: Array<string | { label: string; checked: boolean }> };
   /** The part of a wide table that is in view: first and last column. */
   view?: [from: number, to: number];
   /** An error under the table, one string for each line. */
@@ -132,6 +130,18 @@ function wave(x: number, y: number, width: number) {
   return `M${x + 4} ${y}q1.5 -3 3 0t3 0${"t3 0t3 0".repeat(Math.max(0, count - 1))}`;
 }
 
+/**
+ * The caret after the last letter of a `<text>`. Part of the text, so it follows the
+ * letters in any font. Safari does not pass the baseline of the text on to it.
+ */
+export function Caret() {
+  return (
+    <tspan dx="-1" dominantBaseline="central" fontWeight="200" fontStyle="normal">
+      |
+    </tspan>
+  );
+}
+
 export function GridSketch({
   columns,
   rows,
@@ -142,7 +152,6 @@ export function GridSketch({
   ghosts = [],
   resize,
   dropAt,
-  menu,
   view,
   error,
   empty,
@@ -188,10 +197,6 @@ export function GridSketch({
   }
   if (handle) reach(left(handle[1] + 1) + 5, top(handle[0] + 1) + 5);
 
-  const menuWidth = 112;
-  const menuLeft = menu ? Math.max(0, left(menu.column + 1) - menuWidth) : 0;
-  const menuHeight = menu ? menu.items.length * 22 + 8 : 0;
-  if (menu) reach(menuLeft + menuWidth + 2, HEAD + menuHeight + 4);
   if (resize !== undefined) reach(left(resize + 1) + 9, HEAD);
   if (arrow) {
     for (const point of [arrow.from, arrow.to]) {
@@ -226,7 +231,7 @@ export function GridSketch({
   const height = bottom + above + PAD * 2;
   const lastPinned = columns.reduce((last, column, index) => (column.pinned ? index : last), -1);
 
-  const text = (value: string, column: number, y: number, style?: CSSProperties) => {
+  const text = (value: ReactNode, column: number, y: number, style?: CSSProperties) => {
     const end = columns[column]?.align === "right";
     return (
       <text
@@ -322,7 +327,7 @@ export function GridSketch({
                     cx={x + widths[index]! - 9}
                     cy={y}
                     r="1.5"
-                    style={{ fill: menu?.column === index ? ACCENT : "var(--muted-foreground)" }}
+                    style={{ fill: "var(--muted-foreground)" }}
                   />
                 ))
               : null}
@@ -371,20 +376,30 @@ export function GridSketch({
                 />
               ) : null}
               {text(
-                value,
+                has("editing") ? (
+                  <>
+                    <tspan
+                      dominantBaseline="central"
+                      textDecoration={has("composing") ? "underline" : undefined}
+                    >
+                      {value}
+                    </tspan>
+                    <Caret />
+                  </>
+                ) : (
+                  value
+                ),
                 column,
                 y + ROW / 2,
                 has("pending")
                   ? { fill: "var(--muted-foreground)", fontStyle: "italic" }
                   : has("readonly")
                     ? { fill: "var(--muted-foreground)" }
-                    : has("composing")
-                      ? { textDecoration: "underline" }
-                      : undefined,
+ : undefined,
               )}
               {has("editing") ? (
                 <path
-                  d={`M1 1h${w - 2}v${ROW - 2}h${2 - w}zM${10 + value.length * 6.6} 6v${ROW - 12}`}
+                  d={`M1 1h${w - 2}v${ROW - 2}h${2 - w}z`}
                   transform={`translate(${x} ${y})`}
                   fill="none"
                   strokeWidth="2"
@@ -516,38 +531,6 @@ export function GridSketch({
             d={`M${left(resize + 1) - 7} ${HEAD / 2}h14m-11 -3l-3 3 3 3m8 -6l3 3-3 3`}
             style={{ stroke: ACCENT }}
           />
-        </g>
-      ) : null}
-
-      {menu ? (
-        <g>
-          <rect
-            x={menuLeft}
-            y={HEAD + 2}
-            width={menuWidth}
-            height={menuHeight}
-            rx="3"
-            style={{ fill: "var(--card)", stroke: "var(--muted-foreground)" }}
-          />
-          {menu.items.map((item, index) => {
-            const y = HEAD + 17 + index * 22;
-            const checked = typeof item === "string" ? undefined : item.checked;
-            return (
-              <g key={index}>
-                {checked === undefined ? null : (
-                  <Box x={menuLeft + 9} y={y - 6} checked={checked} />
-                )}
-                <text
-                  x={menuLeft + (checked === undefined ? 10 : 28)}
-                  y={y}
-                  dominantBaseline="central"
-                  style={{ fill: "var(--foreground)" }}
-                >
-                  {typeof item === "string" ? item : item.label}
-                </text>
-              </g>
-            );
-          })}
         </g>
       ) : null}
 

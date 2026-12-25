@@ -24,7 +24,7 @@ export function CopyButton({ text }: { text: string }) {
     <button
       type="button"
       onClick={() => void copy()}
-      className="min-h-9 rounded-sm px-3 text-sm font-medium text-paper/80 transition-colors hover:bg-paper/10 hover:text-paper focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-paper active:translate-y-px"
+      className="min-h-9 rounded-sm px-3 text-sm font-medium text-code-foreground/80 transition-colors hover:bg-code-foreground/10 hover:text-code-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-code-foreground active:translate-y-px"
     >
       <span aria-live="polite">{LABELS[status]}</span>
     </button>

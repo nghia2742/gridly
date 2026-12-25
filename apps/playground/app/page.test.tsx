@@ -69,7 +69,11 @@ describe("landing page", () => {
 
   it("copies the sheet range and focuses the first price", async () => {
     const writeText = vi.fn(() => Promise.resolve());
-    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    vi.stubGlobal("navigator", {
+      ...navigator,
+      userAgent: navigator.userAgent,
+      clipboard: { writeText },
+    });
     render(createElement(Home));
     fireEvent.click(screen.getByRole("checkbox", { name: "Put a mistake in one price" }));
     await act(async () => {

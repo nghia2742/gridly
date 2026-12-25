@@ -9,7 +9,7 @@ import {
   startAt,
   type Member,
 } from "@/components/docs/demo-members";
-import { Keys } from "@/components/docs/docs-page";
+import { Keys } from "@/components/keys";
 import { rowsDiffer, shortcutOf, withTask } from "@/components/docs/gestures";
 import { TaskChecklist, type ChecklistTask } from "@/components/docs/task-checklist";
 import { TourLayout } from "@/components/docs/tour-layout";

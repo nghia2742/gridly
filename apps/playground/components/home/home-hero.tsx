@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Grid, type CellAddress, type GridColumnDef } from "@niano/gridly";
+import { Keys } from "@/components/keys";
 import { HeroChecklist } from "./hero-checklist";
 
 type Ability = {
@@ -55,6 +56,15 @@ function ScoreCell({ value }: { value: unknown }) {
   );
 }
 
+/** The text of a How cell, with its shortcuts drawn as keys. The cell still copies as text. */
+function HowCell({ text }: { text: string }) {
+  return text
+    .split(/(Ctrl\+[A-Z]|F2)/)
+    .map((part, index) =>
+      index % 2 === 1 ? <Keys key={index}>{part.replace("Ctrl+", "Ctrl/Cmd + ")}</Keys> : part,
+    );
+}
+
 const columns: GridColumnDef<Ability>[] = [
   {
     id: "verb",
@@ -63,7 +73,13 @@ const columns: GridColumnDef<Ability>[] = [
     filterable: true,
     cell: ({ value }) => <span className="font-semibold">{String(value)}</span>,
   },
-  { id: "how", header: "How", width: 330, filterable: true },
+  {
+    id: "how",
+    header: "How",
+    width: 330,
+    filterable: true,
+    cell: ({ value }) => <HowCell text={String(value)} />,
+  },
   {
     id: "score",
     header: "Your score",

@@ -3,7 +3,8 @@ import Link from "next/link";
 import { AnnotatedSample } from "@/components/docs/annotated-sample";
 import { BulkEditTour } from "@/components/docs/bulk-edit-tour";
 import { CodeBlock } from "@/components/docs/code-block";
-import { DemoCaption, DocsPage, DocsSection, Keys } from "@/components/docs/docs-page";
+import { DemoCaption, DocsPage, DocsSection } from "@/components/docs/docs-page";
+import { Keys } from "@/components/keys";
 import { GridSketch, type GridSketchProps } from "@/components/docs/grid-sketch";
 import { PictureList } from "@/components/docs/picture-list";
 import { ErrorLines, ServerBox, Stack } from "@/components/docs/sketch-parts";
@@ -355,15 +356,7 @@ export default function BulkEditWalkthroughPage() {
       <DocsSection title="Large pastes">
         <p>
           Pasting 5,000 cells into the playground&apos;s 10,000 rows takes under half a second on a
-          laptop (
-          <a
-            href="https://github.com/nghia2742/gridly/blob/main/docs/performance.md"
-            target="_blank"
-            rel="noreferrer"
-          >
-            performance report
-          </a>
-          ).
+          laptop (<Link href="/docs/performance">Performance</Link>).
         </p>
       </DocsSection>
     </DocsPage>

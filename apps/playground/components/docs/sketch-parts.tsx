@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { SketchCellBox } from "@/components/docs/grid-sketch";
+import { Caret, type SketchCellBox } from "@/components/docs/grid-sketch";
 
 /**
  * More pieces of the docs drawings, in the style of `GridSketch`: what opens
@@ -52,7 +52,6 @@ function Label({
 
 /** The open text or number editor of a cell, with a caret. */
 export function CellInput({ box, value }: { box: Box; value: string }) {
-  const caret = box.x + 9 + widthOf(value);
   return (
     <g>
       <rect
@@ -65,8 +64,8 @@ export function CellInput({ box, value }: { box: Box; value: string }) {
       />
       <Label x={box.x + 8} y={box.y + box.height / 2}>
         {value}
+        <Caret />
       </Label>
-      <path d={`M${caret} ${box.y + 6}v${box.height - 12}`} style={{ stroke: TEXT }} />
     </g>
   );
 }

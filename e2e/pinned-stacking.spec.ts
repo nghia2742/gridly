@@ -15,7 +15,9 @@ test.beforeEach(async ({ page }) => {
 
 async function pinLeft(page: Page, name: string) {
   await page.getByRole("button", { name: new RegExp(`^${name} column options`) }).click();
-  await page.getByRole("button", { name: "Pin left" }).click();
+  // Name starts pinned, and pressing a pressed side unpins.
+  const left = page.getByRole("button", { name: "Pin left" });
+  if ((await left.getAttribute("aria-pressed")) !== "true") await left.click();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 }

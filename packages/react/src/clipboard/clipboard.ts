@@ -97,6 +97,8 @@ function legacyCopy(tsv: string): boolean {
   textarea.setAttribute("readonly", "");
   textarea.style.position = "fixed";
   textarea.style.opacity = "0";
+  // Safari on iPhone zooms the page into a focused field with smaller text.
+  textarea.style.fontSize = "16px";
   document.body.appendChild(textarea);
   try {
     textarea.select();

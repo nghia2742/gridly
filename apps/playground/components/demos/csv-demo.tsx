@@ -8,6 +8,7 @@ import {
   type CsvImportResult,
   type GridColumnDef,
 } from "@niano/gridly";
+import { LiveCodeBlock } from "@/components/docs/live-code-block";
 import { LineIcon } from "@/components/line-icon";
 import { Button } from "@/components/ui/button";
 
@@ -75,14 +76,7 @@ export function CsvDemo() {
         </label>
       </div>
 
-      {csvText !== "" ? (
-        <div className="flex flex-col gap-2">
-          <p className="text-sm font-medium">Exported CSV</p>
-          <pre className="overflow-x-auto rounded-lg bg-ink p-4 text-[13px] leading-relaxed text-paper">
-            {csvText}
-          </pre>
-        </div>
-      ) : null}
+      {csvText !== "" ? <LiveCodeBlock title="export.csv" code={csvText} /> : null}
 
       {importReport !== null ? (
         <div
@@ -109,9 +103,7 @@ export function CsvDemo() {
                   <li key={`${error.row ?? "document"}-${error.column ?? ""}`}>{error.message}</li>
                 ))}
               </ul>
-              <pre className="mt-2 overflow-x-auto rounded-lg bg-ink p-4 text-[13px] leading-relaxed text-paper">
-                {JSON.stringify(importReport.rows, null, 2)}
-              </pre>
+              <LiveCodeBlock title="rows.json" code={JSON.stringify(importReport.rows, null, 2)} />
             </div>
           ) : (
             <ul className="mt-2 list-inside list-disc">

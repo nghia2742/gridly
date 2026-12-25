@@ -1,4 +1,5 @@
 import { Grid, GridErrorList, useGridForm, type GridColumnDef } from "@niano/gridly";
+import "@niano/gridly-themes/styles.css";
 import { useState } from "react";
 
 type Member = { id: string; name: string; role: string; score: number };

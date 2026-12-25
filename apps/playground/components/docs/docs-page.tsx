@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 type DocsPageProps = { children: ReactNode; className?: string } & (
@@ -53,16 +53,11 @@ export function DemoCaption({ children }: { children: ReactNode }) {
   return <p className="docs-caption text-muted-foreground">{children}</p>;
 }
 
-/** A key, or a combination such as "Ctrl/Cmd + C". */
-export function Keys({ children }: { children: string }) {
+/** The column name before a cell of a `table-stack` table, on phones where the header row is not shown. */
+export function StackLabel({ children }: { children: ReactNode }) {
   return (
-    <span className="whitespace-nowrap">
-      {children.split(" + ").map((key, index) => (
-        <Fragment key={key}>
-          {index > 0 ? " + " : null}
-          <kbd>{key}</kbd>
-        </Fragment>
-      ))}
+    <span aria-hidden="true" className="text-muted-foreground sm:hidden">
+      {children}:{" "}
     </span>
   );
 }

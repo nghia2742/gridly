@@ -13,7 +13,7 @@ import {
   schemaCode,
   serverCode,
   validateCode,
-} from "@/components/demos/validation-examples";
+} from "@/components/demos/validation-code";
 
 beforeAll(() => {
   Object.defineProperty(HTMLElement.prototype, "clientHeight", {

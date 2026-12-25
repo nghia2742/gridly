@@ -8,6 +8,7 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 
 - **Install Zod yourself if you use it.** Zod no longer comes with `@niano/gridly`. If a column passes a Zod `schema`, run `npm install zod` (3.25 or 4). Apps that only use `validate` functions or the built-in checks need nothing.
 - **Check code that reads `importCsv` results.** Columns with `editor: "number"` now give numbers instead of text, and `rows` is typed `Record<string, unknown>[]` instead of `Record<string, string>[]`. `ok` can be `true` while `errors` lists cells that could not be converted, so check `errors.length` when you need a clean import.
+- **Check CSS that styles the column menu.** Its markup and class names changed. The table in `docs/API.md` lists the current ones.
 - **Check code that reads dates from `exportCsv`.** `Date` values are written as ISO 8601 text, such as `2026-12-21T00:00:00.000Z`.
 
 ### Added
@@ -23,9 +24,14 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 - **Accessible name.** `aria-label` and `aria-labelledby` on `Grid`.
 - **Pin icon in the header.** A pinned column shows a pin before its header text; clicking it unpins the column. With `pinnable: false` the icon is only a mark.
 - **shadcn/ui theme.** The optional `@niano/gridly-themes/shadcn.css` gives the grid the colors and radius of a shadcn/ui app, in light and dark mode. It adds no dependency.
+- **Cell types page in the docs**, showing how each of the four built-in editors looks at rest, while editing and after a paste. A GitHub form lets you request a type Gridly does not have.
+- **Performance page in the docs**, with a few times measured on 10,000 rows and a link to the full report.
 
 ### Changed
 
+- **A redesigned column menu.** It names its column, and every action has an icon and its own row, about 375 pixels tall instead of 700. "Sort A to Z" reads "Sort low to high" in a number column, pressing the pressed pin side unpins, and two buttons change the width in steps. The list of columns moved to a second view, "All columns", with an eye per column, a search and "Show all"; Escape goes back to the first view, then closes the menu.
+- **Wide grids are a setting in the playground.** Columns can be 12, 30, 120 or 300, always with 10,000 rows. The old `/playground/wide` address redirects there. The settings are in four tabs, with every value in view. "Show code" puts the code of the setup in place of the table: files you can copy into an app, the same ones StackBlitz opens.
+- **Clearer docs and playground.** An illustrated "How to play" replaces the list of things to try, the docs sidebar folds by group, the outline of a page marks the section in view, and every code block uses the Dracula theme. Shortcuts are drawn as keys, with ⌘ on a Mac and Ctrl elsewhere. The keyboard page is a list for a phone too, with a grid that names each key you press.
 - **Zod is an optional peer dependency** (`^3.25.0 || ^4`) of `@niano/gridly`. A column `schema` can be any object with a compatible `safeParse`.
 - **`importCsv` converts text** in `number`, `select` and `checkbox` columns, the same way paste does. Text it cannot convert stays in the row and is listed in `errors` with its `column`.
 - **`exportCsv` writes `Date` values as ISO 8601 text.**
@@ -34,6 +40,10 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 
 ### Fixed
 
+- **Text sits in the middle of a row taller than it**, on touch screens or with a larger `rowHeight`, instead of at the top.
+- **The playground fits a phone.** The settings start closed, so the table is on the first screen, and the buttons line up in rows.
+- **The column menu opens by touch.** The touch area of the resize handle covered its button.
+- **Safari on iPhone no longer zooms the page** when a cell editor or a filter opens. Their text is at least 16 pixels on touch screens. Not checked on a real iPhone.
 - **Input methods (IME).** The Enter or Escape that ends a composition, for example in Vietnamese or Japanese, no longer commits or cancels the cell. Checked with simulated composition in Chromium, not with real input methods.
 - **Space on a cell no longer scrolls the page**, for example on a select or read-only cell.
 - **A cell with an error, scrolled sideways, no longer covers a pinned column**. Its error message goes under the pinned column too, and moves along the cell to stay readable while there is room.
