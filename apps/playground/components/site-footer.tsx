@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { GitHubLink } from "@/components/github-link";
+import { GITHUB_DISCUSSIONS_URL } from "@/lib/github";
 
 const columns = [
   {
@@ -65,7 +66,15 @@ export function SiteFooter({ githubStars = null }: { githubStars?: number | null
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 px-1 py-3 text-[13px] text-paper/65 lg:col-span-12">
           <p>Gridly workspace playground. React 19, Next.js 16, TanStack Table V9.</p>
-          <GitHubLink stars={githubStars} variant="footer" />
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <GitHubLink stars={githubStars} variant="footer" />
+            <a
+              href={GITHUB_DISCUSSIONS_URL}
+              className="rounded-sm text-paper/80 transition-colors hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper"
+            >
+              Questions and ideas
+            </a>
+          </div>
           <p>Tailwind and shadcn/ui live in the playground only.</p>
         </div>
       </div>

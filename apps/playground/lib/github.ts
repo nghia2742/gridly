@@ -1,5 +1,6 @@
 export const GITHUB_REPO = "nghia2742/gridly";
 export const GITHUB_REPO_URL = `https://github.com/${GITHUB_REPO}`;
+export const GITHUB_DISCUSSIONS_URL = `${GITHUB_REPO_URL}/discussions`;
 
 /** How long, in seconds, a fetched star count is reused before Next.js fetches it again. */
 export const GITHUB_REVALIDATE = 3600;
