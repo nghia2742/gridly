@@ -9,8 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@niano/gridly": "^0.1.0",
-    "@niano/gridly-themes": "^0.1.0",
+    "@niano/gridly": "^0.2.0",
+    "@niano/gridly-themes": "^0.2.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
