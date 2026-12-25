@@ -447,6 +447,101 @@ body:has(.playground-page) {
   transform: translateX(3px);
 }
 
+/* Home: the demo video, with a play button over its poster until it starts. */
+.demo-video {
+  position: relative;
+  overflow: hidden;
+  /* Never taller than the window below the header. */
+  width: min(100%, (100svh - var(--header-height) - 2rem) * 16 / 9);
+  min-width: min(100%, 20rem);
+  margin-inline: auto;
+  border-radius: var(--radius);
+  background: #1c4d8d;
+  aspect-ratio: 16 / 9;
+}
+
+.demo-video video {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.demo-video video:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.demo-video-play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  width: 100%;
+  cursor: pointer;
+  place-items: end center;
+  padding-bottom: 8%;
+}
+
+.demo-video-button {
+  position: relative;
+  display: inline-flex;
+  min-height: 60px;
+  align-items: center;
+  gap: 12px;
+  background: #ffffff;
+  padding: 0 26px;
+  color: #1c4d8d;
+  font-size: 1.125rem;
+  font-weight: 600;
+  transition: background-color 150ms ease;
+}
+
+.demo-video-button::after {
+  content: "";
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid #1c4d8d;
+  background: #ffffff;
+  box-sizing: content-box;
+}
+
+.demo-video-button svg {
+  width: 18px;
+  height: 18px;
+}
+
+.demo-video-time {
+  color: #55554f;
+  font-variant-numeric: tabular-nums;
+}
+
+.demo-video-play:hover .demo-video-button {
+  background: #e6edf6;
+}
+
+.demo-video-play:focus-visible {
+  outline: none;
+}
+
+.demo-video-play:focus-visible .demo-video-button {
+  outline: 3px solid #ffffff;
+  outline-offset: 5px;
+}
+
+@media (width < 40rem) {
+  .demo-video-play {
+    padding-bottom: 5%;
+  }
+
+  .demo-video-button {
+    min-height: 44px;
+    padding: 0 16px;
+    font-size: 1rem;
+  }
+}
+
 /*
  * Home hero: a clipboard standing out of the hero in 3D, with what the grid handles.
  * Light comes from the top left: edges and shadows fall to the bottom right.

@@ -42,6 +42,22 @@ describe("landing page", () => {
     }
   });
 
+  it("loads the demo video only when it is played, then hands over to the browser's controls", () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+    render(createElement(Home));
+    const video = screen.getByLabelText<HTMLVideoElement>("Gridly demo");
+    expect(video.preload).toBe("none");
+    expect(video.controls).toBe(false);
+    expect(video.querySelector("track")?.getAttribute("kind")).toBe("captions");
+
+    fireEvent.click(screen.getByRole("button", { name: /Play the demo/ }));
+    expect(play).toHaveBeenCalledOnce();
+    expect(video.controls).toBe(true);
+    expect(document.activeElement).toBe(video);
+    expect(screen.queryByRole("button", { name: /Play the demo/ })).toBeNull();
+    play.mockRestore();
+  });
+
   it("lists what Gridly handles, each line linked to its guide", () => {
     render(createElement(Home));
     const checklist = screen.getByRole("complementary", { name: "What Gridly handles" });
