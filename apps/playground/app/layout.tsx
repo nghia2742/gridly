@@ -1,9 +1,9 @@
-import { Analytics } from "@vercel/analytics/next";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import "@niano/gridly-themes/styles.css";
 import "./globals.css";
+import { SiteAnalytics } from "@/components/site-analytics";
 import { SiteFooter } from "@/components/site-footer";
 import { ScrollToTop } from "@/components/scroll-to-top";
 import { SiteHeader } from "@/components/site-header";
@@ -55,7 +55,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <SiteFooter githubStars={githubStars} />
         {/* Vercel Web Analytics (page views, no cookies). Its script is served only by a
             Vercel deployment, which sets VERCEL=1; elsewhere it would 404. */}
-        {process.env.VERCEL ? <Analytics /> : null}
+        {process.env.VERCEL ? <SiteAnalytics /> : null}
       </body>
     </html>
   );
