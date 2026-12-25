@@ -81,6 +81,22 @@ jobs:
 
   e2e:
     runs-on: ubuntu-latest
+    # A normal run takes a few minutes; without a limit a stuck one holds the runner for hours.
+    timeout-minutes: 15
+    strategy:
+      # One browser failing should not hide the result of the others.
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    # The image has the browsers and their system packages, so nothing comes from the Ubuntu
+    # mirror, which sometimes takes over an hour. Its version must match @playwright/test.
+    container:
+      image: mcr.microsoft.com/playwright:v1.61.0-resolute
+      # Chromium runs out of shared memory with Docker's default.
+      options: --ipc=host
+    env:
+      # Firefox refuses to start when the home folder belongs to another user.
+      HOME: /root
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -91,16 +107,10 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Browsers are keyed on the lockfile, so a Playwright bump refreshes them.
-      - uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-      - run: pnpm exec playwright install --with-deps chromium firefox webkit
       - run: pnpm build
-      - run: pnpm e2e
+      - run: pnpm e2e --project=${{ matrix.browser }}
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-traces
+          name: playwright-traces-${{ matrix.browser }}
           path: test-results/
