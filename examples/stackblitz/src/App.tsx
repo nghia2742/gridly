@@ -2,15 +2,15 @@ import { Grid, GridErrorList, useGridForm, type GridColumnDef } from "@niano/gri
 import "@niano/gridly-themes/styles.css";
 import { useState } from "react";
 
-type Member = { id: string; name: string; role: string; score: number };
+type Member = { id: string; name: string; role: string; score: number; active: boolean };
 
 const initialMembers: Member[] = [
-  { id: "1", name: "Ada Lovelace", role: "Engineer", score: 92 },
-  { id: "2", name: "Grace Hopper", role: "Lead", score: 88 },
-  { id: "3", name: "Katherine Johnson", role: "Analyst", score: 95 },
-  { id: "4", name: "Margaret Hamilton", role: "Engineer", score: 90 },
-  { id: "5", name: "Linus Torvalds", role: "Maintainer", score: 85 },
-  { id: "6", name: "Barbara Liskov", role: "Researcher", score: 97 },
+  { id: "1", name: "Ada Lovelace", role: "Engineer", score: 92, active: true },
+  { id: "2", name: "Grace Hopper", role: "Lead", score: 88, active: true },
+  { id: "3", name: "Katherine Johnson", role: "Analyst", score: 95, active: true },
+  { id: "4", name: "Margaret Hamilton", role: "Engineer", score: 90, active: true },
+  { id: "5", name: "Linus Torvalds", role: "Maintainer", score: 85, active: false },
+  { id: "6", name: "Barbara Liskov", role: "Researcher", score: 97, active: true },
 ];
 
 const columns: GridColumnDef<Member>[] = [
@@ -21,7 +21,14 @@ const columns: GridColumnDef<Member>[] = [
     filterable: true,
     validate: (value) => (String(value).trim() === "" ? "Name is required" : null),
   },
-  { id: "role", header: "Role", editable: true, filterable: true },
+  {
+    id: "role",
+    header: "Role",
+    editable: true,
+    filterable: true,
+    editor: "select",
+    options: ["Analyst", "Engineer", "Lead", "Maintainer", "Researcher"],
+  },
   {
     id: "score",
     header: "Score",
@@ -32,6 +39,7 @@ const columns: GridColumnDef<Member>[] = [
       return score >= 0 && score <= 100 ? null : "Score must be between 0 and 100";
     },
   },
+  { id: "active", header: "Active", editable: true, editor: "checkbox" },
 ];
 
 export function App() {
@@ -53,10 +61,10 @@ export function App() {
     >
       <h1>Gridly example</h1>
       <p>
-        Edit a cell (F2 or double-click), paste a block from a spreadsheet, drag the fill handle,
+        Type to edit a cell (or press F2), paste a block from a spreadsheet, drag the fill handle,
         undo with Ctrl/Cmd+Z. Edits stay a draft until you save.
       </p>
-      <Grid<Member> {...form.gridProps} />
+      <Grid<Member> {...form.gridProps} height={320} />
       <p>
         <button onClick={() => form.submit()} disabled={form.isSubmitting || !form.isDirty}>
           Save changes
