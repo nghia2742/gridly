@@ -83,7 +83,7 @@ The public playground runs on Vercel at <https://gridly-beta.vercel.app>. `apps/
 3. Add the environment variable `ENABLE_EXPERIMENTAL_COREPACK=1`, so Vercel uses the pnpm version in the root `packageManager` field.
 4. Set the Node.js version to 22.x and deploy.
 
-After that, every push to `main` deploys to production, and a push to any other branch gets a preview URL. The preview of `develop` keeps one address, <https://gridly-git-develop-nghia2742s-projects.vercel.app>. In the Vercel project, an Ignored Build Step also skips a push that changes nothing in `apps/playground`, `packages/` or the root pnpm files, so a docs-only merge does not rebuild the site; use **Redeploy** to build anyway. Vercel Web Analytics is on for the project: the root layout renders `<Analytics />` from `@vercel/analytics` only when `VERCEL` is set, so local and other hosts load no analytics script. Page views are under **Analytics** in the Vercel project. No secrets are needed: the GitHub star count is fetched without a token and cached for an hour.
+After that, every push to `main` deploys to production, and a push to any other branch gets a preview URL. The preview of `develop` keeps one address, <https://gridly-git-develop-nghia2742s-projects.vercel.app>. The `ignoreCommand` in `vercel.json` skips a push that changes nothing in `apps/playground`, `packages/` or the root pnpm files, so a docs-only merge does not rebuild the site. It builds when it cannot find the last deployed commit, for example after a force push. Use **Redeploy** to build anyway. Vercel Web Analytics is on for the project: the root layout renders `<Analytics />` from `@vercel/analytics` only when `VERCEL` is set, so local and other hosts load no analytics script. Page views are under **Analytics** in the Vercel project. No secrets are needed: the GitHub star count is fetched without a token and cached for an hour.
 
 ## Tests
 
@@ -98,7 +98,7 @@ After that, every push to `main` deploys to production, and a push to any other 
 2. Keep commits focused on that task. Do not add a dependency without agreeing it in the issue first.
 3. Before you open the pull request, run `pnpm lint`, `pnpm typecheck` and `pnpm test`, plus `pnpm build` and `pnpm e2e` when you change UI behavior.
 4. Update `docs/API.md` and the documentation pages when public behavior changes.
-5. Open the pull request against `develop`, not `main`, and fill in the template. A maintainer reviews and merges it. `main` is the released, deployed branch; it only takes merges from `develop` at release time.
+5. Open the pull request against `develop`, not `main`, and fill in the template. A maintainer reviews and merges it. `main` is the released, deployed branch; it only takes merges from a `release/X.Y.Z` branch, cut from `develop` at release time.
 
 ## CI
 
