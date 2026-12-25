@@ -52,15 +52,20 @@ describe("publish contract", () => {
   const job = (name: string) =>
     workflow.match(new RegExp(`^  ${name}:\\n(?:(?:    .*)?\\n)*`, "m"))?.[0] ?? "";
 
-  it("starts only by hand, as a dry run unless told otherwise", () => {
+  it("starts on a merge into main, or by hand as a dry run unless told otherwise", () => {
     const triggers = workflow.slice(workflow.indexOf("\non:"), workflow.indexOf("\npermissions:"));
-    expect(triggers.match(/^ {2}\w+:/gm)).toEqual(["  workflow_dispatch:"]);
+    expect(triggers.match(/^ {2}\w+:/gm)).toEqual(["  push:", "  workflow_dispatch:"]);
+    expect(triggers).toMatch(/push:\n {4}branches: \[main\]\n/);
     expect(triggers).toMatch(/dry_run:[^]*default: true/);
   });
 
   it("publishes only from main", () => {
     expect(job("guard")).toContain("!inputs.dry_run && github.ref != 'refs/heads/main'");
     expect(job("guard")).toContain("exit 1");
+  });
+
+  it("accepts an already published version only on a merge", () => {
+    expect(job("publish")).toContain("github.event_name == 'push' && '--allow-published'");
   });
 
   it("publishes only after the whole ci workflow passed on the same commit", () => {

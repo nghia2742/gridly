@@ -1,7 +1,8 @@
 /* global console, fetch, process, URL */
 // Publishes the packed packages to npm. Run by .github/workflows/publish.yml:
-//   node scripts/publish-packages.mjs <folder with the .tgz files> [--dry-run]
+//   node scripts/publish-packages.mjs <folder with the .tgz files> [--dry-run] [--allow-published]
 // A version that is already on npm is skipped, so a run that failed halfway can be started again.
+// When all of them are there, the run fails, unless --allow-published says that is fine.
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -10,14 +11,15 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("..", import.meta.url));
 const [folder, ...flags] = process.argv.slice(2);
 const dryRun = flags.includes("--dry-run");
+const allowPublished = flags.includes("--allow-published");
 
 function fail(message) {
   console.error(message);
   process.exit(1);
 }
 
-if (!folder || flags.some((flag) => flag !== "--dry-run")) {
-  fail("Usage: node scripts/publish-packages.mjs <tarball folder> [--dry-run]");
+if (!folder || flags.some((flag) => !["--dry-run", "--allow-published"].includes(flag))) {
+  fail("Usage: node scripts/publish-packages.mjs <tarball folder> [--dry-run] [--allow-published]");
 }
 
 // @niano/gridly depends on core, so core goes first.
@@ -50,8 +52,9 @@ for (const pkg of packages) {
 
 if (pending.length === 0) {
   const message = `Nothing to publish: ${[...versions][0]} is already on npm. Raise the version first.`;
-  if (!dryRun) fail(message);
-  console.log(message);
+  if (!dryRun && !allowPublished) fail(message);
+  // Shown on the summary page of the GitHub Actions run.
+  console.log(`::notice::${message}`);
 }
 
 for (const { name, version, tarball } of pending) {

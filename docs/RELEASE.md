@@ -29,12 +29,12 @@ Follow these steps for every release. Run every command from the repository root
 
 ## 4. Publish
 
-The [`publish`](../.github/workflows/publish.yml) workflow runs all of `ci` again on the chosen commit, packs the three packages and publishes them to npm.
+The [`publish`](../.github/workflows/publish.yml) workflow runs all of `ci` again on the chosen commit, packs the three packages and publishes them to npm. It starts by itself on every merge into `main`. A merge that does not raise the version publishes nothing: versions already on npm are skipped.
 
 - [ ] First time only: set up trusted publishing (below).
 - [ ] On GitHub, open **Actions → publish → Run workflow**, choose `develop` and keep **Dry run** checked. In the `publish` job, check the version and the file lists.
-- [ ] Merge `develop` into `main` right before publishing. The documentation site deploys from `main`, so merging earlier shows readers features npm does not have yet.
-- [ ] Run the workflow again on `main` with **Dry run** unchecked. This cannot be undone. If it stops halfway, run it again: versions already on npm are skipped.
+- [ ] Merge `develop` into `main`. **This publishes to npm and cannot be undone.** It also deploys the documentation site.
+- [ ] Check that the `publish` run on `main` is green. If it stopped halfway, re-run its failed jobs, or start it by hand on `main` with **Dry run** unchecked.
 - [ ] Tag the commit `vX.Y.Z` and push the tag.
 - [ ] Create a GitHub release from the tag, with the changelog entry as its notes.
 
@@ -67,7 +67,7 @@ Delete this section after the release.
 **Remind the owner of these before starting the release:**
 
 - [ ] The owner gives the command for each step that others can see: version bump, `develop` into `main`, npm publish, tag, GitHub release. A publish to npm cannot be undone.
-- [ ] Merge `develop` into `main` and publish to npm together. The docs describe 0.2.0, and the StackBlitz links in the README point at `main`.
+- [ ] Merging `develop` into `main` also publishes to npm. The docs describe 0.2.0, and the StackBlitz links in the README point at `main`.
 - [ ] Run `pnpm perf` and compare with [`performance.md`](performance.md).
 - [ ] Review pull request #117 (from an outside contributor, for issue #111). It targets `main`; change it to `develop`.
 - [ ] Check whether issue #108 (IME test) is already covered by `e2e/ime.spec.ts`.

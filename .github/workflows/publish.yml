@@ -1,9 +1,12 @@
 name: publish
 
-# Started by hand: Actions → publish → Run workflow. See docs/RELEASE.md, step 4.
+# Every merge into main publishes the version in packages/*/package.json, unless npm already
+# has it. By hand: Actions → publish → Run workflow. See docs/RELEASE.md, step 4.
 # npm trusts this file by its name (trusted publishing), so no npm token is stored.
 # Renaming the file breaks that: update the trusted publisher of each package too.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       dry_run:
@@ -70,4 +73,5 @@ jobs:
         with:
           name: tarballs
           path: tarballs
-      - run: node scripts/publish-packages.mjs tarballs ${{ inputs.dry_run && '--dry-run' || '' }}
+      # A push has no inputs, so it is never a dry run. A merge without a new version is normal.
+      - run: node scripts/publish-packages.mjs tarballs ${{ inputs.dry_run && '--dry-run' || '' }} ${{ github.event_name == 'push' && '--allow-published' || '' }}
