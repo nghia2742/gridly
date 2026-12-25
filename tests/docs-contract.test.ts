@@ -90,6 +90,12 @@ describe("documentation contract", () => {
     expect(vercel.buildCommand).toMatch(/packages\/\*.*run build.*playground.*build/);
   });
 
+  it("Vercel builds when it cannot compare with the last deployed commit", () => {
+    const vercel = JSON.parse(read("apps/playground/vercel.json"));
+    // git exits with 128 for an unknown commit; Vercel builds only on 1 and fails on the rest.
+    expect(vercel.ignoreCommand).toMatch(/^git diff --quiet .* \|\| exit 1$/);
+  });
+
   it("every branch deploys to Vercel", () => {
     const vercel = JSON.parse(read("apps/playground/vercel.json"));
     // Vercel deploys every branch unless `git.deploymentEnabled` turns some off.
