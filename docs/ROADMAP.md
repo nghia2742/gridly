@@ -24,13 +24,15 @@ GRID-031 to GRID-038 are done. The forms are documented in `docs/API.md` section
 - Keep a grid-wide error list that stays attached to the right rows through sorting and filtering (GRID-034, GRID-035).
 - Define submit behavior, including errors in rows hidden by a filter (GRID-036).
 - Add async validation per column (GRID-037).
-- Define how multi-cell paste and drag to fill treat invalid values; today one invalid value rejects the whole paste (GRID-033).
+- Define how multi-cell paste and drag to fill treat invalid values; invalid values are kept and reported as cell errors (GRID-033, GRID-041).
 
 **Exit criteria (met, GRID-038):** a user can paste a block containing errors, find and fix them, and submit all changes once.
 
 ### Phase 3 — Into users' hands
-- Default theme with its own palette and dark mode (GRID-039; done, see `docs/API.md` section 24). Matching shadcn tokens is no longer planned.
-- Select, date picker and checkbox editors through a shadcn registry (no issue yet).
+- Default theme with its own palette and dark mode (GRID-039; done, see `docs/API.md` section 24).
+- Optional `shadcn.css` that maps shadcn/ui tokens to the grid's (done; see `docs/API.md` section 24). It does not replace the default theme.
+- Select and checkbox editors built into `@niano/gridly` (done; see `docs/API.md` section 39).
+- Date editor built into `@niano/gridly` (no issue yet). Until then, a custom `renderEditor` covers dates. How it and later cell types fit together: `docs/cell-types-design.md`.
 - 10,000-row performance report (GRID-027; done, see `docs/performance.md`).
 - Package build, clean consumer fixture and documentation (GRID-028, GRID-029, GRID-030).
 - Publish the npm beta (Milestone 2).
@@ -58,14 +60,14 @@ Prioritize by user feedback; the product is first finished to the owner's own ne
 - Documentation and live playground.
 
 ### Should have
-- Select and date editors.
+- Select editor (done) and date editor.
 - CSV import/export.
 - Column resizing and pinning (done).
 - Custom cell renderer/editor examples.
 
 ### Nice to have
 - Column reordering (done).
-- Dark theme.
+- Dark theme (done).
 - Additional editor types.
 
 ### Not in MVP

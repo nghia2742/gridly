@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CodeBlock } from "@/components/docs/code-block";
+import { Details } from "@/components/docs/details";
 import { DemoCaption, DocsPage, DocsSection } from "@/components/docs/docs-page";
+import { GridSketch } from "@/components/docs/grid-sketch";
+import { PictureList } from "@/components/docs/picture-list";
+import { StateOwner } from "@/components/docs/state-drawing";
 import { DirectoryGridDemo } from "@/components/demos/directory-grid";
 
 export const metadata: Metadata = {
@@ -26,7 +30,8 @@ const columns: GridColumnDef<Member>[] = [
 
 export function MembersGrid({ rows }: { rows: Member[] }) {
   const [sorting, setSorting] = useState<GridSortingState>([]);
-  const [columnFilters, setColumnFilters] = useState<GridColumnFiltersState>([]);
+  const [columnFilters, setColumnFilters] =
+    useState<GridColumnFiltersState>([]);
 
   return (
     <Grid
@@ -65,49 +70,90 @@ const domains = [
     "{ left: [], right: [] }",
   ],
   ["Column order", "columnOrder", "defaultColumnOrder", "onColumnOrderChange", "[]"],
+  [
+    "Column visibility",
+    "columnVisibility",
+    "defaultColumnVisibility",
+    "onColumnVisibilityChange",
+    "{}",
+  ],
+];
+
+const ownerPictures = [
+  {
+    title: "Your app owns",
+    caption: (
+      <>
+        Pass <code>sorting</code>. The grid shows it and asks for changes.
+      </>
+    ),
+    art: <StateOwner owner="app" />,
+  },
+  {
+    title: "The grid owns",
+    caption: (
+      <>
+        Start with <code>defaultSorting</code>. The grid updates itself.
+      </>
+    ),
+    art: <StateOwner owner="grid" />,
+  },
+  {
+    title: "No update, no change",
+    caption: "If you pass sorting and ignore the callback, a click changes nothing.",
+    wide: true,
+    art: (
+      <div className="flex flex-col items-center gap-2">
+        <GridSketch
+          columns={[{ label: "Name" }, { label: "Score", width: 84, sort: "none" }]}
+          rows={[
+            ["Ada", "78"],
+            ["Bo", "92"],
+            ["Cy", "64"],
+          ]}
+          pointer={[-1, 1, 0.93, 0.55]}
+        />
+        <span className="text-sm font-semibold">After the click: same order</span>
+      </div>
+    ),
+  },
 ];
 
 export default function ControlledStateDocsPage() {
   return (
     <DocsPage
       title="Controlled and uncontrolled state"
-      lead="Seven kinds of grid state can live in your app or in the grid. Pass the controlled prop to own one yourself, or leave it out and let Gridly keep it."
+      lead="Eight kinds of grid state can live in your app or in the grid."
     >
       <DocsSection title="Try it">
         <DemoCaption>
-          Active cell, selection, sorting and filters of this grid are in component state. Click,
-          sort or filter and watch the line below it.
+          This grid&apos;s state lives in the page. Use the grid and watch the line below.
         </DemoCaption>
         <DirectoryGridDemo showInspector />
       </DocsSection>
 
       <DocsSection title="State domains and props">
-        <div className="table-scroll">
+        <PictureList columns={2} items={ownerPictures} />
+        <div className="table-scroll table-stack text-sm">
           <table>
             <thead>
               <tr>
-                <th>Domain</th>
-                <th>Controlled prop</th>
-                <th>Uncontrolled initial prop</th>
-                <th>Change callback</th>
-                <th>Default</th>
+                <th>Domain, default</th>
+                <th>Controlled prop, initial prop, callback</th>
               </tr>
             </thead>
             <tbody>
               {domains.map(([domain, controlled, initial, callback, fallback]) => (
                 <tr key={domain}>
-                  <td>{domain}</td>
                   <td>
-                    <code>{controlled}</code>
+                    {domain} <code className="font-normal whitespace-nowrap">{fallback}</code>
                   </td>
                   <td>
-                    <code>{initial}</code>
-                  </td>
-                  <td>
-                    <code>{callback}</code>
-                  </td>
-                  <td>
-                    <code>{fallback}</code>
+                    <span className="flex flex-wrap gap-x-3 gap-y-0.5">
+                      <code>{controlled}</code>
+                      <code>{initial}</code>
+                      <code>{callback}</code>
+                    </span>
                   </td>
                 </tr>
               ))}
@@ -115,21 +161,17 @@ export default function ControlledStateDocsPage() {
           </table>
         </div>
         <p>
-          When the controlled prop is defined (including <code>null</code> or <code>[]</code>), its{" "}
-          <code>default*</code> counterpart is ignored. Gridly never writes an internal copy for
-          that domain; it calls the change callback with the complete proposed next value. If you
-          reject the proposal by not updating the prop, the rendered UI stays on your controlled
-          value.
+          A controlled prop wins when defined, even <code>null</code> or <code>[]</code>, and its{" "}
+          <code>default*</code> prop is ignored.
         </p>
         <p>
-          When the controlled prop is omitted, Gridly updates internal state immediately and still
-          reports each change through the callback. Callbacks always receive a resolved next value,
-          never an updater function. Treat arrays and ranges as immutable.
+          Callbacks get the complete next value, never an updater function.{" "}
+          <strong>Do not mutate arrays or ranges.</strong>
         </p>
       </DocsSection>
 
       <DocsSection title="Examples">
-        <p>Sorting and filters in your own state:</p>
+        <p>Sorting and filters in your state:</p>
         <CodeBlock title="controlled.tsx" code={controlledCode} />
         <p>Starting values only, with the grid in charge afterwards:</p>
         <CodeBlock title="uncontrolled.tsx" code={uncontrolledCode} />
@@ -137,29 +179,26 @@ export default function ControlledStateDocsPage() {
 
       <DocsSection title="Edge cases">
         <p>
-          <strong>Active cell:</strong> an uncontrolled active cell that is filtered out or removed
-          resets to <code>null</code> and reports the change. A controlled <code>activeCell</code>{" "}
-          that is not visible renders no active cell and is not auto-corrected during render.
+          A mounted grid cannot switch a prop between controlled and uncontrolled. Give it a new{" "}
+          <code>key</code>.
         </p>
         <p>
-          <strong>Selection:</strong> when <code>data</code> changes, the grid proposes an empty
-          selection through <code>onCellSelectionChange</code>. A controlled selection stays as it
-          is unless you accept that. A fill keeps its selection.
+          Your app always owns <code>data</code>. An editable grid keeps edits as a{" "}
+          <Link href="/docs/forms">draft</Link> for <code>onSubmit</code>; pass new{" "}
+          <code>data</code>, such as the saved rows, to start from it.
         </p>
-        <p>
-          <strong>Data:</strong> your app always owns <code>data</code>. A grid with editable columns keeps
-          edits as a draft and hands them to <code>onSubmit</code>; pass a new <code>data</code>{" "}
-          array, for example the saved rows, to start from them. The open editor and the undo
-          history belong to the grid and cannot be controlled.
-        </p>
-        <p>
-          <strong>Switching:</strong> a prop cannot change between controlled and uncontrolled while
-          the grid is mounted. Give the grid a new <code>key</code> to switch. What each kind of
-          state does is covered in{" "}
-          <Link href="/docs/selection-clipboard">Selection &amp; clipboard</Link>,{" "}
-          <Link href="/docs/sorting-filtering">Sorting &amp; filtering</Link> and{" "}
-          <Link href="/docs/columns">Columns</Link>.
-        </p>
+        <p>The open editor and undo history cannot be controlled.</p>
+        <Details summary="Active cell and selection after a change">
+          <p>
+            An uncontrolled active cell that is filtered out, removed or hidden becomes{" "}
+            <code>null</code> and is reported. A controlled one is not shown and not corrected.
+          </p>
+          <p className="mt-2">
+            New <code>data</code> proposes an empty selection through{" "}
+            <code>onCellSelectionChange</code>; a controlled selection stays unless you accept it. A
+            drag to fill keeps its selection, unless it changes a sorted or filtered column.
+          </p>
+        </Details>
       </DocsSection>
     </DocsPage>
   );

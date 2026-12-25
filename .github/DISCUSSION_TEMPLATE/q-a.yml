@@ -1,0 +1,23 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ask how to do something with Gridly. Please check the [documentation](https://gridly-beta.vercel.app/docs) and the [known limitations](https://github.com/nghia2742/gridly#known-limitations) first. A bug goes in an [issue](https://github.com/nghia2742/gridly/issues/new/choose) instead.
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to do?
+      description: Describe the result you want, not only the error.
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What have you tried?
+      description: A minimal code sample helps most (your `columns`, a few rows, the props you pass to `Grid`).
+      render: tsx
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: "`@niano/gridly`, React, and your framework (for example Next.js 15)."

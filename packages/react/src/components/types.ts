@@ -1,6 +1,16 @@
 import type { ReactNode } from "react";
-import type { ZodTypeAny } from "zod";
 import type { GridAsyncValidate } from "../form/asyncChecks.js";
+
+/**
+ * What Gridly calls on a column `schema`: the `safeParse` shape of Zod 4. Any validator that
+ * returns `{ success, error?: { issues: [{ message }] } }` works; Zod itself is not imported.
+ */
+export interface GridColumnSchema {
+  safeParse(value: unknown): {
+    readonly success: boolean;
+    readonly error?: { readonly issues: readonly { readonly message: string }[] } | undefined;
+  };
+}
 
 /** One column sort entry in the controlled/uncontrolled sorting state. */
 export interface GridSort {
@@ -54,8 +64,20 @@ export interface GridColumnPinningState {
   right: string[];
 }
 
+/**
+ * Visibility by column ID. `false` hides a column; a column that is missing
+ * or `true` is shown. At least one column always stays visible.
+ */
+export type GridColumnVisibilityState = Record<string, boolean>;
+
 /** Ordered list of selection range operations. */
 export type GridCellSelectionState = GridCellSelectionRange[];
+
+/** Built-in cell editors. */
+export type GridEditorKind = "text" | "number" | "select" | "checkbox";
+
+/** One choice of a `select` column: a value, or a value with the label shown for it. */
+export type GridSelectOption = string | number | { value: string | number; label?: string };
 
 /**
  * Non-renderer column metadata shared by renderer/editor contexts and the CSV
@@ -79,6 +101,8 @@ export interface GridColumnMeta {
   sortable?: boolean;
   /** Column can be pinned from its header menu. Default true. */
   pinnable?: boolean;
+  /** Column can be hidden from its header menu. Default true. */
+  hideable?: boolean;
   /** Column can be resized from its header. Default true. */
   resizable?: boolean;
   /** Column can be moved by dragging its header or from its menu. Default true. */
@@ -89,10 +113,26 @@ export interface GridColumnMeta {
   minWidth?: number;
   /** Largest width in pixels. Default unlimited. */
   maxWidth?: number;
-  /** Built-in editor kind; defaults to number for numeric values, text otherwise. */
-  editor?: "text" | "number";
-  /** Optional Zod schema overriding the default editor validation. */
-  schema?: ZodTypeAny;
+  /**
+   * Built-in editor kind; defaults to number for numeric values, text otherwise.
+   * `select` edits a value from `options` in a drop-down; `checkbox` edits a boolean.
+   */
+  editor?: GridEditorKind;
+  /**
+   * The choices of a `select` editor. A value is a string or a number; a plain string or
+   * number is its own label. The cell holds the value, never the label. Ignored by the
+   * other editors.
+   *
+   * The list starts with "No selection" when the column accepts an empty value (`""`).
+   * Add an option with the value `""` to word it yourself, or reject `""` in `validate` or
+   * `schema` to leave it out.
+   */
+  options?: readonly GridSelectOption[];
+  /**
+   * Optional schema overriding the default editor validation: a Zod 4 schema, or anything
+   * with a compatible `safeParse`. Gridly does not import Zod; install it only if you use it.
+   */
+  schema?: GridColumnSchema;
   /** Optional plain validator (value) => error message or null; takes precedence over schema. */
   validate?: (value: unknown) => string | null;
 }

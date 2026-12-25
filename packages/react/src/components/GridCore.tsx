@@ -5,6 +5,7 @@ import {
   columnFilteringFeature,
   columnOrderingFeature,
   columnPinningFeature,
+  columnVisibilityFeature,
   createFilteredRowModel,
   createSortedRowModel,
   filterFns,
@@ -22,6 +23,7 @@ import {
   type Range,
 } from "@tanstack/react-virtual";
 import type { CSSProperties, FocusEvent, MouseEvent, ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { Fragment, useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   rangeBounds,
@@ -41,17 +43,30 @@ import type {
   GridColumnOrderState,
   GridColumnPinningState,
   GridColumnSizingState,
+  GridColumnVisibilityState,
+  GridSelectOption,
   GridSortingState,
 } from "./types.js";
 import { EditorCell } from "./EditorCell.js";
-import { CellError, EDITOR_STYLE, EditorError } from "./EditorError.js";
+import { CheckboxEditor, SelectEditor } from "./ChoiceEditors.js";
+import { normalizeOptions, optionLabel } from "../editing/options.js";
+import { CellError, EDITOR_STYLE, EditorError, MessageInset } from "./EditorError.js";
 import { cellKind } from "./columnValidate.js";
+import { isImeKey, isTextKey } from "../editing/ime.js";
 import { prepareCellValue, type EditPolicy } from "../editing/cellValue.js";
-import { readFormBinding, type GridFormBinding } from "../form/binding.js";
+import { HISTORY_LIMIT, readFormBinding, type GridFormBinding } from "../form/binding.js";
+import type { GridHistoryOutcome } from "../form/useGridForm.js";
 import { copySelection, cutSelection, type ClipboardTable } from "../clipboard/clipboard.js";
 import { pasteTsv } from "../clipboard/paste.js";
 import { ColumnMenu } from "../columns/ColumnMenu.js";
 import { columnName, HeaderCell } from "../columns/HeaderCell.js";
+import {
+  COLUMN_VIRTUALIZATION_THRESHOLD,
+  DEFAULT_COLUMN_OVERSCAN,
+  columnSlots,
+  scrollLeftForColumn,
+} from "../columns/columnWindow.js";
+import { useColumnWindow } from "../columns/useColumnWindow.js";
 import {
   clampWidth,
   columnLayout,
@@ -66,6 +81,7 @@ import { toCoreColumns, toCoreRows, writeCells, type SourceRow } from "../data/w
 import { useSelectionScroll } from "../drag/useSelectionScroll.js";
 import { fillCells } from "../fill/fillCells.js";
 import { useFillDrag } from "../fill/useFillDrag.js";
+import { useTouchCells } from "../touch/useTouchCells.js";
 import { focusIsVisible, moveFocus, type FocusDirection } from "../focus/activeCell.js";
 import {
   focusWithin,
@@ -83,6 +99,7 @@ const features = tableFeatures({
   columnFilteringFeature,
   columnOrderingFeature,
   columnPinningFeature,
+  columnVisibilityFeature,
   sortedRowModel: createSortedRowModel(),
   filteredRowModel: createFilteredRowModel(),
   sortFns,
@@ -95,11 +112,8 @@ const DEFAULT_ROW_HEIGHT = 35;
 /** Default overscan rows rendered above and below the visible window. */
 const DEFAULT_OVERSCAN = 5;
 
-/** Default scroll container height in pixels. */
+/** Default scroll container height in pixels; also the first-render window for a CSS-string height. */
 const DEFAULT_HEIGHT = 400;
-
-/** Undo steps kept per grid; the oldest are dropped. */
-const HISTORY_LIMIT = 100;
 
 /** Row shown when the column filters hide every data row. */
 const EMPTY_MESSAGE = "No matching rows";
@@ -109,7 +123,14 @@ const EMPTY_MESSAGE = "No matching rows";
  * selection is turned off. Inline so it also works without the stylesheet;
  * editing cells never get it.
  */
-const CELL_STYLE: CSSProperties = { userSelect: "none", WebkitUserSelect: "none" };
+const CELL_STYLE: CSSProperties = {
+  userSelect: "none",
+  WebkitUserSelect: "none",
+  // No callout or magnifier when a finger rests on a cell.
+  WebkitTouchCallout: "none",
+  // Scrolling and pinch zoom stay; double tap is the gesture that edits.
+  touchAction: "manipulation",
+};
 
 /** Inline so the handle also works without the stylesheet; its color is a theme token. */
 const FILL_HANDLE_STYLE: CSSProperties = {
@@ -127,6 +148,8 @@ const FILL_HANDLE_STYLE: CSSProperties = {
 const NO_PINNING: GridColumnPinningState = { left: [], right: [] };
 
 const NO_ORDER: GridColumnOrderState = [];
+
+const NO_HIDDEN: GridColumnVisibilityState = {};
 
 const NO_SIZES: GridColumnSizingState = {};
 
@@ -165,13 +188,35 @@ function historyShortcut(event: React.KeyboardEvent): HistoryDirection | undefin
  * re-maps the same stable row IDs to new visual positions without identity
  * changes. Row keys are stable row IDs.
  */
+/** What a cell shows when its column has no `cell` renderer. */
+function builtInContent(
+  column: { editor?: string; options?: readonly GridSelectOption[] } | undefined,
+  value: unknown,
+): ReactNode {
+  if (column?.editor === "checkbox" && typeof value === "boolean") {
+    return (
+      <span
+        className="gridly-checkbox"
+        role="img"
+        aria-label={value ? "Checked" : "Unchecked"}
+        data-checked={value ? "true" : "false"}
+      />
+    );
+  }
+  if (column?.editor === "select") return optionLabel(normalizeOptions(column.options), value);
+  return value as ReactNode;
+}
+
 export function GridCore<TData extends RowData>({
   data,
   columns,
   getRowId,
   className,
   overscan = DEFAULT_OVERSCAN,
+  columnVirtualization,
+  columnOverscan = DEFAULT_COLUMN_OVERSCAN,
   rowHeight = DEFAULT_ROW_HEIGHT,
+  height = DEFAULT_HEIGHT,
   onDataChange: onDataChangeProp,
   activeCell: activeCellProp,
   defaultActiveCell,
@@ -194,7 +239,12 @@ export function GridCore<TData extends RowData>({
   columnOrder: columnOrderProp,
   defaultColumnOrder,
   onColumnOrderChange,
+  columnVisibility: columnVisibilityProp,
+  defaultColumnVisibility,
+  onColumnVisibilityChange,
   form,
+  "aria-label": ariaLabel,
+  "aria-labelledby": ariaLabelledBy,
 }: {
   data: TData[];
   columns: GridColumnDef<TData>[];
@@ -202,8 +252,17 @@ export function GridCore<TData extends RowData>({
   className?: string;
   /** Overscan rows rendered above and below the visible window. Default 5. */
   overscan?: number;
+  /**
+   * Mount only the columns in view, plus `columnOverscan` on each side, and always the pinned
+   * ones. Default: on from 30 shown columns, so smaller grids render every column.
+   */
+  columnVirtualization?: boolean;
+  /** Columns mounted on each side of the visible ones when columns are virtualized. Default 3. */
+  columnOverscan?: number;
   /** Estimated row height in pixels before measurement. Default 35. */
   rowHeight?: number;
+  /** Height of the scroll container: a number is pixels, a string any CSS length (`"60vh"`, `"100%"`). Default 400. */
+  height?: number | string;
   /** Called with immutable next data on every edit. Only read together with `form`: without a form the grid is read-only. */
   onDataChange?: (nextData: TData[]) => void;
   /** Controlled active cell; when provided, the consumer's value is authoritative. */
@@ -248,8 +307,18 @@ export function GridCore<TData extends RowData>({
   defaultColumnOrder?: GridColumnOrderState;
   /** Called with the proposed next order of all columns (also reports uncontrolled changes). */
   onColumnOrderChange?: (next: GridColumnOrderState) => void;
+  /** Controlled column visibility (`false` hides); when provided, the consumer's value is authoritative. */
+  columnVisibility?: GridColumnVisibilityState;
+  /** Initial column visibility when uncontrolled. Default empty: every column shown. */
+  defaultColumnVisibility?: GridColumnVisibilityState;
+  /** Called with the proposed next visibility (also reports uncontrolled changes). */
+  onColumnVisibilityChange?: (next: GridColumnVisibilityState) => void;
   /** Set by `useGridForm` through `gridProps`: invalid edits are kept and reported as errors. */
   form?: GridFormBinding;
+  /** Accessible name of the grid. Use it, or `aria-labelledby`, so a screen reader can tell grids apart. */
+  "aria-label"?: string;
+  /** ID of the element that names the grid. Wins over `aria-label`. */
+  "aria-labelledby"?: string;
 }): ReactNode {
   const formState = readFormBinding(form);
   // Edits need a form: it keeps invalid values and reports them as errors.
@@ -303,6 +372,19 @@ export function GridCore<TData extends RowData>({
     defaultValue: defaultColumnOrder ?? NO_ORDER,
     onChange: onColumnOrderChange,
   });
+  const [columnVisibility, setColumnVisibility] = useControllableState<GridColumnVisibilityState>({
+    value: columnVisibilityProp,
+    defaultValue: defaultColumnVisibility ?? NO_HIDDEN,
+    onChange: onColumnVisibilityChange,
+  });
+  // At least one column stays visible: when the state hides them all, the first one shows anyway.
+  const shownVisibility = useMemo((): GridColumnVisibilityState => {
+    const first = columns[0];
+    if (first === undefined || columns.some((column) => columnVisibility[column.id] !== false)) {
+      return columnVisibility;
+    }
+    return { ...columnVisibility, [first.id]: true };
+  }, [columns, columnVisibility]);
   const tablePinning = useMemo(
     () => ({ start: columnPinning.left, end: columnPinning.right }),
     [columnPinning],
@@ -331,11 +413,19 @@ export function GridCore<TData extends RowData>({
     features,
     columns: tableColumns as ColumnDef<typeof features, RowData, unknown>[],
     data,
-    state: { sorting, columnFilters, cellSelection, columnPinning: tablePinning, columnOrder },
+    state: {
+      sorting,
+      columnFilters,
+      cellSelection,
+      columnPinning: tablePinning,
+      columnOrder,
+      columnVisibility: shownVisibility,
+    },
     autoResetCellSelection: !filledData.has(data),
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     onCellSelectionChange: setCellSelection,
+    onColumnVisibilityChange: setColumnVisibility,
     getRowId: (row: RowData, index: number) => {
       const resolved = resolveRowId(row as TData, index, getRowId);
       if (getRowId === undefined) {
@@ -352,7 +442,11 @@ export function GridCore<TData extends RowData>({
   const columnIds = table
     .getHeaderGroups()
     .flatMap((group) => group.headers.map((header) => header.column.id));
+  const columnKey = JSON.stringify(columnIds);
+  const columnsVirtualized =
+    columnVirtualization ?? columnIds.length >= COLUMN_VIRTUALIZATION_THRESHOLD;
   const layout = columnLayout(columnIds, columns, columnSizing, columnPinning);
+  const allColumnSlots = columnSlots(layout.columns, null);
   const focusOrders = {
     rowIds: displayedRows.map((row) => row.id),
     columnIds,
@@ -362,10 +456,52 @@ export function GridCore<TData extends RowData>({
     defaultActiveCell,
     onActiveCellChange,
   });
+  // A column that hides takes its cells out of the selection: a corner on it moves to the
+  // nearest shown column inside the range, and a range left with none is dropped.
+  const columnOrderKey = JSON.stringify(fullColumnOrder(columnOrder, columns));
+  useLayoutEffect(() => {
+    const shown = new Set(columnIds);
+    const all = fullColumnOrder(columnOrder, columns);
+    const hasHiddenCorner = cellSelection.some(
+      (range) =>
+        (all.includes(range.anchorColumnId) && !shown.has(range.anchorColumnId)) ||
+        (all.includes(range.focusColumnId) && !shown.has(range.focusColumnId)),
+    );
+    if (!hasHiddenCorner) return;
+    const next = cellSelection.flatMap((range): GridCellSelectionState => {
+      const a = all.indexOf(range.anchorColumnId);
+      const f = all.indexOf(range.focusColumnId);
+      if (a === -1 || f === -1) return [range];
+      const inside = all.slice(Math.min(a, f), Math.max(a, f) + 1).filter((id) => shown.has(id));
+      const first = inside[0];
+      const last = inside.at(-1);
+      if (first === undefined || last === undefined) return [];
+      const forward = a <= f;
+      return [
+        {
+          ...range,
+          anchorColumnId: shown.has(range.anchorColumnId)
+            ? range.anchorColumnId
+            : forward
+              ? first
+              : last,
+          focusColumnId: shown.has(range.focusColumnId)
+            ? range.focusColumnId
+            : forward
+              ? last
+              : first,
+        },
+      ];
+    });
+    setCellSelection(next);
+    // Runs when the shown columns change; everything else is read as of that render.
+  }, [columnKey, columnOrderKey]);
   /** Height of the cell before its editor opened; undefined where there is no layout. */
   const [editingHeight, setEditingHeight] = useState<number | undefined>(undefined);
   const [menuColumnId, setMenuColumnId] = useState<string | null>(null);
   const [editingCell, setEditingCell] = useState<{ rowId: string; columnId: string } | null>(null);
+  /** The editor was opened by typing, so what is typed replaces the old value. */
+  const [editorReplaces, setEditorReplaces] = useState(false);
   const [editorError, setEditorError] = useState<string | null>(null);
   const [clipboardError, setClipboardError] = useState<string | null>(null);
   const reportError = (message: string) => {
@@ -375,7 +511,9 @@ export function GridCore<TData extends RowData>({
   /** Cell dismissed with Escape: no longer active, but it keeps DOM focus and stays mounted. */
   const [dismissedCell, setDismissedCell] = useState<CellAddress | null>(null);
 
-  const [history] = useState(() => new TransactionHistory<TData>({ limit: HISTORY_LIMIT }));
+  const [ownHistory] = useState(() => new TransactionHistory<TData>({ limit: HISTORY_LIMIT }));
+  // A form keeps the history, so `form.undo` and its buttons can see it.
+  const history = (formState?.history() as TransactionHistory<TData> | undefined) ?? ownHistory;
 
   /** Every source row in `data` order, read from the table so it is never stale. */
   const sourceRows = (): SourceRow<TData>[] =>
@@ -398,7 +536,10 @@ export function GridCore<TData extends RowData>({
     const result = writeCells(rows, columns, edits);
     if (result === null) return false;
     if (onDataChange === undefined) return true;
-    if (result.transaction.changes.length > 0) history.commit(result.transaction);
+    if (result.transaction.changes.length > 0) {
+      history.commit(result.transaction);
+      formState?.historyChanged();
+    }
     if (keepSelection) filledData.add(result.nextData);
     proposeData(rows, result.nextData);
     return true;
@@ -445,7 +586,9 @@ export function GridCore<TData extends RowData>({
       measureElement(element, entry, instance) || rowHeight,
     // SSR / pre-measure fallback so the first render (server and hydration)
     // shows the same visible window instead of an empty body.
-    initialRect: { width: 0, height: DEFAULT_HEIGHT },
+    // A CSS-string height cannot be resolved before layout; the real container
+    // is measured on mount, so the fallback only covers the first render.
+    initialRect: { width: 0, height: typeof height === "number" ? height : DEFAULT_HEIGHT },
   });
   const virtualItems = rowVirtualizer.getVirtualItems();
 
@@ -459,6 +602,12 @@ export function GridCore<TData extends RowData>({
     if (rowIndex === -1 || columnIndex === -1) return null;
     const rows = Array.from(bodyRef.current?.rows ?? []);
     const row = rows.find((entry) => entry.dataset.index === String(rowIndex));
+    if (columnsVirtualized) {
+      // Columns that are not mounted leave gaps, so the position in the row is not the index.
+      return (
+        row?.querySelector<HTMLTableCellElement>(`td[data-column-index="${columnIndex}"]`) ?? null
+      );
+    }
     return row?.cells[columnIndex] ?? null;
   };
 
@@ -532,6 +681,7 @@ export function GridCore<TData extends RowData>({
     // The user scrolled away from the edge. Centering keeps it clear of the sticky header.
     const index = focusOrders.rowIds.indexOf(range.focusRowId);
     if (index !== -1) rowVirtualizer.scrollToIndex(index, { align: "center" });
+    scrollToColumn(range.focusColumnId);
   }, [cellSelection]);
 
   const selectOnly = (address: CellAddress) => {
@@ -628,18 +778,6 @@ export function GridCore<TData extends RowData>({
     return target.isContentEditable === true;
   };
 
-  const readClipboardText = async (): Promise<string | null> => {
-    const clipboard = typeof navigator !== "undefined" ? navigator.clipboard : undefined;
-    if (clipboard !== undefined && typeof clipboard.readText === "function") {
-      try {
-        return await clipboard.readText();
-      } catch {
-        return null;
-      }
-    }
-    return null;
-  };
-
   /** Top-left cell of the most recent selected range: where a paste starts. */
   const selectionOrigin = (): CellAddress | null => {
     const { rowIds, columnIds: visibleColumnIds } = focusOrders;
@@ -698,11 +836,18 @@ export function GridCore<TData extends RowData>({
     }
     const known =
       sourceRows().some((row) => row.id === address.rowId) &&
-      focusOrders.columnIds.includes(address.columnId);
-    if (!known || columnFilters.length === 0) return false;
+      columns.some((column) => column.id === address.columnId);
+    if (!known) return false;
+    const columnHidden = !focusOrders.columnIds.includes(address.columnId);
+    const rowHidden = !focusOrders.rowIds.includes(address.rowId);
+    const clearFilters = rowHidden && columnFilters.length > 0;
+    // A row hidden without filters cannot be shown from here.
+    if (rowHidden && !clearFilters) return false;
     pendingGoTo.current = address;
-    setColumnFilters([]);
-    // A controlled owner can keep its filters, and then nothing renders again.
+    // Hidden columns are shown again, hidden rows get their filters cleared.
+    if (columnHidden) setColumnVisibility((hidden) => ({ ...hidden, [address.columnId]: true }));
+    if (clearFilters) setColumnFilters([]);
+    // A controlled owner can keep its state, and then nothing renders again.
     setTimeout(() => {
       if (pendingGoTo.current === address) pendingGoTo.current = null;
     }, 0);
@@ -716,18 +861,20 @@ export function GridCore<TData extends RowData>({
   });
   useLayoutEffect(() => {
     if (formState === undefined) return;
-    formState.register({ goToCell });
+    formState.register({ goToCell, stepHistory });
     return () => formState.register(null);
   });
 
   /** Undo or redo one step, then go to the top-left visible cell it changed. */
-  const stepHistory = (direction: HistoryDirection) => {
+  const stepHistory = (direction: HistoryDirection): GridHistoryOutcome => {
     const rows = sourceRows();
     const step = replayHistory(history, direction, toCoreRows(rows), toCoreColumns(columns));
-    if (step.status === "empty") return;
+    // Skipped and dropped entries change what can be undone, too.
+    formState?.historyChanged();
+    if (step.status === "empty") return { status: "empty" };
     if (step.status === "conflict") {
       reportError(`${direction === "undo" ? "Undo" : "Redo"} unavailable: the data has changed`);
-      return;
+      return { status: "conflict" };
     }
     proposeData(
       rows,
@@ -744,16 +891,84 @@ export function GridCore<TData extends RowData>({
       const cell = origin === null ? null : cellElement(origin);
       if (cell !== null) revealCell(cell);
     }
+    return { status: "applied" };
+  };
+
+  /**
+   * Paste arrives as a `paste` event, so it needs no clipboard permission or
+   * secure context. The Ctrl/Cmd+V keydown is left alone for the browser to fire it.
+   */
+  const handlePaste = (event: React.ClipboardEvent<HTMLDivElement>) => {
+    if (event.defaultPrevented) return;
+    // Defensive: browsers do not fire `paste` mid-composition, and the inputs that
+    // host composition are excluded below.
+    if ((event.nativeEvent as unknown as { isComposing?: boolean }).isComposing) return;
+    if (!(event.target instanceof Node) || !event.currentTarget.contains(event.target)) return;
+    if (isTextInput(event.target)) return;
+    if (event.target instanceof Element && event.target.closest("[data-gridly-editor]") !== null) {
+      return;
+    }
+    const text = event.clipboardData?.getData("text/plain");
+    event.preventDefault();
+    if (text === undefined || text === "") {
+      reportError("Clipboard paste failed");
+      return;
+    }
+    const anchor = selectionOrigin() ?? activeCell ?? firstCell;
+    if (anchor === null) return;
+    const result = pasteTsv({
+      tsv: text,
+      anchor,
+      orders: focusOrders,
+      columns,
+      displayedRows: displayedRows.map((row) => ({
+        id: row.id,
+        original: row.original as TData,
+      })),
+      write: writeEdits,
+      policy,
+    });
+    if (!result.ok) {
+      reportError(result.error ?? "Clipboard paste failed");
+      return;
+    }
+    finishClipboardEdit(anchor);
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if ((event.nativeEvent as KeyboardEvent).isComposing) return;
+    const native = event.nativeEvent as KeyboardEvent;
+    if (native.isComposing) return;
     // Handled by a control in a cell, or sent from a portal such as its menu.
     if (event.defaultPrevented) return;
     if (!(event.target instanceof Node) || !event.currentTarget.contains(event.target)) return;
     if (isTextInput(event.target)) return;
     if (event.target instanceof Element && event.target.closest("[data-gridly-editor]") !== null) {
       return;
+    }
+    // Typing on a cell opens its editor. The key is not cancelled: the browser
+    // delivers it, or the IME composition it starts, to the editor that now has
+    // focus, which is why the editor must be mounted before this handler returns.
+    if (isImeKey(native) || isTextKey(event)) {
+      const column =
+        visibleActiveCell === null
+          ? undefined
+          : columns.find((entry) => entry.id === visibleActiveCell.columnId);
+      // A checkbox toggles with Space and a select has no text to type into: both
+      // fall through to the shortcuts below.
+      const typesText =
+        column?.editable === true && column.editor !== "checkbox" && column.editor !== "select";
+      const onControl = event.target instanceof Element && isInteractiveTarget(event.target);
+      if (
+        typesText &&
+        !onControl &&
+        visibleActiveCell !== null &&
+        editingCell === null &&
+        bodyRef.current?.contains(event.target) === true
+      ) {
+        flushSync(() => openEditor(visibleActiveCell, { replace: true }));
+        return;
+      }
+      if (isImeKey(native)) return;
     }
     // Caps Lock reports "C"; Ctrl+Shift+C/V stay with the browser.
     const shortcut =
@@ -785,37 +1000,6 @@ export function GridCore<TData extends RowData>({
           finishClipboardEdit(origin);
         })
         .catch(() => reportError("Clipboard cut failed"));
-      return;
-    }
-    if (shortcut === "v") {
-      event.preventDefault();
-      readClipboardText()
-        .then((text) => {
-          if (text === null || text === undefined) {
-            reportError("Clipboard paste failed");
-            return;
-          }
-          const anchor = selectionOrigin() ?? activeCell ?? firstCell;
-          if (anchor === null) return;
-          const result = pasteTsv({
-            tsv: text,
-            anchor,
-            orders: focusOrders,
-            columns,
-            displayedRows: displayedRows.map((row) => ({
-              id: row.id,
-              original: row.original as TData,
-            })),
-            write: writeEdits,
-            policy,
-          });
-          if (!result.ok) {
-            reportError(result.error ?? "Clipboard paste failed");
-            return;
-          }
-          finishClipboardEdit(anchor);
-        })
-        .catch(() => reportError("Clipboard paste failed"));
       return;
     }
     const direction =
@@ -869,6 +1053,16 @@ export function GridCore<TData extends RowData>({
       openEditor(visibleActiveCell);
       return;
     }
+    if (event.key === " ") {
+      if (visibleActiveCell === null) return;
+      if (event.target instanceof Element && isInteractiveTarget(event.target)) return;
+      if (bodyRef.current?.contains(event.target) !== true) return;
+      // On a cell, Space never scrolls the page, whether or not it toggles.
+      event.preventDefault();
+      // Space on a checkbox cell toggles it without opening the editor.
+      toggleCheckbox(visibleActiveCell);
+      return;
+    }
     if (event.key === "Escape") {
       event.preventDefault();
       setDismissedCell(visibleActiveCell);
@@ -878,10 +1072,31 @@ export function GridCore<TData extends RowData>({
     }
   };
 
-  const openEditor = (address: { rowId: string; columnId: string }) => {
+  /** Flips a built-in checkbox cell through the same write as the editor; false when it is not one. */
+  const toggleCheckbox = (address: { rowId: string; columnId: string }): boolean => {
+    const column = columns.find((entry) => entry.id === address.columnId);
+    if (!column?.editable || column.editor !== "checkbox" || column.renderEditor) return false;
+    const row = displayedRows.find((entry) => entry.id === address.rowId);
+    if (!row) return false;
+    const current = (row.original as Record<string, unknown>)[column.accessorKey ?? column.id];
+    const prepared = prepareCellValue(
+      column,
+      policy.kindValue(address.rowId, address.columnId, current),
+      current !== true,
+    );
+    // Like paste, an invalid value is written and the form reports it.
+    writeEdits([{ ...address, value: prepared.value }]);
+    return true;
+  };
+
+  const openEditor = (
+    address: { rowId: string; columnId: string },
+    { replace = false }: { replace?: boolean } = {},
+  ) => {
     const column = columns.find((entry) => entry.id === address.columnId);
     if (!column?.editable) return;
     editorHasFocus.current = false;
+    setEditorReplaces(replace);
     setEditorError(null);
     setEditingHeight(cellElement(address)?.getBoundingClientRect().height || undefined);
     setEditingCell(address);
@@ -936,12 +1151,23 @@ export function GridCore<TData extends RowData>({
     scrollRef.current !== null && bodyRef.current !== null
       ? { container: scrollRef.current, header: headerRef.current, body: bodyRef.current }
       : null;
-  const columnKey = JSON.stringify(columnIds);
   const dragCancelledBy = [data, sorting, columnFilters, columnPinning, columnKey];
   const fillDrag = useFillDrag(dragElements, dragCancelledBy);
   const startSelectionScroll = useSelectionScroll(dragElements, dragCancelledBy);
   const columnDrag = useColumnDrag(dragElements, dragCancelledBy);
   const startResize = useColumnResize();
+  const touch = useTouchCells<CellAddress>(dragElements, dragCancelledBy, {
+    onSelect: (address) => {
+      revealSelectionEdge.current = false;
+      setDismissedCell(null);
+      skipScrollFor.current = address;
+      selectOnly(address);
+      activate(address);
+    },
+    onExtend: (cell) => extendSelectionTo(cell),
+    sameCell,
+    activeCell,
+  });
   const [resizingColumnId, setResizingColumnId] = useState<string | null>(null);
 
   /** From the top of the header to the last row or the bottom of the grid. */
@@ -957,6 +1183,33 @@ export function GridCore<TData extends RowData>({
     );
   });
   const hasScrollingColumn = layout.columns.some((column) => column.pinned === null);
+
+  // Columns outside the view are not mounted; keyboard, selection, clipboard and fill work on
+  // data, so only what the user holds on to has to stay: the tab stop, an open editor or menu,
+  // the selection corner and a column being resized or dragged.
+  const columnWindow = useColumnWindow({
+    enabled: columnsVirtualized,
+    scrollRef,
+    layout,
+    overscan: columnOverscan,
+    keepColumnIds: [
+      tabStop?.columnId,
+      editingCell?.columnId,
+      dismissedCell?.columnId,
+      cellSelection.at(-1)?.focusColumnId,
+      menuColumnId,
+      resizingColumnId,
+      columnDrag.drag?.columnId,
+    ],
+  });
+  const mountedColumns = columnWindow.enabled ? columnWindow.slots : null;
+
+  /** Scrolls sideways to a column that may not be mounted. */
+  const scrollToColumn = (columnId: string) => {
+    const container = scrollRef.current;
+    if (container === null) return;
+    container.scrollLeft = scrollLeftForColumn(layout, columnId, container);
+  };
 
   /** Moves the free corner of the range being dragged; its anchor may be unmounted by now. */
   const extendSelectionTo = ({ rowIndex, columnIndex }: CellPosition) => {
@@ -1062,9 +1315,10 @@ export function GridCore<TData extends RowData>({
   useLayoutEffect(() => {
     const columnId = revealColumn.current;
     revealColumn.current = null;
-    const cell = columnId === null ? null : headerCell(columnId);
-    if (cell === null || scrollRef.current === null) return;
-    scrollColumnIntoView(scrollRef.current, cell, layout.pinnedWidth);
+    if (columnId === null || scrollRef.current === null) return;
+    const cell = headerCell(columnId);
+    if (cell === null) scrollToColumn(columnId);
+    else scrollColumnIntoView(scrollRef.current, cell, layout.pinnedWidth);
   }, [columnKey]);
 
   const menuButton = (columnId: string): HTMLElement | null =>
@@ -1081,6 +1335,12 @@ export function GridCore<TData extends RowData>({
     if (columnId !== null) menuButton(columnId)?.focus();
   }, [menuColumnId]);
 
+  /** The shown column next to this one, which takes the menu focus when this one hides. */
+  const neighbor = (columnId: string): string | null => {
+    const index = columnIds.indexOf(columnId);
+    return columnIds[index + 1] ?? columnIds[index - 1] ?? null;
+  };
+
   const columnMenu = (columnId: string): ReactNode => {
     const column = columns.find((entry) => entry.id === columnId);
     const tableColumn = table.getColumn(columnId);
@@ -1089,6 +1349,9 @@ export function GridCore<TData extends RowData>({
     const group = columnGroup(columnId);
     const groupIndex = group.indexOf(columnId);
     const filterValue = columnFilters.find(({ id }) => id === columnId)?.value;
+    const field = String(column.accessorKey ?? column.id) as keyof TData;
+    // The first filled row speaks for the column.
+    const sample = typeof data.find((row) => row[field] != null)?.[field];
     return (
       <ColumnMenu
         key={columnId}
@@ -1098,9 +1361,14 @@ export function GridCore<TData extends RowData>({
           if (returnFocus) focusMenuButton.current = columnId;
           setMenuColumnId(null);
         }}
+        position={{
+          place: columnIds.indexOf(columnId) + 1,
+          count: columnIds.length,
+        }}
         {...(column.sortable !== false && {
           sort: {
             value: tableColumn.getIsSorted() || null,
+            kind: sample === "string" ? "text" : sample === "number" ? "number" : "other",
             onChange: (value) =>
               setSorting(value === null ? [] : [{ id: columnId, desc: value === "desc" }]),
           },
@@ -1130,11 +1398,46 @@ export function GridCore<TData extends RowData>({
             },
           },
         })}
+        {...(column.hideable !== false && {
+          hide: {
+            disabled: columnIds.length === 1,
+            onHide: () => {
+              // The menu's column goes away; its focus moves to the next column's button.
+              focusMenuButton.current = neighbor(columnId);
+              setMenuColumnId(null);
+              setColumnVisibility((hidden) => ({ ...hidden, [columnId]: false }));
+            },
+          },
+        })}
+        columns={{
+          items: columns.map((entry) => ({
+            id: entry.id,
+            name: columnName(entry.header, entry.id),
+            visible: columnIds.includes(entry.id),
+            // Only hiding is refused: a column that is already hidden can always come back.
+            disabled:
+              columnIds.includes(entry.id) && (entry.hideable === false || columnIds.length === 1),
+          })),
+          onToggle: (id, visible) => {
+            if (!visible && id === columnId) {
+              focusMenuButton.current = neighbor(id);
+              setMenuColumnId(null);
+            }
+            setColumnVisibility((hidden) => ({ ...hidden, [id]: visible }));
+          },
+          onShowAll: () =>
+            setColumnVisibility((hidden) => ({
+              ...hidden,
+              ...Object.fromEntries(
+                columns.filter(({ id }) => hidden[id] === false).map(({ id }) => [id, true]),
+              ),
+            })),
+        }}
         {...(column.resizable !== false && {
           width: {
             value: menuLayout.width,
             onChange: (width) => setWidth(columnId, width),
-            onReset: () => resetWidth(columnId),
+            onReset: columnSizing[columnId] === undefined ? undefined : () => resetWidth(columnId),
           },
         })}
       />
@@ -1151,25 +1454,34 @@ export function GridCore<TData extends RowData>({
       ref={scrollRef}
       className={rootClasses}
       style={{
-        height: `${DEFAULT_HEIGHT}px`,
+        height: typeof height === "number" ? `${height}px` : height,
         overflow: "auto",
         // The container has the pointer during a column drag, and so sets the cursor.
         ...(columnDrag.drag ? { cursor: "grabbing" } : {}),
       }}
       onKeyDown={handleKeyDown}
+      onPaste={handlePaste}
       onBlur={handleBlur}
     >
       <table
         className="gridly-table"
         role="grid"
+        aria-label={ariaLabel}
+        aria-labelledby={ariaLabelledBy}
         aria-multiselectable="true"
         style={{ tableLayout: "fixed", width: "100%", minWidth: layout.totalWidth }}
         aria-rowcount={headerRowCount + (showEmptyRow ? 1 : displayedRows.length)}
+        aria-colcount={mountedColumns !== null ? columnIds.length : undefined}
       >
         <colgroup>
-          {layout.columns.map((column) => (
-            <col key={column.id} style={column.stretch ? undefined : { width: column.width }} />
-          ))}
+          {(mountedColumns ?? allColumnSlots).map((slot) => {
+            if (slot.kind === "gap") return <col key={slot.key} style={{ width: slot.width }} />;
+            const column = layout.columns[slot.index];
+            if (!column) return null;
+            return (
+              <col key={column.id} style={column.stretch ? undefined : { width: column.width }} />
+            );
+          })}
         </colgroup>
         <thead ref={headerRef} className="gridly-header">
           {table.getHeaderGroups().map((group, groupIndex) => (
@@ -1179,7 +1491,19 @@ export function GridCore<TData extends RowData>({
               aria-rowindex={groupIndex + 1}
               className="gridly-header-row"
             >
-              {group.headers.map((header) => {
+              {(mountedColumns ?? allColumnSlots).map((slot) => {
+                if (slot.kind === "gap") {
+                  return (
+                    <th
+                      key={slot.key}
+                      className="gridly-spacer"
+                      aria-hidden="true"
+                      style={{ padding: 0 }}
+                    />
+                  );
+                }
+                const header = group.headers[slot.index];
+                if (!header) return null;
                 const columnId = header.column.id;
                 const column = columns.find((entry) => entry.id === columnId);
                 const sortable = column?.sortable !== false;
@@ -1190,6 +1514,7 @@ export function GridCore<TData extends RowData>({
                   resizable ||
                   reorderable ||
                   column?.pinnable !== false ||
+                  column?.hideable !== false ||
                   column?.filterable;
                 const headerLayout = layout.columns.find((entry) => entry.id === columnId);
                 return (
@@ -1199,6 +1524,7 @@ export function GridCore<TData extends RowData>({
                     header={column?.header}
                     icon={column?.icon}
                     layout={headerLayout}
+                    columnIndex={mountedColumns !== null ? slot.index : undefined}
                     sorted={header.column.getIsSorted()}
                     filtered={columnFilters.some(({ id }) => id === columnId)}
                     onSort={sortable ? () => header.column.toggleSorting() : undefined}
@@ -1208,6 +1534,15 @@ export function GridCore<TData extends RowData>({
                         : undefined
                     }
                     menuOpen={menuColumnId === columnId}
+                    onUnpin={
+                      column?.pinnable !== false
+                        ? () => {
+                            // The pin goes away; the menu button stays, and can pin again.
+                            menuButton(columnId)?.focus({ preventScroll: true });
+                            setColumnPinning((pinning) => pinColumn(pinning, columnId, null));
+                          }
+                        : undefined
+                    }
                     viewHeight={viewHeight}
                     pinShadow={hasScrollingColumn && headerLayout?.pinEdge === true}
                     resizing={resizingColumnId === columnId}
@@ -1255,7 +1590,11 @@ export function GridCore<TData extends RowData>({
         <tbody ref={bodyRef}>
           {showEmptyRow ? (
             <tr role="row" aria-rowindex={headerRowCount + 1} className="gridly-empty-row">
-              <td role="gridcell" className="gridly-empty-cell" colSpan={columnIds.length}>
+              <td
+                role="gridcell"
+                className="gridly-empty-cell"
+                colSpan={(mountedColumns ?? allColumnSlots).length}
+              >
                 {EMPTY_MESSAGE}
               </td>
             </tr>
@@ -1275,14 +1614,33 @@ export function GridCore<TData extends RowData>({
                 aria-rowindex={headerRowCount + virtualItem.index + 1}
                 className="gridly-row"
               >
-                {columnIds.map((columnId, columnIndex) => {
-                  const cell = row.getAllCellsByColumnId()[columnId];
+                {(mountedColumns ?? allColumnSlots).map((slot) => {
+                  if (slot.kind === "gap") {
+                    return (
+                      <td
+                        key={slot.key}
+                        className="gridly-spacer"
+                        aria-hidden="true"
+                        style={{ padding: 0 }}
+                      />
+                    );
+                  }
+                  const columnIndex = slot.index;
+                  const columnId = columnIds[columnIndex];
+                  const cell =
+                    columnId === undefined ? undefined : row.getAllCellsByColumnId()[columnId];
                   if (!cell) return null;
                   const cellLayout = layout.columns[columnIndex];
                   const pinned = cellLayout?.pinned ?? undefined;
+                  // What a message of this cell must stay clear of when it scrolls sideways.
+                  const messageInset = pinned ? null : layout.pinnedWidth;
                   const pinProps = {
                     "data-pinned": pinned,
                     "data-pin-edge": cellLayout?.pinEdge ? pinned : undefined,
+                    // Columns left out of the DOM make the position in the row useless as an index.
+                    ...(mountedColumns !== null
+                      ? { "data-column-index": columnIndex, "aria-colindex": columnIndex + 1 }
+                      : {}),
                   };
                   const column = columns.find((entry) => entry.id === cell.column.id);
                   const rowData = row.original as TData;
@@ -1310,8 +1668,8 @@ export function GridCore<TData extends RowData>({
                       style: {
                         position: "relative",
                         ...pinStyle(cellLayout),
-                        // Above the next rows, so a validation message stays readable.
-                        zIndex: pinned ? 2 : 0,
+                        // Above the pinned cells of the next rows, so its message is readable.
+                        ...(pinned ? { zIndex: 3 } : {}),
                         height: editingHeight,
                         boxSizing: "border-box",
                         overflow: "visible",
@@ -1321,44 +1679,74 @@ export function GridCore<TData extends RowData>({
                     if (column?.renderEditor) {
                       return (
                         <td key={cell.id} {...editingProps} data-gridly-editor="">
-                          <div
-                            className="gridly-editor-form"
-                            data-gridly-editor=""
-                            style={EDITOR_STYLE}
-                            onKeyDown={(event) => event.stopPropagation()}
-                          >
-                            {column.renderEditor({
-                              value: initial,
-                              row: rowData,
-                              rowId: row.id,
-                              columnId: cell.column.id,
-                              column,
-                              error: editorError,
-                              commit: (value) =>
-                                commitCustomEditor(
-                                  { rowId: row.id, columnId: cell.column.id },
-                                  value,
-                                ),
-                              cancel: closeEditor,
-                            })}
-                            {editorError !== null ? <EditorError message={editorError} /> : null}
-                          </div>
+                          <MessageInset value={messageInset}>
+                            <div
+                              className="gridly-editor-form"
+                              data-gridly-editor=""
+                              style={EDITOR_STYLE}
+                              onKeyDown={(event) => event.stopPropagation()}
+                            >
+                              {column.renderEditor({
+                                value: initial,
+                                row: rowData,
+                                rowId: row.id,
+                                columnId: cell.column.id,
+                                column,
+                                error: editorError,
+                                commit: (value) =>
+                                  commitCustomEditor(
+                                    { rowId: row.id, columnId: cell.column.id },
+                                    value,
+                                  ),
+                                cancel: closeEditor,
+                              })}
+                              {editorError !== null ? <EditorError message={editorError} /> : null}
+                            </div>
+                          </MessageInset>
                         </td>
                       );
                     }
                     const kindValue = policy.kindValue(row.id, cell.column.id, initial);
+                    const kind = cellKind(column, kindValue);
+                    if (kind === "select" || kind === "checkbox") {
+                      const choiceProps = {
+                        initial,
+                        prepare: (value: unknown) => prepareCellValue(column, kindValue, value),
+                        commitOnBlur: formState !== undefined,
+                        onCommit: (value: unknown) =>
+                          commitEditor({ rowId: row.id, columnId: cell.column.id }, value),
+                        onCancel: closeEditor,
+                      };
+                      return (
+                        <td key={cell.id} {...editingProps}>
+                          <MessageInset value={messageInset}>
+                            {kind === "select" ? (
+                              <SelectEditor
+                                {...choiceProps}
+                                options={normalizeOptions(column?.options)}
+                              />
+                            ) : (
+                              <CheckboxEditor {...choiceProps} />
+                            )}
+                          </MessageInset>
+                        </td>
+                      );
+                    }
                     return (
                       <td key={cell.id} {...editingProps}>
-                        <EditorCell
-                          initial={initial}
-                          kind={cellKind(column, kindValue)}
-                          prepare={(raw) => prepareCellValue(column, kindValue, raw, "editor")}
-                          commitOnBlur={formState !== undefined}
-                          onCommit={(value) =>
-                            commitEditor({ rowId: row.id, columnId: cell.column.id }, value)
-                          }
-                          onCancel={closeEditor}
-                        />
+                        <MessageInset value={messageInset}>
+                          <EditorCell
+                            initial={initial}
+                            kind={kind}
+                            prepare={(raw) => prepareCellValue(column, kindValue, raw, "editor")}
+                            commitOnBlur={formState !== undefined}
+                            replace={editorReplaces}
+                            onCommit={(value) =>
+                              commitEditor({ rowId: row.id, columnId: cell.column.id }, value)
+                            }
+                            onCancel={closeEditor}
+                          />
+                        </MessageInset>
                       </td>
                     );
                   }
@@ -1393,7 +1781,7 @@ export function GridCore<TData extends RowData>({
                         isActive,
                         isSelected,
                       })
-                    : (cell.getValue() as ReactNode);
+                    : builtInContent(column, cell.getValue());
                   const address = { rowId: row.id, columnId: cell.column.id };
                   const hasFillHandle =
                     fillSource !== null &&
@@ -1410,11 +1798,11 @@ export function GridCore<TData extends RowData>({
                         ...CELL_STYLE,
                         // The fill handle and the error message are positioned against their cell.
                         ...(hasFillHandle || errorId !== undefined ? { position: "relative" } : {}),
-                        // Above the next rows, so the error message stays readable.
-                        ...(errorId !== undefined
-                          ? { overflow: "visible", zIndex: pinned ? 2 : 1 }
-                          : {}),
                         ...pinStyle(cellLayout),
+                        // Above the pinned cells of the next rows, so its message is readable.
+                        ...(errorId !== undefined
+                          ? { overflow: "visible", ...(pinned ? { zIndex: 3 } : {}) }
+                          : {}),
                       }}
                       tabIndex={sameCell(tabStop, address) ? 0 : -1}
                       aria-current={isActive ? "true" : undefined}
@@ -1430,12 +1818,24 @@ export function GridCore<TData extends RowData>({
                         activateFromPointer(event, address);
                       }}
                       onMouseEnter={cell.getSelectionExtendHandler()}
-                      onClick={(event) => activateFromPointer(event, address)}
+                      onPointerDown={(event) => touch.start(event, address)}
+                      onClick={(event) => {
+                        activateFromPointer(event, address);
+                        if (touch.takeEditRequest(event.timeStamp) && !toggleCheckbox(address)) {
+                          openEditor(address);
+                        }
+                      }}
                       onDoubleClick={() => openEditor(address)}
+                      onContextMenu={(event) => {
+                        // A long press that starts a selection must not open a menu.
+                        if (touch.isSelecting()) event.preventDefault();
+                      }}
                     >
                       {content}
                       {errorId !== undefined ? (
-                        <CellError id={errorId} message={cellError ?? ""} />
+                        <MessageInset value={messageInset}>
+                          <CellError id={errorId} message={cellError ?? ""} />
+                        </MessageInset>
                       ) : null}
                       {hasFillHandle ? (
                         <span

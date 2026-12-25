@@ -1,0 +1,17 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Float an idea before it becomes a feature request. Please look at the [roadmap](https://github.com/nghia2742/gridly/blob/main/docs/ROADMAP.md) and the [known limitations](https://github.com/nghia2742/gridly#known-limitations) first.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you are building, and what stops you today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: How it could work, for example the column option or prop you have in mind.

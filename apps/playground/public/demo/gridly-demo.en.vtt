@@ -1,0 +1,139 @@
+WEBVTT
+
+00:00:00.900 --> 00:00:04.550
+This is Gridly: the editable data grid for React.
+
+00:00:04.600 --> 00:00:09.582
+It's built for editing, with validation at the core, and a full table around it.
+
+00:00:10.400 --> 00:00:14.401
+Ten thousand rows, and fewer than thirty of them are in the page.
+
+00:00:16.500 --> 00:00:18.232
+Click a header to sort.
+
+00:00:20.500 --> 00:00:22.670
+Open its menu to filter.
+
+00:00:25.700 --> 00:00:27.943
+It searches all ten thousand.
+
+00:00:28.400 --> 00:00:30.010
+Resize a column.
+
+00:00:31.100 --> 00:00:32.310
+Move it.
+
+00:00:33.600 --> 00:00:36.198
+Pin it, so it stays put while you scroll.
+
+00:00:37.800 --> 00:00:40.325
+Hide it, and bring it back when you need it.
+
+00:00:45.200 --> 00:00:48.950
+With 120 columns, only the visible ones are drawn.
+
+00:00:49.000 --> 00:00:51.386
+And Gridly can do so much more.
+
+00:00:52.500 --> 00:00:54.765
+Copy a block from a spreadsheet.
+
+00:00:57.000 --> 00:00:58.796
+Paste it into Gridly.
+
+00:01:01.500 --> 00:01:03.539
+Twelve cells, no errors.
+
+00:01:04.800 --> 00:01:07.205
+But what if you paste invalid data?
+
+00:01:08.500 --> 00:01:11.626
+Here's the same copy, with two bad values.
+
+00:01:13.300 --> 00:01:14.821
+Paste it anyway.
+
+00:01:17.800 --> 00:01:21.610
+Gridly keeps every value, and lists the two errors it found.
+
+00:01:22.700 --> 00:01:27.260
+Click an error, and you land on the cell. Fix it, and the error is gone.
+
+00:01:28.800 --> 00:01:30.658
+Then fix the next one.
+
+00:01:34.500 --> 00:01:40.058
+Async validation runs too. This email is already taken, so the cell says so.
+
+00:01:41.800 --> 00:01:44.431
+Pick another one, and the check passes.
+
+00:01:46.400 --> 00:01:47.796
+Save once.
+
+00:01:48.800 --> 00:01:51.714
+Even errors from the server land on the cell.
+
+00:01:53.000 --> 00:01:54.958
+Fix it, and save again.
+
+00:01:56.800 --> 00:01:58.950
+Every change, in one call.
+
+00:01:59.000 --> 00:02:00.843
+To edit, just type.
+
+00:02:02.700 --> 00:02:05.636
+Select and checkbox editors are built in.
+
+00:02:11.400 --> 00:02:15.555
+Or bring your own editor, like this status menu, or a date picker.
+
+00:02:21.000 --> 00:02:25.853
+Every edit is validated, so a score of 140 never gets in.
+
+00:02:28.400 --> 00:02:30.778
+Select a range, and copy it.
+
+00:02:32.600 --> 00:02:34.496
+Drag the corner to fill.
+
+00:02:36.900 --> 00:02:40.926
+The whole fill is one step to undo, and one step to redo.
+
+00:02:46.300 --> 00:02:48.215
+Export to CSV.
+
+00:02:48.600 --> 00:02:52.220
+Import it back, and Gridly explains every bad row.
+
+00:02:52.800 --> 00:02:54.774
+Fix the file, and it's in.
+
+00:02:56.400 --> 00:02:57.537
+Light.
+
+00:02:58.300 --> 00:02:59.455
+Dark.
+
+00:03:00.800 --> 00:03:02.305
+Your own colors.
+
+00:03:03.200 --> 00:03:05.125
+Or your shadcn theme.
+
+00:03:06.400 --> 00:03:11.831
+One typed component: your data, your columns, and one callback with every change.
+
+00:03:12.400 --> 00:03:18.352
+In the playground, switch on what you need, and take the code with you. Or open it in StackBlitz.
+
+00:03:20.600 --> 00:03:23.715
+Move, select and edit, all from the keyboard.
+
+00:03:26.200 --> 00:03:28.187
+And your app can own the state.
+
+00:03:28.900 --> 00:03:35.686
+Gridly. Free, open source, and MIT licensed. Install it from npm, and try it today.

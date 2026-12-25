@@ -27,6 +27,7 @@ The playground demonstrates the library; it is not the library itself. The archi
 | Library styling | CSS variables + semantic class names | Must not require Tailwind |
 | UI primitives | Optional, internal to playground | Do not make shadcn/ui a consumer requirement |
 | Icons | lucide-react, where needed | Avoid making icons mandatory in the core API |
+| Docs code samples | Shiki 4.7.0 with its Dracula theme (comment colour lightened for contrast), playground only | Samples are highlighted in server components (`components/docs/highlight.ts`), so Shiki is not in the JavaScript a page starts with; a sample that changes in the browser (`LiveCodeBlock`) loads it with `import()` when it appears |
 
 ## Grid and data
 
@@ -34,7 +35,7 @@ The playground demonstrates the library; it is not the library itself. The archi
 |---|---|---|
 | Table model | TanStack Table V9, subject to verification | Row/column models and supported table features |
 | Virtualization | TanStack Virtual, subject to compatibility verification | Visible row rendering |
-| Validation | Zod 4.6.7 | Runtime validation of cell values (editor layer; core independent) |
+| Validation | Built-in checks; optional Zod peer (`^3.25.0 || ^4`; 4.6.7 in the repo) | Editor-layer validation of cell values (core independent). A column `schema` is any `safeParse`-shaped validator; Zod is needed only when the app passes a Zod schema |
 | Form handling | React Hook Form 7.94.0 (peer React ^16.8 \|\| ^17 \|\| ^18 \|\| ^19) | Active cell editing session only |
 | App-specific state | No global store by default | Add a store only when a concrete state domain requires it |
 | Data operations | Gridly core | Updates, batch operations and transactions |
@@ -97,7 +98,7 @@ From official docs; supersede V8-shaped assumptions:
 | Vitest 5.1.2 | Unit tests (jsdom environment for DOM tests) |
 | React Testing Library 16.3.3 | React integration tests (peer React ^18 OR ^19, React 19.3.1 OK) |
 | jsdom 31.3.0 | DOM test environment (vitest peer any) |
-| Playwright 1.61.0 (`@playwright/test`, Chromium) | Browser-level user flows and consumer integration |
+| Playwright 1.61.0 (`@playwright/test`; Chromium, Firefox, WebKit) | Browser-level user flows and consumer integration |
 | React Profiler / browser performance tools | Rendering and interaction profiling |
 
 ## Build and distribution

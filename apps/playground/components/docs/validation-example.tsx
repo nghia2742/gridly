@@ -10,7 +10,6 @@ import {
   type GridSubmitOutcome,
   type GridSubmitResult,
 } from "@niano/gridly";
-import { CodeBlock } from "@/components/docs/code-block";
 import { LineIcon } from "@/components/line-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -38,9 +37,8 @@ export interface ValidationExampleProps<TData extends object> {
   initialData: TData[];
   columns: GridColumnDef<TData>[];
   getRowId: (row: TData) => string;
-  /** The column code the grid runs. */
-  code: string;
-  codeTitle: string;
+  /** The column code the grid runs, highlighted on the server. */
+  code: ReactNode;
   /** Adds a Save button that submits the form to this handler. */
   onSubmit?: (
     submission: GridSubmission<TData>,
@@ -48,6 +46,12 @@ export interface ValidationExampleProps<TData extends object> {
   /** Shown between the grid and the code, such as text to paste. */
   children?: ReactNode;
 }
+
+/**
+ * Just tall enough for the header and a few rows, plus room under the last one
+ * for an editor's error message. Sized for 44px rows, as on touch screens.
+ */
+const gridHeight = (rows: number) => 44 * (rows + 1) + 28;
 
 /** One validation rule at work: a small form grid, its current errors and its code. */
 export function ValidationExample<TData extends object>({
@@ -57,7 +61,6 @@ export function ValidationExample<TData extends object>({
   columns,
   getRowId,
   code,
-  codeTitle,
   onSubmit,
   children,
 }: ValidationExampleProps<TData>) {
@@ -102,7 +105,12 @@ export function ValidationExample<TData extends object>({
         <strong>Try this:</strong> {hint}
       </p>
       <div data-ui className="site-ui-fragment min-w-0 bg-background p-2">
-        <Grid<TData> {...form.gridProps} className="demo-grid" />
+        <Grid<TData>
+          {...form.gridProps}
+          aria-label={`${label} grid`}
+          className="demo-grid"
+          height={gridHeight(initialData.length)}
+        />
       </div>
       {children}
       <div className="flex flex-wrap items-start gap-2">
@@ -146,7 +154,7 @@ export function ValidationExample<TData extends object>({
           </Button>
         ) : null}
       </div>
-      <CodeBlock title={codeTitle} code={code} />
+      {code}
     </div>
   );
 }

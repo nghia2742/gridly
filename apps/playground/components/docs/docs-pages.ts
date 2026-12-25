@@ -25,15 +25,19 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         label: "Getting started",
         icon: "book",
         sections: [
-          { id: "try-it", title: "Try it", keywords: "demo example" },
-          { id: "installation", title: "Installation", keywords: "install pnpm setup package" },
+          { id: "try-it", title: "Try it", keywords: "demo example edit fill paste undo" },
           {
             id: "render-your-first-grid",
             title: "Render your first grid",
-            keywords: "quick start data columns getRowId onSubmit next.js use client",
+            keywords:
+              "quick start install installation npm pnpm yarn bun setup package data columns getRowId onSubmit next.js use client",
           },
-          { id: "current-limits", title: "Current limits", keywords: "height async dark hide" },
-          { id: "next-steps", title: "Next steps" },
+          { id: "next-steps", title: "What do you need to do?", keywords: "next steps guides" },
+          {
+            id: "current-limits",
+            title: "Current limits",
+            keywords: "height virtual clipboard touch date editor formula grouping version",
+          },
         ],
       },
     ],
@@ -41,6 +45,22 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
   {
     title: "Cells",
     pages: [
+      {
+        href: "/docs/cell-types",
+        label: "Cell types",
+        icon: "types",
+        sections: [
+          { id: "the-types", title: "The types", keywords: "text number select checkbox gallery" },
+          { id: "try-it", title: "Try it", keywords: "demo example stored value" },
+          { id: "choose-a-type", title: "Choose a type", keywords: "editor column infer" },
+          { id: "compare", title: "Compare", keywords: "paste cut csv import stored value" },
+          {
+            id: "need-another-cell-type",
+            title: "Need another cell type?",
+            keywords: "request issue custom renderEditor",
+          },
+        ],
+      },
       {
         href: "/docs/editing",
         label: "Editing & validation",
@@ -50,7 +70,7 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
           {
             id: "column-editors",
             title: "Column editors",
-            keywords: "editable text number F2 double-click",
+            keywords: "editable text number select checkbox F2 double-click typing touch",
           },
           {
             id: "validation-order",
@@ -101,6 +121,22 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         ],
       },
       {
+        href: "/docs/choice-editors",
+        label: "Select & checkbox",
+        icon: "checkbox",
+        sections: [
+          { id: "try-it", title: "Try it", keywords: "demo example" },
+          { id: "columns", title: "Columns", keywords: "editor select checkbox options label value" },
+          { id: "keys", title: "Keys", keywords: "space toggle enter escape tab f2" },
+          { id: "validation", title: "Validation", keywords: "option required empty boolean" },
+          {
+            id: "paste-cut-and-fill",
+            title: "Paste, cut and fill",
+            keywords: "clipboard csv true false yes no label",
+          },
+        ],
+      },
+      {
         href: "/docs/selection-clipboard",
         label: "Selection & clipboard",
         icon: "select",
@@ -109,7 +145,7 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
           {
             id: "active-cell-and-selection",
             title: "Active cell and selection",
-            keywords: "focus range shift ctrl click drag",
+            keywords: "focus range shift ctrl click drag touch tap long press",
           },
           {
             id: "copy-cut-and-paste",
@@ -153,7 +189,12 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
           {
             id: "custom-editor-lifecycle",
             title: "Custom editor lifecycle",
-            keywords: "renderEditor commit cancel select date checkbox",
+            keywords: "renderEditor commit cancel",
+          },
+          {
+            id: "example-a-date-editor",
+            title: "Example: a date editor",
+            keywords: "date picker calendar input renderEditor",
           },
         ],
       },
@@ -168,7 +209,7 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         icon: "columns",
         sections: [
           { id: "try-it", title: "Try it", keywords: "demo example" },
-          { id: "column-menu", title: "Column menu", keywords: "dots settings options" },
+          { id: "column-menu", title: "Column menu", keywords: "dots settings options icon" },
           {
             id: "widths",
             title: "Widths",
@@ -176,6 +217,16 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
           },
           { id: "pinning", title: "Pinning", keywords: "freeze sticky columnPinning left right" },
           { id: "order", title: "Order", keywords: "reorder move drag columnOrder" },
+          {
+            id: "hiding",
+            title: "Hiding",
+            keywords: "hide show columnVisibility hideable checklist",
+          },
+          {
+            id: "wide-grids",
+            title: "Wide grids",
+            keywords: "column virtualization columnVirtualization columnOverscan aria-colcount many columns",
+          },
           {
             id: "keep-the-layout-in-your-app",
             title: "Keep the layout in your app",
@@ -210,6 +261,11 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
             title: "Export and import helpers",
             keywords: "exportCsv importCsv file",
           },
+          {
+            id: "typed-import",
+            title: "Typed import",
+            keywords: "csvParsers parsers number boolean date convert",
+          },
         ],
       },
     ],
@@ -220,7 +276,7 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
       {
         href: "/docs/bulk-edit",
         label: "Build a bulk-edit table",
-        icon: "form",
+        icon: "steps",
         sections: [
           { id: "try-it", title: "Try it", keywords: "demo example" },
           {
@@ -245,6 +301,11 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
             keywords: "validateAsync unique",
           },
           {
+            id: "undo-and-redo-buttons",
+            title: "Undo and redo buttons",
+            keywords: "form.undo form.redo canUndo canRedo toolbar history",
+          },
+          {
             id: "large-pastes",
             title: "Large pastes",
             keywords: "performance 10,000 rows speed",
@@ -261,6 +322,11 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
             id: "the-short-way",
             title: "The short way",
             keywords: "onSubmit actions renderActions editable read-only",
+          },
+          {
+            id: "replace-the-bar",
+            title: "Replace the bar",
+            keywords: "renderActions toolbar buttons custom save discard undo",
           },
           {
             id: "set-up-a-form",
@@ -305,7 +371,7 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
       {
         href: "/docs/async-validation",
         label: "Async validation",
-        icon: "check",
+        icon: "pending",
         sections: [
           { id: "try-it", title: "Try it", keywords: "demo example" },
           {
@@ -331,6 +397,46 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
   {
     title: "Your app",
     pages: [
+      {
+        href: "/docs/sizing",
+        label: "Size & scrolling",
+        icon: "rows",
+        sections: [
+          { id: "try-it", title: "Try it", keywords: "demo example" },
+          { id: "height", title: "Height", keywords: "height vh percent container 400" },
+          {
+            id: "rows",
+            title: "Rows",
+            keywords: "virtualization overscan rowHeight 10,000 performance",
+          },
+          { id: "server-rendering", title: "Server rendering", keywords: "ssr hydration next.js" },
+        ],
+      },
+      {
+        href: "/docs/accessibility",
+        label: "Touch & accessibility",
+        icon: "person",
+        sections: [
+          { id: "try-it", title: "Try it", keywords: "demo example" },
+          {
+            id: "name-the-grid",
+            title: "Name the grid",
+            keywords: "aria-label aria-labelledby screen reader",
+          },
+          {
+            id: "what-screen-readers-get",
+            title: "What screen readers get",
+            keywords: "aria role grid rowcount colcount invalid busy",
+          },
+          { id: "touch", title: "Touch", keywords: "tap long press swipe mobile phone tablet" },
+          {
+            id: "input-methods",
+            title: "Input methods",
+            keywords: "ime composition vietnamese telex japanese chinese",
+          },
+          { id: "what-is-not-tested", title: "What is not tested", keywords: "limits devices" },
+        ],
+      },
       {
         href: "/docs/controlled-state",
         label: "Controlled state",
@@ -359,6 +465,11 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
             keywords: "dark light mode theme prefers-color-scheme night toggle",
           },
           {
+            id: "shadcn-ui",
+            title: "Use with shadcn/ui",
+            keywords: "shadcn tailwind design tokens css background primary",
+          },
+          {
             id: "selected-tokens",
             title: "Selected tokens",
             keywords: "variables color custom properties",
@@ -371,12 +482,53 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
     title: "Reference",
     pages: [
       {
+        href: "/docs/compare",
+        label: "Compare with other grids",
+        icon: "select",
+        sections: [
+          {
+            id: "when-to-pick-another",
+            title: "When to pick another library",
+            keywords: "choose alternative",
+          },
+          {
+            id: "at-a-glance",
+            title: "At a glance",
+            keywords: "tanstack table ag grid react-datasheet-grid alternatives licence license",
+          },
+          {
+            id: "where-gridly-is-weaker-today",
+            title: "Where Gridly is weaker today",
+            keywords: "limitations drawbacks",
+          },
+          { id: "how-this-was-checked", title: "How this was checked", keywords: "sources date" },
+          { id: "sources", title: "Sources" },
+        ],
+      },
+      {
+        href: "/docs/performance",
+        label: "Performance",
+        icon: "score",
+        sections: [
+          {
+            id: "at-a-glance",
+            title: "At a glance",
+            keywords: "10,000 rows virtualization paste sort edit columns speed chart",
+          },
+          {
+            id: "good-to-know",
+            title: "Good to know",
+            keywords: "benchmark report limits slow large paste measure",
+          },
+        ],
+      },
+      {
         href: "/docs/keyboard",
         label: "Keyboard shortcuts",
         icon: "keyboard",
         sections: [
           { id: "move-and-select", title: "Move and select", keywords: "arrow tab enter shift" },
-          { id: "edit", title: "Edit", keywords: "F2 enter escape" },
+          { id: "edit", title: "Edit", keywords: "F2 enter escape space checkbox typing" },
           {
             id: "clipboard-and-history",
             title: "Clipboard and history",
@@ -399,7 +551,7 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
           {
             id: "props",
             title: "Grid props",
-            keywords: "data columns getRowId className overscan rowHeight onSubmit actions",
+            keywords: "data columns getRowId className overscan columnVirtualization columnOverscan rowHeight onSubmit actions",
           },
           {
             id: "columns",
@@ -412,13 +564,18 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
             keywords: "GridCellContext GridEditorContext",
           },
           { id: "state-types", title: "State types", keywords: "GridSortingState CellAddress" },
-          { id: "csv", title: "CSV helpers", keywords: "exportCsv importCsv" },
+          { id: "csv", title: "CSV helpers", keywords: "exportCsv importCsv csvParsers columnVisibility" },
           {
             id: "forms",
             title: "Forms",
             keywords: "useGridForm GridErrorList GridForm submit validateAsync",
           },
           { id: "exports", title: "Exported types", keywords: "typescript" },
+          {
+            id: "core",
+            title: "Core package",
+            keywords: "gridly-core headless parseTsv parseCsv TransactionHistory applyBatch",
+          },
           { id: "styling", title: "Styling", keywords: "class token css variable" },
         ],
       },

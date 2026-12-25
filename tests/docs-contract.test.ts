@@ -29,6 +29,11 @@ describe("documentation contract", () => {
     expect(missing).toEqual([]);
   });
 
+  // npmjs.com shows these files, where a path relative to the repository leads nowhere.
+  it.each(["react", "core", "themes"])("the npm README of %s has no relative links", (name) => {
+    expect(relativeLinks(`packages/${name}/README.md`)).toEqual([]);
+  });
+
   it("README names the React version the packages declare as peers", () => {
     const peers = JSON.parse(read("packages/react/package.json")).peerDependencies;
     const readme = read("README.md");
@@ -50,8 +55,13 @@ describe("documentation contract", () => {
     );
   });
 
-  it("README's quick start imports only real entry points", () => {
-    const readme = read("README.md");
+  it.each([
+    "README.md",
+    "packages/react/README.md",
+    "packages/core/README.md",
+    "packages/themes/README.md",
+  ])("%s imports only real entry points", (file) => {
+    const readme = read(file);
     const folders: Record<string, string> = {
       "@niano/gridly": "react",
       "@niano/gridly-core": "core",
@@ -65,8 +75,9 @@ describe("documentation contract", () => {
       if (pkg) expect(folders[pkg], pkg).toBeDefined();
       if (pkg) expect(exportsOf(pkg)).toContain(subpath ? `.${subpath}` : ".");
     }
-    expect(readme).toContain('import "@niano/gridly-themes/styles.css"');
-    expect(exportsOf("@niano/gridly-themes")).toContain("./styles.css");
+    if (file !== "packages/core/README.md") {
+      expect(readme).toContain('import "@niano/gridly-themes/styles.css"');
+    }
   });
 
   it("the changelog has an Unreleased section", () => {
@@ -79,8 +90,15 @@ describe("documentation contract", () => {
     expect(vercel.buildCommand).toMatch(/packages\/\*.*run build.*playground.*build/);
   });
 
-  it("only main and develop deploy to Vercel", () => {
+  it("Vercel builds when it cannot compare with the last deployed commit", () => {
     const vercel = JSON.parse(read("apps/playground/vercel.json"));
-    expect(vercel.git.deploymentEnabled).toEqual({ "**": false, main: true, develop: true });
+    // git exits with 128 for an unknown commit; Vercel builds only on 1 and fails on the rest.
+    expect(vercel.ignoreCommand).toMatch(/^git diff --quiet .* \|\| exit 1$/);
+  });
+
+  it("every branch deploys to Vercel", () => {
+    const vercel = JSON.parse(read("apps/playground/vercel.json"));
+    // Vercel deploys every branch unless `git.deploymentEnabled` turns some off.
+    expect(vercel.git?.deploymentEnabled).toBeUndefined();
   });
 });

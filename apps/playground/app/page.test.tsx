@@ -42,6 +42,22 @@ describe("landing page", () => {
     }
   });
 
+  it("loads the demo video only when it is played, then hands over to the browser's controls", () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+    render(createElement(Home));
+    const video = screen.getByLabelText<HTMLVideoElement>("Gridly demo");
+    expect(video.preload).toBe("none");
+    expect(video.controls).toBe(false);
+    expect(video.querySelector("track")?.getAttribute("kind")).toBe("captions");
+
+    fireEvent.click(screen.getByRole("button", { name: /Play the demo/ }));
+    expect(play).toHaveBeenCalledOnce();
+    expect(video.controls).toBe(true);
+    expect(document.activeElement).toBe(video);
+    expect(screen.queryByRole("button", { name: /Play the demo/ })).toBeNull();
+    play.mockRestore();
+  });
+
   it("lists what Gridly handles, each line linked to its guide", () => {
     render(createElement(Home));
     const checklist = screen.getByRole("complementary", { name: "What Gridly handles" });
@@ -56,20 +72,46 @@ describe("landing page", () => {
     }
   });
 
-  it("shows the verb of the active row in the headline, and keeps it read-only", () => {
-    render(createElement(Home));
-    const cell = screen.getByRole("gridcell", { name: "paste into" });
-    fireEvent.click(cell);
-    expect(headline().textContent).toBe("A React grid you can paste into");
+  it("changes the verb of the headline every few seconds, and holds it under the pointer", () => {
+    vi.useFakeTimers();
+    try {
+      render(createElement(Home));
+      act(() => void vi.advanceTimersByTime(2500));
+      expect(headline().textContent).toBe("A React grid you can fill");
+      // Screen readers keep one heading.
+      expect(screen.getByRole("heading", { name: "A React grid you can edit" })).toBe(headline());
 
-    fireEvent.doubleClick(cell);
-    expect(screen.queryByRole("textbox")).toBeNull();
-    expect(within(headline()).queryByRole("button")).toBeNull();
+      fireEvent.pointerEnter(headline());
+      act(() => void vi.advanceTimersByTime(10_000));
+      expect(headline().textContent).toBe("A React grid you can fill");
+
+      fireEvent.pointerLeave(headline());
+      act(() => void vi.advanceTimersByTime(2500));
+      expect(headline().textContent).toBe("A React grid you can undo");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps the headline still when the reader prefers less motion", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    vi.useFakeTimers();
+    try {
+      render(createElement(Home));
+      act(() => void vi.advanceTimersByTime(10_000));
+      expect(headline().textContent).toBe("A React grid you can edit");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("copies the sheet range and focuses the first price", async () => {
     const writeText = vi.fn(() => Promise.resolve());
-    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    vi.stubGlobal("navigator", {
+      ...navigator,
+      userAgent: navigator.userAgent,
+      clipboard: { writeText },
+    });
     render(createElement(Home));
     fireEvent.click(screen.getByRole("checkbox", { name: "Put a mistake in one price" }));
     await act(async () => {

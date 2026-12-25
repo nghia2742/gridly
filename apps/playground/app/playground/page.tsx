@@ -1,89 +1,36 @@
 import type { Metadata } from "next";
 import { PlaygroundGrid } from "@/components/demos/playground-grid";
-import { Glyph, type GlyphName } from "@/components/glyph";
+import { HowToPlay } from "@/components/playground/how-to-play";
+import { PlayProvider } from "@/components/playground/play-steps";
+// The version "Open in StackBlitz" installs. Imported here, on the server, so only
+// the string reaches the browser.
+import { version as gridlyVersion } from "../../../../packages/react/package.json";
 
 export const metadata: Metadata = {
   title: "Playground",
   description:
-    "Every Gridly feature in one grid you can configure: editing, selection, clipboard, fill, undo, sorting, filtering, pinning, resizing, moving columns, theming, CSV and bulk-edit forms with async validation.",
+    "Every Gridly feature in one grid you can configure: editing, selection, clipboard, fill, undo, sorting, filtering, pinning, resizing, moving and hiding columns, theming, CSV and bulk-edit forms with async validation.",
 };
-
-const features: Array<[GlyphName, string, string]> = [
-  [
-    "edit",
-    "Edit",
-    "Double-click any cell or press F2. Text, number, date, select and checkbox editors.",
-  ],
-  ["select", "Select", "Drag across cells or press Shift+Arrow. The grid scrolls at its edges."],
-  ["clipboard", "Copy, cut, paste", "Ctrl/Cmd+C, X and V, also to and from a spreadsheet."],
-  ["fill", "Fill", "Drag the handle in the corner of the selection."],
-  ["undo", "Undo, redo", "Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z."],
-  ["menu", "Column menu", "Open the dots in a header to sort, filter, pin, move or set a width."],
-  ["resize", "Resize", "Drag the right edge of a header. Double-click it to reset."],
-  ["move", "Move columns", "Drag a header, or use Move left and Move right in its menu."],
-  ["download", "CSV", "Export all rows. Import a file with the same columns to replace them."],
-  ["rows", "Virtual rows", "Up to 10,000 rows in the data, only the visible ones in the DOM."],
-  [
-    "sliders",
-    "Settings",
-    "Switch column features, row height, theme and panels. The link keeps them.",
-  ],
-  [
-    "form",
-    "Form mode",
-    "Paste values with errors: they stay, marked, and the list under the grid finds them.",
-  ],
-  [
-    "check",
-    "Async checks",
-    'In form mode, an email with "taken" in it is refused by the pretend server.',
-  ],
-  [
-    "send",
-    "Save once",
-    "Save changes sends every change at once. Salaries over $500,000 are rejected.",
-  ],
-];
 
 export default function PlaygroundPage() {
   return (
-    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-2 p-2 pt-(--header-height) sm:p-3 sm:pt-(--header-height)">
-      <header className="site-enter flex flex-col gap-3 rounded-lg bg-card p-5 sm:p-8">
-        <h1 className="text-[clamp(2.5rem,5vw,4.5rem)] leading-[0.92] font-bold tracking-[-0.04em]">
+    <div className="playground-page mx-auto flex w-full max-w-[1400px] flex-col gap-2 p-2 pt-(--header-height) sm:p-3 sm:pt-(--header-height)">
+      <header className="site-enter cell-corner flex flex-col gap-2 rounded-lg bg-brand p-5 text-brand-foreground [--cell-opacity:0.14] sm:px-8 sm:py-6">
+        <h1 className="text-[clamp(2.25rem,4vw,3rem)] leading-none font-bold tracking-[-0.04em]">
           Playground
         </h1>
-        <p className="max-w-[62ch] text-[1.0625rem] leading-relaxed text-muted-foreground">
-          One table with every Gridly feature. Switch features on and off, edit it as a form, and
-          copy the code for what you set up.
-        </p>
+        <p className="text-[1.0625rem] leading-relaxed">One table with every Gridly feature.</p>
       </header>
 
-      <section
-        aria-label="Interactive grid"
-        className="site-enter site-enter-delay-1 rounded-lg bg-card p-2 pt-4 sm:p-3 sm:pt-5"
-      >
-        <PlaygroundGrid />
-      </section>
-
-      <section
-        aria-labelledby="features-heading"
-        className="site-enter site-enter-delay-2 flex flex-col gap-5 rounded-lg bg-secondary p-5 sm:p-8"
-      >
-        <h2 id="features-heading" className="text-2xl font-semibold tracking-[-0.03em]">
-          Things to try
-        </h2>
-        <dl className="grid gap-x-8 gap-y-5 text-sm leading-relaxed sm:grid-cols-2 lg:grid-cols-3">
-          {features.map(([glyph, name, description]) => (
-            <div key={name} className="grid grid-cols-[38px_1fr] gap-x-4 gap-y-1">
-              <dt className="contents font-semibold">
-                <Glyph name={glyph} scale={2} className="row-span-2 mt-1" />
-                <span>{name}</span>
-              </dt>
-              <dd className="col-start-2 text-muted-foreground">{description}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
+      <PlayProvider>
+        <section
+          aria-label="Interactive grid"
+          className="site-enter site-enter-delay-1 rounded-lg bg-card p-2 pt-4 sm:p-3 sm:pt-5"
+        >
+          <PlaygroundGrid gridlyVersion={gridlyVersion} />
+        </section>
+        <HowToPlay />
+      </PlayProvider>
     </div>
   );
 }

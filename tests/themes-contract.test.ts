@@ -96,11 +96,19 @@ describe("themes styling contract", () => {
       "gridly-header-cell-pinned",
       "gridly-header-label",
       "gridly-header-state",
+      "gridly-header-pin",
       "gridly-column-menu-button",
       "gridly-column-menu",
       "gridly-column-menu-section",
       "gridly-column-menu-title",
+      "gridly-column-menu-controls",
+      "gridly-column-menu-value",
       "gridly-column-menu-item",
+      "gridly-column-menu-field",
+      "gridly-column-menu-group",
+      "gridly-column-menu-header",
+      "gridly-column-menu-columns",
+      "gridly-column-menu-check",
       "gridly-resize-handle",
       "gridly-header-icon",
       "gridly-resize-guide",
@@ -133,6 +141,9 @@ describe("themes styling contract", () => {
       "gridly-cell-editing",
       "gridly-editor-form",
       "gridly-editor-input",
+      "gridly-editor-select",
+      "gridly-editor-checkbox",
+      "gridly-checkbox",
       "gridly-editor-error",
       "gridly-clipboard-error",
       "gridly-spacer",
@@ -157,6 +168,27 @@ describe("themes styling contract", () => {
     expect(tokens.size).toBeGreaterThan(0);
     for (const token of tokens) {
       expect(apiDocs, `API docs do not document ${token}`).toContain(token);
+    }
+  });
+
+  it("maps every color token to shadcn/ui tokens, for the root and for a .dark wrapper", () => {
+    const shadcn = readFileSync(
+      join(process.cwd(), "packages", "themes", "src", "shadcn.css"),
+      "utf8",
+    ).replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(shadcn).not.toMatch(/@import|@tailwind|@theme|!important/);
+    const block = (selector: string) => {
+      const start = shadcn.indexOf(`${selector} {`);
+      expect(start, selector).toBeGreaterThanOrEqual(0);
+      return tokensIn(shadcn.slice(start, shadcn.indexOf("}", start)));
+    };
+    const shared = block(":not(gridly-none):where(:root, .dark)");
+    const colors = [...new Set(tokensIn(styles))]
+      .filter((token) => token.includes("-color"))
+      .sort();
+    for (const mode of [":root:not(.dark)", ".dark"]) {
+      const mapped = [...shared, ...block(`:not(gridly-none):where(${mode})`)];
+      expect(mapped.filter((token) => token.includes("-color")).sort()).toEqual(colors);
     }
   });
 

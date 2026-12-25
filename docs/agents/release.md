@@ -12,6 +12,7 @@ Read this when touching dependencies, package exports, CI, docs for release, def
 - Test the packed artifact in a clean consumer fixture before publishing.
 - Use semantic versioning and maintain a changelog.
 - Never publish from a local development branch or without a successful CI build.
+- Before any release work, read `docs/RELEASE.md` and remind the owner of the open items in its notes for that version, including the new demo video for 0.2.0.
 
 ## Definition of done
 

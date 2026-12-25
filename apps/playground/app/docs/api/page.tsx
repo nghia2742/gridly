@@ -12,10 +12,30 @@ export const metadata: Metadata = {
 const gridProps = [
   ["data", "TData[]", "Consumer-owned rows; Gridly never mutates them."],
   ["columns", "GridColumnDef<TData>[]", "Typed column definitions (required)."],
-  ["getRowId", "(row, index) => string", "Stable row ID. Default: gridly-row-<ingestIndex>."],
+  ["getRowId", "(row, index) => string", "Stable row ID (required). Selection, undo and changes follow it."],
   ["className", "string", "Appended after the semantic gridly-grid root class."],
+  [
+    "aria-label / aria-labelledby",
+    "string",
+    "Accessible name of the grid: a text, or the ID of the element that names it. Without one the grid has no name.",
+  ],
   ["overscan", "number", "Rows rendered above and below the visible window. Default 5."],
+  [
+    "columnVirtualization",
+    "boolean",
+    "Mount only the columns in view and the pinned ones. Default: on from 30 shown columns.",
+  ],
+  [
+    "columnOverscan",
+    "number",
+    "Columns mounted on each side of the visible ones when columns are virtualized. Default 3.",
+  ],
   ["rowHeight", "number", "Estimated row height in px before measurement. Default 35."],
+  [
+    "height",
+    "number | string",
+    `Height of the scroll container: a number is px, a string any CSS length ("60vh", "100%"). Default 400.`,
+  ],
   [
     "onSubmit",
     "(submission) => void | { errors } | Promise<…>",
@@ -91,9 +111,14 @@ const gridProps = [
     "Proposed next order of all columns.",
   ],
   [
-    "form",
-    "GridFormBinding",
-    "Binding from useGridForm; pass it with form.gridProps. Keeps invalid values as cell errors.",
+    "columnVisibility / defaultColumnVisibility",
+    "GridColumnVisibilityState",
+    "Controlled column visibility (false hides) or initial uncontrolled value.",
+  ],
+  [
+    "onColumnVisibilityChange",
+    "(next: GridColumnVisibilityState) => void",
+    "Proposed next visibility.",
   ],
 ];
 
@@ -106,6 +131,7 @@ const columnProps = [
   ["filterable", "boolean", "Offer a filter in the column menu. Default false."],
   ["sortable", "boolean", "Allow sorting from the header and the column menu. Default true."],
   ["pinnable", "boolean", "Allow pinning from the column menu. Default true."],
+  ["hideable", "boolean", "Allow hiding from the column menu. Default true."],
   ["resizable", "boolean", "Allow resizing from the header. Default true."],
   [
     "reorderable",
@@ -114,8 +140,17 @@ const columnProps = [
   ],
   ["width", "number", "Initial width in px. Default 160."],
   ["minWidth / maxWidth", "number", "Limits for resizing in px. Default 60 and unlimited."],
-  ["editor", '"text" | "number"', "Built-in editor kind; inferred from value when omitted."],
-  ["schema", "ZodTypeAny", "Zod schema overriding default validation."],
+  [
+    "editor",
+    '"text" | "number" | "select" | "checkbox"',
+    "Built-in editor kind. When omitted, number for numeric values and text otherwise.",
+  ],
+  [
+    "options",
+    "GridSelectOption[]",
+    "Choices of a select editor: a string, a number, or { value, label }.",
+  ],
+  ["schema", "GridColumnSchema", "Zod schema (3.25+ or 4, or any safeParse-shaped validator) overriding default validation. Install zod yourself to use it."],
   [
     "validate",
     "(value: unknown) => string | null",
@@ -149,6 +184,7 @@ type GridColumnFiltersState = GridColumnFilter[];
 type GridColumnSizingState = Record<string, number>;
 type GridColumnPinningState = { left: string[]; right: string[] };
 type GridColumnOrderState = string[];
+type GridColumnVisibilityState = Record<string, boolean>; // false hides
 
 type GridCellSelectionRange = {
   anchorRowId: string;
@@ -180,14 +216,29 @@ interface GridEditorContext<TData> {
   cancel: () => void;
 }`;
 
-const csvCode = `exportCsv(rows, columns, { includeHeader?: boolean }) : string
+const csvCode = `exportCsv(rows, columns, {
+  includeHeader?: boolean;                      // default true
+  // leaves hidden columns out
+  columnVisibility?: GridColumnVisibilityState;
+  includeHiddenColumns?: boolean;               // default false
+}) : string
 
-importCsv(text, columns, { hasHeaderRow?: boolean }) : {
-  ok: boolean;
-  errors: Array<{ row: number | null; message: string }>;
-  rows: Array<Record<string, string>> | null;
+importCsv(text, columns, {
+  hasHeaderRow?: boolean;
+  // throw to reject a cell
+  parsers?: Record<columnId, (text: string) => unknown>;
+}) : {
+  ok: boolean; // false only for a malformed document
+  errors: Array<{
+    row: number | null;
+    message: string;
+    column?: string;
+  }>;
+  rows: Array<Record<string, unknown>> | null;
   header: string[] | null;
-}`;
+}
+
+csvParsers.number | csvParsers.boolean | csvParsers.isoDate`;
 
 const formCode = `useGridForm<TData>(options: {
   initialData: TData[];
@@ -200,14 +251,19 @@ const formCode = `useGridForm<TData>(options: {
 interface GridForm<TData> {
   data: TData[];
   gridProps: GridFormGridProps<TData>; // spread onto <Grid />
-  changes: GridCellChange[];           // { rowId, columnId, previous, next }
+  changes: GridCellChange[];    // { rowId, columnId, previous, next }
   isDirty: boolean;
-  errors: GridCellError[];             // { rowId, columnId, message, source }
+  errors: GridCellError[];      // { rowId, columnId, message, source }
   submit: () => Promise<GridSubmitOutcome>;
   isSubmitting: boolean;
   pendingCells: CellAddress[];
   isValidating: boolean;
   goToCell: (address: CellAddress) => boolean;
+  // { status: "applied" | "empty" | "conflict" | "unmounted" }
+  undo: () => GridHistoryOutcome;
+  redo: () => GridHistoryOutcome;
+  canUndo: boolean;
+  canRedo: boolean;
   reset: (nextData?: TData[]) => void;
 }
 
@@ -225,8 +281,11 @@ const exportedTypes = [
   "GridColumnMeta",
   "GridColumnOrderState",
   "GridColumnPinningState",
+  "GridColumnSchema",
   "GridColumnSizingState",
+  "GridColumnVisibilityState",
   "GridEditorContext",
+  "GridEditorKind",
   "GridEditorRenderer",
   "GridSort",
   "GridSortingState",
@@ -234,6 +293,7 @@ const exportedTypes = [
   "CsvImportError",
   "CsvImportOptions",
   "CsvImportResult",
+  "CsvParser",
   "GridAsyncCell",
   "GridAsyncValidate",
   "GridCellChange",
@@ -242,11 +302,25 @@ const exportedTypes = [
   "GridForm",
   "GridFormBinding",
   "GridFormGridProps",
+  "GridHistoryOutcome",
+  "GridProps",
+  "GridSelectOption",
   "GridServerError",
   "GridSubmission",
   "GridSubmitOutcome",
   "GridSubmitResult",
   "UseGridFormOptions",
+];
+
+const coreExports = [
+  ["applyBatch, updateCell, updateRowData, updateRowFields", "Immutable updates by row and column ID."],
+  ["TransactionHistory, replayHistory", "Undo and redo of multi-cell transactions."],
+  ["invertTransaction, applyTransaction", "Reverse or replay one transaction."],
+  ["parseTsv, serializeTsv, parseCsv, serializeCsv", "The clipboard and CSV text formats."],
+  ["rangeBounds, rangeAddresses, rangeContains", "The cells of a rectangular range."],
+  ["fillTarget, fillSourceCell", "Which cells a fill covers and copies."],
+  ["diffRows", "The cells that differ between two versions of the rows."],
+  ["cellAddress, isSameCell, resolveRowId", "Row, column and cell identity."],
 ];
 
 const classes = [
@@ -259,16 +333,24 @@ const classes = [
   ["gridly-sort-indicator", "Sort direction mark inside the sort button"],
   ["gridly-empty-row", "Row shown when filters match nothing"],
   ["gridly-empty-cell", "Single cell of the empty row"],
-  ["gridly-filter-input", "Filter and width input in the column menu"],
+  ["gridly-filter-input", "Filter and column search input in the column menu"],
   ["gridly-header-cell-pinned", "Header cell of a pinned column"],
   ["gridly-header-content", "Row with the controls inside a header cell"],
   ["gridly-header-label", "Header text"],
   ["gridly-header-state", "Icon that shows a filtered column"],
+  ["gridly-header-pin", "Pin icon of a pinned column; click it to unpin"],
   ["gridly-column-menu-button", "Button that opens the column menu"],
   ["gridly-column-menu", "Column menu panel"],
-  ["gridly-column-menu-section", "Sort, filter, pin, order or width group in the menu"],
-  ["gridly-column-menu-title", "Title of a menu group"],
+  ["gridly-column-menu-section", "One setting's row in the menu: pin, move or width"],
+  ["gridly-column-menu-title", "Quiet text in the menu, such as the place of the column"],
+  ["gridly-column-menu-controls", "Round buttons at the end of a setting row"],
+  ["gridly-column-menu-value", "Place or width of the column, between two buttons"],
   ["gridly-column-menu-item", "Button in the column menu"],
+  ["gridly-column-menu-field", "Filter or search input with its icon and clear button"],
+  ["gridly-column-menu-group", "Rows that belong together, with a line between groups"],
+  ["gridly-column-menu-header", 'Name and place of the column, or back and "Show all" above the list'],
+  ["gridly-column-menu-columns", "Scrollable list of columns in the column menu"],
+  ["gridly-column-menu-check", "One column's row in that list: a checkbox drawn as an eye"],
   ["gridly-resize-handle", "Drag handle on the edge of a header cell"],
   ["gridly-header-icon", "Icon before the header text (icon on the column)"],
   ["gridly-pin-shadow", "Shadow where columns scroll under a pinned one"],
@@ -284,14 +366,21 @@ const classes = [
   ["gridly-fill-handle", "Fill handle of the selection"],
   ["gridly-cell-editing", "Editing cell modifier"],
   ["gridly-editor-form", "Active editor wrapper"],
-  ["gridly-editor-input", "Default editor input"],
+  ["gridly-editor-input", "Built-in editor input or select"],
+  ["gridly-editor-select", "Select of a select editor"],
+  ["gridly-editor-checkbox", "Checkbox of a checkbox editor"],
+  ["gridly-checkbox", "Box shown for a boolean in a checkbox column"],
   ["gridly-editor-error", "Validation error inside editing cell"],
   ["gridly-clipboard-error", "Alert for a failed copy, cut, paste, fill, undo or redo"],
-  ["gridly-spacer", "Virtualizer spacer row"],
+  ["gridly-spacer", "Virtualizer spacer for rows and columns that are not mounted"],
   ["gridly-cell-changed", "Cell whose value differs from the original in a form"],
   ["gridly-cell-invalid", "Cell with an error in a form"],
   ["gridly-cell-error", "Error message of the active invalid cell"],
   ["gridly-cell-pending", "Cell whose value validateAsync is checking"],
+  ["gridly-form-actions", "Bar with the change count, Discard and Save"],
+  ["gridly-form-summary", "Changed-cell count and last save result in the bar"],
+  ["gridly-form-button", "Discard and Save buttons in the bar"],
+  ["gridly-form-button-primary", "Modifier of the Save button"],
   ["gridly-error-list", "Root of GridErrorList"],
   ["gridly-error-list-summary", "Error count of GridErrorList"],
   ["gridly-error-list-items", "List of errors"],
@@ -366,10 +455,16 @@ export default function ApiReferencePage() {
           </table>
         </div>
         <p>
-          Rows are virtualized: only visible rows plus overscan mount in the DOM. The scroll
-          container keeps its 400px height and accepts a consumer class hook. Controlled and
+          Rows are virtualized: only visible rows plus overscan mount in the DOM. From 30 columns
+          the columns are too (see <Link href="/docs/columns">Columns</Link>). The scroll
+          container is 400px high unless you pass <code>height</code>, and accepts a consumer class hook. Controlled and
           uncontrolled ownership is documented in{" "}
           <Link href="/docs/controlled-state">Controlled state</Link>.
+        </p>
+        <p>
+          The grid is a <code>role=&quot;grid&quot;</code> table. Give it a name with{" "}
+          <code>aria-label</code>, or point <code>aria-labelledby</code> at a visible heading, so a
+          screen reader can tell several grids on a page apart. Gridly sets no default name.
         </p>
       </DocsSection>
 
@@ -422,8 +517,9 @@ export default function ApiReferencePage() {
       <DocsSection title="CSV helpers" id="csv">
         <CodeBlock title="exportCsv / importCsv" code={csvCode} />
         <p>
-          Imported rows stay strings keyed by column field; validation is all-or-nothing and
-          row-indexed. See <Link href="/docs/csv">CSV import &amp; export</Link> for the dialect and
+          Imported rows are keyed by column field. Cells stay strings unless the column has a
+          parser or a number, select or checkbox editor. A wrong field count rejects the file; a
+          cell that cannot be converted keeps its text and is listed in <code>errors</code>. See <Link href="/docs/csv">CSV import &amp; export</Link> for the dialect and
           examples.
         </p>
       </DocsSection>
@@ -449,12 +545,42 @@ export default function ApiReferencePage() {
         </p>
       </DocsSection>
 
+      <DocsSection title="Core package" id="core">
+        <p>
+          <code>@niano/gridly-core</code> is the logic under the grid, without React or browser APIs.
+          It is installed with <code>@niano/gridly</code>. You do not need it to use the grid; use it
+          to work with rows on a server or in a script. The main exports:
+        </p>
+        <div className="table-scroll table-stack">
+          <table>
+            <thead>
+              <tr>
+                <th>Exports</th>
+                <th>Purpose</th>
+              </tr>
+            </thead>
+            <tbody>
+              {coreExports.map(([names, purpose]) => (
+                <tr key={names}>
+                  <td>
+                    <code>{names}</code>
+                  </td>
+                  <td>{purpose}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </DocsSection>
+
       <DocsSection title="Styling" id="styling">
         <p>
           Import <code>@niano/gridly-themes/styles.css</code> once, then override semantic classes or CSS
-          custom properties. Tailwind and shadcn/ui are never required.
+          custom properties. Tailwind and shadcn/ui are never required;
+          apps that use shadcn/ui can add{" "}
+          <Link href="/docs/theming#shadcn-ui">a stylesheet that follows its tokens</Link>.
         </p>
-        <div className="table-scroll">
+        <div className="table-scroll table-stack">
           <table>
             <thead>
               <tr>
@@ -474,7 +600,7 @@ export default function ApiReferencePage() {
             </tbody>
           </table>
         </div>
-        <div className="table-scroll">
+        <div className="table-scroll table-stack">
           <table>
             <thead>
               <tr>

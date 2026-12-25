@@ -42,10 +42,10 @@ function importedPackages(file: string): string[] {
 }
 
 describe("package manifests", () => {
-  it("ship only built files, plus the stylesheet for themes", () => {
+  it("ship only built files, plus the stylesheets for themes", () => {
     expect(manifest("react").files).toEqual(["dist"]);
     expect(manifest("core").files).toEqual(["dist"]);
-    expect(manifest("themes").files).toEqual(["src/styles.css"]);
+    expect(manifest("themes").files).toEqual(["src/styles.css", "src/shadcn.css"]);
   });
 
   it("npm packs no sources, tests or configs", { timeout: 60_000 }, () => {
@@ -58,12 +58,16 @@ describe("package manifests", () => {
         }),
       ) as Array<{ files: Array<{ path: string }> }>;
       const paths = packed[0]!.files.map((file) => file.path);
-      const allowed = name === "themes" ? ["package.json", "src/styles.css"] : null;
+      const allowed =
+        name === "themes"
+          ? ["README.md", "package.json", "src/shadcn.css", "src/styles.css"]
+          : null;
       if (allowed) expect(paths.sort()).toEqual(allowed);
       else {
-        expect(
-          paths.filter((path) => !path.startsWith("dist/") && path !== "package.json"),
-        ).toEqual([]);
+        expect(paths.filter((path) => !path.startsWith("dist/")).sort()).toEqual([
+          "README.md",
+          "package.json",
+        ]);
         expect(paths.some((path) => /\.test\.|\/testing\//.test(path))).toBe(false);
         expect(paths).toContain("dist/index.js");
         expect(paths).toContain("dist/index.d.ts");
@@ -74,7 +78,7 @@ describe("package manifests", () => {
   it("exposes one entry point per package and every target exists", () => {
     expect(Object.keys(manifest("react").exports)).toEqual(["."]);
     expect(Object.keys(manifest("core").exports)).toEqual(["."]);
-    expect(Object.keys(manifest("themes").exports)).toEqual(["./styles.css"]);
+    expect(Object.keys(manifest("themes").exports)).toEqual(["./styles.css", "./shadcn.css"]);
     for (const name of ["react", "core"]) {
       const entry = manifest(name).exports["."] as Record<string, string>;
       // "types" must come first, or TypeScript never reaches it.
@@ -83,10 +87,12 @@ describe("package manifests", () => {
         expect(existsSync(join(packageDir(name), target)), `${name}: ${target}`).toBe(true);
       }
     }
-    expect(existsSync(join(packageDir("themes"), "src/styles.css"))).toBe(true);
+    for (const target of Object.values(manifest("themes").exports)) {
+      expect(existsSync(join(packageDir("themes"), String(target))), String(target)).toBe(true);
+    }
   });
 
-  it("marks the libraries free of side effects and the stylesheet as the only one with any", () => {
+  it("marks the libraries free of side effects and the stylesheets as the only ones with any", () => {
     expect(manifest("react").sideEffects).toBe(false);
     expect(manifest("core").sideEffects).toBe(false);
     expect(manifest("themes").sideEffects).toEqual(["**/*.css"]);
@@ -94,9 +100,23 @@ describe("package manifests", () => {
 
   it("declares React and React DOM as peers and never as dependencies", () => {
     const react = manifest("react");
-    expect(react.peerDependencies).toEqual({ react: "^19.0.0", "react-dom": "^19.0.0" });
+    expect(react.peerDependencies).toEqual({
+      react: "^19.0.0",
+      "react-dom": "^19.0.0",
+      zod: "^3.25.0 || ^4",
+    });
     expect(Object.keys(react.dependencies ?? {})).not.toContain("react");
     expect(Object.keys(react.dependencies ?? {})).not.toContain("react-dom");
+    expect(manifest("core").peerDependencies).toBeUndefined();
+  });
+
+  it("declares Zod as an optional peer for the column schema, never as a dependency", () => {
+    const pkg = JSON.parse(readFileSync(join(packageDir("react"), "package.json"), "utf8"));
+    expect(pkg.peerDependencies.zod).toBe("^3.25.0 || ^4");
+    expect(pkg.peerDependenciesMeta).toEqual({ zod: { optional: true } });
+    expect(Object.keys(pkg.dependencies ?? {})).not.toContain("zod");
+    // The repo's own tests and the playground still use it.
+    expect(pkg.devDependencies.zod).toBeDefined();
     expect(manifest("core").peerDependencies).toBeUndefined();
   });
 
@@ -125,7 +145,7 @@ describe("built packages", () => {
   it("export only the intended runtime API", async () => {
     const react = await import(join(packageDir("react"), "dist/index.js"));
     expect(Object.keys(react).sort()).toEqual(
-      ["Grid", "GridErrorList", "exportCsv", "importCsv", "useGridForm"].sort(),
+      ["Grid", "GridErrorList", "exportCsv", "importCsv", "csvParsers", "useGridForm"].sort(),
     );
   });
 
@@ -147,6 +167,16 @@ describe("built packages", () => {
     }
     // React itself is imported, so it must be declared as a peer.
     expect(manifest("react").peerDependencies).toHaveProperty("react");
+  });
+
+  it("never import zod from dist: schemas are matched by shape, so Zod is optional", () => {
+    for (const name of ["react", "core"]) {
+      const dist = join(packageDir(name), "dist");
+      for (const file of [...filesUnder(dist, ".js"), ...filesUnder(dist, ".d.ts")]) {
+        expect(importedPackages(file), relative(root, file)).not.toContain("zod");
+        expect(readFileSync(file, "utf8"), relative(root, file)).not.toMatch(/["']zod["']/);
+      }
+    }
   });
 
   it("contain no test or test-helper files", () => {

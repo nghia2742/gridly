@@ -45,8 +45,11 @@ Run these from the repository root; some tests resolve files from the current di
 | Performance  | `pnpm perf`         | The 10,000-row benchmark; see [`docs/performance.md`](docs/performance.md) |
 | Consumer     | `pnpm consumer`     | Install the packed packages into a clean project; see `docs/API.md` §38    |
 | Demo video   | `pnpm demo:video`   | Record `docs/assets/gridly-demo.webm`; run `pnpm build` first              |
+| Demo convert | `pnpm demo:convert` | Make `gridly-demo.mp4` and `.gif` from the webm; needs ffmpeg (see below)  |
 | Format       | `pnpm format`       | Format files with Prettier                                                 |
 | Check format | `pnpm format:check` | Verify formatting without writing                                          |
+
+`pnpm demo:convert` turns the recorded webm into an H.264 MP4 and a GIF under 10 MB, because a `.webm` does not render inline on GitHub, Reddit or X. Install ffmpeg first (`winget install Gyan.FFmpeg`, `brew install ffmpeg` or `apt install ffmpeg`); the script exits with that hint if it is missing. To use only part of the recording, pass `-- --start <s> --duration <s>`; the other flags are listed at the top of `scripts/demo-convert.mjs`.
 
 Run one test file, or one test by name:
 
@@ -80,7 +83,7 @@ The public playground runs on Vercel at <https://gridly-beta.vercel.app>. `apps/
 3. Add the environment variable `ENABLE_EXPERIMENTAL_COREPACK=1`, so Vercel uses the pnpm version in the root `packageManager` field.
 4. Set the Node.js version to 22.x and deploy.
 
-After that, every push to `main` deploys to production and every push to `develop` gets a preview URL. Other branches and their pull requests do not deploy: `git.deploymentEnabled` in `vercel.json` turns deployments off for `**` and back on for `main` and `develop`, and a branch that matches any `true` rule deploys. To preview another branch, add it there or run `vercel` from the repository root. In the Vercel project, an Ignored Build Step also skips a push that changes nothing in `apps/playground`, `packages/` or the root pnpm files, so a docs-only merge does not rebuild the site; use **Redeploy** to build anyway. Vercel Web Analytics is on for the project: the root layout renders `<Analytics />` from `@vercel/analytics` only when `VERCEL` is set, so local and other hosts load no analytics script. Page views are under **Analytics** in the Vercel project. No secrets are needed: the GitHub star count is fetched without a token and cached for an hour.
+After that, every push to `main` deploys to production, and a push to any other branch gets a preview URL. The preview of `develop` keeps one address, <https://gridly-git-develop-nghia2742s-projects.vercel.app>. The `ignoreCommand` in `vercel.json` skips a push that changes nothing in `apps/playground`, `packages/` or the root pnpm files, so a docs-only merge does not rebuild the site. It builds when it cannot find the last deployed commit, for example after a force push. Use **Redeploy** to build anyway. Vercel Web Analytics is on for the project: the root layout renders `<Analytics />` from `@vercel/analytics` only when `VERCEL` is set, so local and other hosts load no analytics script. Page views are under **Analytics** in the Vercel project. No secrets are needed: the GitHub star count is fetched without a token and cached for an hour.
 
 ## Tests
 
@@ -91,11 +94,11 @@ After that, every push to `main` deploys to production and every push to `develo
 
 ## Branches, commits and pull requests
 
-1. Branch from the latest `main`, named `feat/<issue-id>-<short-description>`, `fix/...` or `refactor/...`, for example `feat/grid-001-pnpm-workspace`. One task per branch.
+1. Branch from the latest `develop`, named `feat/<issue-id>-<short-description>`, `fix/...` or `refactor/...`, for example `feat/grid-001-pnpm-workspace`. One task per branch.
 2. Keep commits focused on that task. Do not add a dependency without agreeing it in the issue first.
 3. Before you open the pull request, run `pnpm lint`, `pnpm typecheck` and `pnpm test`, plus `pnpm build` and `pnpm e2e` when you change UI behavior.
 4. Update `docs/API.md` and the documentation pages when public behavior changes.
-5. Open the pull request against `main` and fill in the template. A maintainer reviews and merges it.
+5. Open the pull request against `develop`, not `main`, and fill in the template. A maintainer reviews and merges it. `main` is the released, deployed branch; it only takes merges from a `release/X.Y.Z` branch, cut from `develop` at release time.
 
 ## CI
 

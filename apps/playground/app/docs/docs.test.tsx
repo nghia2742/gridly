@@ -10,7 +10,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { CodeBlock } from "@/components/docs/code-block";
 import { DocsNav } from "@/components/docs/docs-nav";
 import { DocsPager } from "@/components/docs/docs-pager";
-import { docsPages as docsEntries, searchDocs } from "@/components/docs/docs-pages";
+import { docsGroups, docsPages as docsEntries, searchDocs } from "@/components/docs/docs-pages";
 import { DocsSearch } from "@/components/docs/docs-search";
 import { DocsToc } from "@/components/docs/docs-toc";
 import DocsGettingStartedPage from "./page.js";
@@ -30,6 +30,12 @@ import FormsDocsPage from "./forms/page.js";
 import FormErrorsSubmitDocsPage from "./form-errors-submit/page.js";
 import AsyncValidationDocsPage from "./async-validation/page.js";
 import ValidationDocsPage from "./validation/page.js";
+import ChoiceEditorsDocsPage from "./choice-editors/page.js";
+import CompareDocsPage from "./compare/page.js";
+import SizingDocsPage from "./sizing/page.js";
+import AccessibilityDocsPage from "./accessibility/page.js";
+import CellTypesDocsPage from "./cell-types/page.js";
+import PerformanceDocsPage from "./performance/page.js";
 
 const route = vi.hoisted(() => ({ pathname: "/docs/editing" }));
 
@@ -53,9 +59,11 @@ beforeAll(() => {
 });
 
 const docsPages: Array<[string, string, ComponentType]> = [
-  ["/docs", "Getting started with Gridly", DocsGettingStartedPage],
+  ["/docs", "Your first grid, in one file", DocsGettingStartedPage],
+  ["/docs/cell-types", "Cell types", CellTypesDocsPage],
   ["/docs/editing", "Editing and validation", EditingDocsPage],
   ["/docs/validation", "Validation examples", ValidationDocsPage],
+  ["/docs/choice-editors", "Select and checkbox editors", ChoiceEditorsDocsPage],
   ["/docs/selection-clipboard", "Selection and clipboard", SelectionClipboardDocsPage],
   ["/docs/fill-undo", "Fill and undo", FillUndoDocsPage],
   ["/docs/custom-cells", "Custom cells and editors", CustomCellsDocsPage],
@@ -66,13 +74,23 @@ const docsPages: Array<[string, string, ComponentType]> = [
   ["/docs/forms", "Bulk-edit forms", FormsDocsPage],
   ["/docs/form-errors-submit", "Errors and submit", FormErrorsSubmitDocsPage],
   ["/docs/async-validation", "Async validation", AsyncValidationDocsPage],
+  ["/docs/sizing", "Size and scrolling", SizingDocsPage],
+  ["/docs/accessibility", "Touch and accessibility", AccessibilityDocsPage],
   ["/docs/controlled-state", "Controlled and uncontrolled state", ControlledStateDocsPage],
   ["/docs/theming", "Theming", ThemingDocsPage],
+  ["/docs/compare", "Compare with other grids", CompareDocsPage],
+  ["/docs/performance", "Performance", PerformanceDocsPage],
   ["/docs/keyboard", "Keyboard shortcuts", KeyboardDocsPage],
   ["/docs/api", "API reference", ApiReferencePage],
 ];
 
-const knownRoutes = new Set(["/", "/playground", ...docsPages.map(([href]) => href)]);
+const knownRoutes = new Set([
+  "/",
+  "/playground",
+  "/playground?columns=120",
+  "/changelog",
+  ...docsPages.map(([href]) => href),
+]);
 
 function assertKnownInternalLinks(container: HTMLElement) {
   const links = Array.from(container.querySelectorAll<HTMLAnchorElement>("a[href^='/']"));
@@ -87,30 +105,29 @@ describe("documentation site", () => {
   afterEach(() => {
     cleanup();
     route.pathname = "/docs/editing";
+    vi.restoreAllMocks();
+    window.localStorage.clear();
   });
 
-  it("renders every docs page with a heading and valid internal links", () => {
-    for (const [, expectedTitle, Page] of docsPages) {
+  // One test for each page: all of them in one test outgrew the time limit on a busy machine.
+  it.each(docsPages)(
+    "%s has its heading, valid internal links and the sections in the navigation data",
+    (href, expectedTitle, Page) => {
       const { container } = render(createElement(Page));
-      const heading = screen.getByRole("heading", { level: 1 });
-      expect(heading.textContent).toBe(expectedTitle);
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(expectedTitle);
       assertKnownInternalLinks(container);
-      cleanup();
-    }
-  });
 
-  it("lists every page and section in the navigation data", () => {
-    expect(docsEntries.map((page) => page.href)).toEqual(docsPages.map(([href]) => href));
-    for (const [href, , Page] of docsPages) {
-      const { container } = render(createElement(Page));
       const rendered = Array.from(container.querySelectorAll("section[id]"), (section) => ({
         id: section.id,
         title: section.querySelector("h2")?.textContent,
       }));
       const listed = docsEntries.find((page) => page.href === href)?.sections;
-      expect(rendered, href).toEqual(listed?.map(({ id, title }) => ({ id, title })));
-      cleanup();
-    }
+      expect(rendered).toEqual(listed?.map(({ id, title }) => ({ id, title })));
+    },
+  );
+
+  it("lists every page in the navigation data", () => {
+    expect(docsEntries.map((page) => page.href)).toEqual(docsPages.map(([href]) => href));
   });
 
   it("finds pages and sections by name, keyword and several words", () => {
@@ -185,7 +202,7 @@ describe("documentation site", () => {
       Array.from(render(createElement(DocsPager)).container.querySelectorAll("a"), (link) =>
         link.getAttribute("href"),
       );
-    expect(pagerLinks()).toEqual(["/docs", "/docs/validation"]);
+    expect(pagerLinks()).toEqual(["/docs/cell-types", "/docs/validation"]);
     cleanup();
     route.pathname = "/docs/api";
     expect(pagerLinks()).toEqual(["/docs/keyboard"]);
@@ -216,6 +233,7 @@ describe("documentation site", () => {
       ["/docs", ["/docs"]],
       ["/docs/api", ["/docs"]],
       ["/playground", ["/playground"]],
+      ["/changelog", ["/changelog"]],
     ] as const) {
       route.pathname = pathname;
       const { container } = render(createElement(SiteHeader));
@@ -252,7 +270,7 @@ describe("documentation site", () => {
     expect(activeHeader?.getAttribute("href")).toBe("/docs");
     cleanup();
 
-    const docsNav = render(createElement(DocsNav));
+    const docsNav = render(createElement(DocsNav, { version: "1.2.3" }));
     assertKnownInternalLinks(docsNav.container);
     const activeDocs = docsNav.container.querySelector('a[aria-current="page"]');
     expect(activeDocs?.getAttribute("href")).toBe("/docs/editing");
@@ -265,5 +283,62 @@ describe("documentation site", () => {
     const footer = render(createElement(SiteFooter));
     assertKnownInternalLinks(footer.container);
     expect(footer.container.textContent).toContain("Gridly");
+  });
+
+  // The phone menu and the sidebar share their state; these read the sidebar, which comes last.
+  const groupButton = (title: string) =>
+    screen.getAllByRole("button", { name: new RegExp(`^${title}`) }).at(-1)!;
+  const isOpen = (title: string) => groupButton(title).getAttribute("aria-expanded") === "true";
+  const listOf = (title: string) =>
+    document.getElementById(groupButton(title).getAttribute("aria-controls")!)!;
+
+  it("opens the group of the current page and counts the pages of a closed one", () => {
+    const { container } = render(createElement(DocsNav, { version: "1.2.3" }));
+    expect(isOpen("Cells")).toBe(true);
+    expect(listOf("Cells").hasAttribute("inert")).toBe(false);
+    expect(isOpen("Forms")).toBe(false);
+    expect(listOf("Forms").hasAttribute("inert")).toBe(true);
+    const forms = docsGroups.find((group) => group.title === "Forms")!;
+    expect(groupButton("Forms").textContent).toContain(`${forms.pages.length} pages`);
+    // A group of one page is a plain link.
+    expect(screen.queryByRole("button", { name: /^Start/ })).toBeNull();
+    const card = container.querySelector("a[href='/changelog']")!;
+    expect(card.textContent).toContain("Gridly 1.2.3");
+  });
+
+  it("remembers the groups the reader opens, and opens the current one on each arrival", () => {
+    const nav = () => createElement(DocsNav, { version: "1.2.3" });
+    const view = render(nav());
+    fireEvent.click(groupButton("Forms"));
+    fireEvent.click(groupButton("Cells"));
+    expect(isOpen("Forms")).toBe(true);
+    expect(isOpen("Cells")).toBe(false);
+
+    route.pathname = "/docs/api";
+    view.rerender(nav());
+    expect(isOpen("Reference")).toBe(true);
+    route.pathname = "/docs/editing";
+    view.rerender(nav());
+    expect(isOpen("Cells")).toBe(true);
+    cleanup();
+
+    route.pathname = "/docs/api";
+    render(nav());
+    expect(isOpen("Forms")).toBe(true);
+    expect(isOpen("Columns and rows")).toBe(false);
+  });
+
+  it("expands and collapses every group, also without storage", () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    vi.spyOn(Storage.prototype, "getItem").mockReturnValue("not json");
+    render(createElement(DocsNav, { version: "1.2.3" }));
+    const toggleAll = (name: string) =>
+      fireEvent.click(screen.getAllByRole("button", { name }).at(-1)!);
+    toggleAll("Expand all");
+    expect(["Cells", "Forms", "Your app", "Reference"].every(isOpen)).toBe(true);
+    toggleAll("Collapse all");
+    expect(["Cells", "Forms", "Your app", "Reference"].some(isOpen)).toBe(false);
   });
 });

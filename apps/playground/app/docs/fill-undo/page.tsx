@@ -1,8 +1,14 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CodeBlock } from "@/components/docs/code-block";
-import { DemoCaption, DocsPage, DocsSection, Keys } from "@/components/docs/docs-page";
-import { DirectoryGridDemo } from "@/components/demos/directory-grid";
+import { DemoCaption, DocsPage, DocsSection } from "@/components/docs/docs-page";
+import { Keys } from "@/components/keys";
+import { Kbd } from "@/components/ui/kbd";
+import { Details } from "@/components/docs/details";
+import { FillTour } from "@/components/docs/fill-tour";
+import { GridSketch, type GridSketchProps, type SketchCell } from "@/components/docs/grid-sketch";
+import { BeforeAfter, PictureList } from "@/components/docs/picture-list";
 
 export const metadata: Metadata = {
   title: "Fill and undo",
@@ -14,7 +20,7 @@ const [dataset, setDataset] = useState(0);
 
 function loadRows(next: Member[]) {
   setRows(next);
-  // A new key mounts a new grid, with an empty undo history.
+  // A new key mounts a new grid and form, with an empty undo history.
   setDataset((current) => current + 1);
 }
 
@@ -28,89 +34,294 @@ return (
   />
 );`;
 
+const nameTeam: GridSketchProps["columns"] = [{ label: "Name" }, { label: "Team" }];
+const nameScore: GridSketchProps["columns"] = [
+  { label: "Name", width: 48 },
+  { label: "Score", width: 52, align: "right" },
+];
+
+const selected = (text: string): SketchCell => ({ text, mark: "selected" });
+const target = (text: string): SketchCell => ({ text, mark: "target" });
+const changed = (text: string): SketchCell => ({ text, mark: "changed" });
+const readonly = (text: string): SketchCell => ({ text, mark: "readonly" });
+const filled = (step: number): SketchCell => ({
+  text: "Data",
+  mark: ["selected", "changed"],
+  step,
+});
+
+/** A drawing with a short line under it. */
+function Labelled({ label, ...sketch }: GridSketchProps & { label: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center gap-2">
+      <GridSketch {...sketch} />
+      <span className="text-sm font-semibold">{label}</span>
+    </div>
+  );
+}
+
+const fillPictures = [
+  {
+    title: "Drag the handle",
+    caption: "One cell copies up, down, left or right. One step.",
+    wide: true,
+    art: (
+      <BeforeAfter
+        before={
+          <GridSketch
+            columns={nameTeam}
+            rows={[
+              ["Ada", { text: "Data", mark: ["active", "selected"] }],
+              ["Bo", target("Ops")],
+              ["Cy", target("Web")],
+              ["Di", target("QA")],
+            ]}
+            handle={[0, 1]}
+            arrow={{ from: [0, 1, 0.82, 1], to: [3, 1, 0.82, 0.6] }}
+            pointer={[3, 1, 0.82, 0.65]}
+          />
+        }
+        after={
+          <GridSketch
+            columns={nameTeam}
+            rows={[
+              ["Ada", { text: "Data", mark: ["active", "selected"] }],
+              ["Bo", filled(0)],
+              ["Cy", filled(1)],
+              ["Di", filled(2)],
+            ]}
+            handle={[3, 1]}
+          />
+        }
+      />
+    ),
+  },
+  {
+    title: "Patterns repeat",
+    caption: "1, 2, 1, 2. No counting up.",
+    art: (
+      <GridSketch
+        columns={[{ label: "Name" }, { label: "Round", align: "right" }]}
+        rows={[
+          ["Ada", selected("1")],
+          ["Bo", selected("2")],
+          ["Cy", target("1")],
+          ["Di", target("2")],
+        ]}
+        handle={[1, 1]}
+        arrow={{ from: [1, 1, 0.3, 1], to: [3, 1, 0.3, 0.7] }}
+      />
+    ),
+  },
+  {
+    title: "Invalid is marked",
+    caption: "Written anyway, with its reason.",
+    art: (
+      <GridSketch
+        columns={[{ label: "Team" }, { label: "Score", align: "right" }]}
+        rows={[
+          [selected("Data"), { text: "Data", mark: ["selected", "invalid", "changed"] }],
+          ["Ops", "78"],
+          ["Web", "88"],
+          ["QA", "64"],
+        ]}
+        handle={[0, 1]}
+      />
+    ),
+  },
+  {
+    title: "Protected cells stay",
+    caption: "Read-only columns and filtered-out rows are left alone.",
+    art: (
+      <GridSketch
+        columns={[
+          { label: "Team", width: 56 },
+          { label: "ID", width: 44 },
+          { label: "Role", width: 56 },
+        ]}
+        rows={[
+          [selected("Data"), { text: "7", mark: ["readonly", "selected"] }, selected("Dev")],
+          [target("Data"), readonly("8"), target("Dev")],
+          [target("Data"), readonly("9"), target("Dev")],
+          [target("Data"), readonly("10"), target("Dev")],
+        ]}
+        handle={[0, 2]}
+        arrow={{ from: [0, 2, 0.8, 1], to: [3, 2, 0.8, 0.7] }}
+      />
+    ),
+  },
+  {
+    title: "Changed your mind?",
+    caption: (
+      <>
+        <Keys>Escape</Keys> cancels the drag.
+      </>
+    ),
+    art: (
+      <div className="flex flex-col items-center gap-2">
+        <GridSketch
+          columns={nameTeam}
+          rows={[
+            ["Ada", selected("Data")],
+            ["Bo", target("Ops")],
+            ["Cy", target("Web")],
+          ]}
+          handle={[0, 1]}
+          pointer={[2, 1, 0.7, 0.4]}
+        />
+        <Kbd className="h-8 px-2.5 text-sm font-semibold">Esc</Kbd>
+      </div>
+    ),
+  },
+];
+
+const historySteps = [
+  {
+    title: "1. Edit",
+    caption: "One step.",
+    art: (
+      <GridSketch
+        columns={nameScore}
+        rows={[
+          ["Ada", { text: "95", mark: ["active", "changed"] }],
+          ["Bo", "78"],
+          ["Cy", "88"],
+        ]}
+      />
+    ),
+  },
+  {
+    title: "2. Paste",
+    caption: "One step. A cut too.",
+    art: (
+      <GridSketch
+        columns={nameScore}
+        rows={[
+          ["Ada", changed("95")],
+          [
+            { text: "Eve", mark: ["selected", "changed"] },
+            { text: "81", mark: ["selected", "changed"] },
+          ],
+          ["Cy", "88"],
+        ]}
+      />
+    ),
+  },
+  {
+    title: "3. Fill",
+    caption: "One step.",
+    art: (
+      <GridSketch
+        columns={nameScore}
+        rows={[
+          ["Ada", { text: "95", mark: ["selected", "changed"] }],
+          [changed("Eve"), { text: "95", mark: ["selected", "changed"] }],
+          ["Cy", { text: "95", mark: ["selected", "changed"] }],
+        ]}
+        handle={[2, 1]}
+      />
+    ),
+  },
+];
+
+const conflictPicture = [
+  {
+    title: "Your app wins",
+    caption: "If your app changed a cell, undo of that step writes nothing.",
+    wide: true,
+    art: (
+      <BeforeAfter
+        before={
+          <Labelled
+            label="Your app writes QA"
+            columns={nameTeam}
+            rows={[
+              ["Ada", { text: "QA", mark: "active" }],
+              ["Bo", "Ops"],
+            ]}
+          />
+        }
+        after={
+          <Labelled
+            label={
+              <>
+                Then <Keys>Ctrl/Cmd + Z</Keys>
+              </>
+            }
+            columns={nameTeam}
+            rows={[
+              ["Ada", { text: "QA", mark: "active" }],
+              ["Bo", "Ops"],
+            ]}
+            error={["Undo unavailable:", "the data has changed"]}
+          />
+        }
+      />
+    ),
+  },
+];
+
 export default function FillUndoDocsPage() {
   return (
-    <DocsPage
-      title="Fill and undo"
-      lead="Drag the corner of a selection to repeat its values, and take any change back in one step."
-    >
+    <DocsPage title="Fill and undo" lead="Drag to repeat values. Undo with a key.">
       <DocsSection title="Try it">
-        <DemoCaption>
-          Select a Team cell, drag the small square in its corner down a few rows, then press{" "}
-          <Keys>Ctrl/Cmd + Z</Keys>.
-        </DemoCaption>
-        <DirectoryGridDemo />
+        <DemoCaption>Start from the selected Team cell.</DemoCaption>
+        <FillTour />
       </DocsSection>
 
       <DocsSection title="Drag to fill">
-        <p>
-          A selected range shows a handle in its bottom-right corner. Drag it up, down, left or
-          right: one cell is copied, and several cells repeat as a pattern. The grid scrolls when
-          you reach its edge, so a fill can cover rows that are not on screen yet.
-        </p>
-        <ul>
-          <li>Values are copied as they are. Numbers do not count up.</li>
-          <li>
-            Columns without <code>editable: true</code> are skipped. Rows hidden by a filter are
-            left alone.
-          </li>
-          <li>
-            Every value is written. Cells that reject it are marked as errors with their reason.
-          </li>
-          <li>
-            Releasing the pointer makes one change to the draft and one undo step.{" "}
-            <Keys>Escape</Keys> cancels the drag.
-          </li>
-        </ul>
-        <p>
-          The handle appears only when the grid has an editable column, one range is
-          selected, that range has an editable column, and no editor is open. It needs a pointer;
-          from the keyboard, copy and paste do the same work.
-        </p>
+        <PictureList columns={2} items={fillPictures} />
+        <p>Keyboard: copy and paste instead.</p>
+        <Details summary="No handle?">
+          The handle sits bottom-right and needs a mouse, pen or finger. It shows only when one
+          range is selected, it has an editable column, and no editor is open. The grid scrolls at
+          its edge, and a release is one change to the draft.
+        </Details>
       </DocsSection>
 
       <DocsSection title="Undo and redo">
+        <PictureList ordered items={historySteps} />
+        <div className="flex flex-col gap-1 rounded-lg bg-secondary/60 px-3 py-2.5 leading-relaxed">
+          <p>
+            <span aria-hidden="true">← </span>Undo: <Keys>Ctrl/Cmd + Z</Keys>
+          </p>
+          <p>
+            <span aria-hidden="true">→ </span>Redo: <Keys>Ctrl/Cmd + Shift + Z</Keys> or{" "}
+            <Keys>Ctrl/Cmd + Y</Keys>
+          </p>
+        </div>
         <p>
-          <Keys>Ctrl/Cmd + Z</Keys> undoes the last step. <Keys>Ctrl/Cmd + Shift + Z</Keys> and{" "}
-          <Keys>Ctrl/Cmd + Y</Keys> redo it. An edit, a cut, a paste and a fill are one step each,
-          however many cells they change. Sorting, filtering, selection and column changes are not
-          recorded.
+          <strong>Not undone:</strong> sorting, filtering, selection and column changes. The last
+          100 steps are kept; a new edit clears redo.
         </p>
-        <p>
-          Both change the draft like any other edit. They also
-          reach rows that a filter hides now. Afterwards the first visible cell of the step becomes
-          active. The grid keeps the last 100 steps, and a new edit after an undo clears the steps
-          you could redo.
-        </p>
-        <p>
-          While an editor is open, the shortcuts belong to its input. There are no undo buttons or
-          props yet.
-        </p>
+        <Details summary="More on undo">
+          Steps also reach filtered-out rows; the first visible changed cell becomes active. An open
+          editor keeps these keys for its input. For buttons, use <code>form.undo()</code> and{" "}
+          <code>form.redo()</code>; see{" "}
+          <Link href="/docs/bulk-edit#undo-and-redo-buttons">Undo and redo buttons</Link>. The
+          history belongs to the form, <code>Grid</code>&apos;s own or your <code>useGridForm</code>
+          , so change the <code>key</code> of the component that holds it: undo cannot reach the
+          previous dataset. What a paste or cut may change is in{" "}
+          <Link href="/docs/selection-clipboard">Selection &amp; clipboard</Link>.
+        </Details>
       </DocsSection>
 
       <DocsSection title="When your app changes the data">
-        <p>
-          Before each step, Gridly compares every cell it would touch with the value it expects. If
-          your app changed one of them, or its row or column is gone, nothing is written: the grid
-          shows an error and drops that step. Older steps stay available.
-        </p>
-        <p>
-          An edit your app rejected, by not writing it back to <code>data</code>, is skipped.
-          Replacing <code>data</code> with equal values keeps the history usable. Object values such
-          as <code>Date</code> match only while they are the same object.
-        </p>
+        <PictureList items={conflictPicture} />
+        <p>Same for redo, or a removed row or column. The step is dropped.</p>
+        <Details summary="Rejected edits">
+          Older steps stay available. The grid shows an error for the dropped one. An edit your app
+          did not write back to <code>data</code> is skipped. Replacing <code>data</code> with equal
+          values keeps the history. Objects such as <code>Date</code> match only while they are the
+          same object.
+        </Details>
       </DocsSection>
 
       <DocsSection title="Start with an empty history">
         <p>
-          The history belongs to the mounted grid. Change its <code>key</code> when you load another
-          dataset, so that undo cannot reach back into the previous one.
+          New dataset? Change the <code>key</code> to drop the history.
         </p>
         <CodeBlock title="dataset.tsx" code={keyCode} />
-        <p>
-          The rules for what a paste or a cut may change are in{" "}
-          <Link href="/docs/selection-clipboard">Selection &amp; clipboard</Link>.
-        </p>
       </DocsSection>
     </DocsPage>
   );

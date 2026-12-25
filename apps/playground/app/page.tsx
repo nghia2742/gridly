@@ -3,6 +3,7 @@ import Link from "next/link";
 import { DirectoryGridDemo } from "@/components/demos/directory-grid";
 import { CodeBlock } from "@/components/docs/code-block";
 import { docsGroups } from "@/components/docs/docs-pages";
+import { DemoVideo } from "@/components/home/demo-video";
 import { HomeHero } from "@/components/home/home-hero";
 import { PasteDemo } from "@/components/home/paste-demo";
 import { RowsDemo } from "@/components/home/rows-demo";
@@ -50,6 +51,20 @@ export default function HomePage() {
     <div className="home-page mx-auto flex w-full max-w-[1400px] flex-col gap-2 p-2 pt-(--header-height) sm:p-3 sm:pt-(--header-height)">
       <HomeHero />
 
+      <section aria-labelledby="demo-heading" className="px-3 pt-16 sm:px-5 lg:pt-28">
+        <div className="site-scroll-enter mb-10 flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
+          <h2 id="demo-heading" className={h2}>
+            See it
+            <br /> at work
+          </h2>
+          <p className="max-w-[44ch] text-lg leading-normal">
+            Sort and filter 10,000 rows, paste a block with mistakes in it, fix them and save, in
+            under four minutes.
+          </p>
+        </div>
+        <DemoVideo />
+      </section>
+
       <section aria-labelledby="paste-heading" className="px-3 py-16 sm:px-5 lg:py-28">
         <div className="site-scroll-enter mb-10 flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
           <h2 id="paste-heading" className={h2}>
@@ -57,8 +72,8 @@ export default function HomePage() {
             <br /> a spreadsheet
           </h2>
           <p className="max-w-[44ch] text-lg leading-normal">
-            Each value is checked against its column before anything is written. If one fails, the
-            table stays as it was and says why.
+            Each value is checked against its column. One that fails stays in its cell, marked with
+            the reason, so you can fix it in place.
           </p>
         </div>
         <PasteDemo />

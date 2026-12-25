@@ -43,3 +43,9 @@ export async function setClipboard(page: Page, text: string): Promise<void> {
 
 export const readClipboard = (page: Page): Promise<string> =>
   page.evaluate(() => navigator.clipboard.readText());
+
+/** One value of a playground setting, in the tab that is open. */
+export const setting = (page: Page, name: string, value: string) =>
+  page
+    .getByRole("radiogroup", { name, exact: true })
+    .getByRole("radio", { name: value, exact: true });

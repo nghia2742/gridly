@@ -1,16 +1,18 @@
 import { Analytics } from "@vercel/analytics/next";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { Geist } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import "@niano/gridly-themes/styles.css";
 import "./globals.css";
 import { SiteFooter } from "@/components/site-footer";
+import { ScrollToTop } from "@/components/scroll-to-top";
 import { SiteHeader } from "@/components/site-header";
 import { themeScript } from "@/components/theme-toggle";
 import { getGitHubStars } from "@/lib/github";
 import { cn } from "@/lib/utils";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
+const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
 
 export const metadata: Metadata = {
   title: {
@@ -25,11 +27,18 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   // Fetched on the server and revalidated hourly; `null` when GitHub cannot be reached.
   const githubStars = await getGitHubStars();
   return (
-    <html lang="en" className={cn("font-sans", geist.variable)} suppressHydrationWarning>
+    <html
+      lang="en"
+      // Lets Next.js turn smooth scrolling off while it moves to the top of a new page.
+      data-scroll-behavior="smooth"
+      className={cn("font-sans", geist.variable, geistMono.variable)}
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="flex min-h-dvh flex-col bg-background text-foreground antialiased">
+        <ScrollToTop />
         <a href="#main" className="skip-link">
           Skip to content
         </a>

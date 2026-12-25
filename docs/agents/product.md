@@ -20,8 +20,8 @@ Approved 2026-12-20. Delivery order is in `docs/ROADMAP.md`.
 ## Product decisions
 
 - **Ready-made UI, not headless.** Gridly ships a `Grid` component that works out of the box. There is no public headless API.
-- **shadcn/ui is the default look, not a runtime dependency.** The default theme reads shadcn design tokens, with fallback values. Packages must not import shadcn/ui or require Tailwind.
-- **Behavior ships through npm; editors ship through a shadcn registry.** Select, date picker and checkbox editors are copied into the consumer's project and plug in through `renderEditor`.
+- **Gridly has its own default look; shadcn/ui is an optional theme.** Packages must not import shadcn/ui or require Tailwind. An opt-in stylesheet, `@niano/gridly-themes/shadcn.css`, maps shadcn design tokens to `--gridly-*` tokens. The docs site and playground use shadcn/ui as their design system.
+- **Behavior and editors ship through npm, in the Gridly component.** Text, number, select and checkbox editors are built into `Grid` and chosen with a column's `editor`; a date editor will follow the same way. There is no shadcn registry. `renderEditor` stays the way to plug in anything else, including shadcn/ui controls.
 - **Collect changes, then submit once.** This is the default editing model. `data` stays consumer-owned.
 
 These are directions, not a description of current behavior. `docs/API.md` describes what exists today.
@@ -39,7 +39,7 @@ The MVP is the public npm beta. It is complete when a developer can build a bulk
 
 **Editing and interaction**
 
-- Cell-based editing with built-in text and number editors.
+- Cell-based editing with built-in text, number, select and checkbox editors.
 - Keyboard navigation and focus management.
 - Cell/range selection.
 - Copy, cut, and paste using TSV, compatible with pasting from Excel.
@@ -56,7 +56,7 @@ The MVP is the public npm beta. It is complete when a developer can build a bulk
 **Default UI**
 
 - Default theme with its own color palette, including dark mode.
-- Select, date picker and checkbox editors through a shadcn registry.
+- Built-in select and checkbox editors (done) and a built-in date editor (not started).
 - Accessible interactions and documented limitations.
 
 **Release**
@@ -68,7 +68,7 @@ The MVP is the public npm beta. It is complete when a developer can build a bulk
 
 Prioritized by user feedback: other editor types. Column pinning, resizing and reordering were planned here but moved forward on 2026-12-20; see `docs/API.md` section 29.
 
-CSV import/export and custom cell renderers/editors already exist. Keep them working, but do not extend them for the MVP beyond what the registry editors need.
+CSV import/export and custom cell renderers/editors already exist. Keep them working, but do not extend them for the MVP beyond what the built-in editors need.
 
 ## Explicitly out of scope
 

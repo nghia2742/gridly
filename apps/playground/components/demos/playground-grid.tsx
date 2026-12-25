@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   exportCsv,
   Grid,
@@ -13,6 +13,7 @@ import {
   type GridColumnFiltersState,
   type GridColumnOrderState,
   type GridColumnPinningState,
+  type GridColumnVisibilityState,
   type GridColumnSizingState,
   type GridForm,
   type GridSortingState,
@@ -22,18 +23,28 @@ import {
 } from "@niano/gridly";
 import { LineIcon } from "@/components/line-icon";
 import { GridInspector } from "@/components/demos/grid-inspector";
-import { createPeople, parsePeople, peopleColumns, type Person } from "@/components/demos/people";
+import {
+  addExtraValues,
+  columnsFor,
+  createPeople,
+  csvColumnCount,
+  parsePeople,
+  type Person,
+} from "@/components/demos/people";
 import { wait } from "@/components/demos/form-demo";
-import { CodeBlock } from "@/components/docs/code-block";
-import { playgroundCode } from "@/components/playground/playground-code";
+import { CodeActions } from "@/components/playground/code-actions";
+import { SetupCode } from "@/components/playground/setup-code";
 import { SettingsPanel } from "@/components/playground/settings-panel";
 import {
+  columnCounts,
   defaultSettings,
   readSettings,
   writeSettings,
   type PlaygroundSettings,
 } from "@/components/playground/settings";
+import { useBadPaste, usePlayGestures } from "@/components/playground/use-play-gestures";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 /** Keeps the person in view while the other columns scroll. */
 const initialPinning: GridColumnPinningState = { left: ["name"], right: [] };
@@ -45,6 +56,10 @@ const MAX_LISTED_ERRORS = 5;
 
 /** Salaries above this are refused by the pretend server. */
 const SALARY_LIMIT = 500_000;
+
+/** Buttons that belong together: a full row on phones, side by side above. */
+const buttonGroup =
+  "flex w-full flex-wrap gap-2 *:flex-auto max-[350px]:*:px-2 max-[350px]:[&_svg]:hidden sm:w-auto sm:*:flex-none";
 
 const getRowId = (row: Person) => row.id;
 
@@ -69,12 +84,12 @@ function emailCheck(latency: number, failRate: number): GridAsyncValidate<Person
 }
 
 function useColumns(settings: PlaygroundSettings): GridColumnDef<Person>[] {
-  const { editable, sortable, filterable, pinnable, resizable, reorderable } = settings;
-  const { asyncEmail, latency, failRate } = settings;
+  const { editable, sortable, filterable, pinnable, resizable, reorderable, hideable } = settings;
+  const { asyncEmail, latency, failRate, columns } = settings;
   return useMemo(() => {
     const check = editable && asyncEmail ? emailCheck(latency, failRate) : undefined;
-    const off = { editable, sortable, filterable, pinnable, resizable, reorderable };
-    return peopleColumns.map((column) => {
+    const off = { editable, sortable, filterable, pinnable, resizable, reorderable, hideable };
+    return columnsFor(columns).map((column) => {
       const next: GridColumnDef<Person> = { ...column };
       for (const [key, on] of Object.entries(off) as Array<[keyof typeof off, boolean]>) {
         if (!on) next[key] = false;
@@ -89,11 +104,28 @@ function useColumns(settings: PlaygroundSettings): GridColumnDef<Person>[] {
     pinnable,
     resizable,
     reorderable,
+    hideable,
     asyncEmail,
     latency,
     failRate,
+    columns,
   ]);
 }
+
+/** Renders nothing: it watches the form's errors from inside it. */
+function BadPasteWatch({
+  form,
+  gesture,
+}: {
+  form: GridForm<Person>;
+  gesture: Parameters<typeof useBadPaste>[1];
+}) {
+  useBadPaste(form.errors, gesture);
+  return null;
+}
+
+/** Whether the grid with `count` columns has the column `id`. */
+const hasColumn = (id: string, count: number) => !/^c\d+$/.test(id) || Number(id.slice(1)) <= count;
 
 /** Calls useGridForm for its children, so the grid can switch it on and off. */
 function FormHost({
@@ -111,6 +143,31 @@ function FormHost({
   return children(form);
 }
 
+/**
+ * The settings, open from the tablet width up. On a phone they start closed, so the table
+ * is on the first screen; until React knows the width, CSS hides them there.
+ */
+function SettingsDetails({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState<boolean | null>(null);
+  useEffect(() => setOpen(window.matchMedia("(min-width: 40rem)").matches), []);
+  return (
+    <details
+      open={open ?? true}
+      onToggle={(event) => {
+        if (open !== null) setOpen(event.currentTarget.open);
+      }}
+      className="group rounded-lg bg-secondary px-4 py-3 sm:px-5"
+    >
+      <summary className="flex cursor-pointer items-center gap-2 text-sm font-semibold select-none">
+        <LineIcon name="sliders" />
+        Settings
+        <LineIcon name="chevron" className="ml-auto transition-transform group-open:rotate-180" />
+      </summary>
+      <div className={cn("pt-4 pb-1", open === null && "max-sm:hidden")}>{children}</div>
+    </details>
+  );
+}
+
 const outcomeText: Record<GridSubmitOutcome["status"], string> = {
   submitted: "Saved.",
   unchanged: "Nothing to save.",
@@ -120,7 +177,7 @@ const outcomeText: Record<GridSubmitOutcome["status"], string> = {
   failed: "Saving failed. Try again.",
 };
 
-export function PlaygroundGrid() {
+export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
   const [settings, setSettings] = useState<PlaygroundSettings>(defaultSettings);
   const [rows, setRows] = useState<Person[]>(() => createPeople());
   // A new key starts the grid with an empty undo history for a new dataset.
@@ -132,12 +189,16 @@ export function PlaygroundGrid() {
   const [columnPinning, setColumnPinning] = useState(initialPinning);
   const [columnOrder, setColumnOrder] = useState<GridColumnOrderState>([]);
   const [columnSizing, setColumnSizing] = useState<GridColumnSizingState>({});
+  const [columnVisibility, setColumnVisibility] = useState<GridColumnVisibilityState>({});
   const [activeCell, setActiveCell] = useState<CellAddress | null>(null);
   const [cellSelection, setCellSelection] = useState<GridCellSelectionState>([]);
   const columns = useColumns(settings);
+  const play = usePlayGestures();
+  /** The form's draft: it gets the values of added columns, as `rows` does. */
+  const draft = useRef(rows);
 
-  const loadRows = (next: Person[]) => {
-    setRows(next);
+  const loadRows = (next: Person[], columnCount = settings.columns) => {
+    setRows(addExtraValues(next, columnCount));
     setDataset((current) => current + 1);
     setSorting([]);
     setColumnFilters([]);
@@ -150,15 +211,45 @@ export function PlaygroundGrid() {
   useEffect(() => {
     const initial = readSettings(window.location.search);
     setSettings(initial);
-    if (initial.rows !== defaultSettings.rows) loadRows(createPeople(initial.rows));
+    if (initial.rows !== defaultSettings.rows) {
+      loadRows(createPeople(initial.rows), initial.columns);
+    } else {
+      addExtraValues(rows, initial.columns);
+    }
   }, []);
 
-  const changeSettings = (next: Partial<PlaygroundSettings>) => {
-    const merged = { ...settings, ...next };
+  /** Forgets what the state says about columns that are no longer there. */
+  const dropColumns = (count: number) => {
+    const has = (id: string) => hasColumn(id, count);
+    const ofColumns = <Value,>(state: Record<string, Value>) =>
+      Object.fromEntries(Object.entries(state).filter(([id]) => has(id)));
+    setColumnPinning(({ left, right }) => ({ left: left.filter(has), right: right.filter(has) }));
+    setColumnOrder((order) => order.filter(has));
+    setColumnSizing(ofColumns);
+    setColumnVisibility(ofColumns);
+    setSorting((entries) => entries.filter(({ id }) => has(id)));
+    setColumnFilters((entries) => entries.filter(({ id }) => has(id)));
+    setActiveCell((cell) => (cell !== null && has(cell.columnId) ? cell : null));
+    setCellSelection((ranges) =>
+      ranges.filter((range) => has(range.anchorColumnId) && has(range.focusColumnId)),
+    );
+  };
+
+  const applySettings = (merged: PlaygroundSettings) => {
     setSettings(merged);
     const { pathname, hash } = window.location;
     window.history.replaceState(null, "", `${pathname}${writeSettings(merged)}${hash}`);
-    if (next.rows !== undefined && next.rows !== settings.rows) loadRows(createPeople(next.rows));
+  };
+
+  const changeSettings = (next: Partial<PlaygroundSettings>) => {
+    const merged = { ...settings, ...next };
+    applySettings(merged);
+    if (merged.columns !== settings.columns) {
+      addExtraValues(rows, merged.columns);
+      addExtraValues(draft.current, merged.columns);
+      if (merged.columns < settings.columns) dropColumns(merged.columns);
+    }
+    if (merged.rows !== settings.rows) loadRows(createPeople(merged.rows), merged.columns);
   };
 
   const save = async ({ data, changedRows }: GridSubmission<Person>) => {
@@ -179,7 +270,8 @@ export function PlaygroundGrid() {
 
   const handleImport = async (file: File | null) => {
     if (file === null) return;
-    const { rows: imported, errors } = parsePeople(await file.text());
+    const text = await file.text();
+    const { rows: imported, errors } = parsePeople(text);
     if (errors.length > 0) {
       const hidden = errors.length - MAX_LISTED_ERRORS;
       setNotice({
@@ -192,7 +284,14 @@ export function PlaygroundGrid() {
       });
       return;
     }
-    loadRows(imported);
+    // A file with more columns brings them along; one with 12 keeps the grid as it is.
+    const fileColumns = columnCounts.find((count) => count === csvColumnCount(text));
+    const shown = fileColumns !== undefined && fileColumns > 12 ? fileColumns : settings.columns;
+    if (shown !== settings.columns) {
+      applySettings({ ...settings, columns: shown });
+      dropColumns(shown);
+    }
+    loadRows(imported, shown);
     setNotice({
       ok: true,
       title: `Imported ${imported.length} ${imported.length === 1 ? "row" : "rows"}.`,
@@ -205,6 +304,7 @@ export function PlaygroundGrid() {
     setColumnPinning(initialPinning);
     setColumnOrder([]);
     setColumnSizing({});
+    setColumnVisibility({});
     setNotice(null);
   };
 
@@ -212,35 +312,64 @@ export function PlaygroundGrid() {
     className: settings.theme === "custom" ? "demo-grid demo-grid--custom" : "demo-grid",
     rowHeight: settings.rowHeight,
     overscan: settings.overscan,
+    // Left out on "auto", so the grid decides from the number of columns.
+    ...(settings.columnVirtualization === "auto"
+      ? {}
+      : { columnVirtualization: settings.columnVirtualization === "on" }),
+    columnOverscan: settings.columnOverscan,
+    height: settings.height === "400" ? 400 : settings.height,
     activeCell,
     onActiveCellChange: setActiveCell,
     cellSelection,
-    onCellSelectionChange: setCellSelection,
+    onCellSelectionChange: (next: GridCellSelectionState) => {
+      setCellSelection(next);
+      play.selectionChanged(next);
+    },
     sorting,
     onSortingChange: setSorting,
     columnFilters,
     onColumnFiltersChange: setColumnFilters,
     columnPinning,
-    onColumnPinningChange: setColumnPinning,
+    onColumnPinningChange: (next: GridColumnPinningState) => {
+      setColumnPinning(next);
+      play.tick("arrange");
+    },
     columnOrder,
-    onColumnOrderChange: setColumnOrder,
+    onColumnOrderChange: (next: GridColumnOrderState) => {
+      setColumnOrder(next);
+      play.tick("arrange");
+    },
+    columnVisibility,
+    onColumnVisibilityChange: (next: GridColumnVisibilityState) => {
+      const back = Object.entries(columnVisibility).some(
+        ([id, shown]) => !shown && next[id] !== false,
+      );
+      setColumnVisibility(next);
+      if (back) play.tick("restore");
+    },
     columnSizing,
     onColumnSizingChange: setColumnSizing,
   };
 
   const body = (form: GridForm<Person>) => {
     const data = form.data;
+    draft.current = data;
     const changed = form.changes.length;
     return (
-      <>
+      // Hidden, not removed, while the code shows: edits, scroll and selection stay.
+      <div hidden={settings.code} className="flex min-w-0 flex-col gap-2">
+        {/* On phones each group is a row of its own, shared evenly by its buttons. */}
         <div className="flex flex-wrap items-center gap-2 px-2 pb-1">
           {settings.csv ? (
-            <>
-              <Button type="button" onClick={() => downloadCsv(exportCsv(data, peopleColumns))}>
+            <div className={buttonGroup}>
+              <Button
+                type="button"
+                onClick={() => downloadCsv(exportCsv(data, columns, { columnVisibility }))}
+              >
                 <LineIcon name="download" />
                 Export CSV
               </Button>
-              <label className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg bg-secondary px-4 text-sm font-medium text-secondary-foreground transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring hover:bg-secondary/75 sm:h-10">
+              <label className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-secondary px-4 text-sm font-medium text-secondary-foreground transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring hover:bg-secondary/75 sm:h-10">
                 <LineIcon name="upload" />
                 <span>Import CSV</span>
                 <input
@@ -255,42 +384,69 @@ export function PlaygroundGrid() {
                   onChange={(event) => void handleImport(event.target.files?.item(0) ?? null)}
                 />
               </label>
-            </>
+            </div>
           ) : null}
-          <Button type="button" variant="secondary" onClick={resetTable}>
-            <LineIcon name="undo" />
-            Reset table
-          </Button>
-          <p role="status" className="ml-auto text-sm text-muted-foreground">
-            {changed === 0
-              ? "No changes"
-              : `${changed.toLocaleString("en-US")} changed ${changed === 1 ? "cell" : "cells"}`}
-            {form.isValidating ? " · checking emails…" : ""}
-            {saveMessage !== null ? ` · ${saveMessage}` : ""}
-          </p>
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={!form.isDirty}
-            onClick={() => {
-              form.reset();
-              setSaveMessage(null);
-            }}
-          >
-            Discard changes
-          </Button>
-          <Button
-            type="button"
-            disabled={form.isSubmitting}
-            onClick={async () => {
-              setSaveMessage(null);
-              const outcome = await form.submit();
-              setSaveMessage(outcomeText[outcome.status]);
-            }}
-          >
-            <LineIcon name="send" />
-            {form.isSubmitting ? "Saving…" : "Save changes"}
-          </Button>
+          <div className={buttonGroup}>
+            <Button type="button" variant="secondary" onClick={resetTable}>
+              <LineIcon name="undo" />
+              Reset table
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={!form.canUndo}
+              onClick={() => {
+                play.gesture.current = "undo";
+                form.undo();
+              }}
+            >
+              Undo
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={!form.canRedo}
+              onClick={() => {
+                play.gesture.current = "other";
+                form.redo();
+              }}
+            >
+              Redo
+            </Button>
+          </div>
+          <div className={`${buttonGroup} items-center sm:ml-auto`}>
+            <p role="status" className="w-full px-0! text-sm text-muted-foreground sm:w-auto">
+              {changed === 0
+                ? "No changes"
+                : `${changed.toLocaleString("en-US")} changed ${changed === 1 ? "cell" : "cells"}`}
+              {form.isValidating ? " · checking emails…" : ""}
+              {saveMessage !== null ? ` · ${saveMessage}` : ""}
+            </p>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={!form.isDirty}
+              onClick={() => {
+                form.reset();
+                setSaveMessage(null);
+              }}
+            >
+              Discard changes
+            </Button>
+            <Button
+              type="button"
+              disabled={form.isSubmitting}
+              onClick={async () => {
+                setSaveMessage(null);
+                const outcome = await form.submit();
+                setSaveMessage(outcomeText[outcome.status]);
+                if (outcome.status === "submitted") play.tick("save");
+              }}
+            >
+              <LineIcon name="send" />
+              {form.isSubmitting ? "Saving…" : "Save changes"}
+            </Button>
+          </div>
         </div>
 
         {notice !== null ? (
@@ -313,11 +469,27 @@ export function PlaygroundGrid() {
           </div>
         ) : null}
 
-        <div data-ui className="site-ui-fragment min-w-0 bg-background p-2">
-          <Grid<Person> {...form.gridProps} {...viewProps} />
+        <div data-ui className="site-ui-fragment min-w-0 bg-background p-2" {...play.gridEvents}>
+          <Grid<Person>
+            {...form.gridProps}
+            onDataChange={(next: Person[]) => {
+              play.dataChanged(form.data, next);
+              form.gridProps.onDataChange(next);
+            }}
+            aria-label="People"
+            {...viewProps}
+          />
         </div>
 
-        <GridErrorList form={form} className="rounded-lg bg-secondary px-3 py-2" />
+        <div
+          onClickCapture={(event) => {
+            const onItem = (event.target as Element).closest(".gridly-error-list-item") !== null;
+            if (onItem) play.tick("find");
+          }}
+        >
+          <GridErrorList form={form} className="rounded-lg bg-secondary px-3 py-2" />
+        </div>
+        <BadPasteWatch form={form} gesture={play.gesture} />
         {settings.inspector ? (
           <GridInspector
             activeCell={activeCell}
@@ -325,28 +497,26 @@ export function PlaygroundGrid() {
             sorting={sorting}
             columnFilters={columnFilters}
             columnPinning={columnPinning}
+            columnVisibility={columnVisibility}
             rowCount={data.length}
           />
         ) : null}
-        {settings.code ? (
-          <CodeBlock title="Code for this setup" code={playgroundCode(settings)} />
-        ) : null}
-      </>
+      </div>
     );
   };
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
-      <details open className="group rounded-lg bg-secondary px-4 py-3 sm:px-5">
-        <summary className="flex cursor-pointer items-center gap-2 text-sm font-semibold select-none">
-          <LineIcon name="sliders" />
-          Settings
-          <LineIcon name="chevron" className="ml-auto transition-transform group-open:rotate-180" />
-        </summary>
-        <div className="pt-4 pb-1">
-          <SettingsPanel settings={settings} onChange={changeSettings} />
-        </div>
-      </details>
+      <SettingsDetails>
+        <SettingsPanel settings={settings} onChange={changeSettings} />
+      </SettingsDetails>
+      <CodeActions
+        settings={settings}
+        version={gridlyVersion}
+        showCode={settings.code}
+        onShowCodeChange={(code) => changeSettings({ code })}
+      />
+      {settings.code ? <SetupCode settings={settings} /> : null}
       <FormHost key={`form-${dataset}`} initialData={rows} columns={columns} onSubmit={save}>
         {body}
       </FormHost>

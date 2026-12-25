@@ -1,25 +1,23 @@
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-export function DocsPage({
-  title,
-  lead,
-  children,
-  className,
-}: {
-  title: string;
-  lead: ReactNode;
-  children: ReactNode;
-  className?: string;
-}) {
+type DocsPageProps = { children: ReactNode; className?: string } & (
+  | { title: string; lead: ReactNode; header?: never }
+  /** Replaces the title and lead; it has to contain the page's `h1`. */
+  | { header: ReactNode; title?: never; lead?: never }
+);
+
+export function DocsPage({ title, lead, header, children, className }: DocsPageProps) {
   return (
     <article className={cn("docs-prose flex flex-col", className)}>
-      <header className="flex flex-col gap-3">
-        <h1 className="text-[clamp(2.25rem,4vw,3rem)] leading-none font-bold tracking-[-0.04em]">
-          {title}
-        </h1>
-        <p className="max-w-[60ch] text-muted-foreground">{lead}</p>
-      </header>
+      {header ?? (
+        <header className="flex flex-col gap-3">
+          <h1 className="text-[clamp(2.25rem,4vw,3rem)] leading-none font-bold tracking-[-0.04em]">
+            {title}
+          </h1>
+          <p className="max-w-[60ch] text-muted-foreground">{lead}</p>
+        </header>
+      )}
       {children}
     </article>
   );
@@ -55,16 +53,11 @@ export function DemoCaption({ children }: { children: ReactNode }) {
   return <p className="docs-caption text-muted-foreground">{children}</p>;
 }
 
-/** A key, or a combination such as "Ctrl/Cmd + C". */
-export function Keys({ children }: { children: string }) {
+/** The column name before a cell of a `table-stack` table, on phones where the header row is not shown. */
+export function StackLabel({ children }: { children: ReactNode }) {
   return (
-    <span className="whitespace-nowrap">
-      {children.split(" + ").map((key, index) => (
-        <Fragment key={key}>
-          {index > 0 ? " + " : null}
-          <kbd>{key}</kbd>
-        </Fragment>
-      ))}
+    <span aria-hidden="true" className="text-muted-foreground sm:hidden">
+      {children}:{" "}
     </span>
   );
 }

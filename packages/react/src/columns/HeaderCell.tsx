@@ -27,6 +27,8 @@ export interface HeaderCellProps {
   header: ReactNode;
   icon: ReactNode;
   layout: ColumnLayout | undefined;
+  /** Position among all columns; set when some columns are not in the DOM. */
+  columnIndex: number | undefined;
   sorted: "asc" | "desc" | false;
   filtered: boolean;
   /** Undefined when the column cannot be sorted. */
@@ -34,6 +36,8 @@ export interface HeaderCellProps {
   /** Undefined when the column has no settings. */
   onToggleMenu: (() => void) | undefined;
   menuOpen: boolean;
+  /** Undefined when the user cannot unpin the column. */
+  onUnpin: (() => void) | undefined;
   /** Height of the header and the visible rows, for lines that run over both. */
   viewHeight: number;
   /** Other columns scroll under this pinned column. */
@@ -55,11 +59,13 @@ export function HeaderCell({
   header,
   icon,
   layout,
+  columnIndex,
   sorted,
   filtered,
   onSort,
   onToggleMenu,
   menuOpen,
+  onUnpin,
   viewHeight,
   pinShadow,
   resizing,
@@ -70,8 +76,9 @@ export function HeaderCell({
   onResetWidth,
 }: HeaderCellProps) {
   const pinned = layout?.pinned ?? null;
+  const name = columnName(header, id);
   const menuLabel = [
-    `${columnName(header, id)} column options`,
+    `${name} column options`,
     filtered ? "filtered" : null,
     pinned !== null ? `pinned ${pinned}` : null,
   ]
@@ -97,6 +104,8 @@ export function HeaderCell({
       className={pinned ? "gridly-header-cell gridly-header-cell-pinned" : "gridly-header-cell"}
       data-pin-edge={layout?.pinEdge ? (pinned ?? undefined) : undefined}
       data-column-id={id}
+      data-column-index={columnIndex}
+      aria-colindex={columnIndex === undefined ? undefined : columnIndex + 1}
       data-dragging={dragging ? "" : undefined}
       style={{
         position: "relative",
@@ -116,6 +125,21 @@ export function HeaderCell({
       aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : undefined}
     >
       <div className="gridly-header-content">
+        {pinned === null ? null : onUnpin ? (
+          <button
+            type="button"
+            className="gridly-header-pin"
+            aria-label={`Unpin ${name}`}
+            title={`Unpin ${name}`}
+            onClick={onUnpin}
+          >
+            <Icon name="pin" />
+          </button>
+        ) : (
+          <span className="gridly-header-pin" aria-hidden="true">
+            <Icon name="pin" />
+          </span>
+        )}
         {onSort ? (
           <button type="button" className="gridly-header-sort" onClick={onSort}>
             {label}

@@ -1,5 +1,5 @@
 import { importCsv, type GridColumnDef } from "@niano/gridly";
-import { CheckboxEditor, DateEditor, SelectEditor } from "@/components/demos/cell-editors";
+import { DateEditor, SelectEditor } from "@/components/demos/cell-editors";
 import { LineIcon } from "@/components/line-icon";
 import { rowStatuses, StatusBadge, type RowStatus } from "@/components/demos/status-badge";
 
@@ -14,7 +14,7 @@ export type Person = {
   score: number;
   salary: number;
   startDate: string;
-  remote: string;
+  remote: boolean;
   phone: string;
   notes: string;
 };
@@ -26,7 +26,6 @@ const lastNames = ["Chen", "Bell", "Shah", "Rossi", "Haddad", "Okafor", "Voss", 
 const roles = ["Designer", "Engineer", "Analyst", "Manager", "Support", "Writer", "Researcher"];
 const teams = ["Design systems", "Platform", "Data", "Product"];
 const locations = ["Hanoi", "Berlin", "Lagos", "Lisbon", "Osaka"];
-const answers = ["Yes", "No"];
 const notes = ["", "On leave until Monday", "", "Mentors two new hires", "Prefers async", ""];
 
 function pick<T>(items: readonly T[], index: number): T {
@@ -50,7 +49,7 @@ export function createPeople(count = ROW_COUNT): Person[] {
       score: 40 + ((index * 37) % 61),
       salary: 42_000 + ((index * 1_700) % 78_000),
       startDate: `${2016 + (index % 10)}-${month}-${day}`,
-      remote: pick(answers, index),
+      remote: index % 2 === 0,
       phone: `555-01${String(index % 100).padStart(2, "0")}`,
       notes: pick(notes, index),
     };
@@ -107,7 +106,8 @@ export const peopleColumns: GridColumnDef<Person>[] = [
     icon: <LineIcon name="team" />,
     width: 160,
     validate: oneOf(teams),
-    renderEditor: (editor) => <SelectEditor {...editor} label="Team editor" options={teams} />,
+    editor: "select",
+    options: teams,
   },
   {
     ...shared,
@@ -116,9 +116,8 @@ export const peopleColumns: GridColumnDef<Person>[] = [
     icon: <LineIcon name="place" />,
     width: 155,
     validate: oneOf(locations),
-    renderEditor: (editor) => (
-      <SelectEditor {...editor} label="Location editor" options={locations} />
-    ),
+    editor: "select",
+    options: locations,
   },
   {
     ...shared,
@@ -127,6 +126,7 @@ export const peopleColumns: GridColumnDef<Person>[] = [
     icon: <LineIcon name="status" />,
     width: 165,
     validate: oneOf(rowStatuses),
+    // A custom cell and editor, built with this site's own components.
     cell: ({ value }) => <StatusBadge status={value as RowStatus} />,
     renderEditor: (editor) => (
       <SelectEditor {...editor} label="Status editor" options={rowStatuses} />
@@ -167,26 +167,76 @@ export const peopleColumns: GridColumnDef<Person>[] = [
     header: "Remote",
     icon: <LineIcon name="home" />,
     width: 140,
-    validate: oneOf(answers),
-    renderEditor: (editor) => <CheckboxEditor {...editor} label="Remote editor" />,
+    editor: "checkbox",
+    validate: (value) => (typeof value === "boolean" ? null : "Remote must be true or false"),
   },
   { ...shared, id: "phone", header: "Phone", icon: <LineIcon name="phone" />, width: 140 },
   { ...shared, id: "notes", header: "Notes", icon: <LineIcon name="notes" />, width: 220 },
 ];
 
+/**
+ * The people columns and, above 12, number columns named "Column 13" and on. Rows get
+ * their values from `addExtraValues`.
+ */
+export function columnsFor(count: number): GridColumnDef<Person>[] {
+  const extra = Array.from({ length: Math.max(0, count - peopleColumns.length) }, (_, index) => {
+    const column = peopleColumns.length + 1 + index;
+    const header = `Column ${column}`;
+    return {
+      ...shared,
+      id: `c${column}`,
+      header,
+      width: 110,
+      editor: "number" as const,
+      validate: (value: unknown) => (Number.isFinite(value) ? null : `${header} must be a number`),
+    };
+  });
+  return [...peopleColumns, ...extra];
+}
+
+/**
+ * Writes the values of columns 13 to `count` into rows that lack them: row * 1000 + column.
+ * In place, so a form's draft keeps its edits when columns are added, and only once.
+ */
+export function addExtraValues(rows: Person[], count: number): Person[] {
+  const first = peopleColumns.length + 1;
+  if (count >= first) {
+    rows.forEach((row, index) => {
+      const values = row as unknown as Record<string, number>;
+      if (values[`c${count}`] !== undefined) return;
+      for (let column = first; column <= count; column++) {
+        values[`c${column}`] ??= index * 1000 + column;
+      }
+    });
+  }
+  return rows;
+}
+
+/** How many columns a CSV file has, going by its header: the extra ones have to follow in order. */
+export function csvColumnCount(text: string): number {
+  const header = text.slice(0, text.indexOf("\n") >>> 0).trim();
+  const extra = header.split(",").slice(peopleColumns.length);
+  const inOrder = extra.every(
+    (name, index) => name === `Column ${peopleColumns.length + 1 + index}`,
+  );
+  return inOrder ? peopleColumns.length + extra.length : peopleColumns.length;
+}
+
 /** Turns CSV text into rows; any problem rejects the whole file. */
 export function parsePeople(text: string): { rows: Person[]; errors: string[] } {
-  const result = importCsv(text, peopleColumns, { hasHeaderRow: true });
+  const columns = columnsFor(csvColumnCount(text));
+  const result = importCsv(text, columns, { hasHeaderRow: true });
   if (!result.ok || result.rows === null) {
     return { rows: [], errors: result.errors.map((error) => error.message) };
   }
   const errors: string[] = [];
   const rows = result.rows.map((record, index) => {
     const row: Record<string, unknown> = { ...record, id: `csv${index + 1}` };
-    for (const column of peopleColumns) {
+    for (const column of columns) {
       if (column.editor === "number") {
-        // importCsv keeps every value as text, and Number("") would be 0.
-        const value = record[column.id]?.trim();
+        // importCsv converts number columns; text it could not convert stays
+        // text, and Number("") would be 0.
+        const value = String(record[column.id] ?? "").trim();
         row[column.id] = value ? Number(value) : Number.NaN;
       }
       const error = column.validate?.(row[column.id]);

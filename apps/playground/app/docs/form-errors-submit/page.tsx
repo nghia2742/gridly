@@ -1,7 +1,13 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import Link from "next/link";
+import { AnnotatedSample } from "@/components/docs/annotated-sample";
 import { CodeBlock } from "@/components/docs/code-block";
-import { DemoCaption, DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
+import { Details } from "@/components/docs/details";
+import { DemoCaption, DocsPage, DocsSection } from "@/components/docs/docs-page";
+import { GridSketch, type GridSketchProps, type SketchMark } from "@/components/docs/grid-sketch";
+import { BeforeAfter, PictureList } from "@/components/docs/picture-list";
+import { ErrorLines, ServerBox, Stack } from "@/components/docs/sketch-parts";
 import { FormDemo } from "@/components/demos/form-demo";
 
 export const metadata: Metadata = {
@@ -18,7 +24,6 @@ const form = useGridForm({ initialData, columns, getRowId });
 <GridErrorList form={form} limit={50} />`;
 
 const goToCode = `// Selects, focuses and scrolls to the cell.
-// Clears the column filters first when they hide its row.
 const found = form.goToCell({ rowId: "r4", columnId: "stock" });`;
 
 const submitCode = `const form = useGridForm({
@@ -38,101 +43,250 @@ const submitCode = `const form = useGridForm({
   },
 });
 
-<button disabled={form.isSubmitting} onClick={() => form.submit()}>
+<button
+  disabled={form.isSubmitting}
+  onClick={() => form.submit()}
+>
   Save
 </button>`;
 
 const outcomeCode = `const outcome = await form.submit();
 
 if (outcome.status === "blocked") {
-  form.goToCell(outcome.errors[0]);
+  const [first] = outcome.errors;
+  if (first) form.goToCell(first);
 }`;
+
+const skuStock: GridSketchProps["columns"] = [
+  { label: "SKU", width: 84 },
+  { label: "Stock", width: 64, align: "right" },
+];
+const skuPrice: GridSketchProps["columns"] = [
+  { label: "SKU", width: 84 },
+  { label: "Price", width: 64, align: "right" },
+];
+
+const listPicture = [
+  {
+    title: "Counted and listed",
+    caption: "GridErrorList has a button for each error, even in rows a filter hides.",
+    wide: true,
+    art: (
+      <Stack>
+        <GridSketch
+          columns={[skuStock[0]!, skuStock[1]!, skuPrice[1]!]}
+          rows={[
+            ["TEA-001", "120", "5"],
+            ["TEA-002", { text: "abc", mark: ["invalid", "changed"] }, "4"],
+            ["CUP-010", "35", { text: "-1", mark: ["invalid", "changed"] }],
+            ["CUP-011", { text: "x", mark: ["invalid", "changed"] }, "9"],
+          ]}
+        />
+        <ErrorLines
+          count="3 errors"
+          items={["Row 2, Stock: Invalid number", "Row 3, Price: Price must be more than 0"]}
+          more="1 more not listed"
+        />
+      </Stack>
+    ),
+  },
+];
+
+const goToPicture = [
+  {
+    title: "Click to jump",
+    caption: "A hidden column is shown again, and filters that hide the row are cleared.",
+    wide: true,
+    art: (
+      <BeforeAfter
+        before={
+          <Stack>
+            <GridSketch
+              columns={[skuStock[0]!, { label: "Stock", hidden: true }, skuPrice[1]!]}
+              rows={[
+                ["TEA-001", "", "5"],
+                ["TEA-002", "", "4"],
+              ]}
+            />
+            <ErrorLines
+              count="1 error"
+              items={["Row 4, Stock: Invalid number"]}
+              current={0}
+              width={220}
+            />
+          </Stack>
+        }
+        after={
+          <GridSketch
+            columns={[skuStock[0]!, skuStock[1]!, skuPrice[1]!]}
+            rows={[
+              ["TEA-001", "120", "5"],
+              ["TEA-002", "80", "4"],
+              ["CUP-010", "35", "12"],
+              ["CUP-011", { text: "abc", mark: ["active", "invalid", "changed"] }, "9"],
+            ]}
+          />
+        }
+      />
+    ),
+  },
+];
+
+const outcome = (stock: string, mark: SketchMark[], box?: ReactNode) => (
+  <Stack>
+    <GridSketch
+      columns={skuStock}
+      rows={[
+        ["TEA-001", "120"],
+        ["TEA-002", { text: stock, mark }],
+      ]}
+    />
+    {box}
+  </Stack>
+);
+
+const outcomePictures = [
+  {
+    title: "submitted",
+    caption: "Saved. These rows are now the original, so isDirty is false.",
+    art: outcome("95", [], <ServerBox lines={["onSubmit", "saved"]} />),
+  },
+  {
+    title: "blocked",
+    caption: "Cells have errors, listed in errors. Nothing is sent.",
+    art: outcome(
+      "abc",
+      ["invalid", "changed"],
+      <ServerBox lines={["onSubmit", "not called"]} tone="off" />,
+    ),
+  },
+  {
+    title: "rejected",
+    caption: "onSubmit returned cell errors. The draft is kept.",
+    art: outcome(
+      "95",
+      ["invalid", "changed"],
+      <ServerBox lines={["onSubmit", "returns errors"]} tone="error" />,
+    ),
+  },
+  {
+    title: "failed",
+    caption: "onSubmit threw; see error. The draft is kept.",
+    art: outcome("95", ["changed"], <ServerBox lines={["onSubmit", "throws"]} tone="error" />),
+  },
+];
+
+const serverPicture = [
+  {
+    title: "All or nothing",
+    caption: "One refused cell leaves the whole draft unsaved.",
+    wide: true,
+    art: (
+      <BeforeAfter
+        before={<ServerBox lines={["your server", "row 2: too high"]} tone="error" />}
+        after={
+          <GridSketch
+            columns={skuPrice}
+            rows={[
+              ["TEA-001", { text: "5", mark: "changed" }],
+              ["TEA-002", { text: "150", mark: ["invalid", "changed"] }],
+            ]}
+          />
+        }
+      />
+    ),
+  },
+];
 
 export default function FormErrorsSubmitDocsPage() {
   return (
     <DocsPage
       title="Errors and submit"
-      lead="Show every error in one list, take users to the cell, and send all changes at once when nothing is left to fix."
+      lead="List errors, jump to their cells, then send all changes at once."
     >
       <DocsSection title="Try it">
         <DemoCaption>
-          Type <code>abc</code> into a Stock cell, then click its entry under the grid. Fix it and
-          press Save. A price over $100 is refused by the pretend server.
+          Type <code>abc</code> into Stock, click its entry below, fix and Save. The pretend server
+          refuses prices over $100.
         </DemoCaption>
         <FormDemo errorList submit />
       </DocsSection>
 
       <DocsSection title="The error list">
-        <p>
-          <code>GridErrorList</code> shows how many errors the form has and one button per error,
-          such as &quot;Row 4, Stock: Stock must be a whole number from 0&quot;, in data order. The
-          count includes rows a filter hides. Past <code>limit</code> (100 by default) the rest are
-          counted, not listed.
-        </p>
+        <PictureList items={listPicture} />
         <CodeBlock title="error-list.tsx" code={errorListCode} />
         <p>
-          The summary is a <code>status</code> region, so screen readers hear the count change. Every
-          entry is a button, so the list works with the keyboard alone. Style it with the{" "}
-          <code>gridly-error-list</code> classes in the <Link href="/docs/api#styling">API reference</Link>.
+          Past <code>limit</code>, 100 by default, errors are only counted.
         </p>
+        <Details summary="Accessibility and styling">
+          Screen readers hear the count change, and the buttons work by keyboard. Style it with the{" "}
+          <code>gridly-error-list</code> classes (
+          <Link href="/docs/api#styling">API reference</Link>
+          ).
+        </Details>
       </DocsSection>
 
       <DocsSection title="Go to a cell">
+        <PictureList items={goToPicture} />
         <CodeBlock title="goToCell" code={goToCode} />
-        <p>
-          It returns <code>false</code> when no grid shows the form, the cell is not in the data,
-          or a controlled owner of <code>columnFilters</code> keeps the filters. Cleared filters are
-          not put back afterwards.
-        </p>
+        <p>Cleared filters are not put back afterwards.</p>
+        <Details summary="When goToCell returns false">
+          No grid shows the form, the cell is not in the data, or a controlled owner of{" "}
+          <code>columnFilters</code> keeps the filters.
+        </Details>
       </DocsSection>
 
       <DocsSection title="Submit all changes">
         <p>
-          Pass <code>onSubmit</code> and call <code>form.submit()</code>. It runs only when no cell
-          has an error, including cells in rows a filter hides, so <code>onSubmit</code> never
-          receives an invalid value. It receives the whole draft, the changed cells and the rows with
-          at least one change.
+          <code>form.submit()</code> calls <code>onSubmit</code> only when no cell has an error,
+          hidden rows included.
         </p>
-        <CodeBlock title="save.tsx" code={submitCode} />
-        <ul>
-          <li>
-            <code>onSubmit</code> is called once per submit. A second <code>submit</code> while it
-            runs does nothing, and <code>isSubmitting</code> is true meanwhile.
-          </li>
-          <li>
-            On success the submitted rows become the original rows, so <code>isDirty</code> turns
-            false. Cells edited while saving stay changes.
-          </li>
-          <li>Gridly sends no requests and stores nothing itself.</li>
-        </ul>
+        <AnnotatedSample
+          title="save.tsx"
+          code={submitCode}
+          notes={[
+            {
+              title: "One call",
+              body: "The whole draft, changed cells and changed rows.",
+              at: "onSubmit: async",
+            },
+            {
+              title: "Your request",
+              body: "Gridly sends no requests and stores nothing itself.",
+              at: ['fetch("/api/products"', "});"],
+            },
+            {
+              title: "No double saves",
+              body: (
+                <>
+                  While it runs, <code>isSubmitting</code> is true and another submit does nothing.
+                </>
+              ),
+              at: ["<button", "</button>"],
+            },
+          ]}
+        />
+        <p>Cells edited while saving stay changes.</p>
       </DocsSection>
 
       <DocsSection title="Submit outcomes">
         <p>
-          <code>submit()</code> never throws. It resolves to how it ended:
+          <code>submit()</code> never throws. Its <code>status</code> says how it ended:
         </p>
-        <DocsTable
-          head={["Status", "Meaning"]}
-          rows={[
-            [<code key="s">submitted</code>, "Saved: the submitted rows are now the original rows."],
-            [<code key="u">unchanged</code>, <>No changes, or no <code>onSubmit</code>; nothing was sent.</>],
-            [<code key="b">busy</code>, "Another submit is still running."],
-            [<code key="k">blocked</code>, <>Cells have errors; they are in <code>errors</code>.</>],
-            [<code key="r">rejected</code>, <><code>onSubmit</code> returned cell errors; the draft is kept.</>],
-            [<code key="f">failed</code>, <><code>onSubmit</code> threw; the error is in <code>error</code> and the draft is kept.</>],
-          ]}
-        />
+        <PictureList columns={2} items={outcomePictures} />
+        <p>
+          Also <code>unchanged</code> (no changes, or no <code>onSubmit</code>: nothing sent) and{" "}
+          <code>busy</code> (another submit is running).
+        </p>
         <CodeBlock title="outcome" code={outcomeCode} />
       </DocsSection>
 
       <DocsSection title="Server errors">
+        <PictureList items={serverPicture} />
         <p>
-          Return or resolve <code>{"{ errors: [{ rowId, columnId, message }] }"}</code> to reject
-          cells. They join <code>form.errors</code> with <code>source: &quot;server&quot;</code>,
-          show in the grid and the error list like other errors, and go away once the cell&apos;s
-          value changes. Any server error leaves the whole draft unsaved; there is no partial
-          success. To check values before submit, see{" "}
-          <Link href="/docs/async-validation">Async validation</Link>.
+          To refuse cells, return <code>{"{ errors: [{ rowId, columnId, message }] }"}</code>. Each
+          error has <code>source: &quot;server&quot;</code> and stays until its value changes. To
+          check earlier, use <Link href="/docs/async-validation">Async validation</Link>.
         </p>
       </DocsSection>
     </DocsPage>

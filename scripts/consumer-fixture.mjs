@@ -8,7 +8,10 @@
 // - the declarations compile under strict NodeNext and Bundler resolution, without skipLibCheck;
 // - @niano/gridly-core imports in plain Node, and @niano/gridly renders on the server;
 // - the server markup hydrates in a DOM without a mismatch;
-// - @niano/gridly-themes/styles.css resolves through the package exports.
+// - @niano/gridly-themes/styles.css resolves through the package exports;
+// - Zod is optional: one project installs it and types a Zod 4 `schema`, the other has no Zod at
+//   all (npm skips an optional peer), uses `validate` functions, and must still compile, render
+//   on the server and hydrate.
 import { execFileSync } from "node:child_process";
 import {
   existsSync,
@@ -27,9 +30,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const keep = process.argv.includes("--keep");
 const work = mkdtempSync(join(tmpdir(), "gridly-consumer-"));
 const packs = join(work, "packs");
-const app = join(work, "app");
 mkdirSync(packs);
-mkdirSync(join(app, "src"), { recursive: true });
 
 const isWindows = process.platform === "win32";
 // Started through `pnpm consumer`, the environment carries pnpm's npm_config_* settings;
@@ -52,18 +53,8 @@ const packageNames = {
   themes: "@niano/gridly-themes",
 };
 
-try {
-  // 1. Pack. pnpm rewrites `workspace:*` to the version, as it would when publishing.
-  const tarballs = {};
-  for (const name of ["core", "react", "themes"]) {
-    const before = new Set(readdirSync(packs));
-    run("pnpm", ["pack", "--pack-destination", packs], join(root, "packages", name));
-    const [file] = readdirSync(packs).filter((entry) => !before.has(entry));
-    if (!file) throw new Error(`pnpm pack wrote no tarball for ${packageNames[name]}`);
-    tarballs[packageNames[name]] = `file:${join(packs, file).replaceAll("\\", "/")}`;
-  }
-
-  // 2. A consumer project pinned to the versions the repo tests with.
+function consumer(app, tarballs, withZod) {
+  mkdirSync(join(app, "src"), { recursive: true });
   const reactPkg = readJson(join(root, "packages", "react", "package.json"));
   const rootPkg = readJson(join(root, "package.json"));
   writeFileSync(
@@ -77,7 +68,7 @@ try {
           ...tarballs,
           react: reactPkg.devDependencies.react,
           "react-dom": reactPkg.devDependencies["react-dom"],
-          zod: reactPkg.dependencies.zod,
+          ...(withZod ? { zod: reactPkg.devDependencies.zod } : {}),
         },
         devDependencies: {
           "@types/react": reactPkg.devDependencies["@types/react"],
@@ -134,8 +125,7 @@ try {
 
   writeFileSync(
     join(app, "src", "app.tsx"),
-    `import { z } from "zod";
-import { Grid, GridErrorList, exportCsv, useGridForm, type GridColumnDef } from "@niano/gridly";
+    `${withZod ? 'import { z } from "zod";\n' : ""}import { Grid, GridErrorList, exportCsv, useGridForm, type GridColumnDef } from "@niano/gridly";
 import { parseCsv } from "@niano/gridly-core";
 
 export type Product = { id: string; name: string; price: number };
@@ -147,7 +137,11 @@ export const products: Product[] = [
 
 export const columns: GridColumnDef<Product>[] = [
   { id: "name", header: "Product" },
-  { id: "price", header: "Price", editable: true, schema: z.number().min(1, "Price must be 1 or more") },
+  { id: "price", header: "Price", editable: true, ${
+    withZod
+      ? 'schema: z.number().min(1, "Price must be 1 or more")'
+      : 'validate: (value) => (typeof value === "number" && value >= 1 ? null : "Price must be 1 or more")'
+  } },
 ];
 
 export function ProductTable({ initial }: { initial: Product[] }) {
@@ -178,6 +172,8 @@ export function roundTrip(): string[][] {
 // The declarations must be real types, not any.
 // @ts-expect-error a prop Grid does not have
 export const wrongProp = <Grid data={products} columns={columns} nope />;
+// @ts-expect-error a schema needs safeParse
+export const wrongSchema: GridColumnDef<Product> = { id: "name", header: "Name", schema: 5 };
 // @ts-expect-error getRowId receives a Product
 export const wrongRow = <Grid data={products} columns={columns} getRowId={(row) => row.missing} />;
 `,
@@ -186,7 +182,7 @@ export const wrongRow = <Grid data={products} columns={columns} getRowId={(row) 
   // A bundler resolves the stylesheet through the exports map; this only has to type-check.
   writeFileSync(
     join(app, "bundler", "entry.ts"),
-    `import "@niano/gridly-themes/styles.css";\nexport { ProductTable } from "../src/app.js";\n`,
+    `import "@niano/gridly-themes/styles.css";\nimport "@niano/gridly-themes/shadcn.css";\nexport { ProductTable } from "../src/app.js";\n`,
   );
 
   writeFileSync(
@@ -215,6 +211,8 @@ console.log("server render: ok");
 
 const css = fileURLToPath(import.meta.resolve("@niano/gridly-themes/styles.css"));
 assert.match(readFileSync(css, "utf8"), /\\.gridly-grid/);
+const shadcn = fileURLToPath(import.meta.resolve("@niano/gridly-themes/shadcn.css"));
+assert.match(readFileSync(shadcn, "utf8"), /--gridly-color-bg: var\\(--background\\)/);
 console.log("stylesheet export: ok");
 
 // Installed from tarballs, not linked from a workspace, with one copy of React.
@@ -261,13 +259,37 @@ console.log("hydration: ok");
 
   // 3. Install with npm, so nothing of the pnpm workspace takes part.
   run("npm", ["install", "--no-audit", "--no-fund", "--ignore-scripts"], app);
+  // Zod is an optional peer: npm installs it only when the app asks for it.
+  if (existsSync(join(app, "node_modules", "zod")) !== withZod) {
+    throw new Error(
+      `zod is ${withZod ? "missing" : "installed"} in the project ${withZod ? "with" : "without"} Zod`,
+    );
+  }
   // 4. Compile, then use what was compiled.
   run("npx", ["tsc", "-p", "tsconfig.json"], app);
   run("npx", ["tsc", "-p", "tsconfig.bundler.json"], app);
   if (!existsSync(join(app, "out", "app.js"))) throw new Error("tsc emitted no out/app.js");
   run("node", ["check.mjs"], app);
+}
 
-  console.log(`\nConsumer fixture passed (${pathToFileURL(app).href}).`);
+try {
+  // 1. Pack. pnpm rewrites `workspace:*` to the version, as it would when publishing.
+  const tarballs = {};
+  for (const name of ["core", "react", "themes"]) {
+    const before = new Set(readdirSync(packs));
+    run("pnpm", ["pack", "--pack-destination", packs], join(root, "packages", name));
+    const [file] = readdirSync(packs).filter((entry) => !before.has(entry));
+    if (!file) throw new Error(`pnpm pack wrote no tarball for ${packageNames[name]}`);
+    tarballs[packageNames[name]] = `file:${join(packs, file).replaceAll("\\", "/")}`;
+  }
+
+  // 2. Two consumer projects pinned to the versions the repo tests with.
+  for (const withZod of [true, false]) {
+    console.log(`\n=== Consumer project ${withZod ? "with" : "without"} Zod ===`);
+    consumer(join(work, withZod ? "app-zod" : "app-no-zod"), tarballs, withZod);
+  }
+
+  console.log(`\nConsumer fixture passed (${pathToFileURL(work).href}).`);
 } finally {
   if (keep) console.log(`Kept ${work}`);
   else rmSync(work, { recursive: true, force: true });

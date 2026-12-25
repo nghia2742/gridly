@@ -96,7 +96,7 @@ describe("column order state", () => {
     render(<Example defaultColumnOrder={["city", "score", "team", "name"]} />);
     chooseInMenu("Team", "Pin left");
     expect(headers()).toEqual(["Team", "City", "Score", "Name"]);
-    chooseInMenu("Team", "Unpin");
+    chooseInMenu("Team", "Pin left");
     expect(headers()).toEqual(["City", "Score", "Team", "Name"]);
   });
 });
@@ -252,11 +252,11 @@ describe("moving from the menu", () => {
     const left = screen.getByRole("button", { name: "Move left" });
     const right = screen.getByRole("button", { name: "Move right" });
     act(() => right.focus());
-    expect(screen.getByRole("status").textContent).toBe("Position 2 of 4");
+    expect(screen.getByRole("status").textContent).toBe("2 of 4");
     fireEvent.click(right);
     fireEvent.click(right);
     expect(headers()).toEqual(["Name", "Score", "City", "Team"]);
-    expect(screen.getByRole("status").textContent).toBe("Position 4 of 4");
+    expect(screen.getByRole("status").textContent).toBe("4 of 4");
     expect(right.getAttribute("aria-disabled")).toBe("true");
     expect(document.activeElement).toBe(right);
     fireEvent.click(right);
@@ -269,7 +269,7 @@ describe("moving from the menu", () => {
     render(<Example defaultColumnPinning={{ left: [], right: ["name", "team"] }} />);
     chooseInMenu("Team", "Move left");
     expect(headers()).toEqual(["Score", "City", "Team", "Name"]);
-    expect(screen.getByRole("status").textContent).toBe("Position 1 of 2");
+    expect(screen.getByRole("status").textContent).toBe("3 of 4");
   });
 
   it("is not offered for a column that cannot be moved, which others can still pass", () => {
@@ -301,15 +301,14 @@ describe("working in the new order", () => {
 
   it("copies and pastes", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
-    const readText = vi.fn().mockResolvedValue("99\tPasted");
-    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText, readText } });
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
     try {
       render(<Example defaultColumnOrder={order} />);
       fireEvent.mouseDown(cell("12"));
       fireEvent.keyDown(cell("12"), { key: "ArrowRight", shiftKey: true });
       fireEvent.keyDown(cell("12"), { key: "c", ctrlKey: true });
       await waitFor(() => expect(writeText).toHaveBeenCalledWith("12\tBeta"));
-      fireEvent.keyDown(cell("12"), { key: "v", ctrlKey: true });
+      fireEvent.paste(cell("12"), { clipboardData: { getData: () => "99\tPasted" } });
       await waitFor(() => expect(rowTexts(0)).toEqual(["99", "Pasted", "Hue", "Red"]));
     } finally {
       vi.unstubAllGlobals();

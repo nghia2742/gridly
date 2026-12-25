@@ -3,11 +3,5 @@
   "framework": "nextjs",
   "installCommand": "cd ../.. && pnpm install --frozen-lockfile",
   "buildCommand": "cd ../.. && pnpm --filter \"./packages/*\" run build && pnpm --filter playground run build",
-  "git": {
-    "deploymentEnabled": {
-      "**": false,
-      "main": true,
-      "develop": true
-    }
-  }
+  "ignoreCommand": "git diff --quiet ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- . ../../packages ../../package.json ../../pnpm-lock.yaml ../../pnpm-workspace.yaml || exit 1"
 }

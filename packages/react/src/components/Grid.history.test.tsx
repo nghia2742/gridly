@@ -35,7 +35,6 @@ beforeEach(() => {
   Object.defineProperty(navigator, "clipboard", {
     value: {
       writeText: () => Promise.resolve(),
-      readText: () => Promise.resolve(clipboardText),
     },
     configurable: true,
   });
@@ -114,7 +113,9 @@ describe("undo and redo", () => {
     show();
     clipboardText = "A\tB\nC\tD";
     fireEvent.mouseDown(cell("Alpha"));
-    press("v");
+    fireEvent.paste(document.activeElement ?? document.body, {
+      clipboardData: { getData: () => clipboardText },
+    });
     await waitFor(() => expect(names()).toEqual(["A", "C", "Gamma"]));
     undo();
     expect(current).toEqual(users);

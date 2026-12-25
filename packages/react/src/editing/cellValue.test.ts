@@ -45,4 +45,35 @@ describe("prepareCellValue", () => {
     expect(prepareCellValue({ id: "n", editor: "number" }, 1, 4)).toEqual({ ok: true, value: 4 });
     expect(prepareCellValue({ id: "n", editor: "number" }, 1, "4")).toMatchObject({ ok: false });
   });
+
+  it("keeps Zod 4's default messages without importing Zod", () => {
+    const number = { id: "n", editor: "number" as const };
+    const text = { id: "t", editor: "text" as const };
+    for (const [column, schema, value] of [
+      [number, z.number(), "a"],
+      [number, z.number(), Number.NaN],
+      [number, z.number(), undefined],
+      [number, z.number(), null],
+      [text, z.string(), 1],
+      [text, z.string(), null],
+    ] as const) {
+      const message = schema.safeParse(value).error?.issues[0]?.message;
+      expect(prepareCellValue(column, "", value)).toMatchObject({ ok: false, message });
+    }
+    expect(prepareCellValue(number, 1, Number.POSITIVE_INFINITY)).toMatchObject({ ok: false });
+  });
+
+  it("accepts any schema with the safeParse shape", () => {
+    const schema = {
+      safeParse: (value: unknown) =>
+        value === "ok"
+          ? { success: true }
+          : { success: false, error: { issues: [{ message: "must be ok" }] } },
+    };
+    expect(prepareCellValue({ id: "a", schema }, "", "ok")).toEqual({ ok: true, value: "ok" });
+    expect(prepareCellValue({ id: "a", schema }, "", "no")).toMatchObject({
+      ok: false,
+      message: "must be ok",
+    });
+  });
 });

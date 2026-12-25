@@ -2,15 +2,37 @@
 
 **A typed React data grid that edits like a spreadsheet.** Select, paste, fill, validate and undo, over 10,000 rows.
 
+[![npm](https://img.shields.io/npm/v/@niano/gridly?label=npm)](https://www.npmjs.com/package/@niano/gridly)
+[![npm downloads](https://img.shields.io/npm/dm/@niano/gridly)](https://www.npmjs.com/package/@niano/gridly)
+[![types: TypeScript](https://img.shields.io/badge/types-TypeScript-3178c6.svg)](https://www.typescriptlang.org/)
 [![CI](https://github.com/nghia2742/gridly/actions/workflows/ci.yml/badge.svg)](https://github.com/nghia2742/gridly/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![GitHub stars](https://img.shields.io/github/stars/nghia2742/gridly?style=flat)](https://github.com/nghia2742/gridly/stargazers)
 
-![The Gridly home page: an editable grid of what Gridly can do, beside a checklist of its features](docs/assets/readme-hero.png)
+![The Gridly home page: "A React grid you can edit", beside a checklist of its features](docs/assets/readme-hero.png)
 
-**[Try it live](https://gridly-beta.vercel.app/playground)** · **[Documentation](https://gridly-beta.vercel.app/docs)** · **[Watch the 30-second demo](docs/assets/gridly-demo.webm)**: sort, filter, edit, drag to fill and undo in a 10,000-row grid, then paste a block with errors, fix them from the error list and save.
+**[Try it live](https://gridly-beta.vercel.app/playground)** · **[Preview (develop)](https://gridly-git-develop-nghia2742s-projects.vercel.app/playground)** · **[Documentation](https://gridly-beta.vercel.app/docs)** · **[Compare with other grids](https://gridly-beta.vercel.app/docs/compare)**
+
+[![Gridly demo: type to edit a cell, drag to fill, paste a block with two bad values, fix them from the error list and save every change at once](docs/assets/gridly-demo.gif)](docs/assets/gridly-demo.mp4)
+
+▶ **[Watch the full demo](docs/assets/gridly-demo.mp4)** (3:36, with sound): 10,000 rows, sorting and filters, column menus, paste and validation, editors, fill and undo, CSV, theming and the code.
 
 > **Status: 0.x.** Gridly is in early development. Until 1.0, a minor version (0.1 → 0.2) can change the API; see the [changelog](CHANGELOG.md).
+
+[![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/nghia2742/gridly/tree/main/examples/stackblitz?file=src/App.tsx)
+
+## Why Gridly
+
+Most React grids sit at one of two extremes. Headless libraries such as TanStack Table leave editing, clipboard and validation for you to build. Full suites bring them, but some spreadsheet features (range selection, fill handle) are paid add-ons in AG Grid.
+
+Gridly sits in the middle: an MIT-licensed grid that already behaves like a spreadsheet and treats edits as a form.
+
+- **You own the data.** Gridly never mutates your rows; edits stay a draft until `onSubmit`.
+- **Spreadsheet muscle memory.** Paste a block from Excel, drag to fill, undo any of it.
+- **Typed end to end.** Columns, cells and editors are checked against your row type.
+- **Small surface.** One `Grid` component and one optional stylesheet, no Tailwind.
+
+Gridly is young (0.x) and lacks features a mature suite has; read [Known limitations](#known-limitations) and the [comparison with other grids](https://gridly-beta.vercel.app/docs/compare) before you choose it.
 
 ## Features
 
@@ -19,11 +41,15 @@
 - **Spreadsheet clipboard.** Copy, cut and paste ranges to and from Excel and Google Sheets.
 - **Drag to fill and undo.** Every edit, paste and fill is one undo step.
 - **Bulk-edit forms.** A grid with an editable column is a form: changes stay a draft, invalid cells are listed, and `onSubmit` gets every change at once.
-- **Sorting, filters and column menus.** Resize, pin and reorder columns.
-- **CSV import and export.**
+- **Sorting, filters and column menus.** Resize, pin and reorder columns; wide grids mount only the columns in view.
+- **CSV import and export.** Typed import with per-column parsers.
+- **Hide and show columns** from the column menu or your own state.
+- **Built-in editors.** Text, number, select and checkbox, or your own.
+- **Touch and IME.** Tap, long-press selection and composed input, tested by emulation only.
 - **10,000 rows.** Rows are virtualized; see the [performance report](docs/performance.md).
+- **Any height.** Set `height` to a number of pixels or a CSS length such as `"60vh"`; the default is 400 px.
 - **Keyboard and screen readers.** Arrow keys, Enter, F2, Escape and clipboard shortcuts, with grid semantics.
-- **Theming without Tailwind.** One optional stylesheet with `--gridly-*` CSS variables, semantic class names, and a light and a dark theme.
+- **Theming without Tailwind.** One optional stylesheet with `--gridly-*` CSS variables, semantic class names, and a light and a dark theme. On shadcn/ui, a second stylesheet takes your app's colors.
 
 ## Quick start
 
@@ -33,7 +59,7 @@ Gridly needs React 19. Install it with the optional stylesheet:
 npm install @niano/gridly @niano/gridly-themes
 ```
 
-`@niano/gridly` brings `@niano/gridly-core`, TanStack Table and Virtual, React Hook Form and Zod with it; `react` and `react-dom` come from your app.
+`@niano/gridly` brings `@niano/gridly-core`, TanStack Table and Virtual and React Hook Form with it; `zod` is an optional peer dependency (3.25 or 4) for `schema`; `react` and `react-dom` come from your app.
 
 Pass your rows, your columns, and a function that returns a stable ID for a row:
 
@@ -81,8 +107,9 @@ You need Node 22 or later. `corepack enable pnpm` installs the pnpm version the 
 
 Then open <http://localhost:3000>. The site has:
 
-- `/docs`: getting started, and guides to editing and validation, selection and clipboard, fill and undo, columns, sorting and filtering, custom cells and editors, bulk-edit forms, CSV, controlled state and theming.
+- `/docs`: getting started, and guides to editing and validation, selection and clipboard, fill and undo, columns, sorting and filtering, select and checkbox editors, custom cells and editors, bulk-edit forms, CSV, controlled state, sizing, touch and accessibility, and theming.
 - `/docs/keyboard`: every keyboard shortcut.
+- `/docs/compare`: how Gridly differs from TanStack Table, AG Grid and react-datasheet-grid, and when to pick another.
 - `/docs/api`: the API reference.
 - `/playground`: every feature in one 10,000-row grid.
 
@@ -101,7 +128,7 @@ In the repository:
 | ---------------------- | -------------------------------------------------------------------- |
 | `@niano/gridly`        | The `Grid` component, `useGridForm`, `GridErrorList` and CSV helpers |
 | `@niano/gridly-core`   | Framework-independent data, selection, clipboard and history logic   |
-| `@niano/gridly-themes` | The optional default stylesheet                                      |
+| `@niano/gridly-themes` | The optional default stylesheet, and one for shadcn/ui apps          |
 
 The packages are ESM only, and `react` and `react-dom` are peer dependencies. Gridly is built on [TanStack Table](https://tanstack.com/table) and [TanStack Virtual](https://tanstack.com/virtual).
 
@@ -112,18 +139,23 @@ The packages are ESM only, and `react` and `react-dom` are peer dependencies. Gr
 | React             | 19 (`react` and `react-dom` `^19.0.0`, as peer dependencies)                                                                                                                     |
 | Modules           | ESM only; `require()` does not work. TypeScript resolves the types with `moduleResolution` `Bundler` or `NodeNext`                                                               |
 | Server rendering  | Renders on the server and hydrates; interaction starts after hydration ([`docs/API.md` §38](docs/API.md#38-installing-outside-the-monorepo-ssr-and-import-constraints-grid-029)) |
-| Browsers          | Current evergreen browsers. The end-to-end tests run in Chromium only                                                                                                            |
+| Browsers          | Current evergreen browsers. The end-to-end tests run in Chromium, Firefox and WebKit; see [Known limitations](#known-limitations) for what they skip                             |
 | Developing Gridly | Node 22 or later, pnpm 10                                                                                                                                                        |
 
 ## Known limitations
 
-- **Paste needs the Clipboard API.** Ctrl+V reads the clipboard with `navigator.clipboard.readText`, which only works on HTTPS or `localhost`, and the browser may ask the user for permission. Copy and cut fall back to `document.execCommand("copy")` where the Clipboard API is missing.
-- **Fixed height.** The grid is always 400 px high and scrolls inside; there is no height prop yet.
-- **Rows are virtualized, columns are not.** Very wide grids render every column.
-- **Not built in:** column hiding, row grouping, formulas, and editors other than text and number (use a custom editor).
-- **CSV** keeps every cell as a string; converting types is up to you.
-- **Zod** is a dependency of `@niano/gridly`, so an app on another Zod major version can see type mismatches in `schema`.
-- **Not covered by tests:** IME composition, touch input, pasting from a real spreadsheet application, and Firefox and Safari.
+- **Copy and cut need the Clipboard API** (HTTPS or `localhost`), with a `document.execCommand("copy")` fallback. Paste uses the browser `paste` event and has no such limit.
+- **Columns are virtualized only past a threshold.** Column virtualization turns on automatically from 30 shown columns (`columnVirtualization`, `columnOverscan`); see `docs/API.md` section 14.
+- **Not built in:** row grouping, formulas and a date editor. Select and checkbox editors are built in; use a custom editor for anything else.
+- **Zod is optional.** Install `zod` (3.25 or 4) only if you use `schema`.
+- **Test coverage:** automated end-to-end tests run in Chromium, Firefox and WebKit (Playwright's builds, not Safari). Paste through the browser's `paste` event is covered on all three; copy, cut and Ctrl/Cmd+V against the real clipboard on Chromium only. Touch and IME are covered by Chromium emulation only, not real devices or input methods. Not covered by automation: pasting from a real spreadsheet application, real touch devices and IME, and real Safari. A manual checklist is in [`docs/agents/testing.md`](docs/agents/testing.md).
+
+## Community
+
+- **Questions and ideas:** [start a discussion](https://github.com/nghia2742/gridly/discussions). A bug or a clear feature request goes in an [issue](https://github.com/nghia2742/gridly/issues).
+- **Using Gridly?** Share it under [Show and tell](https://github.com/nghia2742/gridly/discussions/categories/show-and-tell); we would like to link real examples here.
+- **Want to help?** Issues labelled [good first issue](https://github.com/nghia2742/gridly/labels/good%20first%20issue) are small and well scoped.
+- **Like it?** A [GitHub star](https://github.com/nghia2742/gridly) helps other developers find it.
 
 ## Contributing
 

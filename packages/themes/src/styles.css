@@ -232,8 +232,8 @@
 .gridly-header {
   position: sticky;
   top: 0;
-  /* Above pinned cells (1) and an open editor in one (2). */
-  z-index: 3;
+  /* Above pinned cells (2), also one with an error or an open editor (3). */
+  z-index: 4;
   color: var(--gridly-color-header-text);
   background-color: var(--gridly-color-header-bg);
 }
@@ -247,7 +247,7 @@
   padding: var(--gridly-spacing-cell-y) var(--gridly-spacing-cell-x);
   text-align: left;
   font-weight: 600;
-  vertical-align: top;
+  vertical-align: middle;
   border-bottom: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
   border-right: var(--gridly-border-width) var(--gridly-border-style)
     color-mix(in oklab, var(--gridly-color-border) 45%, var(--gridly-color-bg));
@@ -287,7 +287,36 @@
   color: var(--gridly-color-active-ring);
 }
 
+/* Above the resize handle, which sits on this side when the column is pinned right. */
+.gridly-header-pin {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 22px;
+  margin-left: -3px;
+  padding: 0;
+  color: var(--gridly-color-active-ring);
+  background: none;
+  border: 0;
+  border-radius: var(--gridly-border-radius);
+}
+
+button.gridly-header-pin {
+  cursor: pointer;
+}
+
+button.gridly-header-pin:hover {
+  background-color: color-mix(in oklab, var(--gridly-color-active-ring) 18%, transparent);
+}
+
+/* Above the resize handle too: on touch screens its wider strip reaches over this button. */
 .gridly-column-menu-button {
+  position: relative;
+  z-index: 1;
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -310,6 +339,7 @@
   opacity: 1;
 }
 
+.gridly-header-pin:focus-visible,
 .gridly-column-menu-button:focus-visible,
 .gridly-column-menu-item:focus-visible {
   outline: var(--gridly-focus-ring-width) var(--gridly-focus-ring-style)
@@ -372,55 +402,141 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* A finger needs a wider strip than the 8px the handle has: 44px, centred on the edge. */
+@media (pointer: coarse) {
+  .gridly-resize-handle::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -18px;
+    right: -18px;
+  }
+
+  /* As high as a finger, and wider on the side away from the resize handle. */
+  .gridly-column-menu-button::after {
+    content: "";
+    position: absolute;
+    inset: -11px 0 -11px -8px;
+  }
+
+  .gridly-cell,
+  .gridly-header-cell {
+    min-height: 44px;
+    height: 44px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .gridly-resize-handle::before {
     transition: none;
   }
 }
 
+/* One row per setting. Low enough for most windows; in a low one it scrolls. */
 .gridly-column-menu {
-  width: 200px;
-  padding: 6px;
+  box-sizing: border-box;
+  width: 288px;
+  max-width: calc(100vw - 8px);
+  max-height: calc(100vh - 8px);
+  max-height: calc(100dvh - 8px);
+  overflow-y: auto;
+  padding: 8px;
   color: var(--gridly-color-text);
   background-color: var(--gridly-color-control-bg);
   border: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-control-border);
-  border-radius: var(--gridly-border-radius);
-  box-shadow: 0 6px 20px rgb(31 42 56 / 20%);
+  /* Rounder than the grid, and its rows a little less so. */
+  border-radius: calc(var(--gridly-border-radius) + 8px);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 8%),
+    0 12px 32px rgb(31 42 56 / 22%);
   font: inherit;
+  font-weight: 400;
+  text-align: left;
 }
 
-.gridly-column-menu-section {
+.gridly-column-menu * {
+  box-sizing: border-box;
+}
+
+/* The column's name and place, or the way back from the list of columns. */
+.gridly-column-menu-header {
   display: flex;
-  flex-direction: column;
-  padding: 4px 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 36px;
+  padding-inline: 10px;
 }
 
-.gridly-column-menu-section + .gridly-column-menu-section {
-  border-top: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
+.gridly-column-menu-header > strong {
+  overflow: hidden;
+  font-size: 1.07em;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .gridly-column-menu-title {
-  padding: 2px 6px;
+  flex: none;
   color: var(--gridly-color-muted);
-  font-size: 0.75rem;
+  font-size: 0.93em;
+  font-weight: 400;
 }
 
-.gridly-column-menu-item {
+.gridly-column-menu-group {
+  margin-top: 6px;
+}
+
+.gridly-column-menu-group + .gridly-column-menu-group {
+  padding-top: 6px;
+  border-top: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
+}
+
+/* A row: a button as wide as the menu, a setting with its controls, or a column. */
+.gridly-column-menu-item,
+.gridly-column-menu-section,
+.gridly-column-menu-check {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 6px;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  margin: 0;
+  padding: 0 10px;
   color: inherit;
   background: none;
   border: 0;
-  border-radius: var(--gridly-border-radius);
+  border-radius: calc(var(--gridly-border-radius) + 4px);
   font: inherit;
-  text-align: left;
+  text-align: start;
+  white-space: nowrap;
+}
+
+.gridly-column-menu-item,
+.gridly-column-menu-check {
   cursor: pointer;
 }
 
-.gridly-column-menu-item:hover {
-  background-color: var(--gridly-color-row-hover-bg);
+.gridly-column-menu-item > svg,
+.gridly-column-menu-section > svg {
+  color: var(--gridly-color-muted);
+}
+
+/* What stands after the text goes to the right end. */
+.gridly-column-menu-item > .gridly-column-menu-title,
+.gridly-column-menu-item[aria-pressed="true"] > svg:last-child:not(:first-child),
+.gridly-column-menu-check > svg {
+  margin-left: auto;
+}
+
+.gridly-column-menu-item:hover,
+.gridly-column-menu-check:hover {
+  background-color: color-mix(
+    in oklab,
+    var(--gridly-color-text) 6%,
+    var(--gridly-color-control-bg)
+  );
 }
 
 .gridly-column-menu-item[aria-disabled="true"] {
@@ -430,7 +546,182 @@
 }
 
 .gridly-column-menu-item[aria-pressed="true"] {
+  /* The accent mixed with the text color keeps its contrast on the tint. */
+  color: color-mix(in oklab, var(--gridly-color-active-ring) 70%, var(--gridly-color-text));
   background-color: var(--gridly-color-selection-bg);
+  font-weight: 600;
+}
+
+.gridly-column-menu-item[aria-pressed="true"] > svg {
+  color: inherit;
+}
+
+/* The round buttons of a setting. */
+.gridly-column-menu-controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.gridly-column-menu-controls > .gridly-column-menu-item,
+.gridly-column-menu-field > .gridly-column-menu-item {
+  flex: none;
+  justify-content: center;
+  width: 30px;
+  min-height: 30px;
+  padding: 0;
+  border-radius: 99px;
+}
+
+.gridly-column-menu-controls > .gridly-column-menu-item[aria-pressed="true"] {
+  color: var(--gridly-color-control-bg);
+  background-color: var(--gridly-color-active-ring);
+}
+
+.gridly-column-menu-controls > .gridly-column-menu-item[aria-pressed="true"] > svg {
+  margin: 0;
+}
+
+/* The place or the width, between two buttons. */
+.gridly-column-menu-value {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 60px;
+  font-variant-numeric: tabular-nums;
+}
+
+.gridly-column-menu-value input {
+  width: 4ch;
+  height: 30px;
+  padding: 0;
+  color: inherit;
+  background: none;
+  border: 0;
+  outline: 0;
+  font: inherit;
+  text-align: right;
+  appearance: textfield;
+}
+
+.gridly-column-menu-value input::-webkit-inner-spin-button {
+  appearance: none;
+}
+
+/* The filter and the search: an icon, the input and a clear button in one pill. */
+.gridly-column-menu-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 4px 0 12px;
+  color: var(--gridly-color-muted);
+  background-color: color-mix(
+    in oklab,
+    var(--gridly-color-text) 6%,
+    var(--gridly-color-control-bg)
+  );
+  border-radius: 99px;
+}
+
+.gridly-column-menu .gridly-column-menu-field > .gridly-filter-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  outline: 0;
+}
+
+.gridly-column-menu-field:focus-within:has(input:focus-visible),
+.gridly-column-menu-value:has(input:focus-visible),
+.gridly-column-menu-check:has(input:focus-visible) {
+  outline: var(--gridly-focus-ring-width) var(--gridly-focus-ring-style)
+    var(--gridly-focus-ring-color);
+  outline-offset: -2px;
+}
+
+.gridly-column-menu-value:has(input:focus-visible) {
+  border-radius: calc(var(--gridly-border-radius) + 4px);
+}
+
+.gridly-column-menu-header > .gridly-column-menu-item {
+  width: auto;
+  margin-inline: -8px;
+  padding-inline: 8px;
+  font-weight: 600;
+}
+
+.gridly-column-menu-header > .gridly-column-menu-item:last-child {
+  color: var(--gridly-color-active-ring);
+}
+
+.gridly-column-menu-columns {
+  max-height: 252px;
+  margin-top: 6px;
+  overflow-y: auto;
+}
+
+.gridly-column-menu-check {
+  position: relative;
+}
+
+/* The eye shows the state; the checkbox under the row takes the press and the keys. */
+.gridly-column-menu-check input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.gridly-column-menu-check > svg {
+  color: var(--gridly-color-active-ring);
+}
+
+.gridly-column-menu-check:has(input:not(:checked)),
+.gridly-column-menu-check:has(input:not(:checked)) > svg {
+  color: var(--gridly-color-muted);
+}
+
+.gridly-column-menu-check:has(input[aria-disabled="true"]) {
+  opacity: 0.45;
+  cursor: default;
+}
+
+@media (pointer: coarse) {
+  .gridly-column-menu {
+    width: 312px;
+  }
+
+  .gridly-column-menu-item,
+  .gridly-column-menu-section,
+  .gridly-column-menu-check,
+  .gridly-column-menu-field {
+    min-height: 44px;
+  }
+
+  .gridly-column-menu-controls > .gridly-column-menu-item,
+  .gridly-column-menu-field > .gridly-column-menu-item {
+    width: 44px;
+    min-height: 44px;
+  }
+
+  .gridly-column-menu-section {
+    padding-right: 0;
+  }
+
+  /* Safari on iPhone zooms the page into a focused field with smaller text. */
+  .gridly-column-menu-value input {
+    height: 44px;
+    font-size: max(16px, 1em);
+  }
 }
 
 .gridly-header-sort {
@@ -500,7 +791,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-  vertical-align: top;
+  /* Rows can be taller than their text, on touch screens or with a larger rowHeight. */
+  vertical-align: middle;
   border-bottom: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
   border-right: var(--gridly-border-width) var(--gridly-border-style)
     color-mix(in oklab, var(--gridly-color-border) 45%, var(--gridly-color-bg));
@@ -625,13 +917,15 @@
 }
 
 @media (pointer: coarse) {
+  /* 8px square plus 18px on every side: a 44px target for a finger. */
   .gridly-fill-handle::after {
-    inset: -12px;
+    inset: -18px;
   }
 }
 
 .gridly-cell-editing {
   padding: 0;
+  vertical-align: top;
   background-color: var(--gridly-color-control-bg);
 }
 
@@ -663,6 +957,61 @@
 
 .gridly-editor-input[aria-invalid="true"] {
   border-color: var(--gridly-color-error);
+}
+
+.gridly-editor-select {
+  cursor: pointer;
+}
+
+/* Safari on iPhone zooms the page into a focused field with smaller text, and stays there. */
+@media (pointer: coarse) {
+  .gridly-editor-input,
+  .gridly-filter-input {
+    font-size: max(16px, 1em);
+  }
+}
+
+.gridly-editor-checkbox {
+  /* A box, not a full-width field: centered in the cell. */
+  appearance: auto;
+  flex: 0 0 auto;
+  align-self: flex-start;
+  width: 1rem;
+  height: 1rem;
+  margin: auto var(--gridly-spacing-cell-x);
+  padding: 0;
+  accent-color: var(--gridly-color-active-ring);
+}
+
+/* The checkbox of a cell that is not being edited. */
+.gridly-checkbox {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 1rem;
+  height: 1rem;
+  vertical-align: middle;
+  background-color: var(--gridly-color-control-bg);
+  border: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-control-border);
+  border-radius: calc(var(--gridly-border-radius) / 2);
+}
+
+.gridly-checkbox[data-checked="true"] {
+  position: relative;
+  background-color: var(--gridly-color-active-ring);
+  border-color: var(--gridly-color-active-ring);
+}
+
+/* The tick: the corner of a box, turned. */
+.gridly-checkbox[data-checked="true"]::after {
+  content: "";
+  position: absolute;
+  top: 1px;
+  left: 4px;
+  width: 4px;
+  height: 8px;
+  border: solid var(--gridly-color-control-bg);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
 }
 
 .gridly-editor-error {

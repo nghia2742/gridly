@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "pnpm --filter \"./packages/*\" run build && next dev",
+    "dev": "pnpm --filter \"../../packages/*\" run build && next dev",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc -p tsconfig.json",
@@ -21,6 +21,7 @@
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "shiki": "4.7.0",
     "zod": "4.6.7"
   },
   "devDependencies": {

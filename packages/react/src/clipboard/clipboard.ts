@@ -59,7 +59,7 @@ export interface CutResult {
 
 /**
  * Cut semantics: copy the selection, then clear its editable cells to an empty
- * string in one immutable next-data commit. Cells in read-only columns are
+ * string (unchecked for a checkbox column) in one immutable next-data commit. Cells in read-only columns are
  * copied but kept. The cleared values are not validated: the form keeps them
  * and reports any that are invalid.
  */
@@ -74,7 +74,12 @@ export async function cutSelection<TData>(
       if (!cell.getIsSelected()) continue;
       const column = columns.find((entry) => entry.id === cell.column.id);
       if (column?.editable !== true) continue;
-      edits.push({ rowId: cell.row.id, columnId: column.id, value: "" });
+      // A checkbox clears to unchecked; everything else to empty text.
+      edits.push({
+        rowId: cell.row.id,
+        columnId: column.id,
+        value: column.editor === "checkbox" ? false : "",
+      });
     }
   }
   if (edits.length === 0) {
@@ -92,6 +97,8 @@ function legacyCopy(tsv: string): boolean {
   textarea.setAttribute("readonly", "");
   textarea.style.position = "fixed";
   textarea.style.opacity = "0";
+  // Safari on iPhone zooms the page into a focused field with smaller text.
+  textarea.style.fontSize = "16px";
   document.body.appendChild(textarea);
   try {
     textarea.select();

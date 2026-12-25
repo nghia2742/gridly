@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AnnotatedSample } from "@/components/docs/annotated-sample";
+import { BulkEditTour } from "@/components/docs/bulk-edit-tour";
 import { CodeBlock } from "@/components/docs/code-block";
-import { DemoCaption, DocsPage, DocsSection, Keys } from "@/components/docs/docs-page";
-import { FormDemo } from "@/components/demos/form-demo";
+import { DemoCaption, DocsPage, DocsSection } from "@/components/docs/docs-page";
+import { Keys } from "@/components/keys";
+import { GridSketch, type GridSketchProps } from "@/components/docs/grid-sketch";
+import { PictureList } from "@/components/docs/picture-list";
+import { ErrorLines, ServerBox, Stack } from "@/components/docs/sketch-parts";
 
 export const metadata: Metadata = {
   title: "Build a bulk-edit table",
@@ -14,9 +19,14 @@ const columnsCode = `"use client";
 
 import type { GridColumnDef } from "@niano/gridly";
 
-export type Product = { id: string; sku: string; name: string; stock: number; price: number };
+export type Product = {
+  id: string;
+  sku: string;
+  name: string;
+  stock: number;
+  price: number;
+};
 
-// Defined once, outside the component.
 export const columns: GridColumnDef<Product>[] = [
   {
     id: "sku",
@@ -24,7 +34,9 @@ export const columns: GridColumnDef<Product>[] = [
     editable: true,
     filterable: true,
     validate: (value) =>
-      typeof value === "string" && /^[A-Z]{3}-\\d{3}$/.test(value) ? null : "Use the form ABC-123",
+      /^[A-Z]{3}-\\d{3}$/.test(String(value))
+        ? null
+        : "Use the form ABC-123",
   },
   { id: "name", header: "Name", editable: true, filterable: true },
   {
@@ -33,7 +45,7 @@ export const columns: GridColumnDef<Product>[] = [
     editable: true,
     editor: "number",
     validate: (value) =>
-      typeof value === "number" && Number.isInteger(value) && value >= 0
+      Number.isInteger(value) && Number(value) >= 0
         ? null
         : "Stock must be a whole number from 0",
   },
@@ -46,128 +58,305 @@ const formCode = `import { Grid, useGridForm } from "@niano/gridly";
 import { columns, getRowId, type Product } from "./columns";
 
 export function ProductTable({ products }: { products: Product[] }) {
-  const form = useGridForm({ initialData: products, columns, getRowId });
+  const form = useGridForm({
+    initialData: products,
+    columns,
+    getRowId,
+  });
 
   return <Grid {...form.gridProps} />;
 }`;
 
 const errorListCode = `import { Grid, GridErrorList, useGridForm } from "@niano/gridly";
+import { columns, getRowId, type Product } from "./columns";
 
 export function ProductTable({ products }: { products: Product[] }) {
-  const form = useGridForm({ initialData: products, columns, getRowId });
+  const form = useGridForm({
+    initialData: products,
+    columns,
+    getRowId,
+  });
 
   return (
     <>
       <Grid {...form.gridProps} />
-      {/* One button per error. It goes to the cell, even through a filter. */}
       <GridErrorList form={form} />
     </>
   );
 }`;
 
-const submitCode = `import type { GridSubmission, GridSubmitResult } from "@niano/gridly";
+const submitCode = `import {
+  useGridForm,
+  type GridSubmission,
+  type GridSubmitResult,
+} from "@niano/gridly";
 
-async function save({ changedRows }: GridSubmission<Product>): Promise<void | GridSubmitResult> {
+async function save({
+  changedRows,
+}: GridSubmission<Product>): Promise<void | GridSubmitResult> {
   const response = await fetch("/api/products", {
     method: "PATCH",
     body: JSON.stringify(changedRows),
   });
   if (response.status === 422) {
-    // Errors for cells, in the shape the grid shows.
     return { errors: await response.json() };
   }
   if (!response.ok) throw new Error("Saving failed");
 }
 
-const form = useGridForm({ initialData: products, columns, getRowId, onSubmit: save });
+// In your component:
+const form = useGridForm({
+  initialData: products,
+  columns,
+  getRowId,
+  onSubmit: save,
+});
 
-// Wire it to your own button:
-const outcome = await form.submit();
-// outcome.status: "submitted" | "unchanged" | "busy" | "blocked" | "rejected" | "failed"`;
+// In your button's handler:
+const outcome = await form.submit();`;
 
-const asyncCode = `const checkSkus: GridAsyncValidate<Product> = async (cells, { signal }) => {
+const undoCode = `const form = useGridForm({ initialData: products, columns, getRowId });
+
+<button disabled={!form.canUndo} onClick={() => form.undo()}>
+  Undo
+</button>
+<button disabled={!form.canRedo} onClick={() => form.redo()}>
+  Redo
+</button>
+
+// undo() and redo() return { status }:
+// "applied" | "empty" | "conflict" | "unmounted"`;
+
+const asyncCode = `const checkSkus: GridAsyncValidate<Product> = async (
+  cells,
+  { signal },
+) => {
   const response = await fetch("/api/skus/check", {
     method: "POST",
     body: JSON.stringify(cells.map((cell) => cell.value)),
     signal,
   });
   const taken: boolean[] = await response.json();
-  return taken.map((isTaken) => (isTaken ? "This SKU is already in use" : null));
+  return cells.map((_, index) =>
+    taken[index] ? "This SKU is already in use" : null,
+  );
 };
 
 // In the SKU column:
-{ id: "sku", header: "SKU", editable: true, validateAsync: checkSkus }`;
+const skuColumn: GridColumnDef<Product> = {
+  id: "sku",
+  header: "SKU",
+  editable: true,
+  validateAsync: checkSkus,
+};`;
+
+const productColumns: GridSketchProps["columns"] = [
+  { label: "SKU", width: 84 },
+  { label: "Stock", width: 64, align: "right" },
+];
+
+const errorPicture = [
+  {
+    title: "Jump to errors",
+    caption: "GridErrorList has a button for each error, even in rows a filter hides.",
+    wide: true,
+    art: (
+      <Stack>
+        <GridSketch
+          columns={productColumns}
+          rows={[
+            ["TEA-001", "120"],
+            ["TEA-002", { text: "abc", mark: ["invalid", "changed", "active"] }],
+          ]}
+        />
+        <ErrorLines
+          count="1 error"
+          items={["Row 2, Stock: Stock must be a whole number from 0"]}
+          current={0}
+          width={330}
+        />
+      </Stack>
+    ),
+  },
+];
+
+const savePictures = [
+  {
+    title: "Errors block Save",
+    caption: "Nothing is sent while a cell has an error.",
+    art: (
+      <Stack>
+        <GridSketch
+          columns={productColumns}
+          rows={[
+            ["TEA-001", { text: "95", mark: "changed" }],
+            ["TEA-002", { text: "abc", mark: ["invalid", "changed"] }],
+          ]}
+        />
+        <ServerBox lines={["onSubmit", "not called"]} tone="off" />
+      </Stack>
+    ),
+  },
+  {
+    title: "One call",
+    caption: "onSubmit gets every change at once.",
+    art: (
+      <Stack>
+        <GridSketch
+          columns={productColumns}
+          rows={[
+            ["TEA-001", { text: "95", mark: "changed" }],
+            ["TEA-002", { text: "80", mark: "changed" }],
+          ]}
+        />
+        <ServerBox lines={["onSubmit", "2 changed rows"]} />
+      </Stack>
+    ),
+  },
+];
 
 export default function BulkEditWalkthroughPage() {
   return (
     <DocsPage
       title="Build a bulk-edit table"
-      lead="Build a product table users paste a block into, find the errors in, fix and save once. Five steps, each short enough to read in a minute. Everything comes from @niano/gridly."
+      lead="Users paste a block, fix errors and save once. Five steps, all from @niano/gridly."
     >
       <DocsSection title="Try it">
         <DemoCaption>
-          This is the table you build below, with a price rule and a currency format added to the price column. Paste a block with a bad SKU or a stock of{" "}
-          <code>abc</code>, press <Keys>Tab</Keys> to the error list, <Keys>Enter</Keys> on an error
-          to jump to its cell, fix it, then Save. A price over $100 comes back from the pretend
-          server as an error.
+          The table you will build, with two more rules and a price format. The pretend server
+          refuses prices over $100.
         </DemoCaption>
-        <FormDemo errorList submit asyncSku />
+        <BulkEditTour />
       </DocsSection>
 
       <DocsSection title="Step 1: Describe the columns">
-        <p>
-          A column is editable with <code>editable</code>. Its <code>validate</code> runs on every
-          change, including pastes. Give the grid <code>getRowId</code>: changes and errors are
-          matched to rows by ID, so they survive sorting and filtering. For other kinds of rules,
-          such as a Zod <code>schema</code>, see{" "}
-          <Link href="/docs/validation">Validation examples</Link>.
-        </p>
-        <CodeBlock title="columns.ts" code={columnsCode} />
+        <p>Define columns once, outside the component.</p>
+        <AnnotatedSample
+          title="columns.ts"
+          code={columnsCode}
+          notes={[
+            {
+              title: "Allow edits",
+              body: (
+                <>
+                  Only <code>editable</code> columns take typing and pastes.
+                </>
+              ),
+              at: "editable: true",
+            },
+            {
+              title: "Check each value",
+              body: (
+                <>
+                  <code>validate</code> runs on every change, pastes too. See{" "}
+                  <Link href="/docs/validation">other rules</Link>.
+                </>
+              ),
+              at: ["validate:", '"Use the form'],
+            },
+            {
+              title: "Give each row an ID",
+              body: "Changes and errors follow rows through sorting and filtering.",
+              at: "getRowId",
+            },
+          ]}
+        />
       </DocsSection>
 
       <DocsSection title="Step 2: Run the form">
         <p>
-          <code>useGridForm</code> keeps a draft of the table. Spread its <code>gridProps</code>{" "}
-          onto <code>Grid</code>. Typing, pasting, filling and undo now edit the draft, and changed
-          cells get a mark. Invalid values stay in their cells instead of rejecting the paste; see{" "}
-          <Link href="/docs/forms">Bulk-edit forms</Link>.
+          Spread <code>gridProps</code> onto <code>Grid</code>: edits go to a{" "}
+          <Link href="/docs/forms">draft</Link>, invalid values stay as errors.
         </p>
         <CodeBlock title="product-table.tsx" code={formCode} />
       </DocsSection>
 
       <DocsSection title="Step 3: List the errors">
-        <p>
-          After a paste of 200 rows, nobody wants to scroll for the red cells.{" "}
-          <code>GridErrorList</code> lists every error with a button that moves focus to the cell,
-          scrolling to it. It also finds rows a filter hides: the grid clears the column filters to show the cell.
-        </p>
+        <PictureList items={errorPicture} />
         <CodeBlock title="product-table.tsx" code={errorListCode} />
       </DocsSection>
 
       <DocsSection title="Step 4: Save once">
-        <p>
-          <code>onSubmit</code> receives every changed row in one call. Submit is blocked while any
-          cell has an error. If the server refuses cells, return them as <code>errors</code>: they
-          appear on the cells like local errors, and the rest stays as the user left it. See{" "}
-          <Link href="/docs/form-errors-submit">Errors &amp; submit</Link>.
-        </p>
-        <CodeBlock title="save.ts" code={submitCode} />
+        <PictureList columns={2} items={savePictures} />
+        <AnnotatedSample
+          title="save.ts"
+          code={submitCode}
+          notes={[
+            {
+              title: "Send the changed rows",
+              body: "Gridly sends no requests itself.",
+              at: ['fetch("/api/products"', "});"],
+            },
+            {
+              title: "Refuse cells",
+              body: (
+                <>
+                  Return <code>errors</code> to show them on their cells.{" "}
+                  <Link href="/docs/form-errors-submit">Errors &amp; submit</Link>
+                </>
+              ),
+              at: ["status === 422", "}"],
+            },
+            {
+              title: "Report a failure",
+              body: "Throw, and the draft is kept.",
+              at: "throw new Error",
+            },
+          ]}
+        />
       </DocsSection>
 
       <DocsSection title="Step 5: Check on the server">
         <p>
-          Some rules only the server knows, such as a unique SKU. Add <code>validateAsync</code> to
-          the column. It gets every changed cell of the column in one batch and an{" "}
-          <code>AbortSignal</code> for results that are no longer wanted. Cells show as pending
-          until the check returns. See <Link href="/docs/async-validation">Async validation</Link>.
+          <code>validateAsync</code> checks what only a server knows, such as a unique SKU.
         </p>
-        <CodeBlock title="async-sku.ts" code={asyncCode} />
+        <AnnotatedSample
+          title="async-sku.ts"
+          code={asyncCode}
+          notes={[
+            {
+              title: "One batch per column",
+              body: (
+                <>
+                  Cells show as pending until it returns.{" "}
+                  <Link href="/docs/async-validation">Async validation</Link>
+                </>
+              ),
+              at: "const checkSkus",
+            },
+            {
+              title: "Stop stale requests",
+              body: (
+                <>
+                  Pass <code>signal</code> to <code>fetch</code>.
+                </>
+              ),
+              at: "    signal,",
+            },
+            {
+              title: "One answer per cell",
+              body: (
+                <>
+                  A message or <code>null</code>, in the same order.
+                </>
+              ),
+              at: ["return cells.map", "  );"],
+            },
+          ]}
+        />
+      </DocsSection>
+
+      <DocsSection title="Undo and redo buttons">
+        <p>
+          <Keys>Ctrl/Cmd + Z</Keys> already works in the grid. Buttons use the same history.
+        </p>
+        <CodeBlock title="undo-redo.tsx" code={undoCode} />
       </DocsSection>
 
       <DocsSection title="Large pastes">
         <p>
-          In the playground, a paste of 5,000 cells into 10,000 rows shows its result in under half a
-          second on a laptop. The full report is planned; see the roadmap.
+          Pasting 5,000 cells into the playground&apos;s 10,000 rows takes under half a second on a
+          laptop (<Link href="/docs/performance">Performance</Link>).
         </p>
       </DocsSection>
     </DocsPage>

@@ -1,7 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { exportCsv, importCsv, type CsvImportResult, type GridColumnDef } from "@niano/gridly";
+import {
+  csvParsers,
+  exportCsv,
+  importCsv,
+  type CsvImportResult,
+  type GridColumnDef,
+} from "@niano/gridly";
+import { LiveCodeBlock } from "@/components/docs/live-code-block";
 import { LineIcon } from "@/components/line-icon";
 import { Button } from "@/components/ui/button";
 
@@ -10,19 +17,21 @@ type CsvRow = {
   name: string;
   role: string;
   score: number;
+  active: boolean;
 };
 
 const csvRows: CsvRow[] = [
-  { id: "c1", name: "Maya Chen", role: "Design systems", score: 92 },
-  { id: "c2", name: "Jon Bell", role: "Platform", score: 78 },
-  { id: "c3", name: "Priya Shah", role: "Data", score: 88 },
-  { id: "c4", name: "Luca Rossi", role: "Platform", score: 64 },
+  { id: "c1", name: "Maya Chen", role: "Design systems", score: 92, active: true },
+  { id: "c2", name: "Jon Bell", role: "Platform", score: 78, active: false },
+  { id: "c3", name: "Priya Shah", role: "Data", score: 88, active: true },
+  { id: "c4", name: "Luca Rossi", role: "Platform", score: 64, active: false },
 ];
 
 const csvColumns: GridColumnDef<CsvRow>[] = [
   { id: "name", accessorKey: "name", header: "Name" },
   { id: "role", accessorKey: "role", header: "Role" },
-  { id: "score", accessorKey: "score", header: "Score" },
+  { id: "score", accessorKey: "score", header: "Score", editor: "number" },
+  { id: "active", accessorKey: "active", header: "Active" },
 ];
 
 export function CsvDemo() {
@@ -36,7 +45,12 @@ export function CsvDemo() {
   const handleImport = async (file: File | null) => {
     if (file === null) return;
     const text = await file.text();
-    setImportReport(importCsv(text, csvColumns, { hasHeaderRow: true }));
+    setImportReport(
+      importCsv(text, csvColumns, {
+        hasHeaderRow: true,
+        parsers: { active: csvParsers.boolean },
+      }),
+    );
   };
 
   return (
@@ -62,14 +76,7 @@ export function CsvDemo() {
         </label>
       </div>
 
-      {csvText !== "" ? (
-        <div className="flex flex-col gap-2">
-          <p className="text-sm font-medium">Exported CSV</p>
-          <pre className="overflow-x-auto rounded-lg bg-ink p-4 text-[13px] leading-relaxed text-paper">
-            {csvText}
-          </pre>
-        </div>
-      ) : null}
+      {csvText !== "" ? <LiveCodeBlock title="export.csv" code={csvText} /> : null}
 
       {importReport !== null ? (
         <div
@@ -86,9 +93,18 @@ export function CsvDemo() {
               : "Import failed — no rows were applied"}
           </p>
           {importReport.ok ? (
-            <p className="mt-1 text-muted-foreground">
-              Rows stay as strings keyed by column field; conversion is left to the consumer.
-            </p>
+            <div className="mt-2">
+              <p className="text-muted-foreground">
+                Score is converted to a number and Active to a boolean. Cells that cannot be
+                converted keep their text and are listed below.
+              </p>
+              <ul className="mt-2 list-inside list-disc text-destructive">
+                {importReport.errors.map((error) => (
+                  <li key={`${error.row ?? "document"}-${error.column ?? ""}`}>{error.message}</li>
+                ))}
+              </ul>
+              <LiveCodeBlock title="rows.json" code={JSON.stringify(importReport.rows, null, 2)} />
+            </div>
           ) : (
             <ul className="mt-2 list-inside list-disc">
               {importReport.errors.map((error) => (

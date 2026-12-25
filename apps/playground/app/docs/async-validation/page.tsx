@@ -1,7 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AnnotatedSample } from "@/components/docs/annotated-sample";
+import { CheckFlow } from "@/components/docs/check-flow";
 import { CodeBlock } from "@/components/docs/code-block";
+import { Details } from "@/components/docs/details";
 import { DemoCaption, DocsPage, DocsSection } from "@/components/docs/docs-page";
+import { GridSketch, type GridSketchProps, type SketchCell } from "@/components/docs/grid-sketch";
+import { BeforeAfter, PictureList } from "@/components/docs/picture-list";
+import { ActionBar, ServerBox, Stack } from "@/components/docs/sketch-parts";
 import { FormDemo } from "@/components/demos/form-demo";
 
 export const metadata: Metadata = {
@@ -15,8 +21,10 @@ const validateCode = `const columns: GridColumnDef<Product>[] = [
     id: "sku",
     header: "SKU",
     editable: true,
-    // Runs first; only values that pass it are checked on the server.
-    validate: (value) => (/^[A-Z]{3}-\\d{3}$/.test(String(value)) ? null : "Use the form ABC-123"),
+    validate: (value) =>
+      /^[A-Z]{3}-\\d{3}$/.test(String(value))
+        ? null
+        : "Use the form ABC-123",
     validateAsync: async (cells, { signal }) => {
       const response = await fetch("/api/skus/check", {
         method: "POST",
@@ -24,8 +32,9 @@ const validateCode = `const columns: GridColumnDef<Product>[] = [
         signal,
       });
       const taken: boolean[] = await response.json();
-      // One message, or null for a valid value, per cell, in the same order.
-      return cells.map((cell, index) => (taken[index] ? "This SKU is already in use" : null));
+      return cells.map((_, index) =>
+        taken[index] ? "This SKU is already in use" : null,
+      );
     },
   },
 ];`;
@@ -33,65 +42,170 @@ const validateCode = `const columns: GridColumnDef<Product>[] = [
 const pendingCode = `form.isValidating; // true while any check runs
 form.pendingCells; // [{ rowId: "r2", columnId: "sku" }]`;
 
+const skuColumns: GridSketchProps["columns"] = [
+  { label: "SKU", width: 96 },
+  { label: "Name", width: 84 },
+];
+
+const skus = (first: SketchCell, second: SketchCell) => (
+  <GridSketch
+    columns={skuColumns}
+    rows={[
+      [first, "Green tea"],
+      [second, "Black tea"],
+    ]}
+  />
+);
+
+const changedSku = (text: string): SketchCell => ({ text, mark: "changed" });
+const pendingSku = (text: string): SketchCell => ({ text, mark: ["pending", "changed"] });
+const invalidSku = (text: string): SketchCell => ({ text, mark: ["invalid", "changed"] });
+
+const batchPicture = [
+  {
+    title: "One call per column",
+    caption: "validateAsync runs in forms only. 5,000 pasted cells still make one call.",
+    wide: true,
+    art: (
+      <BeforeAfter
+        before={skus(changedSku("TEA-900"), changedSku("TEA-777"))}
+        after={<ServerBox lines={["validateAsync", "2 cells, 1 call"]} width={140} />}
+      />
+    ),
+  },
+];
+
+const stalePicture = [
+  {
+    title: "Late answers ignored",
+    caption: "A new edit aborts the old call through signal, so pass it to fetch.",
+    wide: true,
+    art: (
+      <div className="flex w-full flex-col gap-4">
+        <BeforeAfter
+          before={skus(pendingSku("TEA-90"), "TEA-002")}
+          after={<ServerBox lines={["call 1", "aborted"]} tone="off" />}
+        />
+        <BeforeAfter
+          before={skus(pendingSku("TEA-900"), "TEA-002")}
+          after={<ServerBox lines={["call 2", "its answer counts"]} width={140} />}
+        />
+      </div>
+    ),
+  },
+];
+
+const pendingPicture = [
+  {
+    title: "Italic while checking",
+    caption: "A cell stays italic until your function answers.",
+    wide: true,
+    art: skus(pendingSku("TEA-900"), pendingSku("TEA-777")),
+  },
+];
+
+const failurePictures = [
+  {
+    title: "A failed call",
+    caption: "If it throws, or skips a string or null for any cell, no cell counts as valid.",
+    art: (
+      <GridSketch
+        columns={skuColumns}
+        rows={[
+          [invalidSku("TEA-900"), "Green tea"],
+          [invalidSku("TEA-777"), "Black tea"],
+        ]}
+        error={["Couldn't check this value"]}
+      />
+    ),
+  },
+  {
+    title: "Submit waits",
+    caption: "It checks failed cells again and waits. Any error blocks it.",
+    art: (
+      <Stack>
+        <ActionBar
+          summary="checking"
+          width={180}
+          buttons={[{ label: "Saving…", primary: true, disabled: true }]}
+        />
+        {skus(pendingSku("TEA-900"), "TEA-002")}
+      </Stack>
+    ),
+  },
+];
+
 export default function AsyncValidationDocsPage() {
   return (
     <DocsPage
       title="Async validation"
-      lead="Check values that only a server can judge, such as a SKU that must be unique, without one request per cell."
+      lead="Let a server check values, such as a unique SKU, without one request per cell."
     >
       <DocsSection title="Try it">
         <DemoCaption>
-          Change a SKU to <code>TEA-900</code>. The cell turns italic while it is checked, then shows
-          the error. Paste several SKUs at once: they are checked in one call.
+          Change a SKU to <code>TEA-900</code>, which is already in use.
         </DemoCaption>
         <FormDemo asyncSku errorList submit />
       </DocsSection>
 
       <DocsSection title="Check a column">
-        <p>
-          Add <code>validateAsync</code> to a column. It runs in a{" "}
-          <Link href="/docs/forms">form</Link> only, on changed cells that pass the column&apos;s
-          other validation. It receives them all at once as <code>{"{ rowId, row, value }"}</code>,
-          so pasting 5,000 cells makes one request per column.
-        </p>
-        <CodeBlock title="columns.tsx" code={validateCode} />
+        <PictureList items={batchPicture} />
+        <CheckFlow />
+        <AnnotatedSample
+          title="columns.tsx"
+          code={validateCode}
+          notes={[
+            {
+              title: "Local rules first",
+              body: "Only values that pass go to the server.",
+              at: ["validate: (value)", '"Use the form'],
+            },
+            {
+              title: "All cells at once",
+              body: (
+                <>
+                  Each is <code>{"{ rowId, row, value }"}</code>.
+                </>
+              ),
+              at: "validateAsync:",
+            },
+            {
+              title: "One answer per cell",
+              body: (
+                <>
+                  A message or <code>null</code>, in the same order.
+                </>
+              ),
+              at: ["return cells.map", "      );"],
+            },
+          ]}
+        />
       </DocsSection>
 
       <DocsSection title="Stale results">
-        <p>
-          A result belongs to the value it was checked for. When a cell changes again, the running
-          call is aborted through <code>signal</code> and a new one starts, and a late result for
-          the old value is never used. Pass <code>signal</code> to <code>fetch</code> so aborted
-          requests stop. Unmounting the form aborts every check.
-        </p>
+        <PictureList items={stalePicture} />
+        <Details summary="Leaving the page">Unmounting the form aborts every check.</Details>
       </DocsSection>
 
       <DocsSection title="Pending cells">
+        <PictureList items={pendingPicture} />
         <CodeBlock title="pending" code={pendingCode} />
         <p>
-          Cells being checked get <code>gridly-cell-pending</code> and{" "}
-          <code>aria-busy=&quot;true&quot;</code>. Their errors join <code>form.errors</code> with{" "}
-          <code>source: &quot;async&quot;</code>.
+          Errors join <code>form.errors</code> with <code>source: &quot;async&quot;</code>.
         </p>
+        <Details summary="Class and ARIA">
+          Pending cells get <code>gridly-cell-pending</code> and{" "}
+          <code>aria-busy=&quot;true&quot;</code>.
+        </Details>
       </DocsSection>
 
       <DocsSection title="Failures and submit">
-        <ul>
-          <li>
-            A call that throws or rejects, or that returns something other than one string or{" "}
-            <code>null</code> per cell, gives each of its cells the error &quot;Couldn&apos;t check
-            this value&quot;. The value is never treated as valid.
-          </li>
-          <li>
-            <code>submit</code> checks those cells again, waits for every running check, and is
-            blocked by their errors. <code>isSubmitting</code> is true while it waits.
-          </li>
-          <li>Results are not shared between cells that hold the same value.</li>
-        </ul>
+        <PictureList columns={2} items={failurePictures} />
         <p>
-          See <Link href="/docs/form-errors-submit">Errors &amp; submit</Link> for what submit
-          returns.
+          More about <code>submit</code>:{" "}
+          <Link href="/docs/form-errors-submit">Errors &amp; submit</Link>.
         </p>
+        <Details summary="Equal values">Cells with the same value do not share a result.</Details>
       </DocsSection>
     </DocsPage>
   );

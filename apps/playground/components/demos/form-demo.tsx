@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   Grid,
   GridErrorList,
   useGridForm,
   type GridAsyncValidate,
   type GridColumnDef,
+  type GridForm,
   type GridSubmission,
   type GridSubmitResult,
 } from "@niano/gridly";
@@ -111,16 +112,28 @@ const getRowId = (row: Product) => row.id;
 
 /**
  * A product list edited as a form. `errorList` adds the error list, `submit`
- * a Save button with a pretend server, `asyncSku` a server check on SKU.
+ * a Save button with a pretend server, `asyncSku` a server check on SKU,
+ * `undoRedo` Undo and Redo buttons. `aside` is shown beside the table (above it
+ * when narrow) and follows the form; `onSaved` and `onDiscard` report the
+ * buttons.
  */
 export function FormDemo({
   errorList = false,
   submit = false,
   asyncSku = false,
+  undoRedo = false,
+  aside,
+  onSaved,
+  onDiscard,
 }: {
   errorList?: boolean;
   submit?: boolean;
   asyncSku?: boolean;
+  /** Buttons wired to `form.undo()` and `form.redo()`. */
+  undoRedo?: boolean;
+  aside?: (form: GridForm<Product>) => ReactNode;
+  onSaved?: () => void;
+  onDiscard?: () => void;
 }) {
   const [message, setMessage] = useState<string | null>(null);
   const form = useGridForm({
@@ -142,11 +155,12 @@ export function FormDemo({
       failed: "Saving failed. Try again.",
     };
     setMessage(text[outcome.status]);
+    if (outcome.status === "submitted") onSaved?.();
   };
 
   const changed = form.changes.length;
 
-  return (
+  const table = (
     <div className="flex min-w-0 flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
         <p role="status" className="mr-auto text-sm text-muted-foreground">
@@ -154,12 +168,33 @@ export function FormDemo({
           {asyncSku && form.isValidating ? " · checking SKUs…" : ""}
           {message !== null ? ` · ${message}` : ""}
         </p>
+        {undoRedo ? (
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={!form.canUndo}
+              onClick={() => form.undo()}
+            >
+              Undo
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={!form.canRedo}
+              onClick={() => form.redo()}
+            >
+              Redo
+            </Button>
+          </>
+        ) : null}
         <Button
           type="button"
           variant="secondary"
           onClick={() => {
             form.reset();
             setMessage(null);
+            onDiscard?.();
           }}
         >
           <LineIcon name="undo" />
@@ -172,9 +207,25 @@ export function FormDemo({
         ) : null}
       </div>
       <div data-ui className="site-ui-fragment min-w-0 bg-background p-2">
-        <Grid<Product> {...form.gridProps} className="demo-grid" />
+        <Grid<Product>
+          {...form.gridProps}
+          aria-label="Products"
+          className="demo-grid"
+          // Room for the six rows, without an empty area under them.
+          height={280}
+        />
       </div>
       {errorList ? <GridErrorList form={form} className="rounded-lg bg-secondary p-3" /> : null}
+    </div>
+  );
+
+  if (!aside) return table;
+  return (
+    <div className="@container">
+      <div className="grid items-start gap-x-6 gap-y-4 @3xl:grid-cols-[240px_minmax(0,1fr)]">
+        {aside(form)}
+        {table}
+      </div>
     </div>
   );
 }

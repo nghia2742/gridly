@@ -1,15 +1,20 @@
 "use client";
 
 import type { GridAsyncValidate, GridColumnDef, GridSubmission } from "@niano/gridly";
+import type { ReactNode } from "react";
 import { z } from "zod";
 import { DateEditor } from "@/components/demos/cell-editors";
 import { wait } from "@/components/demos/form-demo";
-import { CodeBlock } from "@/components/docs/code-block";
-import { Keys } from "@/components/docs/docs-page";
+import { Keys } from "@/components/keys";
 import { ValidationExample } from "@/components/docs/validation-example";
 
-// Each example keeps its columns and the code shown for them side by side;
-// change both together. A test checks that every message appears in the code.
+// The code shown for each example is in validation-code.ts; change both together. The page
+// highlights it on the server and passes it in as `code`.
+
+interface ExampleProps {
+  /** The highlighted code of the example. */
+  code: ReactNode;
+}
 
 const byId = (row: { id: string }) => row.id;
 
@@ -28,14 +33,7 @@ export const defaultsColumns: GridColumnDef<StockRow>[] = [
   { id: "qty", header: "Qty", editable: true, editor: "number" },
 ];
 
-export const defaultsCode = String.raw`const columns: GridColumnDef<StockRow>[] = [
-  // No rule: the text editor accepts any string.
-  { id: "item", header: "Item", editable: true },
-  // No rule: the number editor accepts numbers only, and not an empty cell.
-  { id: "qty", header: "Qty", editable: true, editor: "number" },
-];`;
-
-export function DefaultsExample() {
+export function DefaultsExample({ code }: ExampleProps) {
   return (
     <ValidationExample
       label="Built-in defaults example"
@@ -48,8 +46,7 @@ export function DefaultsExample() {
       initialData={stockRows}
       columns={defaultsColumns}
       getRowId={byId}
-      code={defaultsCode}
-      codeTitle="columns.tsx"
+      code={code}
     />
   );
 }
@@ -104,63 +101,19 @@ export const validateColumns: GridColumnDef<ContactRow>[] = [
   },
 ];
 
-export const validateCode = String.raw`const plans = ["Free", "Team", "Enterprise"];
-
-const columns: GridColumnDef<ContactRow>[] = [
-  {
-    id: "name",
-    header: "Name",
-    editable: true,
-    // Return a message to reject the value, or null to accept it.
-    validate: (value) =>
-      typeof value === "string" && value.trim().length >= 2
-        ? null
-        : "Name must be at least 2 characters",
-  },
-  {
-    id: "email",
-    header: "Email",
-    editable: true,
-    validate: (value) =>
-      typeof value === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
-        ? null
-        : "Enter an email such as ana@example.com",
-  },
-  {
-    id: "age",
-    header: "Age",
-    editable: true,
-    editor: "number",
-    // validate replaces the default check, so test the type too.
-    validate: (value) =>
-      typeof value === "number" && Number.isInteger(value) && value >= 18 && value <= 120
-        ? null
-        : "Age must be a whole number from 18 to 120",
-  },
-  {
-    id: "plan",
-    header: "Plan",
-    editable: true,
-    validate: (value) =>
-      plans.includes(value as string) ? null : "Choose Free, Team or Enterprise",
-  },
-];`;
-
-export function ValidateExample() {
+export function ValidateExample({ code }: ExampleProps) {
   return (
     <ValidationExample
       label="Validate function example"
       hint={
         <>
-          Type <code>maya@</code> in Email, <code>12</code> in Age or <code>Pro</code> in Plan, then
-          click elsewhere.
+          Type <code>maya@</code> in Email or <code>12</code> in Age, then click elsewhere.
         </>
       }
       initialData={contactRows}
       columns={validateColumns}
       getRowId={byId}
-      code={validateCode}
-      codeTitle="columns.tsx"
+      code={code}
     />
   );
 }
@@ -210,54 +163,20 @@ export const schemaColumns: GridColumnDef<ProductRow>[] = [
   },
 ];
 
-export const schemaCode = String.raw`import { z } from "zod";
-
-const columns: GridColumnDef<ProductRow>[] = [
-  {
-    id: "sku",
-    header: "SKU",
-    editable: true,
-    schema: z.string().regex(/^[A-Z]{3}-\d{3}$/, "Use the form ABC-123"),
-  },
-  {
-    id: "stock",
-    header: "Stock",
-    editable: true,
-    editor: "number",
-    // The first failing check gives the message.
-    schema: z.number().int("Use a whole number").min(0, "Stock cannot be negative"),
-  },
-  {
-    id: "category",
-    header: "Category",
-    editable: true,
-    schema: z.enum(["Tea", "Cups", "Pots"], { error: "Choose Tea, Cups or Pots" }),
-  },
-  {
-    id: "discount",
-    header: "Discount %",
-    editable: true,
-    editor: "number",
-    // An empty number cell is undefined; .optional() accepts it.
-    schema: z.number().min(0).max(50, "Discount is at most 50%").optional(),
-  },
-];`;
-
-export function SchemaExample() {
+export function SchemaExample({ code }: ExampleProps) {
   return (
     <ValidationExample
       label="Zod schema example"
       hint={
         <>
-          Type <code>tea-1</code> in SKU, <code>2.5</code> in Stock or <code>80</code> in Discount
-          %. Clearing a Discount % cell is allowed.
+          Type <code>2.5</code> in Stock or <code>80</code> in Discount %. An empty discount is
+          allowed.
         </>
       }
       initialData={productRows}
       columns={schemaColumns}
       getRowId={byId}
-      code={schemaCode}
-      codeTitle="columns.tsx"
+      code={code}
     />
   );
 }
@@ -283,35 +202,20 @@ export const precedenceColumns: GridColumnDef<CodeRow>[] = [
   },
 ];
 
-export const precedenceCode = String.raw`const columns: GridColumnDef<CodeRow>[] = [
-  {
-    id: "code",
-    header: "Code",
-    editable: true,
-    // Ignored: the column also has validate.
-    schema: z.string().length(4, "Schema: exactly 4 characters"),
-    validate: (value) =>
-      typeof value === "string" && /^[A-Z]+$/.test(value)
-        ? null
-        : "Validate: capital letters only",
-  },
-];`;
-
-export function PrecedenceExample() {
+export function PrecedenceExample({ code }: ExampleProps) {
   return (
     <ValidationExample
       label="Precedence example"
       hint={
         <>
-          Type <code>ABCDEFG</code>: the schema would reject it, but <code>validate</code> accepts
-          it. Then type <code>ab12</code>: the message comes from <code>validate</code>.
+          Type <code>ABCDEFG</code>: only the unused schema would reject it. Then try{" "}
+          <code>ab12</code>.
         </>
       }
       initialData={codeRows}
       columns={precedenceColumns}
       getRowId={byId}
-      code={precedenceCode}
-      codeTitle="columns.tsx"
+      code={code}
     />
   );
 }
@@ -344,55 +248,20 @@ export const customEditorColumns: GridColumnDef<EventRow>[] = [
   },
 ];
 
-export const customEditorCode = String.raw`function isWeekday(value: unknown): boolean {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const day = new Date(value + "T00:00:00Z").getUTCDay();
-  return day >= 1 && day <= 5;
-}
-
-const columns: GridColumnDef<EventRow>[] = [
-  { id: "title", header: "Title", editable: true },
-  {
-    id: "date",
-    header: "Date",
-    editable: true,
-    validate: (value) => (isWeekday(value) ? null : "Pick a weekday"),
-    renderEditor: (editor) => <DateEditor {...editor} label="Date editor" />,
-  },
-];
-
-// commit(value) runs the column's rules; a rejected value keeps the editor open.
-// The demo's editor also commits when it loses focus.
-function DateEditor({ value, commit, cancel, label }: GridEditorContext & { label: string }) {
-  return (
-    <input
-      type="date"
-      aria-label={label}
-      autoFocus
-      defaultValue={String(value ?? "")}
-      onKeyDown={(event) => {
-        if (event.key === "Enter") commit(event.currentTarget.value);
-        if (event.key === "Escape") cancel();
-      }}
-    />
-  );
-}`;
-
-export function CustomEditorExample() {
+export function CustomEditorExample({ code }: ExampleProps) {
   return (
     <ValidationExample
       label="Custom editor example"
       hint={
         <>
-          Double-click a Date, pick a Saturday or Sunday and press <Keys>Enter</Keys>. The editor
-          stays open with the message; <Keys>Escape</Keys> leaves the old date.
+          Double-click a Date, pick a weekend day and press <Keys>Enter</Keys>. <Keys>Escape</Keys>{" "}
+          keeps the old date.
         </>
       }
       initialData={eventRows}
       columns={customEditorColumns}
       getRowId={byId}
-      code={customEditorCode}
-      codeTitle="columns.tsx"
+      code={code}
     />
   );
 }
@@ -407,8 +276,6 @@ const orderRows: OrderRow[] = [
   { id: "o3", product: "Tea pot", qty: 1 },
   { id: "o4", product: "Tote bag", qty: 3 },
 ];
-
-export const pasteSample = "Mugs\t2\n\t0\nPlates\tmany";
 
 export const pasteColumns: GridColumnDef<OrderRow>[] = [
   {
@@ -430,49 +297,28 @@ export const pasteColumns: GridColumnDef<OrderRow>[] = [
   },
 ];
 
-export const pasteCode = String.raw`const columns: GridColumnDef<OrderRow>[] = [
-  {
-    id: "product",
-    header: "Product",
-    editable: true,
-    validate: (value) =>
-      typeof value === "string" && value.trim() !== "" ? null : "Product is required",
-  },
-  {
-    id: "qty",
-    header: "Qty",
-    editable: true,
-    editor: "number",
-    validate: (value) =>
-      typeof value === "number" && Number.isInteger(value) && value >= 1
-        ? null
-        : "Qty must be a whole number from 1",
-  },
-];`;
-
 /** Accepts every save; the point is the blocked one. */
 async function acceptOrders(): Promise<void> {
   await wait(300);
 }
 
-export function PasteExample() {
+export function PasteExample({ code, sample }: ExampleProps & { sample: ReactNode }) {
   return (
     <ValidationExample
       label="Paste, cut and fill example"
       hint={
         <>
-          Copy the rows below, click the first Product cell and paste. Cut a Product cell with{" "}
-          <Keys>Ctrl/Cmd + X</Keys>, or drag the fill handle from an invalid cell. Then press Save.
+          Copy the rows below and paste into the first Product cell. Or cut a cell with{" "}
+          <Keys>Ctrl/Cmd + X</Keys>. Then press Save.
         </>
       }
       initialData={orderRows}
       columns={pasteColumns}
       getRowId={byId}
-      code={pasteCode}
-      codeTitle="columns.tsx"
+      code={code}
       onSubmit={acceptOrders}
     >
-      <CodeBlock title="Rows to paste (tab-separated)" code={pasteSample} />
+      {sample}
     </ValidationExample>
   );
 }
@@ -510,41 +356,20 @@ export const asyncColumns: GridColumnDef<AccountRow>[] = [
   },
 ];
 
-export const asyncCode = String.raw`const checkUsernames: GridAsyncValidate<AccountRow> = async (cells, { signal }) => {
-  // One call for every changed cell that passed validate.
-  const taken = await fetchTakenUsernames(cells.map((cell) => cell.value), { signal });
-  return cells.map((cell) => (taken.has(cell.value) ? "This username is taken" : null));
-};
-
-const columns: GridColumnDef<AccountRow>[] = [
-  {
-    id: "username",
-    header: "Username",
-    editable: true,
-    validate: (value) =>
-      typeof value === "string" && /^[a-z0-9_]{3,15}$/.test(value)
-        ? null
-        : "Use 3 to 15 lowercase letters, digits or _",
-    validateAsync: checkUsernames,
-  },
-];`;
-
-export function AsyncExample() {
+export function AsyncExample({ code }: ExampleProps) {
   return (
     <ValidationExample
       label="Async check example"
       hint={
         <>
-          Type <code>admin</code>, <code>root</code> or <code>support</code> in Username. The cell
-          shows it is being checked, then the server&apos;s answer. <code>A!</code> fails before the
-          server is asked.
+          Type <code>admin</code>, <code>root</code> or <code>support</code>. <code>A!</code> fails
+          before the server is asked.
         </>
       }
       initialData={accountRows}
       columns={asyncColumns}
       getRowId={byId}
-      code={asyncCode}
-      codeTitle="columns.tsx"
+      code={code}
     />
   );
 }
@@ -580,44 +405,19 @@ export async function savePrices({ changedRows }: GridSubmission<PriceRow>) {
   return errors.length > 0 ? { errors } : undefined;
 }
 
-export const serverCode = String.raw`async function savePrices({ changedRows }: GridSubmission<PriceRow>) {
-  const response = await fetch("/api/prices", { method: "PUT", body: JSON.stringify(changedRows) });
-  if (response.status === 422) {
-    // For example [{ rowId: "r2", columnId: "price", message: "The server allows up to 100" }]
-    return { errors: await response.json() };
-  }
-  if (!response.ok) throw new Error("Save failed");
-}
-
-const columns: GridColumnDef<PriceRow>[] = [
-  { id: "product", header: "Product" },
-  {
-    id: "price",
-    header: "Price",
-    editable: true,
-    editor: "number",
-    validate: (value) =>
-      typeof value === "number" && value > 0 ? null : "Price must be more than 0",
-  },
-];
-
-const form = useGridForm({ initialData, columns, getRowId, onSubmit: savePrices });`;
-
-export function ServerExample() {
+export function ServerExample({ code }: ExampleProps) {
   return (
     <ValidationExample
       label="Server errors example"
       hint={
         <>
-          Set a Price to <code>150</code> and press Save. The server rejects it, and the error stays
-          until the value changes.
+          Set a Price to <code>150</code> and press Save.
         </>
       }
       initialData={priceRows}
       columns={serverColumns}
       getRowId={byId}
-      code={serverCode}
-      codeTitle="prices-grid.tsx"
+      code={code}
       onSubmit={savePrices}
     />
   );
