@@ -1,0 +1,84 @@
+# Gridly
+
+**A typed React data grid that edits like a spreadsheet.** Select, paste, fill, validate and undo, over 10,000 rows.
+
+[![npm](https://img.shields.io/npm/v/@niano/gridly?label=npm)](https://www.npmjs.com/package/@niano/gridly)
+[![types: TypeScript](https://img.shields.io/badge/types-TypeScript-3178c6.svg)](https://www.typescriptlang.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/nghia2742/gridly/blob/main/LICENSE)
+
+[![The Gridly home page: an editable grid of what Gridly can do, beside a checklist of its features](https://raw.githubusercontent.com/nghia2742/gridly/main/docs/assets/readme-hero.png)](https://gridly-beta.vercel.app/playground)
+
+**[Try it live](https://gridly-beta.vercel.app/playground)** · **[Documentation](https://gridly-beta.vercel.app/docs)** · **[GitHub](https://github.com/nghia2742/gridly)** · **[Changelog](https://gridly-beta.vercel.app/changelog)**
+
+> **Status: 0.x.** Until 1.0, a minor version (0.1 → 0.2) can change the API.
+
+## Install
+
+Gridly needs React 19. The stylesheet package is optional; without it the grid works but has almost no styling.
+
+```bash
+npm install @niano/gridly @niano/gridly-themes
+```
+
+## Quick start
+
+```tsx
+"use client";
+
+import { Grid, type GridColumnDef } from "@niano/gridly";
+import "@niano/gridly-themes/styles.css";
+
+type Member = { id: string; name: string; score: number };
+
+const members: Member[] = [
+  { id: "1", name: "Ada", score: 92 },
+  { id: "2", name: "Linus", score: 87 },
+];
+
+const columns: GridColumnDef<Member>[] = [
+  { id: "name", header: "Name", editable: true, filterable: true },
+  { id: "score", header: "Score", editable: true, editor: "number" },
+];
+
+export function MembersGrid() {
+  return (
+    <Grid
+      data={members}
+      columns={columns}
+      getRowId={(row) => row.id}
+      onSubmit={({ changedRows }) => console.log(changedRows)}
+    />
+  );
+}
+```
+
+- A column reads the field named by its `id`; set `accessorKey` when the field has another name.
+- With an `editable` column the grid is a form: edits stay a draft until the user saves, and Gridly never changes the rows you pass in. Without one it is a read-only table.
+- Keep `data` in state or outside the component; a new array starts the draft again.
+- In Next.js, render the grid from a `"use client"` file, because some of its props are functions.
+
+## Features
+
+- **Spreadsheet editing.** Range selection, copy, cut and paste with Excel and Google Sheets, drag to fill, undo and redo.
+- **Validation.** A function, a Zod schema or async checks per column. Invalid cells are kept and listed.
+- **Bulk-edit forms.** `onSubmit` gets every change at once; `useGridForm` lets you build your own toolbar.
+- **Columns.** Sort, filter, resize, pin, reorder and hide.
+- **Editors.** Text, number, select and checkbox, or your own.
+- **CSV.** `importCsv` and `exportCsv`.
+- **Large data.** Rows are virtualized, and so are columns in wide grids.
+- **Theming without Tailwind.** CSS variables, a light and a dark theme, and a stylesheet for shadcn/ui apps.
+
+## Good to know
+
+- ESM only; `require()` does not work.
+- `react` and `react-dom` `^19.0.0` are peer dependencies.
+- `zod` (3.25 or 4) is an optional peer: install it only if a column uses a Zod `schema`.
+- Not built in: row grouping, formulas and a date editor. See the [known limitations](https://github.com/nghia2742/gridly#known-limitations) and the [comparison with other grids](https://gridly-beta.vercel.app/docs/compare).
+
+## Help
+
+Ask in [Discussions](https://github.com/nghia2742/gridly/discussions) or report a bug in [Issues](https://github.com/nghia2742/gridly/issues).
+
+## License
+
+[MIT](https://github.com/nghia2742/gridly/blob/main/LICENSE)

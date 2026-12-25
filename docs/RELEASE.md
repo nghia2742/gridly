@@ -23,7 +23,7 @@ Follow these steps for every release. Run every command from the repository root
 
 - [ ] In `CHANGELOG.md`, rename `[Unreleased]` to the version and date, start a new empty `[Unreleased]`, and update the links at the bottom. The `/changelog` page of the site shows this file; it reads paragraphs and flat bullet lists only.
 - [ ] Set `version` in `packages/core`, `packages/react` and `packages/themes` to the new version.
-- [ ] Update [`API.md`](API.md) for any changed public API, and the README's supported environments and known limitations.
+- [ ] Update [`API.md`](API.md) for any changed public API, and the README's supported environments and known limitations. Update the npm READMEs (`packages/*/README.md`) too: npmjs.com shows the ones in the published version, so a later fix needs a new version.
 - [ ] Update the version-specific texts: the Gridly cell of the "Maturity" row and the "It is new" item in `apps/playground/app/docs/compare/page.tsx`.
 - [ ] Open a pull request against `develop` with these changes and merge it after review.
 
