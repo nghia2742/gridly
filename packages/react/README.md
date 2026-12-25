@@ -8,7 +8,9 @@
 
 [![The Gridly home page: an editable grid of what Gridly can do, beside a checklist of its features](https://raw.githubusercontent.com/nghia2742/gridly/main/docs/assets/readme-hero.png)](https://gridly-beta.vercel.app/playground)
 
-**[Try it live](https://gridly-beta.vercel.app/playground)** · **[Documentation](https://gridly-beta.vercel.app/docs)** · **[GitHub](https://github.com/nghia2742/gridly)** · **[Changelog](https://gridly-beta.vercel.app/changelog)**
+[![Gridly demo: type to edit a cell, drag to fill, paste a block with two bad values, fix them from the error list and save every change at once](https://raw.githubusercontent.com/nghia2742/gridly/main/docs/assets/gridly-demo.gif)](https://github.com/nghia2742/gridly/blob/main/docs/assets/gridly-demo.mp4)
+
+**[Watch the full demo](https://github.com/nghia2742/gridly/blob/main/docs/assets/gridly-demo.mp4)** · **[Try it live](https://gridly-beta.vercel.app/playground)** · **[Documentation](https://gridly-beta.vercel.app/docs)** · **[GitHub](https://github.com/nghia2742/gridly)** · **[Changelog](https://gridly-beta.vercel.app/changelog)**
 
 > **Status: 0.x.** Until 1.0, a minor version (0.1 → 0.2) can change the API.
 
