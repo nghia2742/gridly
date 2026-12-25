@@ -45,7 +45,7 @@ Gridly is young (0.x) and lacks features a mature suite has; read [Known limitat
 - **Built-in editors.** Text, number, select and checkbox, or your own.
 - **Touch and IME.** Tap, long-press selection and composed input, tested by emulation only.
 - **10,000 rows.** Rows are virtualized; see the [performance report](docs/performance.md).
-- **Any height.** Set `height` to a number of pixels or a CSS length such as `"60vh"`; the default is 400 px (`height` is new in 0.2.0).
+- **Any height.** Set `height` to a number of pixels or a CSS length such as `"60vh"`; the default is 400 px.
 - **Keyboard and screen readers.** Arrow keys, Enter, F2, Escape and clipboard shortcuts, with grid semantics.
 - **Theming without Tailwind.** One optional stylesheet with `--gridly-*` CSS variables, semantic class names, and a light and a dark theme. On shadcn/ui, a second stylesheet takes your app's colors.
 

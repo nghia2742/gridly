@@ -126,7 +126,7 @@ const rows: ReadonlyArray<readonly [string, ...ReactNode[]]> = [
   ],
   [
     "Maturity",
-    "0.1.0, released 2026-12-21. The API can change in minor versions until 1.0.",
+    "0.2.0, released 2026-12-25. The API can change in minor versions until 1.0.",
     "v9 is the latest release (9.3.3 on npm).",
     "Version 37 is the latest.",
     "As in Community.",
@@ -217,7 +217,7 @@ export default function CompareDocsPage() {
       <DocsSection title="Where Gridly is weaker today" id="where-gridly-is-weaker-today">
         <ul>
           <li>
-            <strong>It is new.</strong> Version 0.1.0 is the first release. The API can change
+            <strong>It is new.</strong> The first version, 0.1.0, came out in December 2026. The API can change
             between minor versions until 1.0.
           </li>
           <li>

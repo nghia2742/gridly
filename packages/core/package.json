@@ -1,6 +1,6 @@
 {
   "name": "@niano/gridly-core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Framework-independent data, selection, clipboard and history logic for Gridly.",
   "keywords": ["react", "data-grid", "datagrid", "spreadsheet", "editable-table", "typescript", "tanstack-table", "virtualized"],
   "license": "MIT",
