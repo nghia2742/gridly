@@ -339,7 +339,7 @@ body:has(.playground-page) {
   }
 }
 
-/* Home headline: one word is drawn as the active cell of the table below. */
+/* Home headline: one word is drawn as the active cell of a grid, and changes every few seconds. */
 .headline-cell {
   position: relative;
   display: inline-block;

@@ -6,7 +6,7 @@
 [![types: TypeScript](https://img.shields.io/badge/types-TypeScript-3178c6.svg)](https://www.typescriptlang.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/nghia2742/gridly/blob/main/LICENSE)
 
-[![The Gridly home page: an editable grid of what Gridly can do, beside a checklist of its features](https://raw.githubusercontent.com/nghia2742/gridly/main/docs/assets/readme-hero.png)](https://gridly-beta.vercel.app/playground)
+[![The Gridly home page: "A React grid you can edit", beside a checklist of its features](https://raw.githubusercontent.com/nghia2742/gridly/main/docs/assets/readme-hero.png)](https://gridly-beta.vercel.app/playground)
 
 [![Gridly demo: type to edit a cell, drag to fill, paste a block with two bad values, fix them from the error list and save every change at once](https://raw.githubusercontent.com/nghia2742/gridly/main/docs/assets/gridly-demo.gif)](https://github.com/nghia2742/gridly/blob/main/docs/assets/gridly-demo.mp4)
 

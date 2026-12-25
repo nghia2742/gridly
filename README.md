@@ -9,7 +9,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![GitHub stars](https://img.shields.io/github/stars/nghia2742/gridly?style=flat)](https://github.com/nghia2742/gridly/stargazers)
 
-![The Gridly home page: an editable grid of what Gridly can do, beside a checklist of its features](docs/assets/readme-hero.png)
+![The Gridly home page: "A React grid you can edit", beside a checklist of its features](docs/assets/readme-hero.png)
 
 **[Try it live](https://gridly-beta.vercel.app/playground)** · **[Preview (develop)](https://gridly-git-develop-nghia2742s-projects.vercel.app/playground)** · **[Documentation](https://gridly-beta.vercel.app/docs)** · **[Compare with other grids](https://gridly-beta.vercel.app/docs/compare)**
 
