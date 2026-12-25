@@ -9,12 +9,18 @@ import { ScrollToTop } from "@/components/scroll-to-top";
 import { SiteHeader } from "@/components/site-header";
 import { themeScript } from "@/components/theme-toggle";
 import { getGitHubStars } from "@/lib/github";
+import { siteUrl } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
+  // "./" is the page being shown, so each page gets its own address. Query strings are left out.
+  alternates: { canonical: "./" },
+  // Each page's title and description, and app/opengraph-image.png, are added by Next.js.
+  openGraph: { type: "website", siteName: "Gridly", url: "./" },
   title: {
     default: "Gridly — Reusable React data grid",
     template: "%s — Gridly",
