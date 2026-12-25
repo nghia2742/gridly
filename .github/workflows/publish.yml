@@ -1,0 +1,77 @@
+name: publish
+
+# Every merge into main publishes the version in packages/*/package.json, unless npm already
+# has it. By hand: Actions → publish → Run workflow. See docs/RELEASE.md, step 4.
+# npm trusts this file by its name (trusted publishing), so no npm token is stored.
+# Renaming the file breaks that: update the trusted publisher of each package too.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run: check everything, publish nothing"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish only from main
+        if: ${{ !inputs.dry_run && github.ref != 'refs/heads/main' }}
+        run: |
+          echo "::error::Publish from main. Other branches can only do a dry run."
+          exit 1
+
+  ci:
+    needs: guard
+    uses: ./.github/workflows/ci.yml
+
+  pack:
+    needs: guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter "./packages/*" run build
+      # pnpm replaces `workspace:*` with the real version in the packed package.json.
+      - run: pnpm --filter "./packages/*" exec pnpm pack --pack-destination "$GITHUB_WORKSPACE/tarballs"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tarballs
+          path: tarballs/*.tgz
+          if-no-files-found: error
+
+  # Installs no dependencies, so no third-party install script can use the npm identity.
+  publish:
+    needs: [ci, pack]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Trusted publishing needs npm 11.5.1 or later; Node 22 comes with npm 10.
+      - run: npm install --global npm@11.21.3
+      - uses: actions/download-artifact@v4
+        with:
+          name: tarballs
+          path: tarballs
+      # A push has no inputs, so it is never a dry run. A merge without a new version is normal.
+      - run: node scripts/publish-packages.mjs tarballs ${{ inputs.dry_run && '--dry-run' || '' }} ${{ github.event_name == 'push' && '--allow-published' || '' }}

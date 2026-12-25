@@ -5,6 +5,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # publish.yml runs these jobs before it publishes.
+  workflow_call:
 
 jobs:
   lint:

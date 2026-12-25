@@ -26,13 +26,32 @@ Follow these steps for every release. Run every command from the repository root
 - [ ] Update [`API.md`](API.md) for any changed public API, and the README's supported environments and known limitations.
 - [ ] Update the version-specific texts: the Gridly cell of the "Maturity" row and the "It is new" item in `apps/playground/app/docs/compare/page.tsx`.
 - [ ] Open a pull request against `develop` with these changes and merge it after review.
-- [ ] Merge `develop` into `main` right before publishing. The documentation site deploys from `main`, so merging earlier shows readers features npm does not have yet.
 
 ## 4. Publish
 
-- [ ] From a clean checkout of the merged commit, build the packages (`pnpm --filter "./packages/*" run build`), then `pnpm -r publish --dry-run` and check the file lists. Then `pnpm -r publish`: pnpm replaces `workspace:*` with the real version and skips the private root and playground. Each package sets `publishConfig.access: public`.
+The [`publish`](../.github/workflows/publish.yml) workflow runs all of `ci` again on the chosen commit, packs the three packages and publishes them to npm. It starts by itself on every merge into `main`. A merge that does not raise the version publishes nothing: versions already on npm are skipped.
+
+- [ ] First time only: set up trusted publishing (below).
+- [ ] On GitHub, open **Actions → publish → Run workflow**, choose `develop` and keep **Dry run** checked. In the `publish` job, check the version and the file lists.
+- [ ] Merge `develop` into `main`. **This publishes to npm and cannot be undone.** It also deploys the documentation site.
+- [ ] Check that the `publish` run on `main` is green. If it stopped halfway, re-run its failed jobs, or start it by hand on `main` with **Dry run** unchecked.
 - [ ] Tag the commit `vX.Y.Z` and push the tag.
 - [ ] Create a GitHub release from the tag, with the changelog entry as its notes.
+
+### Trusted publishing (once)
+
+npm accepts the workflow itself instead of a token, so the repository stores no npm secret. On npmjs.com, open the settings of `@niano/gridly-core`, `@niano/gridly-themes` and `@niano/gridly`, and add the same trusted publisher to each:
+
+| Field | Value |
+|---|---|
+| Publisher | GitHub Actions |
+| Organization or user | `nghia2742` |
+| Repository | `gridly` |
+| Workflow filename | `publish.yml` |
+| Environment name | leave empty |
+| Allowed actions | `npm publish` |
+
+Do this shortly before the release: npm drops a new trusted publisher that has not published within 2 days. See [npm's documentation](https://docs.npmjs.com/trusted-publishers).
 
 ## 5. After publishing
 
@@ -48,7 +67,7 @@ Delete this section after the release.
 **Remind the owner of these before starting the release:**
 
 - [ ] The owner gives the command for each step that others can see: version bump, `develop` into `main`, npm publish, tag, GitHub release. A publish to npm cannot be undone.
-- [ ] Merge `develop` into `main` and publish to npm together. The docs describe 0.2.0, and the StackBlitz links in the README point at `main`.
+- [ ] Merging `develop` into `main` also publishes to npm. The docs describe 0.2.0, and the StackBlitz links in the README point at `main`.
 - [ ] Run `pnpm perf` and compare with [`performance.md`](performance.md).
 - [ ] Review pull request #117 (from an outside contributor, for issue #111). It targets `main`; change it to `develop`.
 - [ ] Check whether issue #108 (IME test) is already covered by `e2e/ime.spec.ts`.
