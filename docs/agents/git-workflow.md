@@ -4,7 +4,7 @@
 - Never work directly on `main`, `master` or `develop`.
 - Before starting, check the current branch and working tree.
 - Never overwrite or discard uncommitted user changes.
-- Create a branch from the latest `develop`, and open the pull request against `develop`. `main` is the deployed branch and only takes merges from `develop` at release time.
+- Create a branch from the latest `develop`, and open the pull request against `develop`. `main` is the deployed branch and only takes merges from a `release/X.Y.Z` branch, cut from `develop` at release time (`docs/RELEASE.md`).
 - Use naming conventions:
   - feat/<issue-id>-<short-description>
   - fix/<issue-id>-<short-description>

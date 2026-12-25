@@ -36,13 +36,21 @@ describe("CI contract", () => {
 
   it("runs the end-to-end journeys against a build", () => {
     const workflow = readFileSync(workflowPath, "utf8");
-    expect(workflow).toContain("playwright install");
-    for (const browser of ["chromium", "firefox", "webkit"]) {
-      expect(workflow).toMatch(new RegExp(`playwright install[^\\n]*\\b${browser}\\b`));
-    }
-    expect(workflow).toContain("pnpm e2e");
-    expect(workflow.indexOf("pnpm build", workflow.indexOf("e2e:"))).toBeLessThan(
-      workflow.indexOf("pnpm e2e"),
+    const e2e = workflow.slice(workflow.indexOf("\n  e2e:"));
+    expect(e2e).toContain("browser: [chromium, firefox, webkit]");
+    expect(e2e).toContain("pnpm e2e --project=${{ matrix.browser }}");
+    expect(e2e).toMatch(/timeout-minutes: \d+/);
+    expect(e2e.indexOf("pnpm build")).toBeLessThan(e2e.indexOf("pnpm e2e"));
+  });
+
+  it("runs the journeys in the Playwright image of the installed version", () => {
+    const workflow = readFileSync(workflowPath, "utf8");
+    const { devDependencies } = JSON.parse(
+      readFileSync(join(process.cwd(), "package.json"), "utf8"),
+    );
+    // Another version of the image has browsers that this Playwright cannot find.
+    expect(workflow).toContain(
+      `mcr.microsoft.com/playwright:v${devDependencies["@playwright/test"]}-`,
     );
   });
 });
