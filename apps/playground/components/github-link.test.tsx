@@ -2,6 +2,7 @@
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { DocsFeedback } from "@/components/docs/docs-feedback";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import {
@@ -115,5 +116,15 @@ describe("GitHub links", () => {
     const link = screen.getByRole("link", { name: "Source on GitHub" });
     expect(link.getAttribute("href")).toBe(GITHUB_REPO_URL);
     expect(container.querySelector("[data-github-stars]")).toBeNull();
+  });
+
+  it("links the footer and the docs pages to GitHub Discussions", () => {
+    render(<SiteFooter />);
+    render(<DocsFeedback />);
+    const hrefOf = (name: string) => screen.getByRole("link", { name }).getAttribute("href");
+    const discussions = "https://github.com/nghia2742/gridly/discussions";
+    expect(hrefOf("Questions and ideas")).toBe(discussions);
+    expect(hrefOf("Suggest a feature")).toBe(`${discussions}/categories/ideas`);
+    expect(hrefOf("ask a question")).toBe(`${discussions}/categories/q-a`);
   });
 });

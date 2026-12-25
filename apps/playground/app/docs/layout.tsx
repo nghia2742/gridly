@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { DocsFeedback } from "@/components/docs/docs-feedback";
 import { DocsNav } from "@/components/docs/docs-nav";
 import { DocsPager } from "@/components/docs/docs-pager";
 import { DocsToc } from "@/components/docs/docs-toc";
@@ -18,6 +19,7 @@ export default function DocsLayout({ children }: { children: ReactNode }) {
           <div className="min-w-0">
             {children}
             <DocsPager />
+            <DocsFeedback />
           </div>
           <div className="hidden xl:sticky xl:top-30 xl:block xl:self-start">
             <DocsToc />
