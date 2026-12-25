@@ -1,0 +1,1 @@
+Gridly. A React grid you can edit: paste from Excel and Google Sheets, check every value, undo every change.
