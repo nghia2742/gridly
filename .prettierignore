@@ -5,3 +5,5 @@ pnpm-lock.yaml
 AGENTS.md
 backlogs/
 docs/
+# Google Search Console compares this file with the one it issued, so it stays unchanged.
+apps/playground/public/google*.html
