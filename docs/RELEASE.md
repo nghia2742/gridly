@@ -74,12 +74,10 @@ Delete this section after the release.
 - [ ] Review pull request #117 (from an outside contributor, for issue #111). It targets `main`; change it to `develop`.
 - [ ] Check whether issue #108 (IME test) is already covered by `e2e/ime.spec.ts`.
 
-**Record a new demo video:**
+**Demo video:**
 
-- [ ] The current one predates 0.2.0. Ideas for what to add: the select and checkbox editors, hiding a column, the Undo and Redo buttons. The scenes are in `e2e/demo/demo.spec.ts`.
-- [ ] `pnpm build`, `pnpm demo:video`, then `pnpm demo:convert` (needs ffmpeg). This replaces `gridly-demo.webm`, `.mp4` and `.gif` in `docs/assets/`.
-- [ ] Keep the GIF small (now 10.3 MB): each new version stays in the git history, so commit only the final take.
-- [ ] Update the alt text of the GIF in the README if the scenes change.
+- [x] `gridly-demo.mp4` and `gridly-demo.gif` in `docs/assets/` show the 0.2.0 features. They were edited outside the repository, with a voice-over and music, so do not run `pnpm demo:convert` for this release: it would overwrite them with the short playground recording (`gridly-demo.webm`).
+- [ ] After the merge into `main`, check that the GIF shows on the npm page of `@niano/gridly`. The npm README loads it from `main`.
 
 **Other items:**
 
