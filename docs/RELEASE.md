@@ -26,14 +26,15 @@ Follow these steps for every release. Run every command from the repository root
 - [ ] Update [`API.md`](API.md) for any changed public API, and the README's supported environments and known limitations. Update the npm READMEs (`packages/*/README.md`) too: npmjs.com shows the ones in the published version, so a later fix needs a new version.
 - [ ] Update the version-specific texts: the Gridly cell of the "Maturity" row and the "It is new" item in `apps/playground/app/docs/compare/page.tsx`.
 - [ ] Open a pull request against `develop` with these changes and merge it after review.
+- [ ] Cut `release/X.Y.Z` from `develop` and open a pull request from it into `main`. `develop` stays open for new work. A fix for this release goes on the release branch.
 
 ## 4. Publish
 
 The [`publish`](../.github/workflows/publish.yml) workflow runs all of `ci` again on the chosen commit, packs the three packages and publishes them to npm. It starts by itself on every merge into `main`. A merge that does not raise the version publishes nothing: versions already on npm are skipped.
 
 - [ ] First time only: set up trusted publishing (below).
-- [ ] On GitHub, open **Actions → publish → Run workflow**, choose `develop` and keep **Dry run** checked. In the `publish` job, check the version and the file lists.
-- [ ] Merge `develop` into `main`. **This publishes to npm and cannot be undone.** It also deploys the documentation site.
+- [ ] On GitHub, open **Actions → publish → Run workflow**, choose `release/X.Y.Z` and keep **Dry run** checked. In the `publish` job, check the version and the file lists.
+- [ ] Merge the release pull request into `main` with **Create a merge commit**. **This publishes to npm and cannot be undone.** It also deploys the documentation site.
 - [ ] Check that the `publish` run on `main` is green. If it stopped halfway, re-run its failed jobs, or start it by hand on `main` with **Dry run** unchecked.
 - [ ] Tag the commit `vX.Y.Z` and push the tag.
 - [ ] Create a GitHub release from the tag, with the changelog entry as its notes.
@@ -55,6 +56,7 @@ Do this shortly before the release: npm drops a new trusted publisher that has n
 
 ## 5. After publishing
 
+- [ ] If the release branch got its own commits, merge `main` back into `develop`. Then delete the release branch.
 - [ ] In a new project, `npm install @niano/gridly @niano/gridly-themes react react-dom` and render the README quick start.
 - [ ] Check that the production playground (<https://gridly-beta.vercel.app>) shows the release.
 - [ ] Raise the versions in `examples/stackblitz/package.json` (`^0.1.0` does not match `0.2.0`) and open the StackBlitz link.
@@ -66,8 +68,8 @@ Delete this section after the release.
 
 **Remind the owner of these before starting the release:**
 
-- [ ] The owner gives the command for each step that others can see: version bump, `develop` into `main`, npm publish, tag, GitHub release. A publish to npm cannot be undone.
-- [ ] Merging `develop` into `main` also publishes to npm. The docs describe 0.2.0, and the StackBlitz links in the README point at `main`.
+- [ ] The owner gives the command for each step that others can see: version bump, `release/0.2.0` into `main`, npm publish, tag, GitHub release. A publish to npm cannot be undone.
+- [ ] Merging `release/0.2.0` into `main` also publishes to npm. The docs describe 0.2.0, and the StackBlitz links in the README point at `main`.
 - [ ] Run `pnpm perf` and compare with [`performance.md`](performance.md).
 - [ ] Review pull request #117 (from an outside contributor, for issue #111). It targets `main`; change it to `develop`.
 - [ ] Check whether issue #108 (IME test) is already covered by `e2e/ime.spec.ts`.
