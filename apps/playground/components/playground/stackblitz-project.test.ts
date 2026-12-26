@@ -148,6 +148,15 @@ describe("the StackBlitz project", () => {
     expect(stackblitzNote({ ...defaultSettings, ...change }, "0.3.0")).toBeNull();
   });
 
+  it.each([
+    [{ selectRows: true }, "Row selection needs Gridly 0.3.0."],
+    [{ totals: true }, "Totals need Gridly 0.3.0."],
+    [{ pages: true }, "Pages need Gridly 0.3.0."],
+    [{ selectRows: true, totals: true }, "Row selection and totals need Gridly 0.3.0."],
+  ])("says what %o needs, in the right number", (change, note) => {
+    expect(stackblitzNote({ ...defaultSettings, ...change }, "0.2.0")).toBe(note);
+  });
+
   it("adds number columns up to the chosen count", () => {
     expect(app({ columns: 120 })).toContain("createPeople(10000, 120)");
     expect(columns({ columns: 120 })).toContain("Array.from({ length: 108 }, (_, index)");
