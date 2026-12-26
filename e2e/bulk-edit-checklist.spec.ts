@@ -55,7 +55,7 @@ test("the three tasks tick as the reader pastes, fixes and saves", async ({ page
 test("an unrelated edit and save tick nothing, and an undo is not a fix", async ({ page }) => {
   await edit(page, 0, COL.name, "Jasmine tea");
   await save(page).click();
-  await expect(page.locator("p.mr-auto[role=status]")).toContainText("Saved.");
+  await expect(page.locator("#try-it .gridly-toolbar-status")).toContainText("Saved");
   await expect(page.getByText("0 of 3 done.")).toBeVisible();
 
   await pasteSample(page);
@@ -70,7 +70,9 @@ test("an unrelated edit and save tick nothing, and an undo is not a fix", async 
   await expect(errors(page)).toHaveCount(0);
   await expect(task(page, "Fix the errors")).toContainText("To do:");
 
-  // Discard starts the tasks again.
-  await page.getByRole("button", { name: "Discard changes" }).click();
+  // Discard starts the tasks again. It shows while there is something to discard.
+  await page.getByRole("button", { name: "Redo", exact: true }).click();
+  await expect(errors(page)).toHaveCount(2);
+  await page.getByRole("button", { name: "Discard" }).click();
   await expect(page.getByText("0 of 3 done.")).toBeVisible();
 });

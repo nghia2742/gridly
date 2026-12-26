@@ -29,7 +29,8 @@ test("the CSS of a preset gives another grid the look of the preview", async ({ 
   expect(css).toContain(".dark .my-grid {");
 
   // A consumer's page: the sheet after Gridly's, and the class on the grid.
-  await page.goto("/docs");
+  // A grid without the bar above it: the class then goes on the grid itself.
+  await page.goto("/docs/columns");
   const other = page.locator(".gridly-grid").first();
   await expect(other.locator("tbody td[role='gridcell']").first()).toBeVisible();
   await other.evaluate((element) => {
