@@ -156,6 +156,8 @@ export function applyDataEdits<TData>(
   let length = 0;
   let next = 0;
   let firstAdded = 0;
+  // One new ID is compared: asking a set hashes every ID it is asked about.
+  const only = added.length === 1 ? added[0]!.id : undefined;
   for (let index = 0; index <= count; index += 1) {
     if (index === position) {
       firstAdded = length;
@@ -166,7 +168,9 @@ export function applyDataEdits<TData>(
     }
     if (index === count) break;
     const id = rows.idAt(index);
-    if (addedIds.has(id)) return rejected("duplicate-row");
+    if (only === undefined ? added.length > 0 && addedIds.has(id) : id === only) {
+      return rejected("duplicate-row");
+    }
     if (gone[next] === index) {
       next += 1;
       continue;

@@ -126,16 +126,28 @@ export function createOps(adapter: Adapter | GridlyAdapter, setup: Setup, render
     Array.from({ length: count }, (_, row) =>
       Array.from({ length: 5 }, (_, column) => pasted(row, column)).join("\t"),
     ).join("\n");
+  /**
+   * Scrolls in steps: in a table past the browser's height limit one far jump of the scroll
+   * position is a drag of the scrollbar, which moves in proportion and not by pixels.
+   */
+  async function scrollNear(top: number) {
+    const scroller = adapter.scroller();
+    while (Math.abs(scroller.scrollTop - top) > 10_000) {
+      scroller.scrollTop += Math.sign(top - scroller.scrollTop) * 10_000;
+      await frame();
+    }
+    scroller.scrollTop = top;
+  }
   /** The corners of the pasted block; the far end needs a scroll. */
   async function checkPaste(count: number, expected: (row: number, column: number) => string) {
     for (const row of [0, count - 1]) {
-      adapter.scroller().scrollTop = row * 35;
+      await scrollNear(row * 35);
       await waitFor(() => adapter.cell(row, 4) !== null, `row ${row} mounted`);
       for (const column of [0, 1, 4]) {
         assert(text(row, column) === expected(row, column), `cell ${row},${column} after paste`);
       }
     }
-    adapter.scroller().scrollTop = 0;
+    await scrollNear(0);
   }
   async function paste(cells: number) {
     const count = cells / 5;

@@ -88,6 +88,14 @@ describe("rowIndexOf", () => {
     expect(after.indexOf("x2")).toBe(2);
   });
 
+  it("finds the same rows however many IDs were looked up", () => {
+    const index = rowIndexOf(rowsOf(50), counted().getRowId);
+    for (let at = 49; at >= 0; at -= 1) {
+      expect(index.indexOf(`r${at}`)).toBe(at);
+      expect(index.indexOf(`none${at}`)).toBe(-1);
+    }
+  });
+
   it("takes IDs that were just read", () => {
     const { calls, getRowId } = counted();
     const data = rowsOf(3);

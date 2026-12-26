@@ -12,12 +12,19 @@ interface Ids {
   /** Position by ID: a few, or all of them once `complete`. */
   positions: Map<string, number>;
   complete: boolean;
+  /** Every ID is in `list`. */
+  read: boolean;
+  /** Lookups answered by searching the list instead. */
+  scans: number;
   /** The last `getRowId` seen to give the same IDs. */
   checked: unknown;
 }
 
 /** IDs `idAt` remembers the position of before all of them are mapped. */
 const HINTS = 2048;
+
+/** Scans before all IDs are mapped: a map of a million costs as much as dozens of scans. */
+const SCANS = 8;
 
 /** Edits between two arrays that `changedBetween` follows; older arrays are let go. */
 export const LINEAGE_LIMIT = 8;
@@ -69,6 +76,10 @@ export class RowIndex<TData> {
     const known = this.ids.positions.get(id);
     if (known !== undefined && known < this.data.length && this.idAt(known) === id) return known;
     if (this.ids.complete) return -1;
+    if (this.ids.scans < SCANS) {
+      this.ids.scans += 1;
+      return this.scan(id);
+    }
     this.mapAll();
     return this.ids.positions.get(id) ?? -1;
   }
@@ -94,6 +105,16 @@ export class RowIndex<TData> {
     if (known === undefined || index < known) this.ids.positions.set(id, index);
   }
 
+  private scan(id: string): number {
+    if (!this.ids.read) {
+      for (let index = 0; index < this.data.length; index += 1) this.idAt(index);
+      this.ids.read = true;
+    }
+    const index = this.ids.list.indexOf(id);
+    if (index !== -1) this.remember(id, index);
+    return index;
+  }
+
   private mapAll(): void {
     const { positions } = this.ids;
     positions.clear();
@@ -109,7 +130,7 @@ const indexes = new WeakMap<object, RowIndex<never>>();
 const links = new WeakMap<object, { from: object; touched: readonly number[] }>();
 
 function store<TData>(data: readonly TData[], getRowId: ReadId<TData>, list: Ids["list"]) {
-  const ids: Ids = { list, positions: new Map(), complete: false, checked: getRowId };
+  const ids: Ids = { list, positions: new Map(), complete: false, read: false, scans: 0, checked: getRowId };
   const index = new RowIndex(data, getRowId, ids);
   indexes.set(data, index as unknown as RowIndex<never>);
   return index;

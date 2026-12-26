@@ -640,10 +640,13 @@ export function useFormEngine<TData>({
       // over the IDs for the ones asked about, instead of a set of all of them.
       const wanted = new Set(rows.map(({ row }, at) => getRowId(row, index.count + at)));
       const used = new Set<string>();
-      for (const rowsOf of [original, index]) {
+      const only = wanted.size === 1 ? [...wanted][0] : undefined;
+      // Arrays that differ only in values have the same IDs, so one of them is enough.
+      const both = original.identity === index.identity ? [index] : [original, index];
+      for (const rowsOf of both) {
         for (let at = 0; at < rowsOf.count; at += 1) {
           const id = rowsOf.idAt(at);
-          if (wanted.has(id)) used.add(id);
+          if (only === undefined ? wanted.has(id) : id === only) used.add(id);
         }
       }
       return identifyRows(rows, getRowId, used, index.count);
@@ -1193,9 +1196,13 @@ function withoutServer(stored: StoredError[]): StoredError[] {
 function rowsWithIds<TData>(rows: RowIndex<TData>, rowIds: readonly string[]) {
   const wanted = new Set(rowIds);
   const found: { id: string; original: TData }[] = [];
+  // One ID, as from the row menu, is compared and not looked up: a set hashes every ID it is asked.
+  const only = wanted.size === 1 ? rowIds[0] : undefined;
   for (let index = 0; index < rows.count; index += 1) {
     const id = rows.idAt(index);
-    if (wanted.has(id)) found.push({ id, original: rows.rowAt(index) });
+    if (only === undefined ? wanted.has(id) : id === only) {
+      found.push({ id, original: rows.rowAt(index) });
+    }
   }
   return found;
 }

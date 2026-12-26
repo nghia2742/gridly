@@ -98,14 +98,24 @@ export function readDraft<TData>(
   const deletedIds: string[] = [];
   if (base !== data) {
     const kept = new Uint8Array(base.length);
+    // How far rows stand from where they were, after rows above were added or deleted.
+    let shift = 0;
     for (let at = 0; at < data.length; at += 1) {
       // The same object in the same place: nothing to read.
       if (data[at] === base[at]) {
         kept[at] = 1;
         continue;
       }
-      const original = baseIndex.indexOf(index.idAt(at), at);
-      if (original !== -1) kept[original] = 1;
+      const id = index.idAt(at);
+      const near = at + shift;
+      // Tried before a lookup, which for a large table first maps every ID.
+      const next = near + 1 < base.length && baseIndex.idAt(near + 1) === id ? near + 1 : -1;
+      const original = next === -1 ? baseIndex.indexOf(id, near) : next;
+      if (original === -1) shift -= 1;
+      else {
+        shift = original - at;
+        kept[original] = 1;
+      }
       const entry = read(at, original);
       if (entry === null) continue;
       index.note(at);
