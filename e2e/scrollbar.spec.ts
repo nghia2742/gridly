@@ -8,7 +8,6 @@ test.describe.configure({ timeout: 180_000 });
 
 for (const rows of [100_000, 1_000_000]) {
   test(`dragging the scrollbar of ${rows} rows keeps it under the pointer`, async ({ page }) => {
-    test.fail(rows === 1_000_000, "BUG-018 in docs/qa/findings.md");
     await page.goto(`/playground?rows=${rows}&inspector=0`);
     await expect(page.getByRole("grid")).toHaveAttribute("aria-rowcount", String(rows + 1), {
       timeout: 120_000,

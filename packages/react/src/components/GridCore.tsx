@@ -2901,6 +2901,12 @@ export function GridCore<TData>(props: {
   ) : null;
 
   const framed = toolbar !== false;
+  // The toolbar coming or going replaces the scroll container, and any focus in it.
+  const wasFramed = useRef(framed);
+  if (wasFramed.current !== framed) {
+    wasFramed.current = framed;
+    if (scrollRef.current !== null && focusWithin(scrollRef.current)) keepFocus.current = true;
+  }
   const changePage = (next: Partial<GridPaginationState>) => {
     if (bounds === null) return;
     const pageSize = next.pageSize ?? bounds.pageSize;

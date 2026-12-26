@@ -1,4 +1,5 @@
 import { useLayoutEffect, useReducer, useState, type RefObject } from "react";
+import { useElementEffect } from "./useElementEffect.js";
 import { createRowWindow, type RowWindowOptions } from "./rowWindow.js";
 
 /**
@@ -13,9 +14,7 @@ export function useRowWindow(
   const [, render] = useReducer((version: number) => version + 1, 0);
   const [rows] = useState(() => createRowWindow(initialHeight, render));
   rows.update(options);
-  useLayoutEffect(
-    () => (scrollRef.current === null ? undefined : rows.attach(scrollRef.current)),
-    [rows, scrollRef],
-  );
+  useElementEffect(() => scrollRef.current, rows.attach);
+  useLayoutEffect(() => rows.sync());
   return { rows, ...rows.compute() };
 }

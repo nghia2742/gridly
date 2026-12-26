@@ -1,6 +1,7 @@
 import { flushSync } from "react-dom";
 import { createOffsets, mountedIndexes, visibleRange, type Offsets } from "./offsets.js";
 import {
+  EDGE,
   JUMP,
   MAX_HEIGHT,
   offsetOf,
@@ -50,6 +51,12 @@ const IDLE = 200;
 /** Frames a jump to a row keeps correcting itself while rows are measured. */
 const SETTLE_FRAMES = 20;
 
+/** How long after a turn of the wheel a scroll, however far, is taken to be its. */
+const WHEEL_MS = 500;
+
+/** How long a cell that was scrolled to is kept in view while rows around it are measured. */
+const AIM_MS = 1000;
+
 /**
  * Which rows are mounted and where. One per grid; it holds the measured heights by row, the
  * scroll position and the size of the view, and asks for a render when the rows to mount change.
@@ -70,6 +77,13 @@ export function createRowWindow(initialHeight: number, render: () => void) {
   let rows: ResizeObserver | null = null;
   let idle: ReturnType<typeof setTimeout> | undefined;
   let settling = 0;
+  /** The last element attached to, and how far it was scrolled sideways. */
+  let known: HTMLElement | null = null;
+  let left = 0;
+  let wheeled = -Infinity;
+  /** An offset the scrollbar has to be moved to, once the rows are rendered. */
+  let thumb: number | null = null;
+  let aim: { again: () => void; until: number } | null = null;
 
   const excess = () => Math.max(0, offsets.total - MAX_HEIGHT);
   const reach = (): Reach => ({
@@ -95,7 +109,11 @@ export function createRowWindow(initialHeight: number, render: () => void) {
       return;
     }
     layout = key;
+    const before = excess();
+    const offset = offsetOf(scroll);
     rebuild();
+    // Far more or fewer rows, as when a filter is cleared: the same offset is elsewhere now.
+    if (element !== null && excess() > 0 && Math.abs(excess() - before) > EDGE) thumb = offset;
   };
 
   /** The rows to mount, where each stands, and the height they stand in. */
@@ -174,15 +192,36 @@ export function createRowWindow(initialHeight: number, render: () => void) {
     render();
   };
 
+  /** After a commit, when the element has the height of the rows. */
+  const sync = () => {
+    if (thumb === null || element === null) return;
+    const before = scroll;
+    scrollToOffset(thumb);
+    thumb = null;
+    if (moved(before)) render();
+  };
+
+  const onWheel = () => {
+    wheeled = Date.now();
+    aim = null;
+  };
+  /** A press, also on the scrollbar, ends what the wheel did. */
+  const onPress = () => {
+    wheeled = -Infinity;
+    aim = null;
+  };
+
   const onScroll = () => {
     if (element === null) return;
     const before = scroll;
     const top = element.scrollTop;
+    left = element.scrollLeft;
+    const wheel = Date.now() - wheeled < WHEEL_MS;
     if (excess() > 0) {
       const room = reach();
-      scroll = scrolled(before, top, room);
+      scroll = scrolled(before, top, room, wheel);
       // Scrolling, not a drag of the scrollbar: make room before an end of the element is met.
-      if (top !== before.top && Math.abs(top - before.top) <= JUMP) {
+      if (top !== before.top && (wheel || Math.abs(top - before.top) <= JUMP)) {
         if (recentred(scroll, room) !== undefined) scrollToOffset(offsetOf(scroll));
       }
     } else scroll = { top, shift: 0 };
@@ -251,19 +290,41 @@ export function createRowWindow(initialHeight: number, render: () => void) {
         const box = entry.borderBoxSize?.[0];
         if (resize(target, box ? box.blockSize : target.offsetHeight)) changed = true;
       }
-      if (changed) render();
+      if (!changed) return;
+      if (aim !== null && Date.now() < aim.until) {
+        // Before the frame is painted, so the way to the cell is not seen.
+        flushSync(render);
+        aim?.again();
+      } else render();
     });
     rows.observe(node, { box: "border-box" });
   };
 
   const attach = (node: HTMLElement) => {
     element = node;
-    scroll = { top: node.scrollTop, shift: 0 };
+    // Another element, or one the browser scrolled meanwhile, gets the old position. The same
+    // one unmoved, as after React's Activity, keeps the shift too.
+    const first = known === null;
+    const unmoved = node === known && node.scrollTop === scroll.top;
+    known = node;
+    if (first) scroll = { top: node.scrollTop, shift: 0 };
+    else if (!unmoved) {
+      const offset = offsetOf(scroll);
+      node.scrollLeft = left;
+      scroll = { top: node.scrollTop, shift: 0 };
+      scrollToOffset(offset);
+      render();
+    }
+    node.addEventListener("wheel", onWheel, { passive: true });
+    node.addEventListener("pointerdown", onPress, { passive: true });
     const stop = observeViewport(node, onScroll, onResize);
     return () => {
       stop();
+      node.removeEventListener("wheel", onWheel);
+      node.removeEventListener("pointerdown", onPress);
       clearTimeout(idle);
       settling += 1;
+      aim = null;
       element = null;
     };
   };
@@ -339,6 +400,11 @@ export function createRowWindow(initialHeight: number, render: () => void) {
     update,
     compute,
     attach,
+    sync,
+    /** Runs `again` whenever rows are measured shortly after, until the user scrolls or presses. */
+    follow: (again: () => void) => {
+      aim = { again, until: Date.now() + AIM_MS };
+    },
     measure,
     scrollToIndex,
     reveal,

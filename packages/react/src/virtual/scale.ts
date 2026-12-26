@@ -30,14 +30,24 @@ const clamp = (value: number, max: number) => Math.max(0, Math.min(value, max));
 /** The offset among all rows that stands at the top of the view. */
 export const offsetOf = ({ top, shift }: Scroll): number => top + shift;
 
-/** The state after the element reports `top`. */
-export function scrolled(before: Scroll, top: number, { maxTop, excess }: Reach): Scroll {
+/**
+ * The state after the element reports `top`. The wheel scrolls by real pixels, however far. A
+ * shift is in whole pixels: a fraction moves the table by one, which ends a drag of the scrollbar.
+ */
+export function scrolled(
+  before: Scroll,
+  top: number,
+  { maxTop, excess }: Reach,
+  wheel = false,
+): Scroll {
   if (excess <= 0) return { top, shift: 0 };
   // The ends are always the ends.
   if (top <= 0) return { top, shift: 0 };
   if (top >= maxTop - 1) return { top, shift: excess };
-  if (Math.abs(top - before.top) <= JUMP) return { top, shift: clamp(before.shift, excess) };
-  return { top, shift: (top / maxTop) * excess };
+  if (wheel || Math.abs(top - before.top) <= JUMP) {
+    return { top, shift: clamp(before.shift, excess) };
+  }
+  return { top, shift: Math.round((top / maxTop) * excess) };
 }
 
 /**
@@ -56,7 +66,7 @@ export function recentred(scroll: Scroll, { maxTop, excess }: Reach): Scroll | u
 /** The scroll state that shows this offset, for a move the grid makes itself. */
 export function placed(offset: number, { maxTop, excess }: Reach): Scroll {
   const max = maxTop + Math.max(0, excess);
-  const wanted = clamp(offset, max);
+  const wanted = Math.round(clamp(offset, max));
   if (excess <= 0) return { top: wanted, shift: 0 };
   // Near an end the position is exact, so that scrolling can go on to it; elsewhere it leaves
   // room on both sides.
@@ -65,6 +75,6 @@ export function placed(offset: number, { maxTop, excess }: Reach): Scroll {
       ? wanted
       : wanted > max - 2 * EDGE
         ? wanted - excess
-        : Math.max(2 * EDGE, Math.min((wanted / max) * maxTop, maxTop - 2 * EDGE));
+        : Math.round(Math.max(2 * EDGE, Math.min((wanted / max) * maxTop, maxTop - 2 * EDGE)));
   return { top, shift: wanted - top };
 }

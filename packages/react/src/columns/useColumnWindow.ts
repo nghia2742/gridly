@@ -1,4 +1,5 @@
-import { useLayoutEffect, useMemo, useReducer, useRef, type RefObject } from "react";
+import { useMemo, useReducer, useRef, type RefObject } from "react";
+import { useElementEffect } from "../virtual/useElementEffect.js";
 import { createOffsets, mountedIndexes, visibleRange } from "../virtual/offsets.js";
 import { observeViewport } from "../virtual/viewport.js";
 import { columnSlots, INITIAL_VIEWPORT_WIDTH, type ColumnSlot } from "./columnWindow.js";
@@ -57,9 +58,7 @@ export function useColumnWindow({
   const latest = useRef({ rangeNow, rangeKey });
   latest.current = { rangeNow, rangeKey };
 
-  useLayoutEffect(() => {
-    const element = scrollRef.current;
-    if (!enabled || element === null) return;
+  const attach = (element: HTMLElement) => {
     const changed = () => {
       const next = latest.current.rangeNow();
       return (
@@ -78,7 +77,8 @@ export function useColumnWindow({
         if (changed()) render();
       },
     );
-  }, [enabled, scrollRef]);
+  };
+  useElementEffect(() => (enabled ? scrollRef.current : null), attach);
 
   let items: number[] = [];
   if (range !== null) {

@@ -33,6 +33,18 @@ describe("scrolled", () => {
     expect(offsetOf(state)).toBeCloseTo(start, 6);
   });
 
+  it("takes a scroll by the wheel as scrolling, however far", () => {
+    const middle = placed(end / 2, reach);
+    const next = scrolled(middle, middle.top + 3 * JUMP, reach, true);
+    expect(offsetOf(next)).toBe(offsetOf(middle) + 3 * JUMP);
+  });
+
+  it("jumps to a whole pixel", () => {
+    const state = scrolled({ top: 0, shift: 0 }, 1_234_567, reach);
+    expect(Number.isInteger(state.shift)).toBe(true);
+    expect(Number.isInteger(placed(end / 3, reach).top)).toBe(true);
+  });
+
   it("jumps in proportion, and both ends are the ends", () => {
     const top: Scroll = { top: 0, shift: 0 };
     const middle = scrolled(top, reach.maxTop / 2, reach);
