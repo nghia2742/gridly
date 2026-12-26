@@ -33,7 +33,7 @@ The MVP is the public npm beta. It is complete when a developer can build a bulk
 **Grid foundation**
 
 - One grid instance / one dataset per view.
-- Target dataset: 10,000 rows, with row virtualization.
+- Target dataset: 10,000 rows, with row virtualization. Larger tables load their rows from a server (`docs/API.md` section 50).
 - Stable row and column IDs.
 - Sorting and filtering.
 
@@ -66,7 +66,7 @@ The MVP is the public npm beta. It is complete when a developer can build a bulk
 
 ### After the MVP
 
-Prioritized by user feedback. Column pinning, resizing and reordering were planned here but moved forward on 2026-12-20; see `docs/API.md` section 29. Version 0.3.0 adds more that was not in the MVP: rows that can be added and deleted, more cell types, typed filters, find and replace, row selection, totals and translation. The list is in `docs/ROADMAP.md`.
+Prioritized by user feedback. Column pinning, resizing and reordering were planned here but moved forward on 2026-12-20; see `docs/API.md` section 29. Version 0.3.0 adds more that was not in the MVP: rows that can be added and deleted, more cell types, typed filters, find and replace, row selection, totals, translation, partial saves, stored drafts and rows from a server. The list is in `docs/ROADMAP.md`.
 
 CSV import/export and custom cell renderers/editors already exist. Keep them working, but do not extend them for the MVP beyond what the built-in editors need.
 
@@ -78,7 +78,7 @@ CSV import/export and custom cell renderers/editors already exist. Keep them wor
 - Formula engine.
 - Multiple sheets/workbooks.
 - Real-time collaboration.
-- Server persistence or database integration.
+- Server persistence or database integration. Gridly calls the functions the app gives it (`onSubmit`, `getRows`) and sends no requests itself. `persistDraft` keeps a draft in the user's browser only.
 - WebSocket synchronization.
 - Excel file fidelity.
 - Enterprise permissions and audit logs.

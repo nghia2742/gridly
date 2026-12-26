@@ -46,6 +46,8 @@ Requested by the owner. All of it is in `docs/API.md`.
 - Filters by type, sorting by several columns, find and replace (done; sections 43 and 44).
 - Row selection, totals, header groups, fit to content, loading and empty states (done; sections 29 and 45 to 47).
 - Texts in any language through `labels` (done; section 48).
+- Partial saves, drafts that survive a reload, and a warning before leaving (done; sections 34 and 49).
+- Rows that load, sort and filter on a server (done; section 50). Not measured: how many rows a browser can show at most.
 - React 18 (done), tested in CI beside React 19.
 
 ### After the beta
@@ -83,7 +85,7 @@ Prioritize by user feedback; the product is first finished to the owner's own ne
 - Formula engine.
 - Multiple sheets.
 - Collaboration.
-- Backend persistence.
+- Backend persistence (since 0.3.0 a table can load its rows from the app's own server).
 - WebSocket synchronization.
 - Excel-compatible workbook import/export.
 

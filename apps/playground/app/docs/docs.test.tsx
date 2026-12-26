@@ -31,6 +31,8 @@ import ApiReferencePage from "./api/page.js";
 import BulkEditDocsPage from "./bulk-edit/page.js";
 import FormsDocsPage from "./forms/page.js";
 import FormErrorsSubmitDocsPage from "./form-errors-submit/page.js";
+import SavingDocsPage from "./saving/page.js";
+import ServerDataDocsPage from "./server-data/page.js";
 import AsyncValidationDocsPage from "./async-validation/page.js";
 import ValidationDocsPage from "./validation/page.js";
 import ChoiceEditorsDocsPage from "./choice-editors/page.js";
@@ -78,7 +80,9 @@ const docsPages: Array<[string, string, ComponentType]> = [
   ["/docs/bulk-edit", "Build a bulk-edit table", BulkEditDocsPage],
   ["/docs/forms", "Bulk-edit forms", FormsDocsPage],
   ["/docs/form-errors-submit", "Errors and submit", FormErrorsSubmitDocsPage],
+  ["/docs/saving", "Saving", SavingDocsPage],
   ["/docs/async-validation", "Async validation", AsyncValidationDocsPage],
+  ["/docs/server-data", "Server data", ServerDataDocsPage],
   ["/docs/sizing", "Size and scrolling", SizingDocsPage],
   ["/docs/accessibility", "Touch and accessibility", AccessibilityDocsPage],
   ["/docs/translation", "Texts and translation", TranslationDocsPage],

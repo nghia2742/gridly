@@ -57,7 +57,10 @@ Only `id` is required in a column definition. A column is read-only until it set
 | `createRow`, `pasteOverflow`, `setRowId`, `rowMenu` | Section 41 |
 | `find` | Section 44 |
 | `selectableRows`, `renderSelectionActions` | Section 45 |
+| `persistDraft`, `warnOnLeave` | Section 49 |
 | `loading`, `emptyState` | Section 47 |
+| `manualSorting`, `manualFiltering` | Section 50 |
+| `server` | Only through `useGridServerData(...)` (section 50) |
 | `labels` | Section 48 |
 | `form`, `onDataChange` | Only through `useGridForm(...).gridProps` (section 30); section 36 says why you do not pass them yourself |
 | `activeCell`, `cellSelection`, `sorting`, `columnFilters`, `columnSizing`, `columnPinning`, `columnOrder`, `columnVisibility`, `rowSelection`, each with its `default*` and `on*Change` props | Section 26 |
@@ -716,7 +719,7 @@ function ProductsForm({ products }: { products: Product[] }) {
 }
 ```
 
-- **Options:** `initialData`, `columns`, `getRowId`, `onSubmit` (section 34), the row options `createRow`, `pasteOverflow` and `setRowId` (section 41) and `labels` (section 48). `getRowId` is required: changes are matched to rows by these IDs. Pass a stable `columns` array and `getRowId` (defined outside the component or memoized), or changes are worked out again on every render.
+- **Options:** `initialData`, `columns`, `getRowId`, `onSubmit` (section 34), the row options `createRow`, `pasteOverflow` and `setRowId` (section 41), `persistDraft` and `warnOnLeave` (section 49), `server` (section 50) and `labels` (section 48). `getRowId` is required: changes are matched to rows by these IDs. Pass a stable `columns` array and `getRowId` (defined outside the component or memoized), or changes are worked out again on every render.
 - **`initialData`** is read on the first render only. Later values are ignored until `reset(nextData)`, so a refetch does not throw away the draft.
 - **`gridProps`** holds `data`, `columns`, `getRowId` and `onDataChange`. Spread it on `Grid`; other `Grid` props can be added next to it.
 - **`data`** is the draft: the original rows with every edit applied.
@@ -724,11 +727,13 @@ function ProductsForm({ products }: { products: Product[] }) {
 - **`addedRows` and `deletedRows`** list whole rows (section 41). Their cells are not in `changes`.
 - **`isDirty`** is true with any changed cell, added row or deleted row.
 - **`errors`** lists `{ rowId, columnId, message, source }` for cells whose value is invalid (section 31), cells `validateAsync` rejected (section 35) and cells `onSubmit` rejected (section 34).
+- **`rowErrors`** lists `{ rowId, message }` for rows `onSubmit` refused as a whole (section 34).
+- **`restoredDraft`** says what came back after a reload (section 49), and **`conflicts`** which edited cells also changed on the server (section 50).
 - **`gridProps.form`** connects the grid to the form (section 31). Its contents are not public API.
 - **`undo()`, `redo()`, `canUndo` and `canRedo`** are described in section 27.
 - **`reset()`** drops the draft. `reset(nextData)` also makes `nextData` the new original data. Undo history is not cleared; a step that no longer fits the data is skipped as in section 27.
 - **The ID field:** changing the value `getRowId` reads makes a row a different row. The form then reports one deleted and one added row, not a changed cell. Leave the ID column read-only.
-- **Limits:** the draft is not kept across page reloads.
+- **Reloads:** the draft is lost on a page reload, unless `persistDraft` is on (section 49).
 - **Core:** `diffRows(base, current, columns)` in `@niano/gridly-core` does the comparison and returns `CellChange` entries.
 
 ## 31. Invalid values in a form (GRID-033)
@@ -758,7 +763,7 @@ In a grid that gets `gridProps` from `useGridForm`:
 <GridErrorList form={form} />
 ```
 
-- **`GridErrorList`** shows the number of errors in a `role="status"` line and a button per error, "Row 4, Qty: Invalid number". Row numbers count from 1 in `form.data` order; column names come from `header` text, else the column ID. Errors are in data order, then column order, and include rows hidden by a filter. Props: `form`, `limit` (default 100: later errors are counted but not listed, so a large paste stays fast), `className` and `labels` (section 48; inside `Grid` it follows the grid's).
+- **`GridErrorList`** shows the number of errors in a `role="status"` line and a button per error, "Row 4, Qty: Invalid number". Row numbers count from 1 in `form.data` order; column names come from `header` text, else the column ID. Errors are in data order, then column order, and include rows hidden by a filter. Rows `onSubmit` refused as a whole come first: "Row 4: ...". Props: `form`, `limit` (default 100: later errors are counted but not listed, so a large paste stays fast), `className` and `labels` (section 48; inside `Grid` it follows the grid's).
 - **Going to an error:** the button calls `form.goToCell({ rowId, columnId })`. The grid selects the cell, makes it active, focuses it and scrolls it into view, also when its row was outside the rendered rows.
 - **Hidden rows:** when the column filters hide the row, the grid clears them first, through `onColumnFiltersChange` like any other filter change, and then goes to the cell. A controlled owner can keep its filters; nothing then moves and focus stays where it was. The cleared filters are not restored afterwards.
 - **Hidden columns:** a cell in a hidden column shows the column again first (section 29).
@@ -780,15 +785,19 @@ const form = useGridForm({
 <button onClick={() => form.submit()} disabled={form.isSubmitting}>Save</button>
 ```
 
-- **`form.submit()`** returns a promise of how it ended: `submitted`, `unchanged` (no changes, or no `onSubmit`), `busy` (another submit is running), `blocked` (cells have errors; they are included), `rejected` (`onSubmit` returned cell errors) or `failed` (`onSubmit` threw; the error is included). It never throws.
+- **`form.submit()`** returns a promise of how it ended: `submitted`, `unchanged` (no changes, or no `onSubmit`), `busy` (another submit is running), `blocked` (cells have errors; they are included), `rejected` (`onSubmit` returned errors and nothing is saved), `partial` (some rows are saved, see below) or `failed` (`onSubmit` threw; the error is included). It never throws.
 - **Errors block the submit,** including errors in rows a filter hides. `onSubmit` never receives a value that fails validation.
 - **`onSubmit`** receives `{ data, changes, changedRows, addedRows, deletedRows }`: the whole draft, the changed cells, the original rows with at least one change, the new rows and the deleted rows (section 41). A row is in only one of the last three lists. It is called once per submit; `isSubmitting` is true while it runs, and a second `submit` meanwhile does nothing.
 - **Success:** the submitted data becomes the original data, so `isDirty` turns false. Cells edited while `onSubmit` ran stay changes.
 - **IDs from the server:** return `{ ids: { temporaryId: realId } }` for added rows (section 41).
-- **Server errors:** return or resolve `{ errors: [{ rowId, columnId, message }] }` to reject cells. They are added to `form.errors` with `source: "server"`, show in the grid and the error list like validation errors, and go away once the cell's value changes. Any server error leaves the whole draft unsaved; there is no partial success. The next submit, or `reset`, clears them.
+- **Server errors:** return or resolve `{ errors: [{ rowId, columnId, message }] }` to reject cells. They are added to `form.errors` with `source: "server"`, show in the grid and the error list like validation errors, and go away once the cell's value changes. Without `saved`, any error leaves the whole draft unsaved. They block the next submit until the value changes; `reset` clears them.
+- **Row errors:** leave out `columnId` to refuse a whole row, for example one that cannot be deleted. It is in `form.rowErrors` (`GridRowError`: `{ rowId, message }`) and at the top of the error list, until the row is edited, its deletion is undone or the next answer comes. It does not block the next submit.
+- **Partial save:** return `{ errors, saved: "others" }` when your server saved every row without an error, or `saved: [rowId, ...]` to list the saved rows by their submitted IDs. Those rows become original data; the others stay changes with their errors, and the next submit sends only them. A row is saved whole or not at all: a row with an error never counts as saved, even when it is listed. Added and deleted rows follow the same rule, and `ids` applies to the saved rows.
+- **The `partial` outcome** has `savedRowIds` (with their real IDs, also of deleted rows), `unsavedRowIds`, `errors` and `rowErrors`. When every row is saved the outcome is `submitted`; when none is, `rejected`, with `rowErrors` only when whole rows were refused.
+- **`reset(nextData)` while a submit runs** keeps those rows as the original data; they are newer than what was sent.
 - **Undo after a save** still works. Undoing a saved deletion brings the row back as an added row, because the server no longer has it.
 - **Failure:** when `onSubmit` throws or rejects, the draft and its changes stay, and `submit` can be called again.
-- Gridly sends no requests and stores nothing itself.
+- Gridly sends no requests itself, and stores nothing unless `persistDraft` is on (section 49).
 
 ## 35. Async validation (GRID-037)
 
@@ -823,9 +832,9 @@ const columns: GridColumnDef<Product>[] = [
 | None | **Read-only table.** No editor, no fill handle, no clipboard writes, no history. Sorting, filtering, pinning, resizing, ordering, selection and copy still work, and no callback is needed. |
 | `form` and `onDataChange` from `useGridForm(...).gridProps` | **Your own form.** `Grid` follows the hook; use it for a custom toolbar (sections 30 to 35). |
 
-- **`onSubmit(submission)`:** the contract of `useGridForm`'s `onSubmit` (section 34): `submission.changes`, `changedRows`, `addedRows`, `deletedRows` and `data`; return or resolve `{ errors }` to reject cells or `{ ids }` for added rows, throw to report a failure. Without it, Save does nothing (the outcome is `unchanged`) and the draft stays.
+- **`onSubmit(submission)`:** the contract of `useGridForm`'s `onSubmit` (section 34): `submission.changes`, `changedRows`, `addedRows`, `deletedRows` and `data`; return or resolve `{ errors }` to reject cells or rows, with `saved` when the others were saved anyway, or `{ ids }` for added rows; throw to report a failure. Without it, Save does nothing (the outcome is `unchanged`) and the draft stays.
 - **`getRowId`** is required, because selection, undo and a form's changes follow rows by ID.
-- **`data`:** read as the original rows. When you pass a different array (a new reference), the draft starts again from it, so keep `data` in state and do not build it on every render. After a successful save the submitted rows become the original; passing the saved rows as `data` is the same state.
+- **`data`:** read as the original rows. When you pass a different array (a new reference), the draft starts again from it, so keep `data` in state and do not build it on every render. After a successful save the submitted rows become the original; passing the saved rows as `data` is the same state. After a partial save, do not pass new `data`: it drops the refused edits.
 - **`actions`** (default `true`): renders, before the grid, a bar with the number of changed cells, added rows and deleted rows, a Discard button and a Save button, and after the grid a `GridErrorList`. Classes: `gridly-form-actions`, `gridly-form-summary`, `gridly-form-button`, `gridly-form-button-primary`. `actions={false}` hides both.
 - **`renderActions(form)`:** replaces the bar and the error list with your own; it receives the `GridForm` that `Grid` runs (section 30).
 - **Switching mode:** adding or removing the last editable column swaps the mode and remounts the grid, which resets its selection and history. Choose the columns once.
@@ -842,7 +851,7 @@ This is what an install from npm contains. Each package sets `publishConfig.acce
 | `@niano/gridly-themes` | `./styles.css`, `./shadcn.css` | `src/styles.css`, `src/shadcn.css`, `README.md` |
 
 - **Module format: ESM only.** `exports` has an `import` condition and no `require`, so a CommonJS `require("@niano/gridly")` fails; use `import`, or a bundler. Declarations are `.d.ts` files next to the JavaScript, listed under the `types` condition (first, so TypeScript finds it). They resolve under `moduleResolution` `Bundler` (the playground) and `NodeNext` (`tests/package-contract.test.ts`); `Node16` and the legacy `node10` are not tested.
-- **Only the entry points are importable.** `exports` blocks deep imports such as `@niano/gridly/dist/...`. `@niano/gridly`'s runtime API is `Grid`, `GridErrorList`, `useGridForm`, `exportCsv`, `importCsv`, `csvParsers` and `defaultLabels`, plus types; a test keeps it that way. `@niano/gridly-core` is the engine `@niano/gridly` builds on; use it directly only for headless data, selection and history logic.
+- **Only the entry points are importable.** `exports` blocks deep imports such as `@niano/gridly/dist/...`. `@niano/gridly`'s runtime API is `Grid`, `GridErrorList`, `useGridForm`, `useGridServerData`, `exportCsv`, `importCsv`, `csvParsers` and `defaultLabels`, plus types; a test keeps it that way. `@niano/gridly-core` is the engine `@niano/gridly` builds on; use it directly only for headless data, selection and history logic.
 - **CSS entry point:** `import "@niano/gridly-themes/styles.css"` once in the app, as in section 2. It is a plain stylesheet, so any bundler that handles CSS imports works. It is the only side effect: `@niano/gridly` and `@niano/gridly-core` are marked `"sideEffects": false` and tree-shake, and `@niano/gridly-themes` marks only `**/*.css`.
 - **React is a peer.** `@niano/gridly` needs `react` and `react-dom` `^18.0.0 || ^19.0.0` from the app (CI runs the package tests and a type check on both) and bundles neither (the build only compiles TypeScript, so no copy of React can end up in `dist/`). `react-dom` is a peer because `@tanstack/react-virtual` requires it. Everything else the package imports (`@niano/gridly-core`, TanStack Table and Virtual, React Hook Form) is a regular dependency, and a test checks that every package imported from `dist/` is declared.
 - **Zod is an optional peer** (`zod` `^3.25.0 || ^4`, `peerDependenciesMeta.zod.optional`). `@niano/gridly` has no runtime or type import of Zod: `GridColumnDef.schema` takes anything with the `safeParse` shape (`GridColumnSchema`). An app that only uses `validate` functions or the editor defaults installs no Zod; an app that passes a Zod schema installs `zod` itself, so there is one Zod copy and no version mismatch. (Breaking install change: before this, `zod` came with the package.) The range includes Zod 3.25+ because only `safeParse` is called; a Zod 3.25.76 schema was checked to type-check against `GridColumnSchema` (strict, `exactOptionalPropertyTypes`) and to return the expected `issues[0].message`. Default messages for built-in checks follow Zod 4's wording. Tests check the peer metadata and that `dist` never imports `zod`.
@@ -1078,8 +1087,86 @@ const vietnamese: GridLabelOverrides = {
 <Grid labels={vietnamese} data={rows} columns={columns} getRowId={(row) => row.id} />;
 ```
 
-- **Groups:** `grid`, `menu`, `filter`, `filterConditions`, `find`, `editor`, `form`, `rows`, `errors`, `cells`, `rowSelection`, `summary` and `view`. A text with a value in it is a function. `defaultLabels` has them all in English, and `GridLabels` is its type.
+- **Groups:** `grid`, `menu`, `filter`, `filterConditions`, `find`, `editor`, `form`, `draft`, `rows`, `errors`, `cells`, `rowSelection`, `summary`, `server` and `view`. A text with a value in it is a function. `defaultLabels` has them all in English, and `GridLabels` is its type.
 - **`cells`** holds the messages of the built-in cell types, such as "Invalid number". With your own `useGridForm`, pass the same `labels` to it, because the form makes those messages, and to a `GridErrorList` outside the grid.
 - Keep the object outside the component or memoize it: a new one on every render works out the errors again.
 - **`labels` does not change formats.** Dates and amounts follow the `locale` of the column (section 42).
 - **Not covered:** the messages of `importCsv`, "Couldn't check this value" of a failed async check, and the texts of the browser's own date field and drop-down.
+
+## 49. Keeping the draft: `persistDraft` and `warnOnLeave`
+
+Both are options of `useGridForm`, and props of a `Grid` that runs the form itself. Both are off by default.
+
+```tsx
+const draft: GridDraftOptions = { key: `products-${userId}`, version: 1 };
+
+<Grid data={products} columns={columns} getRowId={getRowId} onSubmit={save} persistDraft={draft} />;
+```
+
+- **Security:** a draft is plain text in the browser. Every script of the site and everybody who uses the browser profile can read it, and it stays until it is saved or discarded. Do not use `persistDraft` for secret data. When the user signs out, remove the item `gridly-draft:<key>` from the storage.
+
+| `GridDraftOptions` | Meaning |
+| --- | --- |
+| `key` | Names the draft. Use one per table and per user. Read on the first render only. |
+| `version` | Change it when the rows or columns change shape: drafts of another version are thrown away. |
+| `storage` | `GridDraftStorage`: anything with `getItem`, `setItem` and `removeItem`. Default `localStorage`. |
+| `onError(error)` | Called when the draft could not be written, for example because the storage is full. Without it the first error is logged. |
+
+- **Written** within half a second of an edit, and when the page is closed or the form unmounts. Only the differences are stored: changed cells with their original values, added rows, and the IDs of deleted rows. Saving or discarding removes it. After a partial save only the unsaved rows stay in it.
+- **Restored** after the first render, because a server has no browser storage. The undo history and the errors `onSubmit` returned do not come back.
+- **Changed data:** a cell comes back only while its original value is still the same, and a deletion only while the row is. Everything else is left out and listed in `dropped`.
+- **`form.restoredDraft`** (`GridRestoredDraft`, or `null`) has `savedAt` (a `Date`), the counts `cells`, `addedRows` and `deletedRows`, and `dropped`: `{ kind, rowId, columnId?, value?, reason }` (`GridDroppedDraftChange`). `kind` is `cell`, `added-row` or `deleted-row`. `reason` is `conflict` (the original changed, or the ID of an added row is in use), `missing` (the row or column is gone) or `not-stored` (the value could not be written as JSON, such as a class instance). It is `null` again after `reset` or once something is saved. The default bar shows "Unsaved changes restored" and the number of changes that did not come back.
+- **Two tabs** with the same key share one draft: the tab that writes last wins.
+- **A new `data` array on `Grid`** starts the form again and clears the stored draft, as `reset(nextData)` does. The first rows after an empty table are the exception: the draft waits for them.
+- **With `server`** (section 50) `persistDraft` is ignored, because the rows of the draft may not be loaded.
+- **`warnOnLeave`:** the browser asks before the page is closed or reloaded with unsaved changes. The text is the browser's own. Moving between routes inside an app does not trigger it; check `form.isDirty` in your router for that.
+
+## 50. Rows from a server: `useGridServerData`
+
+For a table that is too large to load at once. The server sorts and filters, and blocks of rows load as the user scrolls.
+
+```tsx
+const orders = useGridServerData<Order>({
+  getRowId: (row) => row.id,
+  getRows: async ({ start, end, sorting, filters, signal }) => {
+    const response = await fetch("/api/orders/search", {
+      method: "POST",
+      body: JSON.stringify({ start, end, sorting, filters }),
+      signal,
+    });
+    if (!response.ok) throw new Error("Could not load");
+    return response.json(); // { rows, rowCount, totals? }
+  },
+});
+
+// Grid runs the form:
+<Grid {...orders.gridProps} columns={columns} onSubmit={save} />;
+
+// Or you do:
+const form = useGridForm({ ...orders.formOptions, columns, onSubmit: save });
+<Grid {...form.gridProps} />;
+```
+
+- **Options** (`UseGridServerDataOptions`): `getRows`, `getRowId`, `pageSize` (default 100, read once), `queryKey` (text for anything else the rows depend on, such as your own search field; another value starts from the top), and `sorting` and `columnFilters` with their `default*` and `on*Change` options, controlled or not as in section 26.
+- **`GridServerRequest`:** `start`, `end` (not included), `sorting`, `filters` (section 43) and `signal`, which is aborted when nobody needs the rows any more.
+- **`GridServerResult`:** `rows`; `rowCount`, the number of rows the filters leave; and optional `totals`, values by column ID for the totals row. Without a total from the server, the column shows the total of the loaded rows and says "Sum of loaded rows".
+- **Result** (`GridServerData`): `gridProps`, `formOptions`, `rows` (loaded so far, as the server sent them), `rowCount` (`null` before the first answer), `loading`, `error`, `sorting`, `columnFilters`, `retry()` and `refresh()`. `refresh` loads the rows in view again and keeps unsaved edits.
+- **Failures:** when `getRows` rejects, the grid shows "Some rows could not be loaded" with a "Try again" button (`gridly-load-failure`). It does not try again by itself.
+- **Editing:** edited rows stay in the draft while the user scrolls, sorts and filters, loaded or not. Added rows stand at the end until they are saved. After a submit that saved something, the rows in view load again.
+- **`form.conflicts`** (`GridCellConflict`: a `GridCellChange` with `server`) lists edited cells of loaded rows whose value also changed on the server. The edit is kept, and a submit sends it: your server decides which one wins.
+- **`submission`:** `changes`, `changedRows`, `addedRows` and `deletedRows` are complete. `data` has only the loaded and the edited rows.
+
+Without the hook, for a read-only table whose pages you load yourself:
+
+- **`manualSorting`** and **`manualFiltering`** on `Grid` (default `false`): the rows are already sorted or filtered. The grid shows them as they are and reports what the user asks for through `onSortingChange` and `onColumnFiltersChange`.
+- **An editable table needs the hook.** Every new `data` array starts the form again, so loading a page would drop the edits.
+- **`filterChoices`** on a column (`GridSelectOption[]`) gives the values of a checklist filter, instead of those found in the data. Use it with or without the hook. A `select` column offers its `options` by itself.
+
+Limits:
+
+- **The sort on the server has to end in a unique column.** Otherwise rows with equal values can change places between two requests, and a row shows up twice or not at all.
+- **IDs of new rows have to be unique on the whole server.** The grid cannot check rows it has not loaded.
+- **Ctrl/Cmd+A, find and replace, and the checkbox in the header** cover the loaded rows only, and the grid says so. Copy, paste and fill refuse to cross rows that are not loaded, and `form.deleteRows` refuses a call with a row that is not loaded (`unknown-row`). `form.goToCell` works for loaded rows only.
+- **`exportCsv`** writes the rows you give it; `rows` and `form.data` are not the whole table.
+- **Number of rows:** browsers limit the height of an element, and rows past that limit cannot be reached. It has not been measured where that is.
+- **Server rendering:** the first request starts in the browser, so the HTML from the server has placeholder rows only.

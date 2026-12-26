@@ -363,6 +363,10 @@ export default function FormsDocsPage() {
       <DocsSection title="Reset the draft">
         <CodeBlock title="reset" code={resetCode} />
         <p>Undo history stays; steps that no longer fit the data are skipped.</p>
+        <p>
+          A reload also drops the draft, unless you turn on{" "}
+          <Link href="/docs/saving#keep-a-draft-over-a-reload">persistDraft</Link>.
+        </p>
       </DocsSection>
     </DocsPage>
   );

@@ -10,13 +10,22 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 - **Filling two or more numbers counts on.** Select `1` and `2` and drag: the next cells are `3` and `4`, not `1` and `2` again. Dates count on as well. Hold Ctrl/Cmd when you let go to repeat the values instead. One number is still copied; with Ctrl/Cmd it counts up.
 - **Paste repeats over a larger selection.** Pasting one value into a selection fills all of it, and a block repeats when it fits the selection a whole number of times. Before, a paste wrote the copied cells once.
 - **Changing the ID field of a row** now reports a deleted row and an added row in the form. It used to report one changed row. Handle `deletedRows` and `addedRows` in `onSubmit` if users can edit the field `getRowId` reads.
-- **The type of `column.validate` takes the row** as a second argument, `(value, row)`. Functions that take only the value keep working. Code that calls `column.validate` itself has to pass a row.
+- **The type of `column.validate` takes the row** as a second argument, `(value, row)`. Functions that take only the value keep working. If your function has a second parameter of its own with a default value, that default no longer applies: write `validate: (value) => check(value)`. Code that calls `column.validate` itself has to pass a row.
 - **Check code that reads `column.editable`.** It can be a function of the row now, not only `true` or `false`.
+- **Ctrl/Cmd+F opens the grid's find bar** while the focus is in the grid, not the browser's search. `find={false}` gives the key back to the browser.
+- **The filter menus store other values.** Filters set in the menu of a select or checkbox column are now `{ operator: "anyOf", values: [...] }`. Number and date columns store a condition too. Check code that reads or stores `columnFilters`.
+- **Shift+click on a header adds a column to the sort,** so `sorting` can hold more than one entry. Check code that reads only `sorting[0]`.
+- **`GridSubmitOutcome` has a new status, `"partial"`,** and `GridEditorKind` has more members. A `switch` or `Record` that lists every one of them needs the new ones to compile. You only get `"partial"` when your `onSubmit` returns `saved`.
+- **`columnId` of a `GridServerError` is optional now.** Code that reads it from that type has to allow `undefined`.
+- **`reset(nextData)` while a submit runs** keeps `nextData` as the original rows. Before, the submitted rows replaced them when the submit ended.
 
 ### Added
 
 - **React 18.** Gridly works with React 18 and 19, and is tested with both.
 - **Add and delete rows.** Give the grid a `createRow` and call `addRows`, `insertRow`, `duplicateRow` or `deleteRows` on the form, or use the row menu (right-click, Shift+F10 or the menu key). With `pasteOverflow: "addRows"`, a paste past the last row adds the missing rows. Each is one undo step. `onSubmit` also gets `addedRows` and `deletedRows`, and can return the real `ids` from your server.
+- **Save some rows and refuse others.** `onSubmit` can return `saved: "others"` or a list of row IDs next to `errors`. The saved rows are done, the others stay changes. An error without a `columnId` refuses the whole row and is in `form.rowErrors`.
+- **A draft that survives a reload.** `persistDraft` keeps unsaved changes in the browser and brings them back, without writing over data that changed since. `form.restoredDraft` says what came back. It is stored as plain text, so do not use it for secret data. `warnOnLeave` makes the browser ask before the page is left.
+- **Rows from a server.** `useGridServerData` loads blocks of rows as the user scrolls, and your server sorts and filters. Edits stay in the draft meanwhile, and `form.conflicts` lists cells that also changed on the server. For pages you load yourself there are `manualSorting`, `manualFiltering` and `filterChoices`.
 - **Six more cell types.** `date`, `datetime`, `longtext`, `link`, `email` and `multiselect`. A `select` can have a search field with `searchable`, and `format` shows a number as currency or percent. Pasted dates and amounts such as `1 Feb 2026` and `$1,200.50` are read. An unclear date such as `01/02/2026` is an error until the column says `dateOrder`.
 - **Filters by type.** Conditions for text, numbers and dates, and a checklist for choices. `GridFilterCondition` is plain JSON, so you can store it.
 - **Sort by several columns.** Shift+click a header, or Shift+Enter on it, adds the column to the sort.
@@ -29,7 +38,7 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 - **Locks per row.** `editable` can be a function of the row. Locked cells are skipped by paste, cut, Delete, fill and replace.
 - **Your language.** `labels` replaces any text the grid shows or reads out. `defaultLabels` lists them.
 - **More keys.** Delete and Backspace clear the selected cells. Ctrl/Cmd+A selects all. Home, End, Page Up, Page Down and Ctrl/Cmd+arrow keys jump, and extend the selection with Shift. Shift+Space selects a row when rows can be selected.
-- **New docs pages** for rows, find, row selection and totals, and translation. The playground has the new features too.
+- **New docs pages** for rows, find, row selection and totals, saving, server data, and translation. The playground has the new features too.
 
 ### Changed
 
