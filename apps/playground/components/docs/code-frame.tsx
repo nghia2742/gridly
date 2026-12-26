@@ -2,6 +2,30 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { CopyButton } from "@/components/docs/copy-button";
 
+/** The scrolling, focusable area that holds a sample. */
+export function CodeBody({
+  label,
+  className,
+  children,
+}: {
+  label: string;
+  className?: string | undefined;
+  children: ReactNode;
+}) {
+  return (
+    <pre
+      tabIndex={0}
+      aria-label={label}
+      className={cn(
+        "overflow-x-auto py-4 text-sm leading-relaxed focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-code-foreground",
+        className,
+      )}
+    >
+      <code className="block w-max min-w-full">{children}</code>
+    </pre>
+  );
+}
+
 /** Title bar, copy button and scrolling body shared by every code block. */
 export function CodeFrame({
   code,
@@ -25,16 +49,9 @@ export function CodeFrame({
         {header ?? title}
         <CopyButton text={code} />
       </figcaption>
-      <pre
-        tabIndex={0}
-        aria-label={title}
-        className={cn(
-          "overflow-x-auto py-4 text-sm leading-relaxed focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-code-foreground",
-          className,
-        )}
-      >
-        <code className="block w-max min-w-full">{children}</code>
-      </pre>
+      <CodeBody label={title} className={className}>
+        {children}
+      </CodeBody>
     </figure>
   );
 }

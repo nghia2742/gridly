@@ -8,6 +8,8 @@ import { DemoCaption, DocsPage, DocsSection } from "@/components/docs/docs-page"
 import { GridSketch, type GridSketchProps } from "@/components/docs/grid-sketch";
 import { PictureList } from "@/components/docs/picture-list";
 import { ColumnsDemo } from "@/components/demos/columns-demo";
+import { DemoTabs } from "@/components/docs/demo-tabs";
+import { columnsDemoCode } from "@/components/demos/demo-code";
 
 export const metadata: Metadata = {
   title: "Columns",
@@ -266,7 +268,13 @@ export default function ColumnsDocsPage() {
         <DemoCaption>
           Name is pinned left and Status right. Scroll sideways, then try the tasks below.
         </DemoCaption>
-        <ColumnsDemo />
+        <DemoTabs
+          label="Columns"
+          title="people.tsx"
+          code={columnsDemoCode}
+        >
+          <ColumnsDemo />
+        </DemoTabs>
       </DocsSection>
 
       <DocsSection title="Column menu">

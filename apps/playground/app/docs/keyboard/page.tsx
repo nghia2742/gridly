@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DocsPage, DocsSection } from "@/components/docs/docs-page";
+import { keyTryoutCode } from "@/components/demos/demo-code";
+import { DemoTabs } from "@/components/docs/demo-tabs";
 import { KeyTryout } from "@/components/docs/key-tryout";
 import { ShortcutList } from "@/components/docs/shortcut-list";
 import { shortcuts } from "@/components/docs/shortcuts";
@@ -14,7 +16,15 @@ export const metadata: Metadata = {
 export default function KeyboardDocsPage() {
   return (
     <DocsPage title="Keyboard shortcuts" lead="Click a cell first. Then every key here works.">
-      <KeyTryout />
+      {/* Without a keyboard there is nothing to press. */}
+      <DemoTabs
+        label="Try the keys"
+        title="members.tsx"
+        code={keyTryoutCode}
+        className="mt-8 pointer-coarse:hidden"
+      >
+        <KeyTryout />
+      </DemoTabs>
 
       <DocsSection title="Move and select">
         <ShortcutList items={shortcuts.move} />

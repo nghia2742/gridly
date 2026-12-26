@@ -7,6 +7,8 @@ import { DemoCaption, DocsPage, DocsSection, DocsTable } from "@/components/docs
 import { GridSketch } from "@/components/docs/grid-sketch";
 import { BeforeAfter, PictureList } from "@/components/docs/picture-list";
 import { CsvDemo } from "@/components/demos/csv-demo";
+import { DemoTabs } from "@/components/docs/demo-tabs";
+import { csvDemoCode } from "@/components/demos/demo-code";
 
 export const metadata: Metadata = {
   title: "CSV import and export",
@@ -202,7 +204,13 @@ export default function CsvDocsPage() {
         <DemoCaption>
           Export the sample rows, or import a file with the header row Name, Role, Score and Active.
         </DemoCaption>
-        <CsvDemo />
+        <DemoTabs
+          label="CSV import and export"
+          title="csv-tools.tsx"
+          code={csvDemoCode}
+        >
+          <CsvDemo />
+        </DemoTabs>
       </DocsSection>
 
       <DocsSection title="Export and import helpers">

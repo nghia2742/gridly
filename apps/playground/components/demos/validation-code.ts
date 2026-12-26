@@ -1,13 +1,37 @@
-// The code shown beside each example of validation-examples.tsx; change both together. A test
-// checks that every message appears in the code. Apart from the examples, which run in the
-// browser, so the server can highlight it.
+// The Code tab of each example in validation-examples.tsx; change both together. A test checks
+// that every message appears in the code. Apart from the examples, which run in the browser, so
+// the server can highlight it.
 
-export const defaultsCode = String.raw`const columns: GridColumnDef<StockRow>[] = [
+/** A whole file around the columns of one example. */
+function sample(
+  columns: string,
+  row: string,
+  { values = "", types = "", jsx = "" }: { values?: string; types?: string; jsx?: string } = {},
+) {
+  return `"use client";
+
+${values}import { Grid, ${types}type GridColumnDef } from "@niano/gridly";
+
+type Row = ${row};
+
+${columns}
+
+export function Example({ rows }: { rows: Row[] }) {
+  return <Grid data={rows} columns={columns} getRowId={(row) => row.id}${jsx} />;
+}`;
+}
+
+const zod = 'import { z } from "zod";\n';
+
+export const defaultsCode = sample(
+  String.raw`const columns: GridColumnDef<Row>[] = [
   // No rule: the text editor accepts any string.
   { id: "item", header: "Item", editable: true },
   // No rule: numbers only, and not an empty cell.
   { id: "qty", header: "Qty", editable: true, editor: "number" },
-];`;
+];`,
+  "{ id: string; item: string; qty?: number }",
+);
 
 const validateEmail = String.raw`  {
     id: "email",
@@ -21,14 +45,18 @@ const validateEmail = String.raw`  {
         : "Enter an email such as ana@example.com",
   },`;
 
-export const validateExcerpt = `const columns: GridColumnDef<ContactRow>[] = [
+export const validateExcerpt = sample(
+  `const columns: GridColumnDef<Row>[] = [
 ${validateEmail}
-  // Name, age and plan are in the full sample.
-];`;
+  // Name, age and plan are in all-columns.tsx.
+];`,
+  "{ id: string; email: string }",
+);
 
-export const validateCode = String.raw`const plans = ["Free", "Team", "Enterprise"];
+export const validateCode = sample(
+  `const plans = ["Free", "Team", "Enterprise"];
 
-const columns: GridColumnDef<ContactRow>[] = [
+const columns: GridColumnDef<Row>[] = [
   {
     id: "name",
     header: "Name",
@@ -62,7 +90,9 @@ ${validateEmail}
         ? null
         : "Choose Free, Team or Enterprise",
   },
-];`;
+];`,
+  "{ id: string; name: string; email: string; age: number; plan: string }",
+);
 
 const schemaNumbers = String.raw`  {
     id: "stock",
@@ -88,21 +118,22 @@ const schemaNumbers = String.raw`  {
       .optional(),
   },`;
 
-export const schemaExcerpt = `import { z } from "zod";
-
-const columns: GridColumnDef<ProductRow>[] = [
+export const schemaExcerpt = sample(
+  `const columns: GridColumnDef<Row>[] = [
 ${schemaNumbers}
-  // SKU and category are in the full sample.
-];`;
+  // SKU and category are in all-columns.tsx.
+];`,
+  "{ id: string; stock: number; discount?: number }",
+  { values: zod },
+);
 
-export const schemaCode = String.raw`import { z } from "zod";
-
-const columns: GridColumnDef<ProductRow>[] = [
+export const schemaCode = sample(
+  `const columns: GridColumnDef<Row>[] = [
   {
     id: "sku",
     header: "SKU",
     editable: true,
-    schema: z.string().regex(/^[A-Z]{3}-\d{3}$/, "Use the form ABC-123"),
+    schema: z.string().regex(/^[A-Z]{3}-\\d{3}$/, "Use the form ABC-123"),
   },
   {
     id: "category",
@@ -113,9 +144,13 @@ const columns: GridColumnDef<ProductRow>[] = [
     }),
   },
 ${schemaNumbers}
-];`;
+];`,
+  "{ id: string; sku: string; stock: number; category: string; discount?: number }",
+  { values: zod },
+);
 
-export const precedenceCode = String.raw`const columns: GridColumnDef<CodeRow>[] = [
+export const precedenceCode = sample(
+  String.raw`const columns: GridColumnDef<Row>[] = [
   {
     id: "code",
     header: "Code",
@@ -127,9 +162,20 @@ export const precedenceCode = String.raw`const columns: GridColumnDef<CodeRow>[]
         ? null
         : "Validate: capital letters only",
   },
-];`;
+];`,
+  "{ id: string; code: string }",
+  { values: zod },
+);
 
-const customEditorColumn = String.raw`  {
+export const customEditorCode = sample(
+  String.raw`function isWeekday(value: unknown): boolean {
+  const day = new Date(value + "T00:00:00Z").getUTCDay();
+  return day >= 1 && day <= 5;
+}
+
+const columns: GridColumnDef<Row>[] = [
+  { id: "title", header: "Title", editable: true },
+  {
     id: "date",
     header: "Date",
     editable: true,
@@ -138,31 +184,21 @@ const customEditorColumn = String.raw`  {
     renderEditor: (editor) => (
       <DateEditor {...editor} label="Date editor" />
     ),
-  },`;
+  },
+];`,
+  "{ id: string; title: string; date: string }",
+  { values: 'import { DateEditor } from "./date-editor";\n' },
+);
 
-export const customEditorExcerpt = `const columns: GridColumnDef<EventRow>[] = [
-  { id: "title", header: "Title", editable: true },
-${customEditorColumn}
-];`;
+export const dateEditorCode = String.raw`"use client";
 
-export const customEditorCode = String.raw`function isWeekday(value: unknown): boolean {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    return false;
-  }
-  const day = new Date(value + "T00:00:00Z").getUTCDay();
-  return day >= 1 && day <= 5;
-}
-
-const columns: GridColumnDef<EventRow>[] = [
-  { id: "title", header: "Title", editable: true },
-${customEditorColumn}
-];
+import type { GridEditorContext } from "@niano/gridly";
 
 // A rejected value keeps the editor open.
 // The demo's editor also commits when it loses focus.
 type Props = GridEditorContext & { label: string };
 
-function DateEditor({ value, commit, cancel, label }: Props) {
+export function DateEditor({ value, commit, cancel, label }: Props) {
   return (
     <input
       type="date"
@@ -179,7 +215,8 @@ function DateEditor({ value, commit, cancel, label }: Props) {
 
 export const pasteSample = "Mugs\t2\n\t0\nPlates\tmany";
 
-export const pasteCode = String.raw`const columns: GridColumnDef<OrderRow>[] = [
+export const pasteCode = sample(
+  String.raw`const columns: GridColumnDef<Row>[] = [
   {
     id: "product",
     header: "Product",
@@ -199,21 +236,29 @@ export const pasteCode = String.raw`const columns: GridColumnDef<OrderRow>[] = [
         ? null
         : "Qty must be a whole number from 1",
   },
-];`;
+];`,
+  "{ id: string; product: string; qty: number }",
+);
 
-export const asyncCode = String.raw`const checkUsernames: GridAsyncValidate<AccountRow> = async (
+export const asyncCode = sample(
+  String.raw`const checkUsernames: GridAsyncValidate<Row> = async (
   cells,
   { signal },
 ) => {
   // One call for every changed cell that passed validate.
   const names = cells.map((cell) => cell.value);
-  const taken = await fetchTakenUsernames(names, { signal });
+  const response = await fetch("/api/usernames/taken", {
+    method: "POST",
+    body: JSON.stringify(names),
+    signal,
+  });
+  const taken: unknown[] = await response.json();
   return cells.map((cell) =>
-    taken.has(cell.value) ? "This username is taken" : null,
+    taken.includes(cell.value) ? "This username is taken" : null,
   );
 };
 
-const columns: GridColumnDef<AccountRow>[] = [
+const columns: GridColumnDef<Row>[] = [
   {
     id: "username",
     header: "Username",
@@ -224,48 +269,32 @@ const columns: GridColumnDef<AccountRow>[] = [
         : "Use 3 to 15 lowercase letters, digits or _",
     validateAsync: checkUsernames,
   },
-];`;
+];`,
+  "{ id: string; username: string }",
+  { types: "type GridAsyncValidate, " },
+);
 
-const savePricesCode = String.raw`async function savePrices({ changedRows }: GridSubmission<PriceRow>) {
+export const serverCode = sample(
+  String.raw`async function savePrices({ changedRows }: GridSubmission<Row>) {
   const response = await fetch("/api/prices", {
     method: "PUT",
     body: JSON.stringify(changedRows),
   });
-  if (response.status === 422) {
-    // [{ rowId: "r2", columnId: "price", message: "..." }]
-    return { errors: await response.json() };
-  }
+  // [{ rowId: "r2", columnId: "price", message: "The server allows up to 100" }]
+  if (response.status === 422) return { errors: await response.json() };
   if (!response.ok) throw new Error("Save failed");
-}`;
+}
 
-const useFormCode = `const form = useGridForm({
-  initialData,
-  columns,
-  getRowId,
-  onSubmit: savePrices,
-});`;
-
-export const serverExcerpt = `// The server answers 422 with, for example,
-// "The server allows up to 100".
-${savePricesCode}
-
-${useFormCode}`;
-
-export const serverCode = `${savePricesCode}
-
-const columns: GridColumnDef<PriceRow>[] = [
+const columns: GridColumnDef<Row>[] = [
   { id: "product", header: "Product" },
   {
     id: "price",
     header: "Price",
     editable: true,
     editor: "number",
-    validate: (value) =>
-      typeof value === "number" && value > 0
-        ? null
-        : "Price must be more than 0",
+    validate: (value) => (Number(value) > 0 ? null : "Price must be more than 0"),
   },
-];
-
-// The server rejects with messages such as "The server allows up to 100".
-${useFormCode}`;
+];`,
+  "{ id: string; product: string; price: number }",
+  { types: "type GridSubmission, ", jsx: " onSubmit={savePrices}" },
+);

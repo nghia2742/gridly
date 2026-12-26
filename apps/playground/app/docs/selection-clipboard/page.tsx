@@ -7,6 +7,8 @@ import { Keys } from "@/components/keys";
 import { GridSketch, type GridSketchProps, type SketchCell } from "@/components/docs/grid-sketch";
 import { BeforeAfter, PictureList } from "@/components/docs/picture-list";
 import { SelectionTour } from "@/components/docs/selection-tour";
+import { DemoTabs } from "@/components/docs/demo-tabs";
+import { selectionDemoCode } from "@/components/demos/demo-code";
 
 export const metadata: Metadata = {
   title: "Selection and clipboard",
@@ -334,7 +336,13 @@ export default function SelectionClipboardDocsPage() {
         <DemoCaption>
           Then cut a Score: the empty cell is marked as an error, because it needs a number.
         </DemoCaption>
-        <SelectionTour />
+        <DemoTabs
+          label="Selection and clipboard"
+          title="members.tsx"
+          code={selectionDemoCode}
+        >
+          <SelectionTour />
+        </DemoTabs>
       </DocsSection>
 
       <DocsSection title="Active cell and selection">

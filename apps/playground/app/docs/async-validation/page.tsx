@@ -9,6 +9,8 @@ import { GridSketch, type GridSketchProps, type SketchCell } from "@/components/
 import { BeforeAfter, PictureList } from "@/components/docs/picture-list";
 import { ActionBar, ServerBox, Stack } from "@/components/docs/sketch-parts";
 import { FormDemo } from "@/components/demos/form-demo";
+import { DemoTabs } from "@/components/docs/demo-tabs";
+import { asyncFormCode } from "@/components/demos/demo-code";
 
 export const metadata: Metadata = {
   title: "Async validation",
@@ -145,7 +147,13 @@ export default function AsyncValidationDocsPage() {
         <DemoCaption>
           Change a SKU to <code>TEA-900</code>, which is already in use.
         </DemoCaption>
-        <FormDemo asyncSku errorList submit />
+        <DemoTabs
+          label="Async validation"
+          title="product-form.tsx"
+          code={asyncFormCode}
+        >
+          <FormDemo asyncSku errorList submit />
+        </DemoTabs>
       </DocsSection>
 
       <DocsSection title="Check a column">

@@ -4,6 +4,8 @@ import { ServerDataDemo } from "@/components/demos/server-data-demo";
 import { AnnotatedSample } from "@/components/docs/annotated-sample";
 import { CodeBlock } from "@/components/docs/code-block";
 import { DemoCaption, DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
+import { DemoTabs } from "@/components/docs/demo-tabs";
+import { serverDataCode } from "@/components/demos/demo-code";
 
 export const metadata: Metadata = {
   title: "Server data",
@@ -99,7 +101,13 @@ export default function ServerDataDocsPage() {
           Scroll far down and edit a cell. Sort or filter, come back, and the edit is still there.
           Then save. &quot;Make requests fail&quot; shows what an error looks like.
         </DemoCaption>
-        <ServerDataDemo />
+        <DemoTabs
+          label="Server data"
+          title="orders.tsx"
+          code={serverDataCode}
+        >
+          <ServerDataDemo />
+        </DemoTabs>
         <p className="text-sm text-muted-foreground">
           The server is part of this page. It waits a moment before every answer, as a real one
           would.

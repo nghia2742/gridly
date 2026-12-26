@@ -76,10 +76,7 @@ function pressed(event: KeyboardEvent): string | null {
 export function KeyTryout() {
   const [last, setLast] = useState<Shortcut | null>(null);
   return (
-    <div
-      // Without a keyboard there is nothing to press.
-      className="mt-8 grid overflow-hidden rounded-lg bg-foreground/5 pointer-coarse:hidden lg:grid-cols-[minmax(0,1fr)_15rem]"
-    >
+    <div className="grid overflow-hidden rounded-lg bg-foreground/5 lg:grid-cols-[minmax(0,1fr)_15rem]">
       <div
         data-ui
         className="min-w-0 p-2"

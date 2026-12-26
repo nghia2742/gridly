@@ -9,6 +9,8 @@ import { GridSketch, type GridSketchProps } from "@/components/docs/grid-sketch"
 import { BeforeAfter, PictureList } from "@/components/docs/picture-list";
 import { ActionBar, CellMessage, ErrorLines, Stack } from "@/components/docs/sketch-parts";
 import { FormDemo } from "@/components/demos/form-demo";
+import { DemoTabs } from "@/components/docs/demo-tabs";
+import { skuFormCode } from "@/components/demos/demo-code";
 
 export const metadata: Metadata = {
   title: "Bulk-edit forms",
@@ -246,7 +248,13 @@ export default function FormsDocsPage() {
         <DemoCaption>
           Type <code>abc</code> into Stock or paste a few rows.
         </DemoCaption>
-        <FormDemo />
+        <DemoTabs
+          label="Bulk-edit form"
+          title="product-form.tsx"
+          code={skuFormCode}
+        >
+          <FormDemo />
+        </DemoTabs>
       </DocsSection>
 
       <DocsSection title="The short way">

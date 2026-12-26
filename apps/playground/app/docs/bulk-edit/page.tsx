@@ -8,6 +8,8 @@ import { Keys } from "@/components/keys";
 import { GridSketch, type GridSketchProps } from "@/components/docs/grid-sketch";
 import { PictureList } from "@/components/docs/picture-list";
 import { ErrorLines, ServerBox, Stack } from "@/components/docs/sketch-parts";
+import { DemoTabs } from "@/components/docs/demo-tabs";
+import { bulkEditCode } from "@/components/demos/demo-code";
 
 export const metadata: Metadata = {
   title: "Build a bulk-edit table",
@@ -149,6 +151,23 @@ const skuColumn: GridColumnDef<Product> = {
   editable: true,
   validateAsync: checkSkus,
 };`;
+const checkSkusCode = `import type { GridAsyncValidate } from "@niano/gridly";
+import type { Product } from "./columns";
+
+export const checkSkus: GridAsyncValidate<Product> = async (
+  cells,
+  { signal },
+) => {
+  const response = await fetch("/api/skus/check", {
+    method: "POST",
+    body: JSON.stringify(cells.map((cell) => cell.value)),
+    signal,
+  });
+  const taken: boolean[] = await response.json();
+  return cells.map((_, index) =>
+    taken[index] ? "This SKU is already in use" : null,
+  );
+};`;
 
 const productColumns: GridSketchProps["columns"] = [
   { label: "SKU", width: 84 },
@@ -226,7 +245,16 @@ export default function BulkEditWalkthroughPage() {
           The table you will build, with two more rules and a price format. The pretend server
           refuses prices over $100.
         </DemoCaption>
-        <BulkEditTour />
+        <DemoTabs
+          label="Bulk-edit table"
+          files={[
+            { title: "product-table.tsx", code: bulkEditCode },
+            { title: "columns.tsx", code: columnsCode },
+            { title: "check-skus.ts", code: checkSkusCode },
+          ]}
+        >
+          <BulkEditTour />
+        </DemoTabs>
       </DocsSection>
 
       <DocsSection title="Step 1: Describe the columns">

@@ -7,6 +7,8 @@ import { BeforeAfter, PictureList } from "@/components/docs/picture-list";
 import { FilterDemo } from "@/components/demos/filter-demo";
 import { Details } from "@/components/docs/details";
 import { Keys } from "@/components/keys";
+import { DemoTabs } from "@/components/docs/demo-tabs";
+import { filterCode } from "@/components/demos/demo-code";
 
 export const metadata: Metadata = {
   title: "Sorting, filtering and find",
@@ -204,7 +206,13 @@ export default function SortingFilteringDocsPage() {
           Click a header to sort, or open its dots to filter. The lines below show what your app
           receives. Click a cell and press <Keys>Ctrl/Cmd + F</Keys> to find.
         </DemoCaption>
-        <FilterDemo />
+        <DemoTabs
+          label="Sort and filter"
+          title="orders.tsx"
+          code={filterCode}
+        >
+          <FilterDemo />
+        </DemoTabs>
       </DocsSection>
 
       <DocsSection title="Sorting">

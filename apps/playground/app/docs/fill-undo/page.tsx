@@ -9,6 +9,8 @@ import { Details } from "@/components/docs/details";
 import { FillTour } from "@/components/docs/fill-tour";
 import { GridSketch, type GridSketchProps, type SketchCell } from "@/components/docs/grid-sketch";
 import { BeforeAfter, PictureList } from "@/components/docs/picture-list";
+import { DemoTabs } from "@/components/docs/demo-tabs";
+import { fillCode } from "@/components/demos/demo-code";
 
 export const metadata: Metadata = {
   title: "Fill and undo",
@@ -283,7 +285,13 @@ export default function FillUndoDocsPage() {
     <DocsPage title="Fill and undo" lead="Drag to copy a value or continue a series. Undo with a key.">
       <DocsSection title="Try it">
         <DemoCaption>Start from the selected Team cell.</DemoCaption>
-        <FillTour />
+        <DemoTabs
+          label="Fill and undo"
+          title="members.tsx"
+          code={fillCode}
+        >
+          <FillTour />
+        </DemoTabs>
       </DocsSection>
 
       <DocsSection title="Drag to fill">
