@@ -1,0 +1,105 @@
+import type { FocusEvent, MouseEvent, PointerEvent, ReactNode } from "react";
+import type { CellAddress } from "@niano/gridly-core";
+import type { ColumnSlot } from "../columns/columnWindow.js";
+import type { ColumnLayout } from "../columns/layout.js";
+import type { GridLabels } from "../labels.js";
+import type { pinProps } from "./GridCell.js";
+import type { GridColumnDef } from "./types.js";
+
+/** What all rows share. A new object renders every row again. */
+export interface RowShape<TData> {
+  /** The consumer's array: a new one can bring new renderers. */
+  columns: GridColumnDef<TData>[];
+  /** Everything about the shown columns and where they stand. */
+  signature: string;
+  /** Counts `data` arrays that Gridly's own edits did not make. */
+  dataVersion: number;
+  slots: readonly ColumnSlot[];
+  columnIds: readonly string[];
+  byId: ReadonlyMap<string, GridColumnDef<TData>>;
+  layout: readonly ColumnLayout[];
+  pinnedWidth: { left: number; right: number };
+  /** Whether cells say which column they are in. */
+  indexed: boolean;
+  leadingColumns: number;
+  rowHeight: number;
+  labels: GridLabels;
+  errorIdPrefix: string;
+}
+
+/** What rows and cells call. Read through a ref, so that it is always that of the last render. */
+export interface RowApi<TData> {
+  readValue: (row: TData, column: GridColumnDef<TData> | undefined) => unknown;
+  focus: (event: FocusEvent<HTMLTableCellElement>, address: CellAddress) => void;
+  mouseDown: (
+    event: MouseEvent<HTMLTableCellElement>,
+    address: CellAddress,
+    selected: boolean,
+  ) => void;
+  mouseEnter: (address: CellAddress) => void;
+  pointerDown: (event: PointerEvent<HTMLTableCellElement>, address: CellAddress) => void;
+  click: (event: MouseEvent<HTMLTableCellElement>, address: CellAddress) => void;
+  doubleClick: (address: CellAddress) => void;
+  contextMenu: (event: MouseEvent<HTMLTableCellElement>, address: CellAddress) => void;
+  startFill: (event: PointerEvent<HTMLElement>) => void;
+  toggleRow: (rowId: string, extend: boolean) => void;
+}
+
+export type ApiRef<TData> = { readonly current: RowApi<TData> };
+
+/** The cell with the open editor. A new one on every render, as the editor's inputs are. */
+export interface EditingCell<TData> {
+  columnIndex: number;
+  render: (cell: {
+    row: TData;
+    rowId: string;
+    columnId: string;
+    column: GridColumnDef<TData> | undefined;
+    value: unknown;
+    cellLayout: ColumnLayout | undefined;
+    messageInset: { left: number; right: number } | null;
+    position: ReturnType<typeof pinProps>;
+  }) => ReactNode;
+}
+
+export interface CellProps<TData> {
+  shape: RowShape<TData>;
+  api: ApiRef<TData>;
+  row: TData;
+  rowId: string;
+  rowIndex: number;
+  columnIndex: number;
+  /** The `CELL_` bits. */
+  flags: number;
+  error: string | undefined;
+  isActive: boolean;
+  isTabStop: boolean;
+  hasFillHandle: boolean;
+  editing: EditingCell<TData> | null;
+}
+
+export interface RowProps<TData> {
+  shape: RowShape<TData>;
+  api: ApiRef<TData>;
+  measure: (node: HTMLTableRowElement | null) => void;
+  row: TData;
+  rowId: string;
+  /** Among the loaded rows. */
+  rowIndex: number;
+  /** Among all rows, when they differ: rows from a server. */
+  position: number | undefined;
+  ariaRowIndex: number;
+  /** Position from 1, for the label of the checkbox. */
+  place: number;
+  /** Undefined in a grid without row selection. */
+  ticked: boolean | undefined;
+  /** By place in `shape.slots`. */
+  flags: readonly number[];
+  /** By place in `shape.slots`; null without errors. */
+  errors: readonly (string | undefined)[] | null;
+  activeColumn: string | null;
+  tabColumn: string | null;
+  /** -1 without the fill handle. */
+  fillColumn: number;
+  editing: EditingCell<TData> | null;
+}

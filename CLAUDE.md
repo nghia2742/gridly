@@ -60,6 +60,8 @@ Undo and redo (`stepHistory` in `GridCore.tsx`) use core's `TransactionHistory` 
 
 A column's data field is always `accessorKey ?? id`. Validation precedence is `validate`, then `schema` (Zod), then the default for the editor kind.
 
+Rows and cells are memoised (`components/GridRow.tsx`, `GridCell.tsx`). A cell shows only what its props say, and its handlers read the last render through `RowApi` (`components/rowTypes.ts`). Anything new that changes how a cell looks has to reach it as a prop, a flag or part of `RowShape`.
+
 ### Grid state
 
 - Sorting, column filters, column widths, pinned columns, column order, cell selection, row selection and active cell all go through `useControllableState` (`packages/react/src/state/`), which gives each a single owner: the consumer's prop when defined, otherwise internal state. Use it for any new controllable state.

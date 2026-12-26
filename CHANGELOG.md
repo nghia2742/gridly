@@ -10,6 +10,7 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 
 ### Changed
 
+- **Only rows and cells that change render again.** A custom `cell` renderer that reads state other than its arguments needs new `columns` when that state changes, or React context; rendering the parent again no longer calls it.
 - **Large tables sort, filter and edit much faster.** Gridly has its own row model and its own virtualization, and no longer depends on `@tanstack/react-table` or `@tanstack/react-virtual`. The public API is the same.
 
 ## [0.3.0] - 2026-12-27
