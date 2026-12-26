@@ -81,8 +81,8 @@ const tokens = [
 const customTokens = {
   "--gridly-color-bg": "#f3fbf7",
   "--gridly-color-text": "#0f2a22",
-  "--gridly-color-header-bg": "#0f2a22",
-  "--gridly-color-header-text": "#f0fdf9",
+  "--gridly-color-header-bg": "#ccfbf1",
+  "--gridly-color-header-text": "#0f2a22",
   "--gridly-color-selection-bg": "#99f6e4",
   "--gridly-color-active-ring": "#0f766e",
   "--gridly-color-fill-handle": "#0f766e",
@@ -123,6 +123,10 @@ export default function ThemingDocsPage() {
       title="Theming"
       lead="The stylesheet is optional and needs neither Tailwind nor shadcn/ui. Override its CSS variables."
     >
+      <p>
+        <Link href="/themes">Theme builder</Link>: pick a look on a real grid and copy the CSS.
+      </p>
+
       <DocsSection title="Try it">
         <DemoCaption>Switch the theme. Only class names and CSS properties change.</DemoCaption>
         <DemoTabs

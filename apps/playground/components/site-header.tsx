@@ -13,6 +13,8 @@ const links: Array<{ href: string; label: string; className?: string }> = [
   { href: "/", label: "Overview", className: "hidden sm:flex" },
   { href: "/docs", label: "Docs" },
   { href: "/playground", label: "Playground" },
+  // Narrower windows reach it from the Theming page and the footer; the bar has no room.
+  { href: "/themes", label: "Themes", className: "hidden lg:flex" },
   // Phones reach it from the version card of the docs menu and from the footer.
   { href: "/changelog", label: "Changelog", className: "hidden sm:flex" },
 ];

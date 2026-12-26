@@ -172,8 +172,8 @@ export function ThemedGrid({ rows }: { rows: Member[] }) {
 export const themeCssCode = `.my-grid {
   --gridly-color-bg: #f3fbf7;
   --gridly-color-text: #0f2a22;
-  --gridly-color-header-bg: #0f2a22;
-  --gridly-color-header-text: #f0fdf9;
+  --gridly-color-header-bg: #ccfbf1;
+  --gridly-color-header-text: #0f2a22;
   --gridly-color-selection-bg: #99f6e4;
   --gridly-color-active-ring: #0f766e;
   --gridly-spacing-cell-x: 1rem;

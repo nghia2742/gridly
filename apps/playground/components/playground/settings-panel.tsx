@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
 import { LineIcon, type LineIconName } from "@/components/line-icon";
 import { cn } from "@/lib/utils";
@@ -71,7 +72,7 @@ function Toggle({
 }
 
 /** One of a few values, all in view. */
-function Choice<Value extends number | string>({
+export function Choice<Value extends number | string>({
   label,
   hint,
   value,
@@ -79,9 +80,12 @@ function Choice<Value extends number | string>({
   format = String,
   onChange,
   disabled = false,
+  link,
 }: {
   label: string;
   hint?: string;
+  /** A page that goes further than these choices. */
+  link?: { href: string; label: string };
   value: Value;
   options: readonly Value[];
   format?: (value: Value) => string;
@@ -91,7 +95,17 @@ function Choice<Value extends number | string>({
   const name = useId();
   return (
     <div className={cn(row, disabled && "opacity-50")}>
-      <Name label={label} hint={hint} />
+      <span>
+        <Name label={label} hint={hint} />
+        {link ? (
+          <Link
+            href={link.href}
+            className="block text-[0.8125rem] font-medium text-link underline underline-offset-3"
+          >
+            {link.label}
+          </Link>
+        ) : null}
+      </span>
       <div role="radiogroup" aria-label={label} className="flex rounded-full bg-background p-[3px]">
         {options.map((option) => (
           <label
@@ -186,6 +200,7 @@ export function SettingsPanel({
       />
       <Choice
         label="Theme"
+        link={{ href: "/themes", label: "Make your own" }}
         value={settings.theme}
         options={["default", "custom"] as const}
         format={(value) => (value === "default" ? "Default" : "Custom")}
