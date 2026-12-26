@@ -51,6 +51,27 @@ export const defaultLabels = {
       `Row ${row}, ${column}: ${message}`,
     more: (count: number) => `${count} more not listed`,
   },
+  rowSelection: {
+    selectAll: "Select all rows",
+    selectRow: (place: number) => `Select row ${place}`,
+    actions: "Selected rows",
+    count: (count: number) =>
+      count === 0
+        ? "No rows selected"
+        : `${count.toLocaleString("en-US")} ${count === 1 ? "row" : "rows"} selected`,
+  },
+  summary: {
+    row: "Totals",
+    sum: "Sum",
+    average: "Average",
+    min: "Min",
+    max: "Max",
+    count: "Count",
+  },
+  view: {
+    loading: "Loading…",
+    fitToContent: "Fit to content",
+  },
 };
 
 export type GridLabels = typeof defaultLabels;

@@ -1,4 +1,5 @@
 import type { CellPosition } from "@niano/gridly-core";
+import { stickyHeight } from "../focus/domFocus.js";
 
 /** Distance from the edge of the visible cells where a drag starts scrolling. */
 const EDGE = 24;
@@ -13,6 +14,8 @@ export interface GridElements {
   container: HTMLElement;
   header: HTMLElement | null;
   body: HTMLTableSectionElement;
+  /** The totals row. */
+  footer?: HTMLElement | null;
 }
 
 export interface Point {
@@ -27,17 +30,16 @@ interface Area {
   bottom: number;
 }
 
-/** The part of the container that shows data cells: below a sticky header, without scrollbars. */
-function visibleArea({ container, header }: GridElements): Area {
+/** The part of the container that shows data cells: between a sticky header and totals row, without scrollbars. */
+function visibleArea({ container, header, footer = null }: GridElements): Area {
   const rect = container.getBoundingClientRect();
   const left = rect.left + container.clientLeft;
   const top = rect.top + container.clientTop;
-  const headerIsSticky = header !== null && getComputedStyle(header).position === "sticky";
   return {
     left,
     right: left + container.clientWidth,
-    top: top + (headerIsSticky ? header.getBoundingClientRect().height : 0),
-    bottom: top + container.clientHeight,
+    top: top + stickyHeight(header),
+    bottom: top + container.clientHeight - stickyHeight(footer),
   };
 }
 
@@ -77,7 +79,7 @@ export function cellAtPoint(elements: GridElements, point: Point): CellPosition 
   if (row === null) return null;
   // Pinned cells come first: they cover the cells that scroll under them.
   const cells = Array.from(row.cells)
-    .filter((cell) => !cell.classList.contains("gridly-spacer"))
+    .filter((cell) => !cell.matches(".gridly-spacer, .gridly-select-cell"))
     .sort(
       (a, b) => Number(b.dataset.pinned !== undefined) - Number(a.dataset.pinned !== undefined),
     );

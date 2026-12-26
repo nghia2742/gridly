@@ -29,8 +29,11 @@ export interface ColumnLayout {
 
 export interface GridLayout {
   columns: ColumnLayout[];
+  /** Width of all columns together with `leadingWidth`. */
   totalWidth: number;
-  /** Widths covered by pinned columns on each side. */
+  /** Width of the checkbox column before the first column; 0 without one. */
+  leadingWidth: number;
+  /** Widths covered by pinned columns on each side; the left one includes `leadingWidth`. */
   pinnedWidth: { left: number; right: number };
 }
 
@@ -45,6 +48,7 @@ export function columnLayout(
   columns: readonly (ColumnSize & { id: string })[],
   sizing: GridColumnSizingState,
   pinning: GridColumnPinningState,
+  leadingWidth = 0,
 ): GridLayout {
   const layouts = columnIds.map((id): ColumnLayout => {
     const column = columns.find((entry) => entry.id === id);
@@ -59,7 +63,7 @@ export function columnLayout(
   });
   const left = layouts.filter((column) => column.pinned === "left");
   const right = layouts.filter((column) => column.pinned === "right");
-  const pinnedWidth = { left: 0, right: 0 };
+  const pinnedWidth = { left: leadingWidth, right: 0 };
   for (const column of left) {
     column.offset = pinnedWidth.left;
     pinnedWidth.left += column.width;
@@ -77,7 +81,8 @@ export function columnLayout(
   if (stretch) stretch.stretch = true;
   return {
     columns: layouts,
-    totalWidth: layouts.reduce((sum, column) => sum + column.width, 0),
+    totalWidth: layouts.reduce((sum, column) => sum + column.width, leadingWidth),
+    leadingWidth,
     pinnedWidth,
   };
 }

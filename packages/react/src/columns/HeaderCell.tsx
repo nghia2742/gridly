@@ -29,6 +29,8 @@ export interface HeaderCellProps {
   layout: ColumnLayout | undefined;
   /** Position among all columns; set when some columns are not in the DOM. */
   columnIndex: number | undefined;
+  /** Columns before the first data column, such as the checkboxes. Default 0. */
+  leadingColumns?: number;
   sorted: "asc" | "desc" | false;
   filtered: boolean;
   /** Undefined when the column cannot be sorted. */
@@ -60,6 +62,7 @@ export function HeaderCell({
   icon,
   layout,
   columnIndex,
+  leadingColumns = 0,
   sorted,
   filtered,
   onSort,
@@ -105,7 +108,7 @@ export function HeaderCell({
       data-pin-edge={layout?.pinEdge ? (pinned ?? undefined) : undefined}
       data-column-id={id}
       data-column-index={columnIndex}
-      aria-colindex={columnIndex === undefined ? undefined : columnIndex + 1}
+      aria-colindex={columnIndex === undefined ? undefined : columnIndex + leadingColumns + 1}
       data-dragging={dragging ? "" : undefined}
       style={{
         position: "relative",

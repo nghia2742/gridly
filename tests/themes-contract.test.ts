@@ -147,6 +147,23 @@ describe("themes styling contract", () => {
       "gridly-editor-error",
       "gridly-clipboard-error",
       "gridly-spacer",
+      "gridly-header-group",
+      "gridly-header-group-blank",
+      "gridly-header-group-label",
+      "gridly-row-selected",
+      "gridly-select-header",
+      "gridly-select-cell",
+      "gridly-select-box",
+      "gridly-selection-bar",
+      "gridly-selection-count",
+      "gridly-summary",
+      "gridly-summary-cell",
+      "gridly-summary-content",
+      "gridly-summary-kind",
+      "gridly-summary-value",
+      "gridly-skeleton-cell",
+      "gridly-skeleton",
+      "gridly-empty-state-content",
     ];
     for (const className of semanticClasses) {
       const selector = new RegExp(`\\.${className}(?![\\w-])`);

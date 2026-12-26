@@ -18,8 +18,11 @@ export type {
   GridColumnVisibilityState,
   GridEditorContext,
   GridEditorRenderer,
+  GridRowSelectionContext,
+  GridRowSelectionState,
   GridSort,
   GridSortingState,
+  GridSummaryKind,
 } from "./components/types.js";
 export { defaultLabels } from "./labels.js";
 export type { GridLabelOverrides, GridLabels } from "./labels.js";
