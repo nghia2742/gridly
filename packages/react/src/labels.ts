@@ -201,7 +201,8 @@ export const defaultLabels = {
     selectionStops: "The selection stops at rows that are not loaded yet",
     selectedLoaded: (count: number) =>
       `Only ${count.toLocaleString("en-US")} loaded ${count === 1 ? "row is" : "rows are"} selected`,
-    notShown: "That row is not among the loaded rows. Change the sort or the filters to find it",
+    notShown:
+      "That row is not among the loaded rows. Scroll on, or change the sort or the filters, to find it",
     changedElsewhere: "This changed rows that are not shown",
     /** `result` is a text of the find bar, such as "3 matches". */
     findInLoaded: (result: string) => `${result} in the loaded rows`,
@@ -211,6 +212,11 @@ export const defaultLabels = {
       count === 1 ? "Add row at the end" : `Add ${count.toLocaleString("en-US")} rows at the end`,
     conflicts: (count: number) =>
       `${count.toLocaleString("en-US")} ${count === 1 ? "cell" : "cells"} also changed on the server`,
+    /** Rows of `form.rowConflicts`, by which side deleted them. */
+    deletedRowsChanged: (count: number) =>
+      `${count.toLocaleString("en-US")} deleted ${count === 1 ? "row" : "rows"} changed on the server`,
+    editedRowsDeleted: (count: number) =>
+      `${count.toLocaleString("en-US")} edited ${count === 1 ? "row was" : "rows were"} deleted on the server`,
   },
   view: {
     loading: "Loading…",

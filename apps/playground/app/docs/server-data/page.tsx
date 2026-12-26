@@ -57,7 +57,11 @@ const form = useGridForm({ ...orders.formOptions, columns, onSubmit: save });
 return <Grid {...form.gridProps} />;`;
 
 const conflictCode = `form.conflicts;
-// [{ rowId: "o7", columnId: "price", previous: 40, next: 45, server: 42 }]`;
+// [{ rowId: "o7", columnId: "price", previous: 40, next: 45, server: 42 }]
+
+form.rowConflicts;
+// [{ kind: "deleted-row-changed", rowId: "o8", server: { id: "o8", price: 42 } },
+//  { kind: "edited-row-deleted", rowId: "o9" }]`;
 
 const manualCode = `const [sorting, setSorting] = useState<GridSortingState>([]);
 const [filters, setFilters] = useState<GridColumnFiltersState>([]);
@@ -138,7 +142,7 @@ export default function ServerDataDocsPage() {
             ],
             [
               <code key="n">rows, rowCount</code>,
-              "Result: the rows loaded so far, and how many rows pass the filters.",
+              "Result: the rows loaded now, and how many rows pass the filters.",
             ],
             [<code key="n">loading, error, retry()</code>, "Result: for your own messages."],
             [
@@ -182,13 +186,22 @@ export default function ServerDataDocsPage() {
           values. A save still sends the edit, so your server decides which one wins.
         </p>
         <CodeBlock title="conflicts" code={conflictCode} />
+        <p>
+          <code>form.rowConflicts</code> is for whole rows: the user deleted a row that someone else
+          changed, or edited a row that someone else deleted. Gridly only knows that a row was
+          deleted while all rows are loaded, without filters. For larger tables, return an error for
+          that row when you save.
+        </p>
         <ul>
           <li>
             <code>changes</code>, <code>changedRows</code>, <code>addedRows</code> and{" "}
             <code>deletedRows</code> are complete. <code>data</code> in the submission has only the
             loaded and the edited rows, so do not save it as the whole table.
           </li>
-          <li>Added rows stand at the end until they are saved.</li>
+          <li>
+            Added rows stand at the end until they are saved and the rows have loaded again. Then
+            they move to the place your server gives them.
+          </li>
           <li>
             The ID of a new row has to be unique on the whole server. Gridly cannot check the rows it
             has not loaded, so use <code>crypto.randomUUID()</code>.
@@ -241,8 +254,12 @@ export default function ServerDataDocsPage() {
             browser. Until then the grid shows grey placeholder rows.
           </li>
           <li>
-            <strong>Going to a cell</strong> works for loaded rows only. The grid says so when a row is
-            not loaded.
+            <strong>Rows far from the view are dropped</strong> once about 5,000 of them are loaded,
+            and load again when the user comes back. Edits, selections and the open editor are kept.
+          </li>
+          <li>
+            <strong>Going to a cell</strong> scrolls back to an edited row that is not loaded any
+            more. After another sort or filter its place is not known, and the grid says so.
           </li>
         </ul>
       </DocsSection>

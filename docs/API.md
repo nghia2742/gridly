@@ -728,7 +728,7 @@ function ProductsForm({ products }: { products: Product[] }) {
 - **`isDirty`** is true with any changed cell, added row or deleted row.
 - **`errors`** lists `{ rowId, columnId, message, source }` for cells whose value is invalid (section 31), cells `validateAsync` rejected (section 35) and cells `onSubmit` rejected (section 34).
 - **`rowErrors`** lists `{ rowId, message }` for rows `onSubmit` refused as a whole (section 34).
-- **`restoredDraft`** says what came back after a reload (section 49), and **`conflicts`** which edited cells also changed on the server (section 50).
+- **`restoredDraft`** says what came back after a reload (section 49), and **`conflicts`** which edited cells also changed on the server, with **`rowConflicts`** for whole rows (section 50).
 - **`gridProps.form`** connects the grid to the form (section 31). Its contents are not public API.
 - **`undo()`, `redo()`, `canUndo` and `canRedo`** are described in section 27.
 - **`reset()`** drops the draft. `reset(nextData)` also makes `nextData` the new original data. Section 34 says what they do while a submit runs, section 49 with a stored draft. Undo history is not cleared; a step that no longer fits the data is skipped as in section 27.
@@ -1161,10 +1161,11 @@ const form = useGridForm({ ...orders.formOptions, columns, onSubmit: save });
 - **Options** (`UseGridServerDataOptions`): `getRows`, `getRowId`, `pageSize` (default 100, read once), `queryKey` (text for anything else the rows depend on, such as your own search field; another value starts from the top), and `sorting` and `columnFilters` with their `default*` and `on*Change` options, controlled or not as in section 26.
 - **`GridServerRequest`:** `start`, `end` (not included), `sorting`, `filters` (section 43) and `signal`, which is aborted when nobody needs the rows any more.
 - **`GridServerResult`:** `rows`; `rowCount`, the number of rows the filters leave; and optional `totals`, values by column ID for the totals row. Without a total from the server, the column shows the total of the loaded rows and says "Sum of loaded rows".
-- **Result** (`GridServerData`): `gridProps`, `formOptions`, `rows` (loaded so far, as the server sent them), `rowCount` (`null` before the first answer), `loading`, `error`, `sorting`, `columnFilters`, `retry()` and `refresh()`. `refresh` loads the rows in view again and keeps unsaved edits.
+- **Result** (`GridServerData`): `gridProps`, `formOptions`, `rows` (loaded now, as the server sent them), `rowCount` (`null` before the first answer), `loading`, `error`, `sorting`, `columnFilters`, `retry()` and `refresh()`. `refresh` loads the rows in view again and keeps unsaved edits.
 - **Failures:** when `getRows` rejects, the grid shows "Some rows could not be loaded" with a "Try again" button (`gridly-load-failure`). It does not try again by itself.
-- **Editing:** edited rows stay in the draft while the user scrolls, sorts and filters, loaded or not. Added rows stand at the end until they are saved. After a submit that saved something, the rows in view load again.
-- **`form.conflicts`** (`GridCellConflict`: a `GridCellChange` with `server`) lists edited cells of loaded rows whose value also changed on the server. The edit is kept, and a submit sends it: your server decides which one wins.
+- **Editing:** edited rows stay in the draft while the user scrolls, sorts and filters, loaded or not. Added rows stand at the end until they are saved. After a submit that saved something, the rows in view load again. Until then, and while that fails, saved rows stay at the end.
+- **`form.conflicts`** (`GridCellConflict`: a `GridCellChange` with `server`) lists edited cells whose value also changed on the server, as far as the server has sent the row since. The edit is kept, and a submit sends it: your server decides which one wins.
+- **`form.rowConflicts`** (`GridRowConflict[]`) is the same for whole rows. `{ kind: "deleted-row-changed", rowId, server }`: the user deleted a row that has other values on the server now; `server` is that row, and `form.deletedRows` has it as the user saw it. `{ kind: "edited-row-deleted", rowId }`: the user edited a row that is not on the server any more. The second is only known while every row is loaded, without filters and `queryKey`. In a larger table the grid cannot tell a deleted row from one that is not loaded, so let `onSubmit` return an error for a row your server does not have.
 - **`submission`:** `changes`, `changedRows`, `addedRows` and `deletedRows` are complete. `data` has only the loaded and the edited rows.
 
 Without the hook, for a read-only table whose pages you load yourself:
@@ -1175,9 +1176,10 @@ Without the hook, for a read-only table whose pages you load yourself:
 
 Limits:
 
+- **About 5,000 rows away from the view stay loaded.** Past that, the blocks that were in view the longest time ago are dropped, and load again when the user comes back. Edits are never dropped, and rows stay loaded while the active cell, an open editor, a selected range, a selected row, a deleted row or the next undo or redo step needs them. An older undo or redo step whose row is not loaded ends as a `conflict`.
 - **The sort on the server has to end in a unique column.** Otherwise rows with equal values can change places between two requests, and a row shows up twice or not at all.
 - **IDs of new rows have to be unique on the whole server.** The grid cannot check rows it has not loaded.
-- **Ctrl/Cmd+A, find and replace, and the checkbox in the header** cover the loaded rows only, and the grid says so. Copy, paste and fill refuse to cross rows that are not loaded, and `form.deleteRows` refuses a call with a row that is not loaded (`unknown-row`). `form.goToCell` works for loaded rows only.
+- **Ctrl/Cmd+A, find and replace, and the checkbox in the header** cover the loaded rows only, and the grid says so. Copy, paste and fill refuse to cross rows that are not loaded, and `form.deleteRows` refuses a call with a row that is not loaded (`unknown-row`). `form.goToCell` scrolls to an edited row that is not loaded any more and makes the cell active once it is there. It returns `false` and says so when the row was only loaded under another sort or filter, because its place is not known then.
 - **`exportCsv`** writes the rows you give it; `rows` and `form.data` are not the whole table.
 - **Number of rows:** browsers limit the height of an element, and rows past that limit cannot be reached. It has not been measured where that is.
 - **Server rendering:** the first request starts in the browser, so the HTML from the server has placeholder rows only.

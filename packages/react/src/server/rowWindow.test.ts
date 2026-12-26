@@ -9,6 +9,7 @@ const view = (positions: number[], rowCount: number | null): ServerView => ({
   ids: positions.map((position) => `r${position}`),
   rows: [],
   totals: undefined,
+  filtered: false,
   loading: false,
   failure: null,
 });
@@ -49,6 +50,7 @@ describe("buildRowWindow", () => {
     expect(rows.count).toBe(6);
     expect([0, 1, 2, 5].map(rows.indexAt)).toEqual([0, 1, undefined, 2]);
     expect([0, 1, 4].map(rows.serverPosition)).toEqual([0, 2, 5]);
+    expect([0, 2, 5, 99].map(rows.positionAt)).toEqual([0, 1, 4, 5]);
   });
 
   it("shows nothing before the first answer", () => {

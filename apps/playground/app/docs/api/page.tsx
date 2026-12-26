@@ -394,6 +394,7 @@ interface GridForm<TData> {
   errors: GridCellError[];      // { rowId, columnId, message, source }
   rowErrors: GridRowError[];    // { rowId, message }
   conflicts: GridCellConflict[]; // cells that also changed on the server
+  rowConflicts: GridRowConflict<TData>[]; // rows deleted on one side, changed on the other
   restoredDraft: GridRestoredDraft | null;
   submit: () => Promise<GridSubmitOutcome>;
   isSubmitting: boolean;

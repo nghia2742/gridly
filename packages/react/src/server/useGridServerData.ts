@@ -56,7 +56,10 @@ export interface GridServerData<TData> {
   gridProps: GridServerGridProps<TData>;
   /** Spread into the options of `useGridForm`; its `gridProps` then hold everything `Grid` needs. */
   formOptions: GridServerFormOptions<TData>;
-  /** The rows loaded so far, as the server sent them, in display order. */
+  /**
+   * The rows loaded now, as the server sent them, in display order. Rows far from the view are
+   * dropped once some thousands are loaded.
+   */
   rows: TData[];
   /** Number of rows the filters leave; null until the first answer. */
   rowCount: number | null;
@@ -108,12 +111,13 @@ export function useGridServerData<TData extends object>({
       new ServerStore<TData>({ getRows, getRowId }, pageSize, key, {
         sorting,
         filters: columnFilters,
+        searched: queryKey !== "",
       }),
   );
   store.options = { getRows, getRowId };
   // Before the browser paints, so the old rows are never seen under the new sort.
   useLayoutEffect(() => {
-    store.setQuery(key, { sorting, filters: columnFilters });
+    store.setQuery(key, { sorting, filters: columnFilters, searched: queryKey !== "" });
   }, [store, key]);
   useEffect(() => {
     store.start();
@@ -135,11 +139,12 @@ export function useGridServerData<TData extends object>({
       manualFiltering: true,
       loading,
     };
-    const { getView: current, setRange, setHeld } = store;
+    const { getView: current, setRange, setKeeper, setHeld } = store;
     const server = createServerBinding({
       view,
       current,
       setRange,
+      setKeeper,
       setHeld,
       retry,
       refresh,

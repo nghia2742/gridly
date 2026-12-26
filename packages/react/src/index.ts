@@ -56,7 +56,7 @@ export type {
   GridServerResult,
   GridServerViewProps,
 } from "./server/types.js";
-export type { GridCellConflict } from "./server/useServerForm.js";
+export type { GridCellConflict, GridRowConflict } from "./server/useServerForm.js";
 export { useGridForm } from "./form/useGridForm.js";
 export { GridErrorList } from "./form/GridErrorList.js";
 export type { GridErrorListProps } from "./form/GridErrorList.js";

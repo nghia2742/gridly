@@ -121,7 +121,7 @@ import {
 import { rejectMessage } from "../rows/rowMessages.js";
 import { LoadFailure, UnloadedRow } from "../server/ServerParts.js";
 import { buildRowWindow } from "../server/rowWindow.js";
-import { readServerBinding, type GridServerBinding } from "../server/types.js";
+import { readServerBinding, type GridServerBinding, type KeptRows } from "../server/types.js";
 import { useSelectionScroll } from "../drag/useSelectionScroll.js";
 import { filterChoices } from "../filter/choices.js";
 import { withFilter } from "../filter/condition.js";
@@ -801,14 +801,19 @@ export function GridCore<TData extends RowData>({
     [pinnedKey],
   );
   const rowKeys = useRowKeys();
+  /** Keys of the rows that were last loaded at a position, whose heights still count there. */
+  const [keysAt] = useState(() => new Map<number, string>());
   // Measured heights belong to rows, not positions, so they survive a sort.
   const getItemKey = useCallback(
     (position: number) => {
       const index = rowWindow === null ? position : rowWindow.indexAt(position);
       const id = index === undefined ? undefined : displayedRows[index]?.id;
-      return id === undefined ? position : rowKeys.keyOf(id);
+      if (id === undefined) return keysAt.get(position) ?? position;
+      const key = rowKeys.keyOf(id);
+      if (rowWindow !== null) keysAt.set(position, key);
+      return key;
     },
-    [displayedRows, rowKeys, rowWindow],
+    [displayedRows, rowKeys, rowWindow, keysAt],
   );
   const rowVirtualizer = useVirtualizer<HTMLDivElement, HTMLTableRowElement>({
     count: rowWindow?.count ?? displayedRows.length,
@@ -1029,7 +1034,14 @@ export function GridCore<TData extends RowData>({
   };
 
   /** Where a key moved to while the row there still loads. The cell becomes active on arrival. */
-  const awaitedCell = useRef<{ position: number; columnId: string } | null>(null);
+  const awaitedCell = useRef<{
+    position: number;
+    columnId: string;
+    /** Set when it is this row that is wanted, wherever it stands by then. */
+    rowId?: string;
+    /** What had the focus then: it does not move when the user has gone on since. */
+    focused?: Element | null;
+  } | null>(null);
 
   /**
    * Moves over rows that are not loaded, by position; true when it did. The active cell stays
@@ -1248,6 +1260,20 @@ export function GridCore<TData extends RowData>({
       return true;
     }
     if (rowWindow !== null && !focusOrders.rowIds.includes(address.rowId)) {
+      const column = columns.some((entry) => entry.id === address.columnId);
+      const place = server?.placeOf?.(address.rowId);
+      const position = place === undefined ? null : rowWindow.positionAt(place);
+      if (column && position !== null && rowWindow.indexAt(position) === undefined) {
+        // It was loaded before, so scrolling there loads it again.
+        const { rowId, columnId } = address;
+        const focused = scrollRef.current?.ownerDocument.activeElement ?? null;
+        awaitedCell.current = { position, columnId, rowId, focused };
+        if (!focusOrders.columnIds.includes(columnId)) {
+          setColumnVisibility((hidden) => ({ ...hidden, [columnId]: true }));
+        }
+        rowVirtualizer.scrollToIndex(position, { align: "center" });
+        return true;
+      }
       // Only the server knows where the row is, and other filters would load other rows.
       if (data.some((row, index) => resolveRowId(row, index, getRowId) === address.rowId)) {
         reportError(labels.server.notShown);
@@ -1283,18 +1309,34 @@ export function GridCore<TData extends RowData>({
   useLayoutEffect(() => {
     const awaited = awaitedCell.current;
     if (awaited === null || rowWindow === null) return;
-    const rowId = focusOrders.rowIds[rowWindow.indexAt(awaited.position) ?? -1];
+    const there = focusOrders.rowIds[rowWindow.indexAt(awaited.position) ?? -1];
+    const wanted = awaited.rowId;
+    const rowId = wanted !== undefined && focusOrders.rowIds.includes(wanted) ? wanted : there;
     if (rowId === undefined) return;
+    if (wanted !== undefined && rowId !== wanted) {
+      // Other rows are there now. It can still come with a block next to this one.
+      if (server?.view.loading === true) return;
+      awaitedCell.current = null;
+      reportError(labels.server.notShown);
+      return;
+    }
     awaitedCell.current = null;
     if (focusOrders.columnIds.includes(awaited.columnId)) {
-      goToVisibleCell({ rowId, columnId: awaited.columnId });
+      const container = scrollRef.current;
+      const focused = container?.ownerDocument.activeElement ?? null;
+      const moveFocus =
+        awaited.focused === undefined ||
+        focused === awaited.focused ||
+        container?.contains(focused) === true;
+      goToVisibleCell({ rowId, columnId: awaited.columnId }, { moveFocus });
     }
-  }, [rowWindow]);
+  }, [rowWindow, server?.view.loading]);
   // Another sort or filter is another list, which starts at the top.
   const listVersion = useRef(serverView?.version);
   useLayoutEffect(() => {
     if (listVersion.current === serverView?.version) return;
     listVersion.current = serverView?.version;
+    keysAt.clear();
     awaitedCell.current = null;
     setEditingCell(null);
     if (cellSelection.length > 0) setCellSelection([]);
@@ -1305,6 +1347,31 @@ export function GridCore<TData extends RowData>({
     server?.setHeld(isEditing);
     return () => server?.setHeld(false);
   }, [isEditing, server?.setHeld]);
+  /** What the server's rows must not be dropped under; read when some are about to be. */
+  const keptRows = useRef<() => KeptRows>(() => ({ has: () => false, ranges: [] }));
+  keptRows.current = () => {
+    const rowIds = new Set<string>(rowMenuAt?.rowIds);
+    for (const cell of [visibleActiveCell, dismissedCell, editingCell, rowMenuAt?.cell]) {
+      if (cell != null) rowIds.add(cell.rowId);
+    }
+    // The next undo and redo need their rows, also without an edit left in them.
+    for (const step of [history.peek("undo"), history.peek("redo")]) {
+      for (const { address } of step?.changes ?? []) rowIds.add(address.rowId);
+    }
+    const inData = new Set(sourceRows().map(({ id }) => id));
+    return {
+      // A deleted row whose place is not known any more would move all rows after it.
+      has: (id) =>
+        rowIds.has(id) ||
+        (selectableRows && rowSelection.isSelected(id)) ||
+        (hasOriginal?.(id) === true && !inData.has(id)),
+      ranges: cellSelection.map((range) => [range.anchorRowId, range.focusRowId]),
+    };
+  };
+  useEffect(() => {
+    server?.setKeeper(() => keptRows.current());
+    return () => server?.setKeeper(null);
+  }, [server?.setKeeper]);
   useLayoutEffect(() => {
     if (formState === undefined) return;
     formState.register({
@@ -1923,14 +1990,30 @@ export function GridCore<TData extends RowData>({
           barHeight: find.measure(),
         }
       : null;
+  /**
+   * While a selection is dragged over rows that are not loaded, it reaches up to them: scrolling
+   * can pass the last loaded rows in one step, and they would be left out by chance.
+   */
+  const lastRowTowards = useRef<(position: number) => number | undefined>(() => undefined);
+  lastRowTowards.current = (position) => {
+    const anchor = focusOrders.rowIds.indexOf(latestSelection.current.at(-1)?.anchorRowId ?? "");
+    if (rowWindow === null || anchor === -1) return undefined;
+    const { first, last } = rowWindow.runOf(anchor);
+    return position > rowWindow.positionOf(anchor) ? last : first;
+  };
+  const selectionElements = () => {
+    const elements = dragElements();
+    const rowIndexAt = (position: number) => lastRowTowards.current(position);
+    return elements && { ...elements, rowIndexAt };
+  };
   const dragCancelledBy = [data, sorting, columnFilters, columnPinning, columnKey];
   const fillDrag = useFillDrag(dragElements, dragCancelledBy);
   // Rows that load on the way do not end a selection, and do not matter to a column.
   const dragOverLoading = [rowWindow === null ? data : null, ...dragCancelledBy.slice(1)];
-  const startSelectionScroll = useSelectionScroll(dragElements, dragOverLoading);
+  const startSelectionScroll = useSelectionScroll(selectionElements, dragOverLoading);
   const columnDrag = useColumnDrag(dragElements, dragOverLoading);
   const startResize = useColumnResize();
-  const touch = useTouchCells<CellAddress>(dragElements, dragCancelledBy, {
+  const touch = useTouchCells<CellAddress>(selectionElements, dragCancelledBy, {
     onSelect: (address) => {
       revealSelectionEdge.current = false;
       setDismissedCell(null);
@@ -2646,11 +2729,11 @@ export function GridCore<TData extends RowData>({
               if (row === undefined || rowIndex === undefined) {
                 if (rowWindow === null) return null;
                 return (
-                  <Fragment key={virtualItem.key}>
+                  <Fragment key={virtualItem.index}>
                     {spacer}
                     <UnloadedRow
                       position={virtualItem.index}
-                      rowHeight={rowHeight}
+                      rowHeight={virtualItem.size}
                       leadingColumns={leadingColumns}
                       columns={slots.length}
                     />

@@ -18,6 +18,11 @@ export interface GridElements {
   footer?: HTMLElement | null;
   /** Height of the find bar, which stays in view above the header. */
   barHeight?: number;
+  /**
+   * Index of the loaded row to take for a position whose row is not loaded. Without it, or when
+   * it returns undefined, there is no cell at such a place.
+   */
+  rowIndexAt?: (position: number) => number | undefined;
 }
 
 export interface Point {
@@ -80,8 +85,16 @@ export function cellAtPoint(elements: GridElements, point: Point): CellPosition 
   const rows = Array.from(elements.body.rows).filter(
     ({ dataset }) => dataset.index !== undefined || dataset.position !== undefined,
   );
-  const row = nearest(rows, (rect) => distance(y, rect.top, rect.bottom - 1));
-  if (row?.dataset.index === undefined) return null;
+  const pointed = nearest(rows, (rect) => distance(y, rect.top, rect.bottom - 1));
+  const isLoaded = pointed?.dataset.index !== undefined;
+  const rowIndex = isLoaded
+    ? Number(pointed.dataset.index)
+    : pointed === null
+      ? undefined
+      : elements.rowIndexAt?.(Number(pointed.dataset.position));
+  // Every row has its cells at the same places, so any loaded one tells the column.
+  const row = isLoaded ? pointed : rows.find(({ dataset }) => dataset.index !== undefined);
+  if (row === undefined || rowIndex === undefined) return null;
   // Pinned cells come first: they cover the cells that scroll under them.
   const cells = Array.from(row.cells)
     .filter((cell) => !cell.matches(".gridly-spacer, .gridly-select-cell"))
@@ -93,7 +106,7 @@ export function cellAtPoint(elements: GridElements, point: Point): CellPosition 
   // Columns left out of the DOM make the position in the row useless as an index.
   const columnIndex = cell.dataset.columnIndex;
   return {
-    rowIndex: Number(row.dataset.index),
+    rowIndex,
     columnIndex: columnIndex === undefined ? cell.cellIndex : Number(columnIndex),
   };
 }

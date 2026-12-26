@@ -1,24 +1,42 @@
 import type { GridColumnFiltersState, GridSortingState } from "../components/types.js";
-import type { GridServerRequest, GridServerResult, ServerView } from "./types.js";
+import type { GridServerRequest, GridServerResult, KeptRows, ServerView } from "./types.js";
 
 /** Shortest time between two rounds of requests while the user scrolls, in milliseconds. */
 const SCROLL_INTERVAL = 100;
+
+/**
+ * How often in a row the blocks in view are loaded again because the row count moved. A table
+ * that gets rows all the time would never settle otherwise.
+ */
+const MAX_REALIGNMENTS = 3;
 
 export interface ServerStoreOptions<TData> {
   getRows: (request: GridServerRequest) => Promise<GridServerResult<TData>>;
   getRowId: (row: TData) => string;
 }
 
+/**
+ * Rows that stay loaded away from the view. Every row that arrives costs time for all rows that
+ * are there, so without a limit a long scroll gets slower and slower.
+ */
+export const SPARE_ROWS = 5000;
+
 interface Query {
   sorting: GridSortingState;
   filters: GridColumnFiltersState;
+  /** Something else than the filters can leave rows out, such as a search box. */
+  searched?: boolean;
 }
+
+const isFiltered = ({ filters, searched }: Query) => filters.length > 0 || searched === true;
 
 interface Block<TData> {
   rows: readonly TData[];
   ids: readonly string[];
   /** Order of arrival: of two blocks with the same row, the newer one has it. */
   arrival: number;
+  /** When it was last in view, counted by `views`. */
+  seen: number;
 }
 
 /** Blocks that belong together: one sort, one filter, one state of the server. */
@@ -35,7 +53,8 @@ const nothing = <TData>(): Loaded<TData> => ({
 });
 
 /**
- * Loads blocks of rows and keeps them until the sort, the filters or the server's rows change.
+ * Loads blocks of rows and keeps them until the sort, the filters or the server's rows change,
+ * or until too many are loaded.
  * Every response is matched to the request that is still open for its block, so an answer that
  * was overtaken is dropped whatever order they come in.
  */
@@ -54,11 +73,14 @@ export class ServerStore<TData> {
   /** Positions in view; `end` is not included. */
   private range = { start: 0, end: 1 };
   private arrivals = 0;
+  private views = 0;
+  private keeper: (() => KeptRows) | null = null;
   private started = 0;
   private running = false;
   private held = false;
   /** Rows moved on the server while the view was held. */
   private outdated = false;
+  private realigned = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private runAgain = false;
   private readonly listeners = new Set<() => void>();
@@ -78,6 +100,7 @@ export class ServerStore<TData> {
       ids: [],
       rows: [],
       totals: undefined,
+      filtered: isFiltered(query),
       loading: true,
       failure: null,
     };
@@ -123,6 +146,7 @@ export class ServerStore<TData> {
     this.shown = nothing();
     this.next = null;
     this.outdated = false;
+    this.realigned = 0;
     this.range = { start: 0, end: 1 };
     this.rowsChanged = true;
     this.run();
@@ -145,6 +169,10 @@ export class ServerStore<TData> {
     }, SCROLL_INTERVAL);
   };
 
+  readonly setKeeper = (keeper: (() => KeptRows) | null): void => {
+    this.keeper = keeper;
+  };
+
   readonly setHeld = (held: boolean): void => {
     if (this.held === held) return;
     this.held = held;
@@ -158,6 +186,7 @@ export class ServerStore<TData> {
     this.abortAll();
     this.failed.clear();
     this.outdated = false;
+    this.realigned = 0;
     if (this.shown.rowCount !== null) this.next = nothing();
     this.run();
   };
@@ -197,7 +226,10 @@ export class ServerStore<TData> {
         controller.abort();
       }
       const { blocks } = this.next ?? this.shown;
+      this.views += 1;
       for (const block of wanted) {
+        const known = blocks.get(block);
+        if (known !== undefined) known.seen = this.views;
         if (blocks.has(block) || this.requests.has(block) || this.failed.has(block)) continue;
         void this.request(block);
       }
@@ -211,6 +243,7 @@ export class ServerStore<TData> {
     if (!this.wanted().every((block) => blocks.has(block))) return;
     this.shown = this.next;
     this.next = null;
+    this.realigned = 0;
     this.rowsChanged = true;
   }
 
@@ -246,12 +279,18 @@ export class ServerStore<TData> {
     if (!Array.isArray(rows) || !Number.isInteger(rowCount) || rowCount < 0) {
       throw new Error("Gridly: getRows has to resolve to { rows, rowCount }.");
     }
-    const target = this.next ?? this.shown;
+    let target = this.next ?? this.shown;
     const moved = target.rowCount !== null && target.rowCount !== rowCount;
     if (moved && this.held && target.rowCount !== null) {
       // Taking blocks away could take the open editor away: refreshed once it closes.
       this.outdated = true;
       rowCount = target.rowCount;
+    }
+    if (moved && !this.held && this.realigned < MAX_REALIGNMENTS) {
+      // Rows came or went on the server, so no block loaded before may line up with this one.
+      // Those in view load again, and the old rows stay until they are all there.
+      this.realigned += 1;
+      target = this.next = { ...nothing(), totals: target.totals };
     }
     target.rowCount = rowCount;
     const due = (index: number) =>
@@ -264,7 +303,6 @@ export class ServerStore<TData> {
       );
     }
     if (moved && !this.held) {
-      // Rows came or went on the server, so blocks loaded before may not line up with this one.
       const wanted = this.wanted();
       for (const [index, { rows: known }] of [...target.blocks]) {
         if (!wanted.includes(index) || known.length !== due(index)) target.blocks.delete(index);
@@ -275,8 +313,41 @@ export class ServerStore<TData> {
       rows: taken,
       ids: taken.map((row) => this.options.getRowId(row)),
       arrival: ++this.arrivals,
+      seen: this.views,
     });
-    if (target === this.shown) this.rowsChanged = true;
+    if (target !== this.shown) return;
+    this.rowsChanged = true;
+    this.dropSpare();
+  }
+
+  /** Drops the blocks that were in view the longest time ago; they load again when needed. */
+  private dropSpare(): void {
+    const { blocks } = this.shown;
+    const sizeOf = (list: Iterable<Block<TData>>) =>
+      [...list].reduce((sum, { rows }) => sum + rows.length, 0);
+    if (sizeOf(blocks.values()) <= SPARE_ROWS) return;
+    const { has, ranges } = this.keeper?.() ?? { has: () => false, ranges: [] };
+    const kept = new Set(this.wanted());
+    if (ranges.length > 0) {
+      const blockOf = new Map(
+        [...blocks].flatMap(([index, { ids }]) => ids.map((id) => [id, index] as const)),
+      );
+      for (const [from, to] of ranges) {
+        const a = blockOf.get(from);
+        const b = blockOf.get(to);
+        if (a === undefined || b === undefined) continue;
+        for (let index = Math.min(a, b); index <= Math.max(a, b); index += 1) kept.add(index);
+      }
+    }
+    const spare = [...blocks]
+      .filter(([index, { ids }]) => !kept.has(index) && !ids.some(has))
+      .sort(([, a], [, b]) => a.seen - b.seen);
+    let count = sizeOf(spare.map(([, block]) => block));
+    for (const [index, { rows }] of spare) {
+      if (count <= SPARE_ROWS) break;
+      blocks.delete(index);
+      count -= rows.length;
+    }
   }
 
   private publish(): void {
@@ -329,6 +400,7 @@ export class ServerStore<TData> {
         rows.push(block.rows[offset] as TData);
       });
     }
-    return { version: this.version, rowCount, totals, positions, ids, rows };
+    const filtered = isFiltered(this.query);
+    return { version: this.version, rowCount, totals, filtered, positions, ids, rows };
   }
 }

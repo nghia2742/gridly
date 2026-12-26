@@ -203,6 +203,19 @@ describe("loading", () => {
     expect(text(500)).toBe("Item 500");
   });
 
+  it("skips no row when one is deleted on the server between two blocks in view", async () => {
+    const server = fakeServer(300);
+    await showPlain(server);
+    server.rows = server.rows.filter(({ id }) => id !== "r10");
+    await scrollTo(94);
+    expect([98, 99, 100].map((position) => text(position))).toEqual([
+      "Item 99",
+      "Item 100",
+      "Item 101",
+    ]);
+    expect(now.data.rows.some(({ id }) => id === "r10")).toBe(false);
+  });
+
   it("offers to try again after an error", async () => {
     const server = fakeServer(1000);
     server.broken = true;
@@ -440,6 +453,31 @@ describe("the draft", () => {
     });
   });
 
+  it("keeps the error of a refused row whose other fields are new objects in every answer", async () => {
+    const server = fakeServer(300);
+    await show(server, {
+      getRows: async (request) => {
+        const result = await server.getRows(request);
+        // As JSON from a server has them, in a field no column shows.
+        return { ...result, rows: result.rows.map((row) => ({ ...row, tags: ["a"] })) };
+      },
+      form: {
+        onSubmit: () => ({ saved: "others", errors: [{ rowId: "r1", message: "Row locked" }] }),
+      },
+    });
+    await edit(1, 0, "One");
+    await edit(2, 0, "Two");
+    await act(() => now.form.submit());
+    await settle();
+    const refused = [{ rowId: "r1", message: "Row locked" }];
+    expect(now.form.rowErrors).toEqual(refused);
+    act(() => now.data.refresh());
+    await settle();
+    expect(now.form.rowErrors).toEqual(refused);
+    await edit(1, 0, "Else");
+    expect(now.form.rowErrors).toEqual([]);
+  });
+
   it("drops the error of a refused row when the server has the same values now", async () => {
     const server = fakeServer(100);
     await show(server, {
@@ -514,6 +552,106 @@ describe("the draft", () => {
     expect(now.form.changes).toEqual([]);
     expect(now.form.conflicts).toEqual([]);
     expect(text(3)).toBe("Theirs");
+  });
+
+  it("reports a deleted row that changed on the server, until the deletion is undone", async () => {
+    const server = fakeServer(300);
+    await show(server);
+    act(() => void now.form.deleteRows(["r3", "r4"]));
+    server.rows = server.rows.map((row) => (row.id === "r3" ? { ...row, name: "Theirs" } : row));
+    act(() => now.data.refresh());
+    await settle();
+    // What was deleted is still the row the user saw, so the server can compare it.
+    expect(now.form.deletedRows.map(({ name }) => name)).toEqual(["Item 3", "Item 4"]);
+    expect(now.form.rowConflicts).toEqual([
+      { kind: "deleted-row-changed", rowId: "r3", server: server.rows[3] },
+    ]);
+    expect(now.form.conflicts).toEqual([]);
+    act(() => void now.form.undo());
+    expect(now.form.rowConflicts).toEqual([]);
+    expect(text(3)).toBe("Theirs");
+  });
+
+  it("reports an edited row that is gone from the server once every row is loaded", async () => {
+    const server = fakeServer(50);
+    await show(server);
+    await edit(3, 0, "Mine");
+    server.rows = server.rows.filter(({ id }) => id !== "r3");
+    // A filter that leaves the row out says nothing about it.
+    fireEvent.change(filterInput(), { target: { value: "Item 4" } });
+    await settle();
+    expect(now.form.rowConflicts).toEqual([]);
+    fireEvent.change(filterInput(), { target: { value: "" } });
+    await settle();
+    const gone = [{ kind: "edited-row-deleted", rowId: "r3" }];
+    expect(now.form.rowConflicts).toEqual(gone);
+    expect(now.form.changes).toHaveLength(1);
+    // Known is known, also while a filter is set.
+    fireEvent.change(filterInput(), { target: { value: "Item 4" } });
+    await settle();
+    expect(now.form.rowConflicts).toEqual(gone);
+    act(() => now.form.reset());
+    expect(now.form.rowConflicts).toEqual([]);
+  });
+
+  it("does not take a row that is only not loaded, or not searched for, for a deleted one", async () => {
+    const server = fakeServer(300);
+    const { query } = await show(server);
+    await edit(3, 0, "Mine");
+    await scrollTo(250);
+    act(() => now.data.refresh());
+    await settle();
+    expect(now.data.rows.some(({ id }) => id === "r3")).toBe(false);
+    expect(now.form.rowConflicts).toEqual([]);
+    server.rows = server.rows.slice(100, 150);
+    query("search");
+    await settle();
+    expect(now.data.rows).toHaveLength(50);
+    expect(now.form.rowConflicts).toEqual([]);
+  });
+
+  it("remembers a conflict while its row is filtered away, and forgets it with the save", async () => {
+    const server = fakeServer(300);
+    await show(server, { form: { onSubmit: () => {} } });
+    await edit(3, 0, "Mine");
+    Object.assign(server.rows[3]!, { name: "Theirs" });
+    act(() => now.data.refresh());
+    await settle();
+    expect(now.form.conflicts).toHaveLength(1);
+    fireEvent.change(filterInput(), { target: { value: "Item 5" } });
+    await settle();
+    expect(now.form.conflicts).toMatchObject([{ rowId: "r3", server: "Theirs" }]);
+    await act(() => now.form.submit());
+    expect(now.form.conflicts).toEqual([]);
+  });
+
+  it("says in the summary of `Grid` what happened to whole rows", async () => {
+    const server = fakeServer(50);
+    function Harness() {
+      const data = useGridServerData<Item>({ getRows: server.getRows, getRowId: (row) => row.id });
+      now.data = data;
+      return (
+        <Grid<Item>
+          {...data.gridProps}
+          columns={itemColumns}
+          onSubmit={() => {}}
+          createRow={() => ({ id: "new", name: "", qty: 0, kind: "" })}
+        />
+      );
+    }
+    render(<Harness />);
+    await settle();
+    await edit(3, 0, "Mine");
+    fireEvent.contextMenu(at(5)!);
+    fireEvent.click(screen.getByRole("menuitem", { name: /Delete/ }));
+    server.rows = server.rows
+      .filter(({ id }) => id !== "r3")
+      .map((row) => (row.id === "r5" ? { ...row, qty: 99 } : row));
+    act(() => now.data.refresh());
+    await settle();
+    const summary = document.querySelector(".gridly-form-summary")!.textContent;
+    expect(summary).toContain("1 deleted row changed on the server");
+    expect(summary).toContain("1 edited row was deleted on the server");
   });
 
   it("drops edits on reset and takes the server's rows", async () => {
@@ -637,6 +775,53 @@ describe("added and deleted rows", () => {
     expect(now.form.isDirty).toBe(false);
   });
 
+  it("show a saved row, and no deleted one, until the reload that can also fail", async () => {
+    const server = fakeServer(300);
+    let made = 0;
+    await show(server, {
+      form: {
+        createRow: () => ({ ...createRow(), id: `n${++made}`, name: `New ${made}` }),
+        onSubmit: ({ addedRows, deletedRows }) => {
+          const deleted = new Set(deletedRows.map(({ id }) => id));
+          server.rows = [
+            ...addedRows.map((row) => ({ ...row, id: `real-${row.id}` })),
+            ...server.rows.filter(({ id }) => !deleted.has(id)),
+          ];
+          server.broken = true;
+          return { ids: Object.fromEntries(addedRows.map(({ id }) => [id, `real-${id}`])) };
+        },
+      },
+    });
+    const rowCount = () => screen.getByRole("grid").getAttribute("aria-rowcount");
+    act(() => void now.form.addRows(1));
+    act(() => void now.form.deleteRows(["r1"]));
+    await act(() => now.form.submit());
+    await settle();
+    expect(alerts()).toEqual(["Some rows could not be loadedTry again"]);
+    expect(now.form.isDirty).toBe(false);
+    expect(rowCount()).toBe("301");
+    expect(text(299)).toBe("New 1");
+    await scrollTo(0);
+    expect([text(0), text(1)]).toEqual(["Item 0", "Item 2"]);
+    // A second save before the reload keeps the row of the first one.
+    act(() => void now.form.addRows(1));
+    await act(() => now.form.submit());
+    await settle();
+    expect([text(299), text(300)]).toEqual(["New 1", "New 2"]);
+    act(() => void now.form.deleteRows(["real-n1"]));
+    expect(text(299)).toBe("New 2");
+    expect(now.form.deletedRows.map(({ id }) => id)).toEqual(["real-n1"]);
+    act(() => void now.form.undo());
+
+    server.broken = false;
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await settle();
+    await scrollTo(0);
+    expect([text(0), text(1), text(2), text(3)]).toEqual(["New 2", "New 1", "Item 0", "Item 2"]);
+    expect(rowCount()).toBe("302");
+    expect(now.form.isDirty).toBe(false);
+  });
+
   it("refuses to delete rows it does not have, instead of leaving them out", async () => {
     await show(fakeServer(1000));
     let outcome;
@@ -726,6 +911,25 @@ describe("rows that are not loaded", () => {
     press("c", { ctrlKey: true });
     await settle();
     expect(copied!.trimEnd().split("\n").length).toBeGreaterThan(10);
+  });
+
+  it("selects up to the last loaded row, also when the view jumps past it in one step", async () => {
+    const server = fakeServer(1000);
+    await show(server, { pageSize: 20, grid: { overscan: 0 } });
+    server.manual = true;
+    fireEvent.mouseDown(at(4)!, { clientX: 50, clientY: 200, buttons: 1 });
+    // As one slow frame does: the rows between were never under the pointer.
+    grid().scrollTop = 40 * ROW;
+    await waitFor(() => expect(isPlaceholder(45)).toBe(true));
+    const point = { clientX: 150, clientY: 5000, buttons: 1 };
+    fireEvent.mouseMove(window, point);
+    await settle();
+    fireEvent.mouseUp(window, point);
+    press("c", { ctrlKey: true });
+    await settle();
+    const rows = copied!.trimEnd().split("\n");
+    expect(rows).toHaveLength(16);
+    expect(rows.at(-1)).toBe("Item 19\t19");
   });
 
   it("refuses to copy, clear, cut or paste a given selection with a gap", async () => {
@@ -818,6 +1022,152 @@ describe("rows that are not loaded", () => {
     expect(went).toBe(false);
     expect(now.data.columnFilters).toHaveLength(1);
     expect(alerts()[0]).toContain("not among the loaded rows");
+  });
+
+  describe("goToCell for an edited row that was loaded before", () => {
+    const refresh = async () => {
+      act(() => now.data.refresh());
+      await settle();
+    };
+    const go = async () => {
+      let went;
+      act(() => {
+        went = now.form.goToCell({ rowId: "r3", columnId: "qty" });
+      });
+      await settle();
+      await settle();
+      return went;
+    };
+
+    it("scrolls there and loads it, also when rows before it are gone", async () => {
+      const server = fakeServer(1000);
+      await show(server);
+      await edit(3, 0, "Mine");
+      await scrollTo(550);
+      server.rows = server.rows.slice(1);
+      await refresh();
+      expect(now.data.rows.some(({ id }) => id === "r3")).toBe(false);
+      expect(await go()).toBe(true);
+      expect(text(2)).toBe("Mine");
+      expect(document.activeElement).toBe(at(2, 1));
+      expect(alerts()).toEqual([]);
+    });
+
+    it("says so when the row is not there any more", async () => {
+      const server = fakeServer(1000);
+      await show(server);
+      await edit(3, 0, "Mine");
+      await scrollTo(550);
+      server.rows = server.rows.filter(({ id }) => id !== "r3");
+      await refresh();
+      expect(await go()).toBe(true);
+      expect(alerts()[0]).toContain("not among the loaded rows");
+      // Now that this is known, it does not scroll there again.
+      expect(await go()).toBe(false);
+    });
+
+    it("leaves the focus to a user who went on meanwhile", async () => {
+      const server = fakeServer(1000);
+      await show(server);
+      await edit(3, 0, "Mine");
+      await scrollTo(550);
+      await refresh();
+      server.manual = true;
+      const other = document.body.appendChild(document.createElement("input"));
+      await go();
+      other.focus();
+      await server.calls.at(-1)!.answer();
+      expect(text(3)).toBe("Mine");
+      expect(document.activeElement).toBe(other);
+      other.remove();
+    });
+  });
+});
+
+describe("a long scroll", () => {
+  const start = async (options: Parameters<typeof show>[1] = {}) => {
+    const server = fakeServer(100_000);
+    await show(server, { pageSize: 1000, ...options });
+    return server;
+  };
+  /** Through enough rows that the first ones are dropped. */
+  const scrollAway = async () => {
+    for (let block = 1; block <= 9; block += 1) await scrollTo(block * 1000 + 500);
+  };
+  const isLoaded = (id: string) => now.data.rows.some((row) => row.id === id);
+
+  it("drops rows far from the view, but no edit, and loads them again", async () => {
+    await start();
+    await edit(3, 0, "Mine");
+    await scrollAway();
+    // The active cell moves on, so nothing holds the first rows any more.
+    click(9500);
+    await scrollTo(10_500);
+    await scrollTo(11_500);
+    expect(isLoaded("r1500")).toBe(false);
+    // The spare rows, those in view, and the blocks of the active cell and of the next undo.
+    expect(now.data.rows).toHaveLength(8000);
+    expect(now.form.changes).toMatchObject([{ rowId: "r3", next: "Mine" }]);
+    expect(text(11_500)).toBe("Item 11500");
+    await scrollTo(1500);
+    expect(text(1500)).toBe("Item 1500");
+    await scrollTo(0);
+    expect(text(3)).toBe("Mine");
+  });
+
+  it("keeps the active cell, and a selection up to its last row", async () => {
+    await start();
+    await scrollTo(1200);
+    click(1200);
+    await scrollTo(2300);
+    click(2300, 0, { shiftKey: true });
+    await scrollAway();
+    expect(isLoaded("r5")).toBe(false);
+    expect(isLoaded("r1200")).toBe(true);
+    press("c", { ctrlKey: true });
+    await settle();
+    expect(copied!.trimEnd().split("\n")).toHaveLength(1101);
+  });
+
+  it("keeps an open editor with what was typed", async () => {
+    await start();
+    click(3);
+    fireEvent.doubleClick(at(3)!);
+    const input = document.querySelector(".gridly-editor-input") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "Typing" } });
+    await scrollAway();
+    expect(document.querySelector(".gridly-editor-input")).toBe(input);
+    fireEvent.keyDown(input, { key: "Enter" });
+    await waitFor(() => expect(now.form.changes).toMatchObject([{ rowId: "r3", next: "Typing" }]));
+  });
+
+  it("keeps ticked rows so that they can be deleted, and deleted rows so that nothing moves", async () => {
+    await start({ grid: { onRowSelectionChange: () => {} } });
+    fireEvent.click(at(3)!.querySelector("input")!);
+    await scrollTo(1500);
+    act(() => void now.form.deleteRows(["r1500"]));
+    expect(text(1500, 1)).toBe("Item 1501");
+    await scrollAway();
+    expect(isLoaded("r2500")).toBe(false);
+    expect(text(9500, 1)).toBe("Item 9501");
+    let outcome;
+    act(() => {
+      outcome = now.form.deleteRows(["r3"]);
+    });
+    expect(outcome).toMatchObject({ status: "applied" });
+  });
+
+  it("can still redo an edit in a row that was dropped", async () => {
+    await start();
+    await edit(3, 0, "Mine");
+    act(() => void now.form.undo());
+    await scrollAway();
+    let outcome;
+    act(() => {
+      outcome = now.form.redo();
+    });
+    expect(outcome).toEqual({ status: "applied" });
+    expect(now.form.changes).toMatchObject([{ rowId: "r3", next: "Mine" }]);
   });
 });
 

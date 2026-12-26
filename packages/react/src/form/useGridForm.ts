@@ -40,7 +40,11 @@ import {
 } from "./partialSave.js";
 import type { GridServerBinding, GridServerViewProps } from "../server/types.js";
 import { mergeServerRows } from "../server/mergeServerRows.js";
-import { useServerForm, type GridCellConflict } from "../server/useServerForm.js";
+import {
+  useServerForm,
+  type GridCellConflict,
+  type GridRowConflict,
+} from "../server/useServerForm.js";
 
 /** One cell whose draft value differs from the original data. */
 export interface GridCellChange {
@@ -229,10 +233,16 @@ export interface GridForm<TData> {
   /** Original rows that are not in the draft any more, as they were. */
   deletedRows: TData[];
   /**
-   * With rows from a server: changed cells of loaded rows for which the server now has another
-   * value than the user saw. The edit is kept, and a submit sends it. Otherwise empty.
+   * With rows from a server: changed cells for which the server had another value than the user
+   * saw when it last sent the row. The edit is kept, and a submit sends it. Otherwise empty.
    */
   conflicts: GridCellConflict[];
+  /**
+   * With rows from a server: rows deleted here that changed on the server, and rows edited here
+   * that were deleted there. The latter is only known while every row is loaded and no filter or
+   * `queryKey` is set.
+   */
+  rowConflicts: GridRowConflict<TData>[];
   /** Whether any cell differs from the original data, or any row was added or deleted. */
   isDirty: boolean;
   /**
@@ -837,7 +847,9 @@ export function useFormEngine<TData>({
   const serverForm = useServerForm({
     server,
     changes,
+    deletedRows,
     draftRows: data,
+    originalIds,
     columns,
     getRowId,
     merge: mergeRows,
@@ -854,6 +866,7 @@ export function useFormEngine<TData>({
     errors,
     rowErrors,
     conflicts: serverForm.conflicts,
+    rowConflicts: serverForm.rowConflicts,
     submit: serverForm.submit,
     isSubmitting,
     pendingCells,

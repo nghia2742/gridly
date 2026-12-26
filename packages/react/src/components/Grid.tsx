@@ -13,6 +13,7 @@ import {
 } from "../form/useGridForm.js";
 import { isEditableColumn } from "../columns/editable.js";
 import { LabelsContext, mergeLabels, useLabels, type GridLabels } from "../labels.js";
+import { rowConflictTexts } from "../server/ServerParts.js";
 import { GridCore } from "./GridCore.js";
 
 type CoreProps<TData> = Parameters<typeof GridCore<TData & object>>[0];
@@ -201,6 +202,7 @@ function FormActions<TData>({ form }: { form: GridForm<TData> }): ReactNode {
     added > 0 ? rowLabels.added(added) : "",
     deleted > 0 ? rowLabels.deleted(deleted) : "",
     form.conflicts.length > 0 ? serverLabels.conflicts(form.conflicts.length) : "",
+    ...rowConflictTexts(form.rowConflicts, serverLabels),
   ].filter((part) => part !== "");
   const summary = [
     ...(parts.length === 0 ? [labels.noChanges] : parts),
