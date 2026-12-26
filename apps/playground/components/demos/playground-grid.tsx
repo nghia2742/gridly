@@ -141,15 +141,25 @@ function FormHost({
   return children(form);
 }
 
+/** Where the settings start open: from the tablet width up, in a window 800 px high or more. */
+const ROOM_FOR_SETTINGS = "(min-width: 40rem) and (min-height: 800px)";
+
 /**
- * The settings, open from the tablet width up. On a phone they start closed, so the table
- * is on the first screen; until React knows the width, CSS hides them there.
+ * The settings start closed on a phone and in a low window, so the table is on the first
+ * screen; until React knows the size, CSS hides them there. Decided once: a later resize
+ * changes nothing.
  */
 function SettingsDetails({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState<boolean | null>(null);
-  useEffect(() => setOpen(window.matchMedia("(min-width: 40rem)").matches), []);
+  const details = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const room = window.matchMedia(ROOM_FOR_SETTINGS).matches;
+    // A click before React was ready has closed the element: it asked for the other state.
+    setOpen(details.current?.open === false ? !room : room);
+  }, []);
   return (
     <details
+      ref={details}
       open={open ?? true}
       onToggle={(event) => {
         if (open !== null) setOpen(event.currentTarget.open);
@@ -159,9 +169,19 @@ function SettingsDetails({ children }: { children: ReactNode }) {
       <summary className="flex cursor-pointer items-center gap-2 text-sm font-semibold select-none">
         <LineIcon name="sliders" />
         Settings
-        <LineIcon name="chevron" className="ml-auto transition-transform group-open:rotate-180" />
+        <LineIcon
+          name="chevron"
+          className={cn(
+            "ml-auto transition-transform group-open:rotate-180",
+            open === null && "max-sm:rotate-0! [@media(height<800px)]:rotate-0!",
+          )}
+        />
       </summary>
-      <div className={cn("pt-4 pb-1", open === null && "max-sm:hidden")}>{children}</div>
+      <div
+        className={cn("pt-4 pb-1", open === null && "max-sm:hidden [@media(height<800px)]:hidden")}
+      >
+        {children}
+      </div>
     </details>
   );
 }
