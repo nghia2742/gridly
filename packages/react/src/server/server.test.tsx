@@ -622,6 +622,21 @@ describe("added and deleted rows", () => {
     expect(now.form.isDirty).toBe(false);
   });
 
+  it("undo a deletion in the event that made it", async () => {
+    const server = fakeServer(1000);
+    await show(server, { form: { createRow } });
+    act(() => {
+      now.form.addRows();
+      now.form.deleteRows(["r2"]);
+      expect(now.form.undo()).toEqual({ status: "applied" });
+    });
+    expect([text(1), text(2), text(3)]).toEqual(["Item 1", "Item 2", "Item 3"]);
+    expect(now.form.deletedRows).toEqual([]);
+    expect(now.form.addedRows).toHaveLength(1);
+    act(() => void now.form.undo());
+    expect(now.form.isDirty).toBe(false);
+  });
+
   it("refuses to delete rows it does not have, instead of leaving them out", async () => {
     await show(fakeServer(1000));
     let outcome;

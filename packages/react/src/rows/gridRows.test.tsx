@@ -324,3 +324,217 @@ describe("paste past the last row", () => {
     expect(latest.form.data[2]?.name).toBe("A");
   });
 });
+
+describe("deleting rows from the menu", () => {
+  const container = () => document.querySelector(".gridly-grid") as HTMLElement;
+
+  it("keeps the focus in the grid with no rows left, so that undo works", () => {
+    show({}, { "aria-label": "Products" });
+    select([0, 0]);
+    fireEvent.keyDown(focused()!, { key: "a", ctrlKey: true });
+    rightClick(cellAt(1, 0));
+    choose("Delete 3 rows");
+    expect(ids()).toBe("");
+    expect(focused()).toBe(container());
+    expect(container().tabIndex).toBe(0);
+    expect(screen.getByRole("group", { name: "Products" })).toBe(container());
+    undo();
+    expect(ids()).toBe("p1 p2 p3");
+    expect(focused()).toBe(cellAt(0, 0));
+    expect(container().hasAttribute("tabindex")).toBe(false);
+    redo();
+    expect(focused()).toBe(container());
+    // Closing the find bar gives the focus back to the same place.
+    fireEvent.keyDown(container(), { key: "f", ctrlKey: true });
+    fireEvent.keyDown(screen.getByLabelText("Find"), { key: "Escape" });
+    expect(focused()).toBe(container());
+    // Rows that come from elsewhere take the focus over as well.
+    addRow();
+    expect(focused()).toBe(cellAt(0, 0));
+  });
+
+  it("gives the focus to the active cell when its row stays, or to the first one", () => {
+    // The consumer keeps the active cell where it is.
+    const view = show({}, { activeCell: { rowId: "p3", columnId: "qty" } });
+    rightClick(cellAt(0, 0));
+    choose("Delete row");
+    expect(ids()).toBe("p2 p3");
+    expect(focused()).toBe(cellAt(1, 1));
+    undo();
+    expect(ids()).toBe("p1 p2 p3");
+    view.unmount();
+
+    show({}, { activeCell: null });
+    rightClick(cellAt(1, 0));
+    choose("Delete row");
+    expect(focused()).toBe(cellAt(0, 0));
+    undo();
+    expect(ids()).toBe("p1 p2 p3");
+  });
+
+  it("leaves the focus alone when it is outside the grid", () => {
+    show();
+    const outside = document.body.appendChild(document.createElement("button"));
+    select([1, 0]);
+    outside.focus();
+    act(() => {
+      latest.form.deleteRows(["p1"]);
+    });
+    expect(focused()).toBe(outside);
+    outside.remove();
+  });
+});
+
+describe("undoing a deletion", () => {
+  it("puts the row back in its sorted place", () => {
+    show({}, { defaultSorting: [{ id: "name", desc: true }] });
+    expect(names()).toEqual(["Cherry", "Banana", "Apple"]);
+    act(() => {
+      latest.form.deleteRows(["p2"]);
+    });
+    act(() => {
+      latest.form.undo();
+    });
+    expect(names()).toEqual(["Cherry", "Banana", "Apple"]);
+    expect(cellAt(1, 0).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("puts a new row back at the end, where it was", async () => {
+    show({}, { defaultSorting: [{ id: "name", desc: false }] });
+    addRow();
+    await edit(3, 0, "Aaa");
+    act(() => {
+      latest.form.deleteRows(["n1"]);
+    });
+    act(() => {
+      latest.form.undo();
+    });
+    expect(names()).toEqual(["Apple", "Banana", "Cherry", "Aaa"]);
+  });
+
+  it("says so when a filter hides the row", () => {
+    show();
+    act(() => {
+      latest.form.deleteRows(["p1"]);
+    });
+    fireEvent.change(filterInput(), { target: { value: "an" } });
+    fireEvent.keyDown(filterInput(), { key: "Escape" });
+    act(() => {
+      latest.form.undo();
+    });
+    expect(ids()).toBe("p1 p2 p3");
+    expect(names()).toEqual(["Banana"]);
+    expect(screen.getByRole("alert").textContent).toContain("not shown");
+  });
+});
+
+describe("row actions and undo in one event", () => {
+  it("undoes the deletion that was not rendered yet", () => {
+    show();
+    act(() => {
+      latest.form.deleteRows(["p1"]);
+      expect(latest.form.undo()).toEqual({ status: "applied" });
+    });
+    expect(ids()).toBe("p1 p2 p3");
+    expect(latest.form.canUndo).toBe(false);
+    act(() => {
+      latest.form.redo();
+    });
+    expect(ids()).toBe("p2 p3");
+  });
+
+  it("undoes only the last of several", () => {
+    show();
+    act(() => {
+      latest.form.addRows();
+      latest.form.deleteRows(["p1"]);
+      latest.form.undo();
+    });
+    expect(ids()).toBe("p1 p2 p3 n1");
+    act(() => {
+      latest.form.undo();
+      latest.form.addRows(2);
+      latest.form.undo();
+      latest.form.redo();
+    });
+    expect(ids()).toBe("p1 p2 p3 n2 n3");
+    expect(focused()).toBe(cellAt(3, 0));
+  });
+
+  it("leaves nothing active that was never shown", () => {
+    show();
+    select([1, 0]);
+    act(() => {
+      latest.form.addRows();
+      latest.form.undo();
+    });
+    expect(ids()).toBe("p1 p2 p3");
+    expect(focused()).toBe(cellAt(1, 0));
+    expect(cellAt(1, 0).getAttribute("aria-current")).toBe("true");
+  });
+});
+
+describe("ticked rows", () => {
+  const box = (row: number) => screen.getByLabelText(`Select row ${row}`) as HTMLInputElement;
+  /** The checkboxes come first in each row. */
+  const cell = (row: number, column = 0) => cellAt(row, column + 1);
+
+  it("are what the row menu acts on, in the order shown", () => {
+    show({}, { defaultRowSelection: ["p1", "p3"], defaultSorting: [{ id: "name", desc: true }] });
+    rightClick(cell(0));
+    expect(items()).toEqual([
+      "Insert row above",
+      "Insert row below",
+      "Duplicate 2 rows",
+      "Delete 2 rows",
+    ]);
+    choose("Delete 2 rows");
+    expect(ids()).toBe("p2");
+    undo();
+    expect(ids()).toBe("p1 p2 p3");
+    expect([1, 2, 3].map((row) => box(row).checked)).toEqual([true, false, true]);
+    rightClick(cell(2));
+    choose("Duplicate 2 rows");
+    expect(ids()).toBe("p1 p2 p3 n1 n2");
+    undo();
+    // Next to the row clicked, not around all ticked ones.
+    rightClick(cell(2));
+    choose("Insert row below");
+    expect(ids()).toBe("p1 n3 p2 p3");
+  });
+
+  it("are left alone by the menu of another row", () => {
+    show({}, { defaultRowSelection: ["p1", "p3"] });
+    rightClick(cell(1));
+    choose("Delete row");
+    expect(ids()).toBe("p1 p3");
+  });
+
+  it("are not deleted while a filter hides them", () => {
+    show({}, { defaultRowSelection: ["p1", "p2"] });
+    fireEvent.change(filterInput(), { target: { value: "an" } });
+    fireEvent.keyDown(filterInput(), { key: "Escape" });
+    rightClick(cell(0));
+    choose("Delete row");
+    expect(ids()).toBe("p1 p3");
+  });
+
+  it("stay ticked with their real IDs, also as the start of a Shift+click", async () => {
+    const changed = vi.fn();
+    show(
+      { onSubmit: () => ({ ids: { n1: "77" } }) },
+      { selectableRows: true, onRowSelectionChange: changed },
+    );
+    addRow();
+    fireEvent.click(box(4));
+    expect(changed).toHaveBeenLastCalledWith(["n1"]);
+    await act(async () => {
+      await latest.form.submit();
+    });
+    expect(ids()).toBe("p1 p2 p3 77");
+    expect(box(4).checked).toBe(true);
+    expect(changed).toHaveBeenLastCalledWith(["77"]);
+    fireEvent.click(box(2), { shiftKey: true });
+    expect(changed).toHaveBeenLastCalledWith(["p2", "p3", "77"]);
+  });
+});

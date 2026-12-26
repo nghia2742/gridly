@@ -48,4 +48,10 @@ describe("edgeScroll", () => {
     const onLastRow = { x: 120, y: 340 };
     expect(edgeScroll(grid(), onLastRow, { x: 220, y: 343 })).toEqual({ x: 0, y: 0 });
   });
+
+  it("starts at the bottom edge of the find bar", () => {
+    const underBar = { x: 200, y: 100 };
+    expect(edgeScroll(grid(), middle, underBar).y).toBe(0);
+    expect(edgeScroll({ ...grid(), barHeight: 40 }, middle, underBar).y).toBeLessThan(0);
+  });
 });

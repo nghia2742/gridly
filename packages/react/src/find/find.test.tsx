@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { GridCore } from "../components/GridCore.js";
 import type { GridColumnDef } from "../components/types.js";
@@ -183,5 +183,48 @@ describe("replace", () => {
     replaceWith("open");
     press("Replace");
     expect(onDataChange.mock.calls.at(-1)?.[0][1]?.state).toBe("open");
+  });
+
+  it("undoes and redoes from the buttons, and leaves the text fields the undo of the browser", () => {
+    const onDataChange = edit();
+    type("needle");
+    replaceWith("Pin");
+    const all = screen.getByRole("button", { name: "Replace all" });
+    all.focus();
+    fireEvent.click(all);
+    expect(status()).toContain("4 cells replaced");
+    const undo = { key: "z", ctrlKey: true };
+    for (const field of [findInput(), screen.getByLabelText("Replace with")]) {
+      expect(fireEvent.keyDown(field, undo)).toBe(true);
+    }
+    expect(onDataChange).toHaveBeenCalledTimes(1);
+
+    expect(fireEvent.keyDown(document.activeElement!, undo)).toBe(false);
+    expect(onDataChange.mock.calls.at(-1)?.[0]).toEqual(items);
+    expect(status()).toContain("of 5");
+    expect(document.activeElement).toBe(all);
+    fireEvent.keyDown(all, { key: "Z", ctrlKey: true, shiftKey: true });
+    expect(onDataChange.mock.calls.at(-1)?.[0][0]?.name).toBe("Pin 0");
+    expect(document.activeElement).toBe(all);
+  });
+});
+
+describe("the open find bar", () => {
+  it("counts as an edge where a drag starts to scroll", async () => {
+    render(<GridCore<Item> {...base} />);
+    const height = vi
+      .spyOn(HTMLElement.prototype, "offsetHeight", "get")
+      .mockImplementation(function (this: HTMLElement) {
+        return this.classList.contains("gridly-find-bar") ? 40 : 0;
+      });
+    open();
+    const grid = document.querySelector(".gridly-grid") as HTMLElement;
+    fireEvent.scroll(grid, { target: { scrollTop: 700 } });
+    // Row 25 stands in the middle, and the bar ends below the edge of a grid without one.
+    fireEvent.mouseDown(cell(25), { clientX: 50, clientY: 220, buttons: 1 });
+    fireEvent.mouseMove(window, { clientX: 50, clientY: 62, buttons: 1 });
+    await waitFor(() => expect(grid.scrollTop).toBeLessThan(700));
+    fireEvent.mouseUp(window);
+    height.mockRestore();
   });
 });
