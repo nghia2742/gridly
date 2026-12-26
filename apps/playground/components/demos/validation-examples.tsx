@@ -6,14 +6,14 @@ import { z } from "zod";
 import { DateEditor } from "@/components/demos/cell-editors";
 import { wait } from "@/components/demos/form-demo";
 import { Keys } from "@/components/keys";
+import type { DemoCodeFile } from "@/components/docs/demo-tabs-view";
 import { ValidationExample } from "@/components/docs/validation-example";
 
 // The code shown for each example is in validation-code.ts; change both together. The page
-// highlights it on the server and passes it in as `code`.
+// highlights it on the server and passes it in as `files`.
 
 interface ExampleProps {
-  /** The highlighted code of the example. */
-  code: ReactNode;
+  files: DemoCodeFile[];
 }
 
 const byId = (row: { id: string }) => row.id;
@@ -33,7 +33,7 @@ export const defaultsColumns: GridColumnDef<StockRow>[] = [
   { id: "qty", header: "Qty", editable: true, editor: "number" },
 ];
 
-export function DefaultsExample({ code }: ExampleProps) {
+export function DefaultsExample({ files }: ExampleProps) {
   return (
     <ValidationExample
       label="Built-in defaults example"
@@ -46,7 +46,7 @@ export function DefaultsExample({ code }: ExampleProps) {
       initialData={stockRows}
       columns={defaultsColumns}
       getRowId={byId}
-      code={code}
+      files={files}
     />
   );
 }
@@ -101,7 +101,7 @@ export const validateColumns: GridColumnDef<ContactRow>[] = [
   },
 ];
 
-export function ValidateExample({ code }: ExampleProps) {
+export function ValidateExample({ files }: ExampleProps) {
   return (
     <ValidationExample
       label="Validate function example"
@@ -113,7 +113,7 @@ export function ValidateExample({ code }: ExampleProps) {
       initialData={contactRows}
       columns={validateColumns}
       getRowId={byId}
-      code={code}
+      files={files}
     />
   );
 }
@@ -163,7 +163,7 @@ export const schemaColumns: GridColumnDef<ProductRow>[] = [
   },
 ];
 
-export function SchemaExample({ code }: ExampleProps) {
+export function SchemaExample({ files }: ExampleProps) {
   return (
     <ValidationExample
       label="Zod schema example"
@@ -176,7 +176,7 @@ export function SchemaExample({ code }: ExampleProps) {
       initialData={productRows}
       columns={schemaColumns}
       getRowId={byId}
-      code={code}
+      files={files}
     />
   );
 }
@@ -202,7 +202,7 @@ export const precedenceColumns: GridColumnDef<CodeRow>[] = [
   },
 ];
 
-export function PrecedenceExample({ code }: ExampleProps) {
+export function PrecedenceExample({ files }: ExampleProps) {
   return (
     <ValidationExample
       label="Precedence example"
@@ -215,7 +215,7 @@ export function PrecedenceExample({ code }: ExampleProps) {
       initialData={codeRows}
       columns={precedenceColumns}
       getRowId={byId}
-      code={code}
+      files={files}
     />
   );
 }
@@ -248,7 +248,7 @@ export const customEditorColumns: GridColumnDef<EventRow>[] = [
   },
 ];
 
-export function CustomEditorExample({ code }: ExampleProps) {
+export function CustomEditorExample({ files }: ExampleProps) {
   return (
     <ValidationExample
       label="Custom editor example"
@@ -261,7 +261,7 @@ export function CustomEditorExample({ code }: ExampleProps) {
       initialData={eventRows}
       columns={customEditorColumns}
       getRowId={byId}
-      code={code}
+      files={files}
     />
   );
 }
@@ -302,7 +302,7 @@ async function acceptOrders(): Promise<void> {
   await wait(300);
 }
 
-export function PasteExample({ code, sample }: ExampleProps & { sample: ReactNode }) {
+export function PasteExample({ files, sample }: ExampleProps & { sample: ReactNode }) {
   return (
     <ValidationExample
       label="Paste, cut and fill example"
@@ -315,7 +315,7 @@ export function PasteExample({ code, sample }: ExampleProps & { sample: ReactNod
       initialData={orderRows}
       columns={pasteColumns}
       getRowId={byId}
-      code={code}
+      files={files}
       onSubmit={acceptOrders}
     >
       {sample}
@@ -356,7 +356,7 @@ export const asyncColumns: GridColumnDef<AccountRow>[] = [
   },
 ];
 
-export function AsyncExample({ code }: ExampleProps) {
+export function AsyncExample({ files }: ExampleProps) {
   return (
     <ValidationExample
       label="Async check example"
@@ -369,7 +369,7 @@ export function AsyncExample({ code }: ExampleProps) {
       initialData={accountRows}
       columns={asyncColumns}
       getRowId={byId}
-      code={code}
+      files={files}
     />
   );
 }
@@ -405,7 +405,7 @@ export async function savePrices({ changedRows }: GridSubmission<PriceRow>) {
   return errors.length > 0 ? { errors } : undefined;
 }
 
-export function ServerExample({ code }: ExampleProps) {
+export function ServerExample({ files }: ExampleProps) {
   return (
     <ValidationExample
       label="Server errors example"
@@ -417,7 +417,7 @@ export function ServerExample({ code }: ExampleProps) {
       initialData={priceRows}
       columns={serverColumns}
       getRowId={byId}
-      code={code}
+      files={files}
       onSubmit={savePrices}
     />
   );

@@ -37,10 +37,10 @@ describe("documentation contract", () => {
   it("README names the React version the packages declare as peers", () => {
     const peers = JSON.parse(read("packages/react/package.json")).peerDependencies;
     const readme = read("README.md");
-    expect(peers.react).toBe("^19.0.0");
-    expect(peers["react-dom"]).toBe("^19.0.0");
-    expect(readme).toContain("React 19");
-    expect(readme).toContain("`^19.0.0`");
+    expect(peers.react).toBe("^18.0.0 || ^19.0.0");
+    expect(peers["react-dom"]).toBe("^18.0.0 || ^19.0.0");
+    expect(readme).toContain("React 18 or 19");
+    expect(readme).toContain("`^18.0.0 \\|\\| ^19.0.0`");
   });
 
   it("README covers install, quick start, supported environments and known limitations", () => {

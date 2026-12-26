@@ -68,3 +68,58 @@ export function moveFocus(
   if (rowId === undefined || columnId === undefined) return null;
   return { rowId, columnId };
 }
+
+/**
+ * The cell after this one in reading order, or before it with `back`: along the row,
+ * then on to the next one. Null past the first or last cell, and when the active cell
+ * is not visible.
+ */
+export function stepFocus(
+  active: CellAddress,
+  back: boolean,
+  orders: FocusOrders,
+): CellAddress | null {
+  const current = positions(active, orders);
+  if (!current) return null;
+  const width = orders.columnIds.length;
+  const next = current.rowIndex * width + current.columnIndex + (back ? -1 : 1);
+  const rowId = orders.rowIds[Math.floor(next / width)];
+  const columnId = orders.columnIds[((next % width) + width) % width];
+  if (rowId === undefined || columnId === undefined) return null;
+  return { rowId, columnId };
+}
+
+/** Movement further than one cell. `page` is the number of rows a page holds. */
+export type FocusJump =
+  | "row-start"
+  | "row-end"
+  | "column-start"
+  | "column-end"
+  | "grid-start"
+  | "grid-end"
+  | "page-up"
+  | "page-down";
+
+/** Moves focus to an edge of the grid or by a page. Null when the active cell is not visible. */
+export function jumpFocus(
+  active: CellAddress,
+  jump: FocusJump,
+  orders: FocusOrders,
+  page: number,
+): CellAddress | null {
+  const current = positions(active, orders);
+  if (!current) return null;
+  const lastRow = orders.rowIds.length - 1;
+  const lastColumn = orders.columnIds.length - 1;
+  let { rowIndex, columnIndex } = current;
+  if (jump === "row-start" || jump === "grid-start") columnIndex = 0;
+  if (jump === "row-end" || jump === "grid-end") columnIndex = lastColumn;
+  if (jump === "column-start" || jump === "grid-start") rowIndex = 0;
+  if (jump === "column-end" || jump === "grid-end") rowIndex = lastRow;
+  if (jump === "page-up") rowIndex = Math.max(0, rowIndex - page);
+  if (jump === "page-down") rowIndex = Math.min(lastRow, rowIndex + page);
+  const rowId = orders.rowIds[rowIndex];
+  const columnId = orders.columnIds[columnIndex];
+  if (rowId === undefined || columnId === undefined) return null;
+  return { rowId, columnId };
+}

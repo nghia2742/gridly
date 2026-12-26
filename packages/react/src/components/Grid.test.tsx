@@ -30,6 +30,11 @@ describe("Grid SSR smoke", () => {
     expect(markup).toContain("41");
   });
 
+  it("puts no text between the parts of the table, which would break hydration", () => {
+    const markup = renderToString(createElement(Grid<User>, { data: users, columns }));
+    expect(markup).not.toMatch(/<\/(colgroup|thead|tbody|tfoot|tr|th|td)>[^<]/);
+  });
+
   it("renders without a getRowId using the documented default ids", () => {
     const markup = renderToString(createElement(Grid<User>, { data: users, columns }));
     expect(markup).toContain("Alpha");

@@ -25,6 +25,11 @@ export interface GridColumn<TMeta extends GridColumnMeta = GridColumnMeta> {
   id: ColumnId;
   /** Plain object-key accessor, aligned with TanStack V9 accessorKey form. */
   accessorKey?: string;
+  /**
+   * Whether two values of the column are the same, for values such as arrays that are
+   * equal without being identical. Default `Object.is`.
+   */
+  equals?: (a: unknown, b: unknown) => boolean;
   /** Optional column metadata. */
   meta?: TMeta;
 }

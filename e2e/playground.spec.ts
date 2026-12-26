@@ -12,7 +12,9 @@ test("the playground route renders the grid a consumer would build", async ({ pa
   const grid = page.getByRole("grid");
   await expect(grid).toBeVisible();
   await expect(grid).toHaveAttribute("aria-rowcount", "10001");
-  await expect(page.getByRole("columnheader")).toHaveCount(12);
+  // The 12 people columns, after the one with the row checkboxes.
+  await expect(page.locator("th[data-column-id]")).toHaveCount(12);
+  await expect(page.getByRole("columnheader")).toHaveCount(13);
   expect(errors).toEqual([]);
 });
 
@@ -46,10 +48,10 @@ test("the docs home and the playground link to each other", async ({ page }) => 
 test("the old wide grid address opens the playground with its columns", async ({ page }) => {
   await page.goto("/playground/wide");
   await expect(page).toHaveURL(/\/playground\?columns=120$/);
-  await expect(page.getByRole("grid")).toHaveAttribute("aria-colcount", "120");
+  await expect(page.getByRole("grid")).toHaveAttribute("aria-colcount", "121");
   await page.goto("/playground/wide?columns=300");
   await expect(page).toHaveURL(/\/playground\?columns=300$/);
-  await expect(page.getByRole("grid")).toHaveAttribute("aria-colcount", "300");
+  await expect(page.getByRole("grid")).toHaveAttribute("aria-colcount", "301");
 });
 
 test("the column count is a setting that keeps the page and the rows", async ({ page }) => {
@@ -58,11 +60,11 @@ test("the column count is a setting that keeps the page and the rows", async ({ 
   await expect(page.getByRole("tablist", { name: "How to play" })).toBeVisible();
   await setting(page, "Columns", "300").check();
   const grid = page.getByRole("grid");
-  await expect(grid).toHaveAttribute("aria-colcount", "300");
+  await expect(grid).toHaveAttribute("aria-colcount", "301");
   await expect(grid).toHaveAttribute("aria-rowcount", "10001");
   await expect(page).toHaveURL(/\/playground\?columns=300$/);
   await setting(page, "Columns", "12").check();
-  await expect(page.getByRole("columnheader")).toHaveCount(12);
+  await expect(page.locator("th[data-column-id]")).toHaveCount(12);
 });
 
 test("steps of How to play tick from a drag, a fill and an undo", async ({ page }) => {
@@ -70,7 +72,7 @@ test("steps of How to play tick from a drag, a fill and an undo", async ({ page 
   const steps = page.getByRole("region", { name: "How to play" });
   await expect(steps.getByRole("status")).toHaveText("0 of 12 done");
   const cell = (row: number, column: number) =>
-    page.locator(`tbody tr[data-index="${row}"] td`).nth(column);
+    page.locator(`tbody tr[data-index="${row}"] td.gridly-cell`).nth(column);
   const drag = async (from: Locator, to: Locator) => {
     await from.hover();
     await page.mouse.down();

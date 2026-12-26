@@ -4,6 +4,8 @@ import { setting } from "./helpers";
 // Column virtualization on /playground?columns=120: 10,000 rows by 120 columns, the Name
 // column pinned left. No clipboard permission is needed, so this runs on every browser.
 const COLUMNS = 120;
+// Screen readers also count the row checkboxes, a column before the first one.
+const indexOf = (column: number) => String(column + 2);
 
 test.use({ viewport: { width: 1280, height: 900 } });
 
@@ -56,19 +58,20 @@ async function pasteEvent(page: Page, text: string) {
 
 test("mounts only the columns in view and keeps the real column count", async ({ page }) => {
   await openWide(page);
-  await expect(page.getByRole("grid")).toHaveAttribute("aria-colcount", String(COLUMNS));
+  await expect(page.getByRole("grid")).toHaveAttribute("aria-colcount", String(COLUMNS + 1));
   await pinLastRight(page);
   const mounted = await mountedCells(page).count();
   expect(mounted).toBeGreaterThan(5);
   expect(mounted).toBeLessThan(30);
   // Header and rows agree, and the last column (pinned right) is always there.
   await expect(page.locator("th[data-column-id]")).toHaveCount(mounted);
-  await expect(cellAt(page, 0, COLUMNS - 1)).toHaveAttribute("aria-colindex", String(COLUMNS));
-  await expect(cellAt(page, 0, 0)).toHaveAttribute("aria-colindex", "1");
+  await expect(cellAt(page, 0, COLUMNS - 1)).toHaveAttribute("aria-colindex", indexOf(COLUMNS - 1));
+  await expect(cellAt(page, 0, 0)).toHaveAttribute("aria-colindex", indexOf(0));
 });
 
 test("mounts every column with virtualization off", async ({ page }) => {
-  await openWide(page, "&columnVirtualization=off");
+  // Without row checkboxes: a grid with them numbers its columns either way.
+  await openWide(page, "&columnVirtualization=off&selectRows=0");
   await expect(mountedCells(page)).toHaveCount(0);
   await expect(page.locator("tbody tr[data-index='0'] td")).toHaveCount(COLUMNS);
   await expect(page.getByRole("grid")).not.toHaveAttribute("aria-colcount", /.*/);
@@ -87,7 +90,10 @@ test("scrolling mounts the columns in view and keeps the pinned ones sticky", as
   const box = await grid.boundingBox();
   const first = await cellAt(page, 0, 0).boundingBox();
   const last = await cellAt(page, 0, COLUMNS - 1).boundingBox();
-  expect(first && box && Math.abs(first.x - box.x)).toBeLessThan(3);
+  // The pinned checkboxes keep the left edge, and Name stays beside them.
+  const ticks = await page.locator('tbody tr[data-index="0"] .gridly-select-cell').boundingBox();
+  expect(ticks && box && Math.abs(ticks.x - box.x)).toBeLessThan(3);
+  expect(first && ticks && Math.abs(first.x - (ticks.x + ticks.width))).toBeLessThan(3);
   expect(last && box && Math.abs(last.x + last.width - (box.x + box.width))).toBeLessThan(20);
   expect(await mountedCells(page).count()).toBeLessThan(30);
 });
@@ -99,7 +105,7 @@ test("the arrow keys reach columns that are not mounted and scroll them into vie
   await cellAt(page, 0, 0).click();
   for (let step = 0; step < 40; step++) await page.keyboard.press("ArrowRight");
   const active = page.locator("td.gridly-cell-active");
-  await expect(active).toHaveAttribute("aria-colindex", "41");
+  await expect(active).toHaveAttribute("aria-colindex", indexOf(40));
   await expect(active).toBeFocused();
   await expect(active).toBeInViewport({ ratio: 1 });
   const box = await scroller(page).boundingBox();
@@ -107,7 +113,7 @@ test("the arrow keys reach columns that are not mounted and scroll them into vie
   expect(at && box && at.x >= box.x && at.x + at.width <= box.x + box.width).toBe(true);
   // And back to the start.
   for (let step = 0; step < 40; step++) await page.keyboard.press("ArrowLeft");
-  await expect(page.locator("td.gridly-cell-active")).toHaveAttribute("aria-colindex", "1");
+  await expect(page.locator("td.gridly-cell-active")).toHaveAttribute("aria-colindex", indexOf(0));
   await expect(page.locator("td.gridly-cell-active")).toBeInViewport({ ratio: 1 });
 });
 
@@ -116,7 +122,9 @@ test("a selection and a paste cover columns that are not mounted", async ({ page
   await cellAt(page, 0, 0).click();
   for (let step = 0; step < 30; step++) await page.keyboard.press("Shift+ArrowRight");
   await expect(page.locator("td[aria-selected='true'].gridly-cell-selected").first()).toBeVisible();
-  await expect(page.locator("td.gridly-cell-selected[aria-colindex='31']")).toBeVisible();
+  await expect(
+    page.locator(`td.gridly-cell-selected[aria-colindex='${indexOf(30)}']`),
+  ).toBeVisible();
   // Paste at column 60, which is far outside the first window.
   await page.keyboard.press("Escape");
   await cellAt(page, 1, 0).click();
@@ -176,12 +184,12 @@ test("dragging a selection to the right edge scrolls and selects unmounted colum
   await page.mouse.move(box.x + box.width - 8, start.y + 10, { steps: 6 });
   await expect
     .poll(() => scroller(page).evaluate((element) => element.scrollLeft), { timeout: 10_000 })
-    .toBeGreaterThan(600);
+    .toBeGreaterThan(900);
   await page.mouse.up();
   const selected = page.locator("td.gridly-cell-selected");
   const indexes = await selected.evaluateAll((cells) =>
     cells.map((cell) => Number(cell.getAttribute("aria-colindex"))),
   );
   expect(Math.max(...indexes)).toBeGreaterThan(10);
-  expect(Math.min(...indexes)).toBe(3);
+  expect(Math.min(...indexes)).toBe(Number(indexOf(2)));
 });

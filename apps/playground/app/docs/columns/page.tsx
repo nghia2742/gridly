@@ -1,24 +1,24 @@
 import type { Metadata } from "next";
-import { Fragment } from "react";
 import Link from "next/link";
 import { CodeBlock } from "@/components/docs/code-block";
-import { ColumnMenuSketch } from "@/components/docs/column-menu-sketch";
-import { Details } from "@/components/docs/details";
-import { DemoCaption, DocsPage, DocsSection } from "@/components/docs/docs-page";
+import { DemoTabs } from "@/components/docs/demo-tabs";
+import { DocsPage, DocsSection } from "@/components/docs/docs-page";
+import { GoodToKnow, HowToUse, Options, TopDemo } from "@/components/docs/frame";
 import { GridSketch, type GridSketchProps } from "@/components/docs/grid-sketch";
 import { PictureList } from "@/components/docs/picture-list";
 import { ColumnsDemo } from "@/components/demos/columns-demo";
+import { columnsDemoCode } from "@/components/demos/demo-code";
 
 export const metadata: Metadata = {
   title: "Columns",
-  description: "The Gridly column menu, and how to resize, pin, move and hide columns.",
+  description:
+    "The Gridly column menu, and how to resize, pin, move and hide columns.",
 };
 
-const columnCode = `const columns: GridColumnDef<Member>[] = [
-  { id: "name", header: "Name", width: 220, minWidth: 120 },
-  { id: "score", header: "Score", width: 120, maxWidth: 200 },
-  // Stays where it is and keeps its width.
-  { id: "id", header: "ID", reorderable: false, resizable: false },
+const groupCode = `const columns: GridColumnDef<Order>[] = [
+  { id: "customer", header: "Customer" },
+  { id: "price", header: "Price", group: "Amount" },
+  { id: "tax", header: "Tax", group: "Amount" },
 ];`;
 
 const layoutCode = `import { useState } from "react";
@@ -65,62 +65,28 @@ export function MembersGrid({ rows }: { rows: Member[] }) {
   );
 }`;
 
-const settings = [
-  {
-    name: "Width",
-    how: "Drag the edge of a header, or set a width in the menu. Double-click the edge to reset.",
-    fields: ["resizable", "width", "minWidth", "maxWidth"],
-    fallback: "On. 160 px wide, at least 60 px.",
-  },
-  {
-    name: "Pin",
-    how: "Pin left or Pin right in the menu. Press it again to unpin.",
-    fields: ["pinnable"],
-    fallback: "On. Nothing is pinned.",
-  },
-  {
-    name: "Order",
-    how: "Drag a header with a mouse or pen, or use the Move arrows in the menu.",
-    fields: ["reorderable"],
-    fallback: "On. The order of your columns.",
-  },
-  {
-    name: "Hide",
-    how: "Hide column, or All columns in the menu.",
-    fields: ["hideable"],
-    fallback: "On. All columns are shown.",
-  },
-];
-
 const rows = [
   ["Ada", "Data", "92"],
   ["Bo", "Ops", "78"],
   ["Cy", "Web", "88"],
 ];
+
 const nameTeamScore: GridSketchProps["columns"] = [
   { label: "Name", width: 68 },
   { label: "Team", width: 68 },
   { label: "Score", width: 60, align: "right" },
 ];
+
 const [name, team, score] = nameTeamScore as [
   GridSketchProps["columns"][number],
   GridSketchProps["columns"][number],
   GridSketchProps["columns"][number],
 ];
 
-const menuPicture = [
-  {
-    title: "Column menu",
-    caption: "The dots open it. Disallowed settings are left out.",
-    wide: true,
-    art: <ColumnMenuSketch view="settings" />,
-  },
-];
-
 const widthPictures = [
   {
     title: "Drag the edge",
-    caption: "Or set it in the menu. Double-click resets.",
+    caption: "Or set it in the menu. Double-click fits the content.",
     art: (
       <GridSketch
         columns={[{ ...name, width: 100 }, team]}
@@ -129,21 +95,7 @@ const widthPictures = [
         pointer={[-1, 0, 1, 0.55]}
       />
     ),
-  },
-  {
-    title: "Last one stretches",
-    caption: "Spare room goes to the last column not pinned right.",
-    art: (
-      <GridSketch
-        columns={[
-          { label: "Name", width: 56 },
-          { label: "Team", width: 56 },
-          { label: "Score", width: 132 },
-        ]}
-        rows={rows}
-        arrow={{ from: [1, 2, 0.35], to: [1, 2, 0.95] }}
-      />
-    ),
+    wide: true,
   },
 ];
 
@@ -188,21 +140,7 @@ const orderPictures = [
         pointer={[-1, 1, 0.15, 0.6]}
       />
     ),
-  },
-  {
-    title: "Pins keep sides",
-    caption: "Moving never pins or unpins. The menu can move columns too.",
-    art: (
-      <GridSketch
-        columns={[
-          { ...name, pinned: true, width: 72 },
-          { ...team, pinned: true, width: 72 },
-          score,
-        ]}
-        rows={rows}
-        arrow={{ from: [3, 0, 0.5], to: [3, 1, 0.5], both: true }}
-      />
-    ),
+    wide: true,
   },
 ];
 
@@ -217,11 +155,7 @@ const hidePictures = [
         arrow={{ from: [1, 0, 0.6], to: [1, 2, 0.35] }}
       />
     ),
-  },
-  {
-    title: "Bring it back",
-    caption: "Press its eye under All columns. One always stays.",
-    art: <ColumnMenuSketch view="columns" />,
+    wide: true,
   },
 ];
 
@@ -250,138 +184,175 @@ const widePictures = [
   },
 ];
 
+const columnCode = `const columns: GridColumnDef<Member>[] = [
+  { id: "name", header: "Name", width: 220, minWidth: 120 },
+  { id: "score", header: "Score", width: 120, maxWidth: 200 },
+  // Stays where it is and keeps its width.
+  { id: "id", header: "ID", reorderable: false, resizable: false },
+];`;
+
 export default function ColumnsDocsPage() {
   return (
-    <DocsPage
-      title="Columns"
-      lead="Every header menu can sort, filter, pin, move, hide and resize. Each can be turned off or controlled."
-    >
-      <DocsSection title="Try it">
-        <DemoCaption>
-          Name is pinned left and Status right. Scroll sideways, then try the tasks below.
-        </DemoCaption>
-        <ColumnsDemo />
-      </DocsSection>
+    <DocsPage title="Columns" lead="Sort, filter, pin, move, hide and resize from each header menu.">
+      <TopDemo hint="Name is pinned left and Status right. Try the three tasks.">
+        <DemoTabs label="Columns" title="people.tsx" code={columnsDemoCode}>
+          <ColumnsDemo />
+        </DemoTabs>
+      </TopDemo>
 
-      <DocsSection title="Column menu">
-        <PictureList items={menuPicture} />
-        <Details summary="Column fields and defaults">
-          <div className="table-scroll table-stack">
-            <table>
-              <thead>
-                <tr>
-                  <th>Setting</th>
-                  <th className="sm:w-2/5">How the user does it</th>
-                  <th>Column field, default</th>
-                </tr>
-              </thead>
-              <tbody>
-                {settings.map(({ name, how, fields, fallback }) => (
-                  <tr key={name}>
-                    <td>{name}</td>
-                    <td>{how}</td>
-                    <td>
-                      {fields.map((field, index) => (
-                        <Fragment key={field}>
-                          {index > 0 ? ", " : null}
-                          <code>{field}</code>
-                        </Fragment>
-                      ))}
-                      . {fallback}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="mt-2">
-            <code>sortable</code> (on) and <code>filterable</code> (off) add{" "}
-            <Link href="/docs/sorting-filtering">sorting and filtering</Link> to the menu. With no
-            setting left, there is no menu. <code>icon</code> adds a decorative icon before the
-            header text; screen readers and CSV headers use the text only.
-          </p>
-        </Details>
-      </DocsSection>
+      <HowToUse
+        steps={[
+          {
+            text: "Give each column an id and a header. The dots in a header then open every setting.",
+          },
+          {
+            text: "Set widths, or turn a setting off, on the column.",
+            code: <CodeBlock title="columns.tsx" code={columnCode} />,
+          },
+        ]}
+      />
 
-      <DocsSection title="Widths">
-        <PictureList columns={2} items={widthPictures} />
-        <p>Widths are fixed; they do not follow content.</p>
-        <CodeBlock title="columns.tsx" code={columnCode} />
+      <DocsSection title="Widths" anchors={["column-menu"]}>
+        <p>
+          Drag the edge of a header, or double-click it to fit the content. Spare room goes to the
+          last column not pinned right.
+        </p>
+        <PictureList items={widthPictures} />
       </DocsSection>
 
       <DocsSection title="Pinning">
-        <PictureList columns={2} items={pinPictures} />
         <p>
-          Start pinned with <code>defaultColumnPinning</code>: <code>left</code> and{" "}
-          <code>right</code> list IDs from left to right.
+          Pin from the menu, or start pinned with <code>defaultColumnPinning</code>.
         </p>
+        <PictureList columns={2} items={pinPictures} />
       </DocsSection>
 
       <DocsSection title="Order">
-        <PictureList columns={2} items={orderPictures} />
         <p>
-          Arrow keys, selection, copy, paste and fill follow the screen order. Undo does not cover
-          column changes, and <code>exportCsv</code> follows the columns you pass to it.
+          Drag a header, or use the Move arrows in the menu. Keys, copy, paste and fill follow the
+          screen order. Moving never pins or unpins.
         </p>
+        <PictureList items={orderPictures} />
       </DocsSection>
 
       <DocsSection title="Hiding">
-        <PictureList columns={2} items={hidePictures} />
         <p>
-          <code>exportCsv</code> leaves hidden columns out when you pass{" "}
-          <code>columnVisibility</code>; add <code>includeHiddenColumns: true</code> to keep them.
+          Hide column is in the menu, and All columns brings one back. Hidden columns are skipped by
+          keys, copy, paste and fill.
         </p>
-        <Details summary="Start hidden, and selections">
-          Use <code>defaultColumnVisibility</code>, such as <code>{"{ email: false }"}</code>; a
-          column that is missing or <code>true</code> is shown. Arrow keys, selection, copy, paste
-          and fill skip hidden columns, and a selected range that covered one shrinks. Going to an
-          error from the error list shows its column again. All columns has a checkbox for every
-          column and a Show all button, so a hidden one comes back without its header.
-        </Details>
+        <PictureList items={hidePictures} />
       </DocsSection>
 
-      <DocsSection title="Wide grids">
-        <PictureList items={widePictures} />
-        <p>
-          Try 10,000 rows by 120 columns in the{" "}
-          <Link href="/playground?columns=120">playground</Link>.
-        </p>
-        <CodeBlock
-          title="wide-grid.tsx"
-          code={`<Grid
-  data={rows}
-  columns={manyColumns}
-  getRowId={(row) => row.id}
-  defaultColumnPinning={{ left: ["name"], right: [] }}
-  columnOverscan={5} // default 3
-  columnVirtualization={false} // default: on from 30 columns
-/>`}
-        />
-        <Details summary="Overscan, keys and screen readers">
-          The grid mounts the columns in view, plus <code>columnOverscan</code> (default 3) on each
-          side. Keyboard, selection, clipboard, fill and undo work on the data, so they reach
-          unmounted columns; moving to one scrolls it into view. Screen readers get{" "}
-          <code>aria-colcount</code> and <code>aria-colindex</code>. With virtualization on, find a
-          cell by <code>data-column-index</code>, not its place in the row.
-        </Details>
-      </DocsSection>
+      <Options
+        head="Column field or prop"
+        rows={[
+          ["width", "Width at the start, in pixels.", "160"],
+          [<code key="n">minWidth, maxWidth</code>, "Limits for resizing.", "60, no limit"],
+          [
+            <code key="n">resizable, pinnable, reorderable, hideable</code>,
+            "Turn one setting off. With none left, the column has no menu.",
+            "On",
+          ],
+          [
+            <code key="n">sortable, filterable</code>,
+            <>
+              Add <Link href="/docs/sorting-filtering">sorting and filtering</Link> to the menu.
+            </>,
+            <>On, off</>,
+          ],
+          ["group", "A name above the header.", "None"],
+          ["icon", "A decorative icon before the header text.", "None"],
+          ["defaultColumnPinning", "Column IDs pinned left and right at the start.", "Nothing"],
+          ["defaultColumnVisibility", "Columns hidden at the start, such as { email: false }.", "All shown"],
+          ["columnVirtualization", "Draw only the columns in view.", "On from 30 columns"],
+          ["columnOverscan", "Columns drawn beside the visible ones.", "3"],
+        ]}
+      />
 
-      <DocsSection title="Keep the layout in your app">
-        <p>
-          Order, widths, pinning and visibility are plain objects and arrays: save them with user
-          settings.
-        </p>
-        <CodeBlock title="members-grid.tsx" code={layoutCode} />
-        <Details summary="When the callbacks fire">
-          <code>onColumnSizingChange</code> is called during a drag, so wait a moment before you
-          send widths to a server. <code>onColumnOrderChange</code> is called once per move, with
-          all column IDs. Columns missing from <code>columnOrder</code> follow in the order of{" "}
-          <code>columns</code>.
-        </Details>
-        <p>
-          Shared rules: <Link href="/docs/controlled-state">Controlled state</Link>.
-        </p>
-      </DocsSection>
+      <GoodToKnow
+        items={[
+          {
+            question: "How do I put one name above several columns?",
+            id: "header-groups",
+            answer: (
+              <>
+                <p>
+                  Columns next to each other with the same <code>group</code> share a name above
+                  their headers. See it on <Link href="/docs/row-selection">Select rows</Link>.
+                </p>
+                <CodeBlock title="columns.tsx" code={groupCode} />
+              </>
+            ),
+          },
+          {
+            question: "How do I save the layout with the user's settings?",
+            id: "keep-the-layout-in-your-app",
+            answer: (
+              <>
+                <p>
+                  Order, widths, pins and visibility are plain objects and arrays. See{" "}
+                  <Link href="/docs/controlled-state">Controlled state</Link>.
+                </p>
+                <CodeBlock title="members-grid.tsx" code={layoutCode} />
+              </>
+            ),
+          },
+          {
+            question: "What happens with very many columns?",
+            id: "wide-grids",
+            answer: (
+              <>
+                <p>
+                  From 30 shown columns, only the columns in view are drawn. Try 10,000 rows by 120
+                  columns in the <Link href="/playground?columns=120">playground</Link>.
+                </p>
+                <PictureList items={widePictures} />
+              </>
+            ),
+          },
+          {
+            question: "Do widths follow the content?",
+            answer:
+              "No. Fit to content sets the width once. If you changed the width before, the first double-click on the edge goes back to it and the next one fits.",
+          },
+          {
+            question: "When do the callbacks fire?",
+            answer: (
+              <>
+                <code>onColumnSizingChange</code> fires during a drag, so wait a moment before you
+                send widths to a server. <code>onColumnOrderChange</code> fires once per move, with
+                all column IDs. Columns missing from <code>columnOrder</code> follow in the order of{" "}
+                <code>columns</code>.
+              </>
+            ),
+          },
+          {
+            question: "What happens to a selection when a column is hidden?",
+            answer:
+              "A selected range that covered it shrinks. Going to an error from the error list shows the column again. One column always stays shown.",
+          },
+          {
+            question: "Does undo or CSV export follow column changes?",
+            answer: (
+              <>
+                Undo does not cover column changes. <code>exportCsv</code> follows the columns you
+                pass; give it <code>columnVisibility</code> to leave hidden ones out, and{" "}
+                <code>includeHiddenColumns: true</code> to keep them.
+              </>
+            ),
+          },
+          {
+            question: "What do screen readers get in a wide grid?",
+            answer: (
+              <>
+                <code>aria-colcount</code> and <code>aria-colindex</code>. Keys, selection, clipboard,
+                fill and undo work on the data, so they reach columns that are not drawn. Find a cell
+                by <code>data-column-index</code>, not by its place in the row.
+              </>
+            ),
+          },
+        ]}
+      />
     </DocsPage>
   );
 }

@@ -12,7 +12,7 @@ test("a pasted block with errors keeps them, lists them and blocks the save", as
   await expect(cell(page, 1, COL.salary)).toHaveClass(/gridly-cell-invalid/);
   await expect(cell(page, 2, COL.salary)).not.toHaveClass(/gridly-cell-invalid/);
   await expect(page.locator(".gridly-error-list-item")).toHaveCount(2);
-  await page.getByRole("button", { name: "Save changes" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(cell(page, 0, COL.salary)).toHaveClass(/gridly-cell-changed/);
   await expect(page.locator(".gridly-error-list-item")).toHaveCount(2);
 });
@@ -28,16 +28,17 @@ test("fixing every error lets the save go through once", async ({ page }) => {
   await input.fill("61000");
   await input.press("Enter");
   await expect(page.locator(".gridly-error-list-item")).toHaveCount(0);
-  await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.getByRole("button", { name: "Discard changes" })).toBeDisabled();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  // With nothing to discard the toolbar leaves the button out.
+  await expect(page.getByRole("button", { name: "Discard" })).toHaveCount(0);
   await expect(cell(page, 0, COL.salary)).toHaveText("$61,000");
 });
 
-test("Discard changes puts the original values back", async ({ page }) => {
+test("Discard puts the original values back", async ({ page }) => {
   await setClipboard(page, "Nobody");
   await cell(page, 0, COL.name).click();
   await page.keyboard.press(mod("v"));
   await expect(cell(page, 0, COL.name)).toHaveText("Nobody");
-  await page.getByRole("button", { name: "Discard changes" }).click();
+  await page.getByRole("button", { name: "Discard" }).click();
   await expect(cell(page, 0, COL.name)).toHaveText("Maya Chen");
 });

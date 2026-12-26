@@ -23,7 +23,11 @@ beforeAll(() => {
 const header = "Name,Email,Role,Team,Location,Status,Score,Salary,Start date,Remote,Phone,Notes";
 const inspector = () => document.querySelector("aside dl")?.textContent;
 const firstRow = () =>
-  Array.from(document.querySelectorAll("tr.gridly-row:has(td)")[0]?.querySelectorAll("td") ?? []);
+  Array.from(
+    document
+      .querySelectorAll("tr.gridly-row:has(td)")[0]
+      ?.querySelectorAll<HTMLElement>("td.gridly-cell") ?? [],
+  );
 const cellAt = (index: number) => firstRow()[index] as HTMLElement;
 
 function importFile(text: string) {
@@ -58,7 +62,7 @@ describe("playground", () => {
     expect(firstRow()).toHaveLength(12);
     for (let index = 0; index < 12; index++) {
       fireEvent.doubleClick(cellAt(index));
-      const control = cellAt(index).querySelector("input, select, button") as HTMLElement;
+      const control = cellAt(index).querySelector("input, select, textarea, button") as HTMLElement;
       expect(control, `column ${index}`).not.toBeNull();
       fireEvent.keyDown(document.activeElement ?? control, { key: "Escape" });
       await waitFor(() => expect(document.querySelector(".gridly-cell-editing")).toBeNull());
@@ -66,13 +70,14 @@ describe("playground", () => {
     // Twelve editors on 10,000 rows take about two seconds alone, more while other test files run.
   }, 20_000);
 
-  it("commits the date and checkbox editors", () => {
+  it("commits the built-in date editor and the checkbox", async () => {
     render(createElement(PlaygroundPage));
     fireEvent.doubleClick(cellAt(8));
-    const date = screen.getByLabelText("Start date editor");
+    const date = screen.getByLabelText("Cell editor") as HTMLInputElement;
+    expect(date.type).toBe("date");
     fireEvent.change(date, { target: { value: "2024-05-06" } });
     fireEvent.keyDown(date, { key: "Enter" });
-    expect(cellAt(8).textContent).toBe("2024-05-06");
+    await waitFor(() => expect(cellAt(8).textContent).toBe("May 6, 2024"));
 
     const checked = () =>
       cellAt(9).querySelector(".gridly-checkbox")?.getAttribute("aria-label") ?? null;
@@ -85,7 +90,7 @@ describe("playground", () => {
   it("offers undo and redo buttons", () => {
     render(createElement(PlaygroundPage));
     const button = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
-    expect(button("Undo").disabled).toBe(true);
+    expect(button("Undo").getAttribute("aria-disabled")).toBe("true");
     fireEvent.mouseDown(cellAt(9));
     fireEvent.keyDown(cellAt(9), { key: " " });
     fireEvent.click(button("Undo"));
@@ -120,7 +125,7 @@ describe("playground", () => {
     expect(inspector()).toContain("name asc");
 
     fireEvent.click(screen.getByRole("button", { name: "Team column options" }));
-    fireEvent.change(screen.getByLabelText("Filter Team"), { target: { value: "Data" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Data" }));
     await waitFor(() => expect(inspector()).toContain("team: Data"));
     expect(cellAt(3).textContent).toBe("Data");
     expect(screen.getByRole("grid").getAttribute("aria-rowcount")).toBe("2501");
@@ -128,13 +133,13 @@ describe("playground", () => {
 
   it("moves a column from its menu and resets the order", () => {
     render(createElement(PlaygroundPage));
-    expect(cellAt(1).textContent).toBe("maya.chen1@example.com");
+    expect(cellAt(1).textContent).toBe("maya.chen1@example.com↗");
     fireEvent.click(screen.getByRole("button", { name: "Email column options" }));
     fireEvent.click(screen.getByRole("button", { name: "Move right" }));
     expect(cellAt(1).textContent).toBe("Designer");
-    expect(cellAt(2).textContent).toBe("maya.chen1@example.com");
+    expect(cellAt(2).textContent).toBe("maya.chen1@example.com↗");
     fireEvent.click(screen.getByRole("button", { name: "Reset table" }));
-    expect(cellAt(1).textContent).toBe("maya.chen1@example.com");
+    expect(cellAt(1).textContent).toBe("maya.chen1@example.com↗");
   });
 
   it("leaves the custom status editor on Escape and commits a chosen status", async () => {
@@ -159,7 +164,7 @@ describe("playground", () => {
     fireEvent.click(
       within(screen.getByRole("radiogroup", { name: "Theme" })).getByLabelText("Custom"),
     );
-    expect(document.querySelector(".gridly-grid")?.className).toContain("demo-grid--custom");
+    expect(document.querySelector(".gridly-frame")?.className).toContain("demo-grid--custom");
   });
 
   it("exports every row as a CSV file", async () => {
@@ -184,6 +189,16 @@ describe("playground", () => {
     );
   });
 
+  it("brings the edits back with Undo after Reset table", async () => {
+    render(createElement(PlaygroundPage));
+    fireEvent.mouseDown(cellAt(9));
+    fireEvent.keyDown(cellAt(9), { key: " " });
+    fireEvent.click(screen.getByRole("button", { name: "Reset table" }));
+    expect(cellAt(9).querySelector('[aria-label="Checked"]')).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(cellAt(9).querySelector('[aria-label="Unchecked"]')).not.toBeNull();
+  });
+
   it("replaces the rows with an imported CSV and can reset them", async () => {
     render(createElement(PlaygroundPage));
     importFile(
@@ -192,14 +207,15 @@ describe("playground", () => {
     await screen.findByText("Imported 1 row.");
     expect(firstRow().map((cell) => cell.textContent)).toEqual([
       "Ada Lane",
-      "ada@example.com",
+      // The address, and the button that opens it.
+      "ada@example.com↗",
       "Writer",
       "Data",
       "Osaka",
       "paused",
       "7",
       "$50,000",
-      "2020-02-29",
+      "Feb 29, 2020",
       "",
       "",
       "",

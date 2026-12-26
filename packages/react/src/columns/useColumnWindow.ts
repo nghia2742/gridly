@@ -64,6 +64,7 @@ export function useColumnWindow({
     estimateSize: (index) => columns[index]?.width ?? DEFAULT_COLUMN_WIDTH,
     getItemKey: (index) => columns[index]?.id ?? index,
     overscan,
+    paddingStart: layout.leadingWidth,
     rangeExtractor,
     // The first render (server and hydration) assumes a typical screen.
     initialRect: { width: INITIAL_VIEWPORT_WIDTH, height: 0 },

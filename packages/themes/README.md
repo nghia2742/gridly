@@ -29,6 +29,8 @@ Change the look with `--gridly-*` variables, on `:root` or on any wrapper:
 
 The [theming guide](https://gridly-beta.vercel.app/docs/theming) lists every variable and class name.
 
+To build a theme by clicking, with a live preview and the CSS to copy, use the [Theme builder](https://gridly-beta.vercel.app/themes).
+
 ## shadcn/ui
 
 In an app that defines the shadcn/ui tokens as complete colors (as in shadcn/ui for Tailwind CSS v4), import both files:

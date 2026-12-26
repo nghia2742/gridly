@@ -9,10 +9,17 @@ const nextConfig: NextConfig = {
     // file at the root of the repository may be missing, so the build carries it.
     GRIDLY_CHANGELOG: readFileSync(join(process.cwd(), "../../CHANGELOG.md"), "utf8"),
   },
-  // The wide grid is a setting of the playground now.
   async redirects() {
+    // Docs pages that were merged into another one. A browser keeps the #anchor over a redirect.
+    const moved = [
+      ["/docs/choice-editors", "/docs/cell-types"],
+      ["/docs/async-validation", "/docs/validation"],
+      ["/docs/form-errors-submit", "/docs/forms"],
+    ].map(([from, to]) => ({ source: from!, destination: to!, permanent: true }));
+    // The wide grid is a setting of the playground now.
     const source = "/playground/wide";
     return [
+      ...moved,
       {
         source,
         has: [{ type: "query", key: "columns" }],

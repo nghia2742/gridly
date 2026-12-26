@@ -26,13 +26,15 @@ export function stubGridLayout(): void {
   });
   HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
     const row = this.closest("tr");
-    if (row?.dataset.index === undefined) {
+    // With rows from a server `data-index` counts the loaded ones, and this every row.
+    const place = row?.dataset.position ?? row?.dataset.index;
+    if (row == null || place === undefined) {
       return this instanceof HTMLTableCellElement
         ? new DOMRect(this.cellIndex * COLUMN, 0, COLUMN, ROW)
         : new DOMRect(0, 0, 800, HEIGHT);
     }
     const scrolled = (this.closest(".gridly-grid") as HTMLElement).scrollTop;
-    const top = ROW + Number(row.dataset.index) * ROW - scrolled;
+    const top = ROW + Number(place) * ROW - scrolled;
     return this instanceof HTMLTableCellElement
       ? new DOMRect(this.cellIndex * COLUMN, top, COLUMN, ROW)
       : new DOMRect(0, top, 800, ROW);

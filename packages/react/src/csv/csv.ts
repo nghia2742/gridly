@@ -1,6 +1,7 @@
 import { parseCsv, serializeCsv } from "@niano/gridly-core";
+import { cellTypeOf } from "../cellTypes/index.js";
+import { defaultCellLabels } from "../cellTypes/messages.js";
 import type { GridColumnMeta, GridColumnVisibilityState } from "../components/types.js";
-import { prepareCellValue } from "../editing/cellValue.js";
 
 /**
  * CSV import/export helpers for the Grid (GRID-020).
@@ -39,8 +40,8 @@ export type CsvParser = (text: string) => unknown;
 export interface CsvImportOptions {
   /**
    * Converts the text of a column's cells, keyed by column id. Overrides the
-   * default conversion. Columns without a parser stay text, except columns
-   * with the `number`, `select` or `checkbox` editor, which convert like pasted text.
+   * default conversion. Other columns convert like pasted text, by their `editor`;
+   * without one the cells stay text.
    */
   parsers?: Record<string, CsvParser>;
   /** First CSV row is a header row: validated against the column count and excluded from data rows. Default false. */
@@ -102,31 +103,25 @@ function convertCell(
       return { ok: false, message: error instanceof Error ? error.message : "Invalid value" };
     }
   }
-  // Same conversion as paste; only these editors change the text.
-  if (column.editor !== "number" && column.editor !== "checkbox" && column.editor !== "select") {
-    return { ok: true, value: text };
-  }
-  const prepared = prepareCellValue(column, undefined, text, "paste");
-  // A rejected value is kept and reported by the form, as with paste.
-  if (!prepared.ok && prepared.reason === "parse") return { ok: false, message: prepared.message };
-  return { ok: true, value: prepared.value };
+  // Same conversion as paste. A value the column rejects is kept and reported by the form.
+  const parse = cellTypeOf(column).parse;
+  return parse?.(text, column, "paste", defaultCellLabels) ?? { ok: true, value: text };
 }
 
 function headerText(column: GridColumnMeta): string {
   return typeof column.header === "string" && column.header.length > 0 ? column.header : column.id;
 }
 
-function cellText(value: unknown): string {
-  if (value === null || value === undefined) return "";
+function cellText(value: unknown, column: GridColumnMeta): string {
   if (value instanceof Date) return Number.isNaN(value.getTime()) ? "" : value.toISOString();
-  if (typeof value === "object") {
+  if (typeof value === "object" && value !== null && column.editor !== "multiselect") {
     try {
       return JSON.stringify(value) ?? "";
     } catch {
       return "";
     }
   }
-  return String(value);
+  return cellTypeOf(column, value).toText(value, column);
 }
 
 /**
@@ -134,8 +129,9 @@ function cellText(value: unknown): string {
  * order, become data rows; the header row (column headers falling back to
  * column ids) is included by default. Pass the source `data` prop to export
  * source data; pass a displayed snapshot to export the currently displayed
- * rows. Cells serialize null/undefined as empty; objects as JSON; everything
- * else as String(value). Valid `Date` values are written as ISO 8601 so they read
+ * rows. Cells serialize null/undefined as empty, a multi-select as its values with commas,
+ * a formatted number with the decimal separator of its `locale`, other objects as JSON and
+ * everything else as String(value). Valid `Date` values are written as ISO 8601 so they read
  * back with `csvParsers.isoDate`. Fields resolve through `accessorKey` falling back to
  * the column id.
  */
@@ -157,7 +153,7 @@ export function exportCsv<TData>(
     matrix.push(
       columns.map((column) => {
         const field = column.accessorKey ?? column.id;
-        return cellText(record[field]);
+        return cellText(record[field], column);
       }),
     );
   }
@@ -169,8 +165,8 @@ export function exportCsv<TData>(
  * and validates every data row against the column count. Returns a preview
  * with all errors (row-indexed, actionable) instead of throwing; `ok` false
  * means no rows are committed. Cells map positionally to columns in
- * declaration order; `parsers` and the `number`, `select` and `checkbox` editors
- * convert their text, other cells stay strings.
+ * declaration order; `parsers` and the `editor` of a column convert its text,
+ * other cells stay strings.
  */
 export function importCsv(
   text: string,

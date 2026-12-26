@@ -42,10 +42,17 @@ function stats(values: number[]): Stats {
 }
 
 async function load(page: Page, query = ""): Promise<number> {
+  const params = new URLSearchParams(query);
+  // Row checkboxes are on by default; off, as in the runs of docs/performance.md.
+  params.set("selectRows", "0");
   const started = Date.now();
-  await page.goto(`/playground${query}`, { waitUntil: "commit" });
+  await page.goto(`/playground?${params}`, { waitUntil: "commit" });
   await page.locator("tbody tr[data-index]").first().waitFor();
   const elapsed = Date.now() - started;
+  // The server's HTML still has them: they go once the page has read the address. Not timed.
+  await expect(page.locator(".gridly-select-box")).toHaveCount(0);
+  // Settings start open beside the table; hidden, the table is as wide as in those runs.
+  await page.getByRole("button", { name: "Hide settings" }).click();
   await page.evaluate(() => {
     window.__longTasks = [];
     new PerformanceObserver((list) => {
@@ -152,7 +159,7 @@ async function measure(
 
 const none = async () => {};
 const summaryText = (text: string) =>
-  `[...document.querySelectorAll('p[role=status]')].some(p => p.textContent === ${JSON.stringify(text)})`;
+  `document.querySelector('.gridly-toolbar-status')?.textContent === ${JSON.stringify(text)}`;
 
 test("benchmark", async ({ page, browser }) => {
   // Initial render.
@@ -200,7 +207,7 @@ test("benchmark", async ({ page, browser }) => {
     return timed(
       p,
       `document.querySelector('th[data-column-id="name"] .gridly-header-sort').click()`,
-      `document.querySelector('tbody tr[data-index="0"] td').innerText !== ${JSON.stringify(before)}`,
+      `document.querySelector('tbody tr[data-index="0"] td.gridly-cell').innerText !== ${JSON.stringify(before)}`,
       "tbody",
     );
   });
@@ -210,7 +217,7 @@ test("benchmark", async ({ page, browser }) => {
     return timed(
       p,
       `document.querySelector('th[data-column-id="salary"] .gridly-header-sort').click()`,
-      `document.querySelectorAll('tbody tr[data-index="0"] td')[${COL.salary}].innerText !== ${JSON.stringify(before)}`,
+      `document.querySelectorAll('tbody tr[data-index="0"] td.gridly-cell')[${COL.salary}].innerText !== ${JSON.stringify(before)}`,
       "tbody",
     );
   });
@@ -245,7 +252,7 @@ test("benchmark", async ({ page, browser }) => {
     return timed(
       p,
       () => input.press("Enter"),
-      `document.querySelectorAll('tbody tr[data-index="3"] td')[${COL.role}].innerText === 'Benchmark'`,
+      `document.querySelectorAll('tbody tr[data-index="3"] td.gridly-cell')[${COL.role}].innerText === 'Benchmark'`,
       "tbody",
     );
   };
@@ -303,7 +310,7 @@ test("benchmark", async ({ page, browser }) => {
       return timed(
         p,
         `document.querySelector('th[data-column-id="name"] .gridly-header-sort').click()`,
-        `document.querySelector('tbody tr[data-index="0"] td').innerText !== ${JSON.stringify(before)}`,
+        `document.querySelector('tbody tr[data-index="0"] td.gridly-cell').innerText !== ${JSON.stringify(before)}`,
         "tbody",
       );
     },

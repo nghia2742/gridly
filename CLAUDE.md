@@ -46,11 +46,15 @@ Every edit goes through `writeEdits` in `packages/react/src/components/GridCore.
 `writeEdits` does not validate; each caller prepares its values first, so a change to validation or conversion has to cover all of them:
 
 - Editor commit: `commitEditor` in `GridCore.tsx`. Custom editors (`renderEditor`) validate in `commitCustomEditor` first; the built-in `EditorCell` validates itself.
-- Cut: `cutSelection` in `packages/react/src/clipboard/clipboard.ts` writes empty strings.
+- Cut: `cutSelection` in `packages/react/src/clipboard/clipboard.ts` writes the empty value of each cell type.
 - Paste: `pasteTsv` in `packages/react/src/clipboard/paste.ts` converts text with `prepareCellValue`.
-- Drag to fill: `fillCells` in `packages/react/src/fill/fillCells.ts` copies values unchanged.
+- Drag to fill: `fillCells` in `packages/react/src/fill/fillCells.ts` copies values unchanged, or counts on when it finds a series.
+- Delete and Backspace: `clearEdits` in `packages/react/src/clipboard/clipboard.ts` writes the same empty values as cut.
+- Replace: `packages/react/src/find/` reads the new text like a paste.
 
-Cut, paste and fill skip read-only columns and keep invalid values; the form reports them as cell errors.
+All but the editor skip locked cells (`isCellEditable`) and keep invalid values; the form reports them as cell errors.
+
+What a cell type stores, shows, reads, copies and compares is one definition in `packages/react/src/cellTypes/`. Put type behavior there instead of branching on `editor`. Rows are added and deleted by the form (`useGridForm.ts`), as transactions with row placements; see `docs/API.md` section 41.
 
 Undo and redo (`stepHistory` in `GridCore.tsx`) use core's `TransactionHistory` and `replayHistory`. They compare the recorded values with the current `data` first, because `reset` or a new `data` array may have replaced the rows, and they do not validate again. See `docs/API.md` section 27.
 
@@ -58,7 +62,7 @@ A column's data field is always `accessorKey ?? id`. Validation precedence is `v
 
 ### Grid state
 
-- Sorting, column filters, column widths, pinned columns, column order, cell selection and active cell all go through `useControllableState` (`packages/react/src/state/`), which gives each a single owner: the consumer's prop when defined, otherwise internal state. Use it for any new controllable state.
+- Sorting, column filters, column widths, pinned columns, column order, cell selection, row selection and active cell all go through `useControllableState` (`packages/react/src/state/`), which gives each a single owner: the consumer's prop when defined, otherwise internal state. Use it for any new controllable state.
 - Sorting, filtering, selection, pinning and column order are fed into TanStack Table V9 as controlled state. Column widths are Gridly's own (`packages/react/src/columns/layout.ts`). Active cell is Gridly's own (`packages/react/src/focus/`). The open editor is local state in `Grid`. Active cell, selection and editing are deliberately independent.
 - TanStack Virtual renders from the final sorted and filtered row model, with spacer rows above and below.
 - TanStack types stay internal; consumers see the `Grid*` types in `packages/react/src/components/types.ts`.

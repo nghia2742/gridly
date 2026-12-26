@@ -8,15 +8,23 @@
 
 [![The Gridly home page: "A React grid you can edit", beside a checklist of its features](https://raw.githubusercontent.com/nghia2742/gridly/main/docs/assets/readme-hero.png)](https://gridly-beta.vercel.app/playground)
 
-[![Gridly demo: type to edit a cell, drag to fill, paste a block with two bad values, fix them from the error list and save every change at once](https://raw.githubusercontent.com/nghia2742/gridly/main/docs/assets/gridly-demo.gif)](https://github.com/nghia2742/gridly/blob/main/docs/assets/gridly-demo.mp4)
+[![Gridly demo: add a row and type in it, drag to fill dates, paste a block with two bad values and fix them from the error list, then save and see one row refused by the server](https://raw.githubusercontent.com/nghia2742/gridly/main/docs/assets/gridly-demo.gif)](https://github.com/nghia2742/gridly/blob/main/docs/assets/gridly-demo.mp4)
 
 **[Watch the full demo](https://github.com/nghia2742/gridly/blob/main/docs/assets/gridly-demo.mp4)** · **[Try it live](https://gridly-beta.vercel.app/playground)** · **[Documentation](https://gridly-beta.vercel.app/docs)** · **[GitHub](https://github.com/nghia2742/gridly)** · **[Changelog](https://gridly-beta.vercel.app/changelog)**
 
 > **Status: 0.x.** Until 1.0, a minor version (0.1 → 0.2) can change the API.
 
+## New in 0.3.0
+
+A menu bar and a right-click menu, rows you can add and delete, six more cell types, find and replace, row selection, totals, pages, rows from a server, and React 18.
+
+[![A Gridly table with its menu bar, two changed cells, one invalid email listed as an error, and the right-click menu open on a cell](https://raw.githubusercontent.com/nghia2742/gridly/main/docs/assets/readme-grid.png)](https://gridly-beta.vercel.app/playground)
+
+Upgrading from 0.2.0? A few defaults changed, such as Tab moving to the next cell. Read [what to check](https://gridly-beta.vercel.app/changelog#v0.3.0).
+
 ## Install
 
-Gridly needs React 19. The stylesheet package is optional; without it the grid works but has almost no styling.
+Gridly needs React 18 or 19. The stylesheet package is optional; without it the grid works but has almost no styling.
 
 ```bash
 npm install @niano/gridly @niano/gridly-themes
@@ -61,11 +69,17 @@ export function MembersGrid() {
 
 ## Features
 
-- **Spreadsheet editing.** Range selection, copy, cut and paste with Excel and Google Sheets, drag to fill, undo and redo.
+- **Spreadsheet editing.** Range selection, copy, cut and paste with Excel and Google Sheets, drag to fill, find and replace, undo and redo.
+- **Menus.** A menu bar above the grid and a right-click menu on every cell; choose the buttons or add your own.
+- **Rows.** Add, insert, duplicate and delete rows, also by pasting past the last one.
 - **Validation.** A function, a Zod schema or async checks per column. Invalid cells are kept and listed.
-- **Bulk-edit forms.** `onSubmit` gets every change at once; `useGridForm` lets you build your own toolbar.
-- **Columns.** Sort, filter, resize, pin, reorder and hide.
-- **Editors.** Text, number, select and checkbox, or your own.
+- **Bulk-edit forms.** `onSubmit` gets every change at once; `useGridForm` lets you build your own toolbar. Save some rows and refuse others, and keep a draft over a page reload.
+- **Rows from a server.** `useGridServerData` loads rows as the user scrolls, while your server sorts and filters.
+- **Columns.** Sort, filter by type, resize, pin, reorder, group and hide, with totals at the bottom.
+- **Row selection.** A checkbox per row and a bar for your own bulk actions.
+- **Pages.** Optional, with one draft and one save for all pages.
+- **Cell types.** Text, long text, number, currency, percent, date, date and time, select, multi-select, checkbox, link and email, or your own.
+- **Your language.** Replace any text with `labels`.
 - **CSV.** `importCsv` and `exportCsv`.
 - **Large data.** Rows are virtualized, and so are columns in wide grids.
 - **Theming without Tailwind.** CSS variables, a light and a dark theme, and a stylesheet for shadcn/ui apps.
@@ -73,9 +87,9 @@ export function MembersGrid() {
 ## Good to know
 
 - ESM only; `require()` does not work.
-- `react` and `react-dom` `^19.0.0` are peer dependencies.
+- `react` and `react-dom` `^18.0.0 || ^19.0.0` are peer dependencies.
 - `zod` (3.25 or 4) is an optional peer: install it only if a column uses a Zod `schema`.
-- Not built in: row grouping, formulas and a date editor. See the [known limitations](https://github.com/nghia2742/gridly#known-limitations) and the [comparison with other grids](https://gridly-beta.vercel.app/docs/compare).
+- Not built in: row grouping, formulas and moving rows by dragging. See the [known limitations](https://github.com/nghia2742/gridly#known-limitations) and the [comparison with other grids](https://gridly-beta.vercel.app/docs/compare).
 
 ## Help
 

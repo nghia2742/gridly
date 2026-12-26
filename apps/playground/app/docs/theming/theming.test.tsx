@@ -13,6 +13,17 @@ beforeAll(() => {
 
 afterEach(cleanup);
 
+describe("theming docs: high contrast", () => {
+  it("shows the CSS of the preset and a passing ratio for every pair", () => {
+    const { container } = render(createElement(ThemingDocsPage));
+    const section = container.querySelector("#high-contrast")!;
+    expect(section.textContent).toContain("--gridly-color-text: #000000;");
+    expect(section.textContent).toContain(".dark .my-grid {");
+    expect(section.querySelectorAll("tbody tr")).toHaveLength(7);
+    expect(section.querySelector('a[href="/themes"]')).not.toBeNull();
+  });
+});
+
 describe("theming docs: light and dark mode", () => {
   it("explains the mode and lets a single grid be forced light or dark", () => {
     const { container } = render(createElement(ThemingDocsPage));

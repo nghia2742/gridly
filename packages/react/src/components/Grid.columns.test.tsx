@@ -75,9 +75,10 @@ describe("column menu", () => {
   it("filters text and numbers, and shows that a column is filtered", async () => {
     render(<Example />);
     expect(screen.queryByLabelText("Filter Score")).toBeNull();
-    fireEvent.change(filterInput("Score"), { target: { value: "2" } });
+    fireEvent.change(filterInput("Score"), { target: { value: "25" } });
     await waitFor(() => expect(screen.queryByText("Gamma")).toBeNull());
-    expect(screen.getByText("Alpha")).not.toBeNull();
+    expect(screen.queryByText("Alpha")).toBeNull();
+    expect(screen.getByText("Beta")).not.toBeNull();
     expect(menuButton("Score").getAttribute("aria-label")).toBe("Score column options, filtered");
     fireEvent.click(screen.getByRole("button", { name: "Clear filter" }));
     expect(screen.getByText("Gamma")).not.toBeNull();

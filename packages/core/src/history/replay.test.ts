@@ -112,4 +112,18 @@ describe("large tables", () => {
     expect(result.rows[1]).toBe(start[1]);
     expect(start[0]?.data).toEqual({ a: 1, b: "x" });
   });
+
+  it("compares with the column's own `equals`", () => {
+    const { history, edit } = setup();
+    edit({ rowId: "r1", columnId: "a", value: ["x", "y"] });
+    // The consumer kept the edit, but as another array.
+    const saved = [{ id: "r1", data: { a: ["x", "y"], b: "x" } }, start[1]!];
+    const lists = [
+      { ...columns[0]!, equals: (a: unknown, b: unknown) => String(a) === String(b) },
+      columns[1]!,
+    ];
+    const undone = replayHistory(history, "undo", saved, lists);
+    if (undone.status !== "applied") throw new Error("unreachable");
+    expect(undone.rows).toEqual(start);
+  });
 });

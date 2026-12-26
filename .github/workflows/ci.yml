@@ -51,6 +51,35 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
 
+  # `@niano/gridly` accepts React 18 too; the other jobs use the React 19 of the lockfile.
+  react-18:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Built with the types of React 19, as the published package is.
+      - run: pnpm --filter "./packages/*" run build
+      - name: Switch to React 18
+        run: |
+          npm pkg set \
+            pnpm.overrides.react=18.3.1 \
+            pnpm.overrides.react-dom=18.3.1 \
+            "pnpm.overrides.@types/react=18.3.33" \
+            "pnpm.overrides.@types/react-dom=18.3.7"
+          pnpm install --no-frozen-lockfile
+          node -e "const { version } = require('./packages/react/node_modules/react/package.json'); if (!version.startsWith('18.')) throw new Error('React ' + version)"
+      - run: pnpm --filter @niano/gridly run typecheck
+      # The declarations an app gets, checked without skipLibCheck.
+      - run: pnpm exec tsc --noEmit --strict --skipLibCheck false --target es2022 --module nodenext --jsx react-jsx packages/react/dist/index.d.ts
+      - run: pnpm exec vitest run packages
+
   build:
     runs-on: ubuntu-latest
     steps:

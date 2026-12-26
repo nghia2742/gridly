@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Fragment, type ReactNode } from "react";
+import { DemoVideo } from "@/components/home/demo-video";
 import {
   formatReleaseDate,
   parseChangelog,
@@ -18,6 +19,15 @@ export const metadata: Metadata = {
 
 const linkClass =
   "rounded-sm font-medium text-(--link) underline underline-offset-[3px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+
+/** The demo video of a release, by version. The files are in public/changelog/. */
+const releaseVideos: Record<string, { src: string; duration: string }> = {
+  "0.3.0": { src: "/changelog/gridly-0.3.0", duration: "2:50" },
+  "0.2.0": { src: "/changelog/gridly-0.2.0", duration: "3:36" },
+};
+
+/** The version that the Unreleased section becomes. Its video shows there until it has its own. */
+const nextVersion = "0.3.0";
 
 /** Links in the file are relative to the repository, not to the site. */
 function resolveHref(href: string): string {
@@ -93,7 +103,8 @@ function Group({ release, group }: { release: ChangelogRelease; group: Changelog
   );
 }
 
-function Release({ release }: { release: ChangelogRelease }) {
+function Release({ release, version }: { release: ChangelogRelease; version: string }) {
+  const video = releaseVideos[version];
   return (
     <section
       id={release.id}
@@ -124,6 +135,11 @@ function Release({ release }: { release: ChangelogRelease }) {
         ) : null}
       </div>
       <div className="flex max-w-[68ch] min-w-0 flex-col gap-8 leading-[1.65] text-muted-foreground [&_h3]:text-foreground">
+        {video ? (
+          <div className="overflow-hidden rounded-xl ring-1 ring-border">
+            <DemoVideo {...video} label={`Gridly ${version} demo`} />
+          </div>
+        ) : null}
         <Blocks blocks={release.intro} />
         {release.groups.map((group) => (
           <Group key={group.title} release={release} group={group} />
@@ -136,9 +152,10 @@ function Release({ release }: { release: ChangelogRelease }) {
 export default function ChangelogPage() {
   // next.config.ts puts the text of CHANGELOG.md in the build.
   const releases = parseChangelog(process.env.GRIDLY_CHANGELOG ?? "");
+  const upcoming = releases.some((release) => release.version === nextVersion) ? "" : nextVersion;
   return (
-    <div className="cell-backdrop bg-card px-4 pt-[calc(var(--header-height)+2rem)] pb-8 sm:px-8 sm:pt-[calc(var(--header-height)+3.5rem)]">
-      <article className="cell-backdrop-content mx-auto max-w-[1000px]">
+    <div className="px-4 pt-[calc(var(--header-height)+2rem)] pb-8 sm:px-8 sm:pt-[calc(var(--header-height)+3.5rem)]">
+      <article className="page-sheet mx-auto max-w-[1064px]">
         <header className="flex flex-col gap-3 pb-10 sm:pb-12">
           <h1 className="text-[clamp(2.25rem,4vw,3rem)] leading-none font-bold tracking-[-0.04em]">
             Changelog
@@ -149,7 +166,7 @@ export default function ChangelogPage() {
           </p>
         </header>
         {releases.map((release) => (
-          <Release key={release.id} release={release} />
+          <Release key={release.id} release={release} version={release.version ?? upcoming} />
         ))}
       </article>
     </div>

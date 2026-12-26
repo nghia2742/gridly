@@ -2,49 +2,78 @@
 import { createElement } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { KeyTryout } from "@/components/docs/key-tryout";
+import { shortcuts } from "@/components/docs/shortcuts";
+import KeyboardDocsPage from "./page.js";
 
-const says = () => screen.getByRole("status").textContent;
+/** The line under the demo that holds the grid with this name. */
+const says = (grid: string) =>
+  screen.getByRole("grid", { name: grid }).closest("[data-ui]")!.querySelector(":scope > p")!
+    .textContent;
+
+const press = (init: { key: string; ctrlKey?: boolean; shiftKey?: boolean }) =>
+  fireEvent.keyDown(document.activeElement ?? document.body, init);
+
+const firstCell = (grid: string) =>
+  screen
+    .getByRole("grid", { name: grid })
+    .querySelector<HTMLElement>("tbody td[role='gridcell']:not(.gridly-select-cell)")!;
 
 describe("trying a key", () => {
   beforeEach(() => {
     vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(400);
-    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(800);
-    render(createElement(KeyTryout));
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1200);
+    render(createElement(KeyboardDocsPage));
   });
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
   });
 
-  const press = (init: { key: string; ctrlKey?: boolean; shiftKey?: boolean }) =>
-    fireEvent.keyDown(document.activeElement ?? document.body, init);
-
-  it("names the shortcut that was pressed", () => {
-    expect(says()).toContain("Try a key");
-    screen.getByRole("gridcell", { name: "Maya Chen" }).focus();
+  it("names the shortcut under the grid and ticks it off in the list", () => {
+    const grid = "People to move around in";
+    expect(says(grid)).toContain("Keys you press show up here");
+    firstCell(grid).focus();
     press({ key: "ArrowDown" });
-    expect(says()).toContain("Move one cell");
-    press({ key: "ArrowDown", shiftKey: true });
-    expect(says()).toContain("Select a range");
+    expect(says(grid)).toContain("Move one cell");
+    press({ key: "ArrowDown", ctrlKey: true });
+    expect(says(grid)).toContain("Go to the edge");
+    press({ key: "End" });
+    expect(says(grid)).toContain("First or last column");
+    press({ key: "a", ctrlKey: true });
+    expect(says(grid)).toContain("Select all cells");
+    const tried = document.querySelectorAll("li[data-tried]");
+    expect(tried).toHaveLength(4);
+    expect(tried[0]!.textContent).toContain(shortcuts.move[0]!.action);
+  });
+
+  it("only names keys that do something in that table", () => {
+    const grid = "People to move around in";
+    firstCell(grid).focus();
+    // This table is read-only.
     press({ key: "z", ctrlKey: true });
-    expect(says()).toContain("Undo");
+    press({ key: "F2" });
+    expect(says(grid)).toContain("Keys you press show up here");
   });
 
   it("tells an open editor from a cell", () => {
-    screen.getByRole("gridcell", { name: "Maya Chen" }).focus();
+    const grid = "Tasks to edit";
+    firstCell(grid).focus();
+    press({ key: "ArrowRight" });
     press({ key: "F2" });
-    expect(says()).toContain("Edit the cell");
+    expect(says(grid)).toContain("Edit the cell");
     fireEvent.keyDown(screen.getByLabelText("Cell editor"), { key: "Escape" });
-    expect(says()).toContain("Close without saving");
-    press({ key: "Escape" });
-    expect(says()).toContain("Clear the selection");
+    expect(says(grid)).toContain("Close without saving");
   });
 
   it("tells the sort button from the menu button", () => {
-    fireEvent.keyDown(screen.getByRole("button", { name: "Name" }), { key: "Enter" });
-    expect(says()).toContain("Change sorting");
-    fireEvent.keyDown(screen.getByRole("button", { name: "Name column options" }), { key: "Enter" });
-    expect(says()).toContain("Open the column menu");
+    const grid = screen.getByRole("grid", { name: "Members to sort and filter" });
+    const button = (name: string) =>
+      [...grid.querySelectorAll("button")].find(
+        (entry) => (entry.getAttribute("aria-label") ?? entry.textContent) === name,
+      )!;
+    fireEvent.keyDown(button("Name"), { key: "Enter" });
+    expect(says("Members to sort and filter")).toContain("Change sorting");
+    fireEvent.keyDown(button("Name column options"), { key: "Enter" });
+    expect(says("Members to sort and filter")).toContain("Open the column menu");
   });
 });

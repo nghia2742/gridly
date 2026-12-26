@@ -1,17 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CodeBlock } from "@/components/docs/code-block";
-import { Details } from "@/components/docs/details";
-import { DemoCaption, DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
-import { Keys } from "@/components/keys";
+import { DemoTabs } from "@/components/docs/demo-tabs";
+import { DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
+import { GoodToKnow, HowToUse, Options, TopDemo } from "@/components/docs/frame";
 import { GridSketch, type GridSketchProps, type SketchCell } from "@/components/docs/grid-sketch";
 import { PictureList } from "@/components/docs/picture-list";
 import { DirectoryGridDemo } from "@/components/demos/directory-grid";
+import { namedDirectoryCode } from "@/components/demos/demo-code";
+import { Keys } from "@/components/keys";
 
 export const metadata: Metadata = {
-  title: "Touch and accessibility",
+  title: "Accessibility",
   description:
-    "Name a Gridly grid for screen readers, use it by touch, and type into it with an input method.",
+    "Name a grid for screen readers, use it by touch, and type into it with an input method.",
 };
 
 const nameCode = `// A name only screen readers get:
@@ -22,12 +24,15 @@ const nameCode = `// A name only screen readers get:
 <Grid {...props} aria-labelledby="members-title" />`;
 
 const nameTeam: GridSketchProps["columns"] = [{ label: "Name" }, { label: "Team" }];
+
 const active = (text: string): SketchCell => ({ text, mark: ["active", "selected"] });
+
 const people = [
   ["Ada", "Data"],
   ["Bo", "Ops"],
   ["Cy", "Web"],
 ];
+
 /** The three rows with one cell replaced. */
 const withCell = (row: number, column: number, cell: SketchCell): SketchCell[][] =>
   people.map((cells, at) =>
@@ -43,32 +48,6 @@ function Marked({ attribute, ...sketch }: GridSketchProps & { attribute: string 
     </div>
   );
 }
-
-const namePicture = [
-  {
-    title: "Heading names it",
-    caption: "Or use aria-label for a name only screen readers get.",
-    wide: true,
-    art: (
-      <div className="flex items-stretch gap-2">
-        {/* The line from the heading to the grid it names. */}
-        <svg
-          width="20"
-          height="104"
-          viewBox="0 0 20 104"
-          fill="none"
-          className="mt-2.5 stroke-primary"
-        >
-          <path d="M20 1H2v80h16M13 76l5 5-5 5" strokeWidth="2" />
-        </svg>
-        <div className="flex flex-col gap-2">
-          <strong className="text-base leading-6">Team members</strong>
-          <GridSketch columns={nameTeam} rows={people} />
-        </div>
-      </div>
-    ),
-  },
-];
 
 const readerPictures = [
   {
@@ -209,101 +188,118 @@ const composeSteps = [
 
 export default function AccessibilityDocsPage() {
   return (
-    <DocsPage
-      title="Touch and accessibility"
-      lead="The grid works with a keyboard, a screen reader and a finger. You add its name."
-    >
-      <DocsSection title="Try it">
-        <DemoCaption>
-          Tap a cell, then tap it again to edit. Or press <Keys>Tab</Keys> and use the arrow keys.
-        </DemoCaption>
-        <DirectoryGridDemo />
-      </DocsSection>
+    <DocsPage title="Accessibility" lead="The grid works with a keyboard, a screen reader and a finger. You add its name.">
+      <TopDemo
+        hint={
+          <>
+            Tap a cell, then tap it again to edit. Or press <Keys>Tab</Keys> and use the arrow keys.
+          </>
+        }
+      >
+        <DemoTabs label="Member directory" title="directory.tsx" code={namedDirectoryCode}>
+          <DirectoryGridDemo />
+        </DemoTabs>
+      </TopDemo>
 
-      <DocsSection title="Name the grid">
-        <p>
-          <strong>Name every grid</strong>, so screen readers can tell grids apart. Gridly adds no
-          default name, and <code>aria-labelledby</code> wins over <code>aria-label</code>.
-        </p>
-        <PictureList items={namePicture} />
-        <CodeBlock title="named-grid.tsx" code={nameCode} />
-      </DocsSection>
+      <HowToUse
+        steps={[
+          {
+            text: (
+              <>
+                <strong>Name every grid</strong> with <code>aria-label</code> or{" "}
+                <code>aria-labelledby</code>. Gridly adds no default name.
+              </>
+            ),
+            code: <CodeBlock title="named-grid.tsx" code={nameCode} />,
+          },
+        ]}
+      />
 
-      <DocsSection title="What screen readers get">
+      <DocsSection title="What screen readers get" anchors={["name-the-grid"]}>
         <p>
-          A <code>grid</code> with real row positions and counts, even for rows not in the page.
+          A <code>grid</code> with real row positions and counts. Changed and invalid cells differ by
+          shape, not only color.
         </p>
         <PictureList items={readerPictures} />
-        <p>
-          Changed and invalid cells differ by shape, not only color. Default colors stay readable in{" "}
-          <Link href="/docs/theming#light-and-dark-mode">light and dark mode</Link>.
-        </p>
-        <p>
-          In your own <Link href="/docs/custom-cells">cells and editors</Link>, labels and focus are
-          up to you.
-        </p>
-        <Details summary="Everything that is announced">
-          <DocsTable
-            head={["Part", "What they get"]}
-            rows={[
-              [
-                "Table",
-                <>
-                  A <code>grid</code> with the full row count, virtualized columns counted too.
-                </>,
-              ],
-              ["Row", "Its real position, although only visible rows are in the page."],
-              ["Selected cell", <code key="selected">aria-selected</code>],
-              ["Sorted header", <code key="sort">aria-sort</code>],
-              [
-                "Invalid cell",
-                <>
-                  <code>aria-invalid</code>, and its message while the cell is active.
-                </>,
-              ],
-              ["Cell being checked on a server", <code key="busy">aria-busy</code>],
-              ["Error counts and clipboard problems", "An announcement."],
-              ["Error list entry", "A button that moves focus to its cell."],
-              [
-                <Keys key="tab">Tab</Keys>,
-                <>
-                  One tab stop among the cells. See <Link href="/docs/keyboard">all keys</Link>.
-                </>,
-              ],
-            ]}
-          />
-        </Details>
       </DocsSection>
 
       <DocsSection title="Touch">
-        <PictureList items={touchPictures} />
         <p>
-          With the stylesheet, touch screens get rows at least 44 px high and easier handles. To
-          change a range, press and hold again.
-        </p>
-        <p>
+          With the stylesheet, touch screens get rows at least 44 px high.{" "}
           <strong>Headers cannot be dragged by touch:</strong> move columns from the{" "}
           <Link href="/docs/columns#order">column menu</Link>.
         </p>
+        <PictureList items={touchPictures} />
       </DocsSection>
 
       <DocsSection title="Input methods">
-        <PictureList ordered items={composeSteps} />
         <p>
-          <Keys>Escape</Keys> cancels only the composition.
+          Telex, Japanese and Chinese input work. <Keys>Escape</Keys> cancels only the composition.
         </p>
+        <PictureList ordered items={composeSteps} />
       </DocsSection>
 
       <DocsSection title="What is not tested">
         <p>
           Touch and composition are tested with Chromium&apos;s emulation, not with real phones,
-          tablets, on-screen keyboards or input methods.
-        </p>
-        <p>
-          No screen reader is part of the automated tests. If something fails on your device, please
-          open an issue with the device, system and browser.
+          tablets or input methods. No screen reader is part of the automated tests. Please open an
+          issue with your device, system and browser if something fails.
         </p>
       </DocsSection>
+
+      <Options
+        rows={[
+          ["aria-label", "A name only screen readers get.", "None"],
+          ["aria-labelledby", "The ID of an element that names the grid. Wins over aria-label.", "None"],
+        ]}
+      />
+
+      <GoodToKnow
+        items={[
+          {
+            question: "What exactly is announced?",
+            answer: (
+              <DocsTable
+                head={["Part", "What they get"]}
+                rows={[
+                  ["Table", <><code>grid</code> with the full row and column counts.</>],
+                  ["Row", "Its real position, although only visible rows are in the page."],
+                  ["Selected cell", <code key="selected">aria-selected</code>],
+                  ["Sorted header", <code key="sort">aria-sort</code>],
+                  ["Invalid cell", <><code>aria-invalid</code>, and its message while the cell is active.</>],
+                  ["Cell being checked on a server", <code key="busy">aria-busy</code>],
+                  ["Error counts and clipboard problems", "An announcement."],
+                  ["Error list entry", "A button that moves focus to its cell."],
+                  [
+                    <Keys key="tab">Tab</Keys>,
+                    <>
+                      One tab stop among the cells. See <Link href="/docs/keyboard">all keys</Link>.
+                    </>,
+                  ],
+                ]}
+              />
+            ),
+          },
+          {
+            question: "Who handles my own cells and editors?",
+            answer: (
+              <>
+                In your <Link href="/docs/custom-cells">cells and editors</Link>, labels and focus are
+                up to you.
+              </>
+            ),
+          },
+          {
+            question: "Are the colors readable?",
+            answer: (
+              <>
+                Default colors stay readable in{" "}
+                <Link href="/docs/theming#light-and-dark-mode">light and dark mode</Link>.
+              </>
+            ),
+          },
+        ]}
+      />
     </DocsPage>
   );
 }

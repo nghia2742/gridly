@@ -55,11 +55,14 @@ export function useTouchCells<A>(
   latest.current = options;
   const selecting = useRef(false);
   const cancel = useRef<(() => void) | null>(null);
+  /** Whether the last press on a cell was by finger: its context menu stays the browser's. */
+  const byTouch = useRef(false);
   const lastTap = useRef<Tap<A> | null>(null);
   /** When the last tap asked for the editor; null when none is waiting for its click. */
   const request = useRef<number | null>(null);
 
   const start = (event: PointerEvent<HTMLElement>, address: A) => {
+    byTouch.current = event.pointerType === "touch";
     if (event.pointerType !== "touch" || !event.isPrimary) return;
     const elements = getElements();
     const view = event.currentTarget.ownerDocument.defaultView;
@@ -155,6 +158,8 @@ export function useTouchCells<A>(
   /** True while a long press is selecting, so the context menu stays closed. */
   const isSelecting = () => selecting.current;
 
+  const lastWasTouch = () => byTouch.current;
+
   useEffect(() => () => cancel.current?.(), cancelOn);
 
   // Must exist before the finger lands: the browser decides at touchstart whether
@@ -170,5 +175,5 @@ export function useTouchCells<A>(
     return () => container.removeEventListener("touchmove", stopPan);
   }, []);
 
-  return { start, takeEditRequest, isSelecting };
+  return { start, takeEditRequest, isSelecting, lastWasTouch };
 }

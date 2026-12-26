@@ -124,6 +124,48 @@ describe("the StackBlitz project", () => {
     expect(code).not.toContain("editable: false");
   });
 
+  it("uses rows, find, row selection, totals and the newer cell types from 0.3.0", () => {
+    const change = { selectRows: true, totals: true, pages: true, find: false };
+    const code = (version: string) => app(change, version) + columns(change, version);
+    const added = [
+      "createRow: createPerson",
+      "toolbar",
+      "selectableRows",
+      "find={false}",
+      "defaultPagination={{ pageIndex: 0, pageSize: 50 }}",
+      'editor: "date"',
+      'editor: "email"',
+      'summary: "average"',
+      'style: "currency"',
+    ];
+    for (const text of added) {
+      expect(code("0.3.0")).toContain(text);
+      expect(code("0.2.0")).not.toContain(text);
+    }
+    // Row selection is on by default, so the reader did not change it.
+    expect(stackblitzNote({ ...defaultSettings, ...change }, "0.2.0")).toBe(
+      "Totals and pages need Gridly 0.3.0.",
+    );
+    expect(stackblitzNote({ ...defaultSettings, ...change }, "0.3.0")).toBeNull();
+  });
+
+  it.each([
+    [{ totals: true }, "Totals need Gridly 0.3.0."],
+    [{ pages: true }, "Pages need Gridly 0.3.0."],
+    [{ totals: true, pages: true }, "Totals and pages need Gridly 0.3.0."],
+  ])("says what %o needs, in the right number", (change, note) => {
+    expect(stackblitzNote({ ...defaultSettings, ...change }, "0.2.0")).toBe(note);
+  });
+
+  it("selects rows by default, in the code for the versions that can", () => {
+    expect(setupCode(defaultSettings)["App.tsx"]).toContain("selectableRows");
+    expect(setupCode({ ...defaultSettings, selectRows: false })["App.tsx"]).not.toContain(
+      "selectableRows",
+    );
+    expect(app({}, "0.2.0")).not.toContain("selectableRows");
+    expect(stackblitzNote(defaultSettings, "0.2.0")).toBeNull();
+  });
+
   it("adds number columns up to the chosen count", () => {
     expect(app({ columns: 120 })).toContain("createPeople(10000, 120)");
     expect(columns({ columns: 120 })).toContain("Array.from({ length: 108 }, (_, index)");
@@ -159,6 +201,11 @@ const others: Omit<PlaygroundSettings, "inspector" | "code"> = {
   resizable: false,
   reorderable: false,
   hideable: false,
+  rowActions: false,
+  find: false,
+  selectRows: false,
+  totals: true,
+  pages: true,
   rowHeight: 44,
   overscan: 20,
   columnVirtualization: "on",
@@ -181,7 +228,7 @@ describe("the code shown on the page", () => {
   });
 
   it("is what StackBlitz opens, once that version is published", () => {
-    const files = project({}, "0.2.0");
+    const files = project({}, "0.3.0");
     for (const [name, code] of Object.entries(setupCode(defaultSettings))) {
       expect(files[`src/${name}`]).toBe(code);
     }
@@ -196,6 +243,7 @@ describe("the code shown on the page", () => {
       { editable: false, filterable: false },
       { columns: 300, hideable: false },
       { failRate: 20, serverErrors: false },
+      { selectRows: true, totals: true, columns: 30 },
     ];
     // The files exist only in memory, in the playground, so its packages resolve.
     const files = new Map<string, string>();
