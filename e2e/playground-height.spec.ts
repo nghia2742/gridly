@@ -53,6 +53,8 @@ test("a later resize does not close the settings", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/playground?rows=100");
   const settings = page.locator("details").filter({ hasText: "Settings" });
+  // The server's page is open too. The rows of the address say that the page has settled.
+  await expect(page.getByRole("grid", { name: "People" })).toHaveAttribute("aria-rowcount", "101");
   await expect(settings).toHaveAttribute("open");
   await page.setViewportSize({ width: 1366, height: 720 });
   await expect(settings).toHaveAttribute("open");
