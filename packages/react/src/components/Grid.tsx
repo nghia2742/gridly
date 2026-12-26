@@ -16,7 +16,10 @@ import { GridCore } from "./GridCore.js";
 
 type CoreProps<TData> = Parameters<typeof GridCore<TData & object>>[0];
 
-type SharedProps<TData> = Omit<CoreProps<TData>, "data" | "getRowId" | "onDataChange" | "form"> & {
+type SharedProps<TData> = Omit<
+  CoreProps<TData>,
+  "data" | "getRowId" | "onDataChange" | "form" | "parentProps"
+> & {
   data: TData[];
   /** Required: selection, undo and a form's changes follow rows by these IDs. */
   getRowId: (row: TData, index: number) => string;
@@ -89,7 +92,7 @@ export function Grid<TData extends object>(props: GridProps<TData>): ReactNode {
     return <GridCore<TData> {...(props as CoreProps<TData>)} />;
   }
   if (props.columns.some((column) => isEditableColumn(column))) {
-    return <FormGrid {...props} />;
+    return <FormGrid {...props} parentProps={props} />;
   }
   const {
     onSubmit,
@@ -124,8 +127,9 @@ function FormGrid<TData extends object>({
   renderActions,
   form: _form,
   onDataChange: _onDataChange,
+  parentProps,
   ...view
-}: SharedProps<TData> & FormModeProps<TData>): ReactNode {
+}: SharedProps<TData> & FormModeProps<TData> & { parentProps: object }): ReactNode {
   void [_form, _onDataChange];
   const { form, takeRows } = useFormEngine<TData>({
     initialData: data,
@@ -156,6 +160,7 @@ function FormGrid<TData extends object>({
         {...(form.gridProps as unknown as CoreProps<TData>)}
         {...(view as unknown as Omit<CoreProps<TData>, "data" | "columns" | "getRowId">)}
         toolbar={view.toolbar ?? (actions && renderActions === undefined)}
+        parentProps={parentProps}
       />
       {actions && renderActions === undefined ? <GridErrorList form={form} /> : null}
     </LabelsContext.Provider>

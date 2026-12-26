@@ -16,6 +16,8 @@ export interface CellShape<TData> {
   dataVersion: number;
   columnIds: readonly string[];
   byId: ReadonlyMap<string, GridColumnDef<TData>>;
+  /** Whether a column has its own `cell` renderer. */
+  hasRenderer: boolean;
   layout: readonly ColumnLayout[];
   pinnedWidth: { left: number; right: number };
   /** Whether cells say which column they are in. */
@@ -81,11 +83,18 @@ export interface CellProps<TData> {
   isTabStop: boolean;
   hasFillHandle: boolean;
   editing: EditingCell<TData> | null;
+  /**
+   * For a custom `cell` only, else null: new when the consumer rendered, as the renderer may
+   * read state of its own.
+   */
+  consumer: object | null;
 }
 
 export interface RowProps<TData> {
   shape: RowShape<TData>;
   api: ApiRef<TData>;
+  /** As in `CellProps`; null without any custom `cell`. */
+  consumer: object | null;
   measure: (node: HTMLTableRowElement | null) => void;
   row: TData;
   rowId: string;

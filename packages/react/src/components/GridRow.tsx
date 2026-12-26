@@ -6,6 +6,7 @@ import type { RowProps } from "./rowTypes.js";
 function Row<TData>({
   shape,
   api,
+  consumer,
   measure,
   row,
   rowId,
@@ -58,6 +59,7 @@ function Row<TData>({
             key={`cell-${columnId}`}
             shape={shape.cells}
             api={api}
+            consumer={shape.cells.byId.get(columnId)?.cell ? consumer : null}
             row={row}
             rowId={rowId}
             rowIndex={rowIndex}

@@ -1,12 +1,15 @@
 // @vitest-environment jsdom
 
-// Guards the memoised rows: only rows whose own facts change render again.
+// Guards the memoised rows: only rows whose own facts change render again, and custom cells also
+// when the consumer renders.
 
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { createElement } from "react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cellTypeOf } from "../cellTypes/index.js";
 import { EditGrid } from "../testing/editGrid.js";
 import { ROW, stubGridLayout } from "../testing/gridLayout.js";
+import { Grid } from "./Grid.js";
 import type { GridColumnDef } from "./types.js";
 
 type Item = { id: string; name: string; note: string };
@@ -102,11 +105,48 @@ describe("memoised rows", () => {
     expect(cell(1, 0).textContent).toBe("Name 1!");
   });
 
-  it("renders nothing again when only the parent does", () => {
+  it("renders only the custom cells again when the parent does", () => {
     const view = render(createElement(EditGrid<Item>, { data, columns, getRowId }));
-    taken();
+    const mounted = taken().length;
+    const builtIn = vi.spyOn(cellTypeOf(columns[1]!), "format");
     view.rerender(createElement(EditGrid<Item>, { data, columns, getRowId }));
-    expect(taken()).toEqual([]);
+    expect(taken().length).toBe(mounted);
+    expect(builtIn).not.toHaveBeenCalled();
+    builtIn.mockRestore();
+  });
+
+  it("runs a custom cell that reads the parent's state again, in a grid that owns its form", async () => {
+    const onSubmit = () => {};
+    let suffix = "";
+    const reading: GridColumnDef<Item>[] = [
+      {
+        id: "name",
+        header: "Name",
+        editable: true,
+        cell: ({ value, rowId }) => {
+          renders.set(rowId, (renders.get(rowId) ?? 0) + 1);
+          return `${String(value)}${suffix}`;
+        },
+      },
+      { id: "note", header: "Note", editable: true },
+    ];
+    const grid = () =>
+      createElement(Grid<Item>, { data, columns: reading, getRowId, onSubmit, height: 400 });
+    const view = render(grid());
+    click(3, 1);
+    fireEvent.doubleClick(cell(3, 1));
+    taken();
+    const input = document.querySelector<HTMLInputElement>(".gridly-editor-input")!;
+    fireEvent.input(input, { target: { value: "Changed" } });
+    await act(async () => {
+      fireEvent.keyDown(input, { key: "Enter" });
+      fireEvent.submit(input.closest("form")!);
+    });
+    // The form's own state is not the parent's: only the edited row renders.
+    expect(taken()).toEqual(["i3"]);
+    suffix = " (new)";
+    view.rerender(grid());
+    expect(cell(1, 0).textContent).toBe("Name 1 (new)");
   });
 
   it("shows rows of another data array that were changed in place", async () => {

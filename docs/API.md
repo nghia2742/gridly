@@ -558,7 +558,6 @@ Public types exported from `@niano/gridly`:
 - Returned nodes render inside Gridly's `<td class="gridly-cell ...">`, so selection/focus handlers, `gridly-cell-active`/`gridly-cell-selected` modifiers, and keyboard handling stay on the `<td>`. The renderer must not return `<td>`/`<tr>` elements.
 - `row` is typed as `TData` when columns are typed `GridColumnDef<TData>[]`; `column` carries stable metadata so it remains compatible with untyped `GridColumnDef[]` annotations.
 - Changing focus/selection re-renders the affected cells with updated `isActive`/`isSelected` flags.
-- A cell renders again when something it is given changes: its row object, `isActive`, `isSelected`, its column or the `columns` array, or a `data` array that no edit of the grid made. Rendering the parent of the grid again is not enough. A renderer that reads other state has to get new `columns` when that state changes (for example `useMemo(..., [state])`), or read it through React context.
 
 ### Editor context and lifecycle
 

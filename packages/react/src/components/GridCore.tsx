@@ -269,67 +269,7 @@ function focusJump(event: React.KeyboardEvent): FocusJump | undefined {
  * re-maps the same stable row IDs to new visual positions without identity
  * changes. Row keys are stable row IDs.
  */
-export function GridCore<TData>({
-  data,
-  columns,
-  getRowId,
-  className,
-  overscan = DEFAULT_OVERSCAN,
-  columnVirtualization,
-  columnOverscan = DEFAULT_COLUMN_OVERSCAN,
-  rowHeight = DEFAULT_ROW_HEIGHT,
-  height = DEFAULT_HEIGHT,
-  onDataChange: onDataChangeProp,
-  activeCell: activeCellProp,
-  defaultActiveCell,
-  onActiveCellChange,
-  cellSelection: cellSelectionProp,
-  defaultCellSelection,
-  onCellSelectionChange,
-  sorting: sortingProp,
-  defaultSorting,
-  onSortingChange,
-  columnFilters: columnFiltersProp,
-  defaultColumnFilters,
-  onColumnFiltersChange,
-  columnSizing: columnSizingProp,
-  defaultColumnSizing,
-  onColumnSizingChange,
-  columnPinning: columnPinningProp,
-  defaultColumnPinning,
-  onColumnPinningChange,
-  columnOrder: columnOrderProp,
-  defaultColumnOrder,
-  onColumnOrderChange,
-  columnVisibility: columnVisibilityProp,
-  defaultColumnVisibility,
-  onColumnVisibilityChange,
-  pagination: paginationProp,
-  defaultPagination,
-  onPaginationChange,
-  pageSizeOptions = DEFAULT_PAGE_SIZES,
-  renderPagination,
-  find: findEnabled = true,
-  rowSelection: rowSelectionProp,
-  defaultRowSelection,
-  onRowSelectionChange,
-  renderSelectionActions,
-  selectableRows = rowSelectionProp !== undefined ||
-    defaultRowSelection !== undefined ||
-    onRowSelectionChange !== undefined ||
-    renderSelectionActions !== undefined,
-  loading,
-  emptyState,
-  manualSorting = false,
-  manualFiltering = false,
-  server: serverBinding,
-  form,
-  rowMenu,
-  toolbar = false,
-  labels: labelOverrides,
-  "aria-label": ariaLabel,
-  "aria-labelledby": ariaLabelledBy,
-}: {
+export function GridCore<TData>(props: {
   data: TData[];
   columns: GridColumnDef<TData>[];
   getRowId?: (row: TData, index: number) => string;
@@ -461,7 +401,73 @@ export function GridCore<TData>({
   "aria-label"?: string;
   /** ID of the element that names the grid. Wins over `aria-label`. */
   "aria-labelledby"?: string;
+  /**
+   * The props of a `Grid` that runs the form itself. Without it, this component's own props say
+   * when the parent rendered, which is when custom `cell` renderers run again.
+   */
+  parentProps?: object;
 }): ReactNode {
+  const {
+    data,
+    columns,
+    getRowId,
+    className,
+    overscan = DEFAULT_OVERSCAN,
+    columnVirtualization,
+    columnOverscan = DEFAULT_COLUMN_OVERSCAN,
+    rowHeight = DEFAULT_ROW_HEIGHT,
+    height = DEFAULT_HEIGHT,
+    onDataChange: onDataChangeProp,
+    activeCell: activeCellProp,
+    defaultActiveCell,
+    onActiveCellChange,
+    cellSelection: cellSelectionProp,
+    defaultCellSelection,
+    onCellSelectionChange,
+    sorting: sortingProp,
+    defaultSorting,
+    onSortingChange,
+    columnFilters: columnFiltersProp,
+    defaultColumnFilters,
+    onColumnFiltersChange,
+    columnSizing: columnSizingProp,
+    defaultColumnSizing,
+    onColumnSizingChange,
+    columnPinning: columnPinningProp,
+    defaultColumnPinning,
+    onColumnPinningChange,
+    columnOrder: columnOrderProp,
+    defaultColumnOrder,
+    onColumnOrderChange,
+    columnVisibility: columnVisibilityProp,
+    defaultColumnVisibility,
+    onColumnVisibilityChange,
+    pagination: paginationProp,
+    defaultPagination,
+    onPaginationChange,
+    pageSizeOptions = DEFAULT_PAGE_SIZES,
+    renderPagination,
+    find: findEnabled = true,
+    rowSelection: rowSelectionProp,
+    defaultRowSelection,
+    onRowSelectionChange,
+    renderSelectionActions,
+    selectableRows = rowSelectionProp !== undefined ||
+      defaultRowSelection !== undefined ||
+      onRowSelectionChange !== undefined ||
+      renderSelectionActions !== undefined,
+    loading,
+    emptyState,
+    manualSorting = false,
+    manualFiltering = false,
+    server: serverBinding,
+    form,
+    rowMenu,
+    toolbar = false,
+    labels: labelOverrides,
+    "aria-label": ariaLabel,
+    "aria-labelledby": ariaLabelledBy,
+  } = props;
   const formState = readFormBinding(form);
   const server = readServerBinding(serverBinding);
   const labels = useMemo(() => mergeLabels(labelOverrides), [labelOverrides]);
@@ -3088,6 +3094,7 @@ export function GridCore<TData>({
       dataVersion: version.count,
       columnIds,
       byId: new Map(columns.map((column) => [column.id, column])),
+      hasRenderer: columns.some((column) => column.cell !== undefined),
       layout: layout.columns,
       pinnedWidth: layout.pinnedWidth,
       indexed,
@@ -3106,6 +3113,8 @@ export function GridCore<TData>({
     (): RowShape<TData> => ({ cells: cellShape, slots }),
     [cellShape, slotKey],
   );
+  /** New only when the consumer rendered, not for this component's own state. */
+  const consumer = props.parentProps ?? props;
   const rowApi = useRef<RowApi<TData>>(null as unknown as RowApi<TData>);
   rowApi.current = {
     readValue,
@@ -3541,6 +3550,7 @@ export function GridCore<TData>({
                     ariaRowIndex={headerRowCount + pageStart + virtualItem.index + 1}
                     place={pageStart + virtualItem.index + 1}
                     shape={rowShape}
+                    consumer={rowShape.cells.hasRenderer ? consumer : null}
                     api={rowApi}
                     measure={rowScroller.measure}
                   />
