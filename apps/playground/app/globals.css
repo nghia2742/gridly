@@ -239,52 +239,93 @@ body {
   border: 0;
 }
 
-/* Home background: loose grid cells, sparse behind the content and dense at the sides. */
-body:has(.home-page) {
-  background-image: url("/home-cells.svg");
-  background-position: top center;
-  /* The cells are drawn in blue; keep only their lightness, so they read as greys of the page. */
-  background-blend-mode: luminosity;
-}
-
-.dark body:has(.home-page) {
-  background-image: url("/home-cells-dark.svg");
-}
-
 /*
- * Docs and changelog: faint cells in the top corners of the page, fading downwards. They show above
- * the text and beside it; the text itself keeps a flat background.
+ * Every page stands on the same loose grid cells, faint, down its whole length. They are pictures,
+ * not masked layers: a mask as tall as the longest page made scrolling slow in WebKit. The theme
+ * builder, a short page, masks its own in the accent of the theme being made.
  */
-.cell-backdrop {
+:root {
+  --page-cells: 0.13;
+}
+
+.dark {
+  --page-cells: 0.15;
+}
+
+body {
+  background-image: url("/page-cells-light.svg");
+  background-position: top center;
+}
+
+.dark body {
+  background-image: url("/page-cells-dark.svg");
+}
+
+.theme-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  mask: url("/page-cells.svg") top center / 1920px 1440px repeat;
+  opacity: var(--page-cells);
+  pointer-events: none;
+}
+
+body:has(.theme-page) {
+  background-image: none;
+}
+
+.theme-page {
   position: relative;
   isolation: isolate;
 }
 
-.cell-backdrop::before,
-.cell-backdrop::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  z-index: -1;
-  width: min(100%, 1056px);
-  height: 480px;
-  background: linear-gradient(var(--primary) 20%, transparent);
-  mask: url("/corner-cells.svg") top right / 1056px 480px no-repeat;
-  opacity: 0.1;
-  pointer-events: none;
+.theme-backdrop {
+  background: var(--accent-light);
+  transition: background-color 500ms ease;
 }
 
-/* The same corner, mirrored. */
-.cell-backdrop::after {
-  right: auto;
-  left: 0;
-  transform: scaleX(-1);
+.dark .theme-backdrop {
+  background: var(--accent-dark);
 }
 
-.cell-backdrop-content {
+@media (prefers-reduced-motion: reduce) {
+  .theme-backdrop {
+    transition: none;
+  }
+}
+
+/*
+ * Pages of text (docs, changelog): the text is on a sheet of paper over the cells. The docs outline
+ * gets a sheet of its own.
+ */
+.page-sheet {
+  border-radius: 16px;
   background: var(--card);
-  box-shadow: 0 0 0 24px var(--card);
+  padding: 24px 16px 32px;
+}
+
+/* In the docs the sheet reaches into the gutters, so the text keeps its width. */
+.docs-sheet {
+  margin-inline: -8px;
+}
+
+@media (min-width: 1024px) {
+  .page-sheet {
+    padding: 36px 32px 40px;
+  }
+
+  .docs-sheet {
+    margin-inline: -32px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .docs-outline > * {
+    margin-right: -32px;
+    border-radius: 12px;
+    background: var(--card);
+    padding: 16px;
+  }
 }
 
 /* The version card above the docs menu, in the panel colour of the footer. */
@@ -296,17 +337,6 @@ body:has(.home-page) {
 
 .version-card.cell-corner::before {
   mask-size: 704px auto;
-}
-
-/* The playground has the home page's loose cells too. */
-body:has(.playground-page) {
-  background-image: url("/home-cells.svg");
-  background-position: top center;
-  background-blend-mode: luminosity;
-}
-
-.dark body:has(.playground-page) {
-  background-image: url("/home-cells-dark.svg");
 }
 
 /* Cells in the top right corner of a home section, tinted by the section. */
