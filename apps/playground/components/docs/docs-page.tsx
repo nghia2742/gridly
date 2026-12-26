@@ -35,14 +35,20 @@ export function DocsSection({
   title,
   children,
   id,
+  anchors = [],
 }: {
   title: string;
   children: ReactNode;
   /** Defaults to an anchor made from the title. */
   id?: string;
+  /** Older anchors that still lead here. */
+  anchors?: string[];
 }) {
   return (
     <section id={id ?? slug(title)} className="mt-12 flex flex-col gap-3">
+      {anchors.map((anchor) => (
+        <span key={anchor} id={anchor} />
+      ))}
       <h2 className="text-2xl leading-tight font-semibold tracking-[-0.02em]">{title}</h2>
       {children}
     </section>
