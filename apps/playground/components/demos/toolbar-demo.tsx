@@ -10,7 +10,7 @@ const WIDTHS = [
   { name: "Full", width: undefined },
   { name: "820 px", width: 820 },
   { name: "600 px", width: 600 },
-  { name: "Phone", width: 360 },
+  { name: "Phone", width: 340 },
 ];
 
 /** The grid's own bar at several widths, with one button and one menu item of the app. */
