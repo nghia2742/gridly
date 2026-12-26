@@ -13,6 +13,8 @@ export interface FormBindingState {
    * created with; undefined for a row the form does not know.
    */
   originalValue: (rowId: string, columnId: string) => unknown;
+  /** Whether the row is in the original data: not added, and maybe deleted. */
+  hasOriginal: (rowId: string) => boolean;
   /** Whether the cell differs from the original data. */
   isChanged: (rowId: string, columnId: string) => boolean;
   /** The cell's error message, or undefined when it has none. */
@@ -39,7 +41,10 @@ export interface FormRows {
   identify: (rows: { row: unknown; created: unknown }[]) => IdentifiedRows<unknown>;
   /** Tells the form about rows the grid added in an edit of its own. */
   added: (rows: NewRow<unknown>[]) => void;
-  insert: (at: { before: string } | { after: string }, count: number) => GridRowsOutcome;
+  insert: (
+    at: { before: string } | { after: string } | undefined,
+    count: number,
+  ) => GridRowsOutcome;
   duplicate: (rowIds: readonly string[]) => GridRowsOutcome;
   remove: (rowIds: readonly string[]) => GridRowsOutcome;
 }

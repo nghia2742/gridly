@@ -1567,6 +1567,17 @@ button.gridly-header-pin:hover {
   font-size: 0.75rem;
 }
 
+.gridly-load-failure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  color: var(--gridly-color-error);
+  font-family: var(--gridly-font-family);
+  font-size: var(--gridly-font-size);
+}
+
 .gridly-spacer {
   border: 0;
 }

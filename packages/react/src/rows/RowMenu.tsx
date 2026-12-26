@@ -9,6 +9,8 @@ export interface RowMenuProps {
   at: { x: number; y: number };
   /** Number of rows the actions are for. */
   count: number;
+  /** New rows have no other place than the end, as with rows from a server. */
+  addsAtEnd?: boolean;
   onInsert: (side: "above" | "below") => void;
   onDuplicate: () => void;
   onDelete: () => void;
@@ -20,12 +22,13 @@ export interface RowMenuProps {
 export function RowMenu({
   at,
   count,
+  addsAtEnd = false,
   onInsert,
   onDuplicate,
   onDelete,
   onClose,
 }: RowMenuProps): ReactNode {
-  const labels = useLabels().rows;
+  const { rows: labels, server: serverLabels } = useLabels();
   const menuRef = useRef<HTMLDivElement>(null);
   const latest = useRef(onClose);
   latest.current = onClose;
@@ -121,8 +124,14 @@ export function RowMenu({
         if (next instanceof Node && !event.currentTarget.contains(next)) onClose(false);
       }}
     >
-      {item(labels.insertAbove(count), () => onInsert("above"))}
-      {item(labels.insertBelow(count), () => onInsert("below"))}
+      {addsAtEnd ? (
+        item(serverLabels.addAtEnd(count), () => onInsert("below"))
+      ) : (
+        <>
+          {item(labels.insertAbove(count), () => onInsert("above"))}
+          {item(labels.insertBelow(count), () => onInsert("below"))}
+        </>
+      )}
       {item(labels.duplicate(count), onDuplicate)}
       {item(labels.delete(count), onDelete)}
     </div>

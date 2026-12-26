@@ -13,19 +13,29 @@ export interface FilterChoice {
  * The values a column's checklist offers: the options of a select in their order, both states
  * of a checkbox, and any other value found in the data, sorted. "Empty" comes last, when some
  * cell is empty.
+ *
+ * With `partial` rows are not all there is, as when a server filters them. Then only values the
+ * column itself names are offered, and "Empty" always.
  */
 export function filterChoices(
   column: GridColumnMeta,
   rows: readonly unknown[],
   labels: GridLabels,
+  partial = false,
 ): FilterChoice[] {
   const field = column.accessorKey ?? column.id;
-  const options =
-    column.editor === "select" || column.editor === "multiselect"
+  const listed = column.filterChoices !== undefined;
+  const cellOf = (row: unknown) => (row as Record<string, unknown> | null | undefined)?.[field];
+  const isBoolean =
+    column.editor === "checkbox" ||
+    (partial && rows.some((row) => typeof cellOf(row) === "boolean"));
+  const options = listed
+    ? normalizeOptions(column.filterChoices)
+    : column.editor === "select" || column.editor === "multiselect"
       ? normalizeOptions(column.options)
       : [];
   const known: FilterChoice[] =
-    column.editor === "checkbox"
+    isBoolean && !listed
       ? [
           { value: true, label: labels.grid.checked },
           { value: false, label: labels.grid.unchecked },
@@ -33,7 +43,7 @@ export function filterChoices(
       : options.filter((option) => option.value !== "");
   const seen = new Set<unknown>(known.map((choice) => choice.value));
   const found: FilterChoice[] = [];
-  let hasEmpty = false;
+  let hasEmpty = partial;
   const add = (value: unknown) => {
     if (seen.has(value)) return;
     seen.add(value);
@@ -44,8 +54,10 @@ export function filterChoices(
     }
   };
   for (const row of rows) {
-    const cell = (row as Record<string, unknown> | null | undefined)?.[field];
+    if (partial) break;
+    const cell = cellOf(row);
     if (isEmptyCell(cell)) hasEmpty = true;
+    else if (listed) continue;
     else if (Array.isArray(cell)) cell.forEach(add);
     else add(cell);
   }

@@ -153,6 +153,7 @@ describe("built packages", () => {
         "importCsv",
         "csvParsers",
         "useGridForm",
+        "useGridServerData",
       ].sort(),
     );
   });
