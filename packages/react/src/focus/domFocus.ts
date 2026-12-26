@@ -40,10 +40,16 @@ export function isFocusTarget(element: HTMLElement): boolean {
   );
 }
 
+/** Height a sticky header or totals row covers; 0 when it scrolls along. */
+export function stickyHeight(element: HTMLElement | null): number {
+  const sticky = element !== null && getComputedStyle(element).position === "sticky";
+  return sticky ? element.getBoundingClientRect().height : 0;
+}
+
 /**
  * Scrolls only the grid's own container, by the smallest amount that shows the
  * whole cell. A sticky header covers the top of the container, so the visible
- * area starts below it. The page itself never scrolls. Distances round up,
+ * area starts below it, and it ends above a sticky totals row. The page itself never scrolls. Distances round up,
  * because browsers may drop the fraction and leave the cell partly clipped.
  */
 export function scrollCellIntoView(
@@ -53,15 +59,14 @@ export function scrollCellIntoView(
   pinnedWidth: { left: number; right: number } = { left: 0, right: 0 },
   /** Height of a bar above the header that also stays in view. */
   barHeight = 0,
+  footer: HTMLElement | null = null,
 ): void {
   const containerRect = container.getBoundingClientRect();
   const cellRect = cell.getBoundingClientRect();
-  const headerIsSticky = header !== null && getComputedStyle(header).position === "sticky";
-  const headerHeight = headerIsSticky ? header.getBoundingClientRect().height : 0;
 
   const viewTop = containerRect.top + container.clientTop;
-  const top = viewTop + barHeight + headerHeight;
-  const bottom = viewTop + container.clientHeight;
+  const top = viewTop + barHeight + stickyHeight(header);
+  const bottom = viewTop + container.clientHeight - stickyHeight(footer);
   if (cellRect.top < top) {
     container.scrollTop -= Math.ceil(top - cellRect.top);
   } else if (cellRect.bottom > bottom) {

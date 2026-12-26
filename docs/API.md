@@ -322,6 +322,23 @@ Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exp
 | `gridly-column-menu-header` | Name and place of the column, or back and "Show all" above the list of columns |
 | `gridly-column-menu-columns` | Scrollable list of columns in the column menu |
 | `gridly-column-menu-check` | One column's row in that list: a checkbox drawn as an eye |
+| `gridly-header-group` | Header cell with the name of a group of columns |
+| `gridly-header-group-blank` | Header cell above a column without a group |
+| `gridly-header-group-label` | The text of a group name |
+| `gridly-row-selected` | Row selected with its checkbox |
+| `gridly-select-header` | Header cell of the checkbox column |
+| `gridly-select-cell` | Checkbox cell of a row |
+| `gridly-select-box` | The checkbox itself |
+| `gridly-selection-bar` | Bar above the grid with the actions for the selected rows |
+| `gridly-selection-count` | Number of selected rows in that bar |
+| `gridly-summary` | Totals row at the bottom |
+| `gridly-summary-cell` | One cell of the totals row |
+| `gridly-summary-content` | Name and value of a total |
+| `gridly-summary-kind` | Name of a total, such as "Sum" |
+| `gridly-summary-value` | Value of a total |
+| `gridly-skeleton-cell` | Placeholder cell while data loads |
+| `gridly-skeleton` | The bar in a placeholder cell |
+| `gridly-empty-state-content` | Wrapper of `emptyState` |
 | `gridly-row-menu` | The menu with the actions for rows, opened by a right-click on a cell |
 | `gridly-column-filter` | The filter of a column in its menu |
 | `gridly-column-filter-condition` | The condition of the filter, with its clear button |
@@ -798,7 +815,7 @@ This is what an install from npm contains. Each package sets `publishConfig.acce
 - **Module format: ESM only.** `exports` has an `import` condition and no `require`, so a CommonJS `require("@niano/gridly")` fails; use `import`, or a bundler. Declarations are `.d.ts` files next to the JavaScript, listed under the `types` condition (first, so TypeScript finds it). They resolve under `moduleResolution` `Bundler` (the playground) and `NodeNext` (`tests/package-contract.test.ts`); `Node16` and the legacy `node10` are not tested.
 - **Only the entry points are importable.** `exports` blocks deep imports such as `@niano/gridly/dist/...`. `@niano/gridly`'s runtime API is `Grid`, `GridErrorList`, `useGridForm`, `exportCsv`, `importCsv` and `csvParsers`, plus types; a test keeps it that way. `@niano/gridly-core` is the engine `@niano/gridly` builds on; use it directly only for headless data, selection and history logic.
 - **CSS entry point:** `import "@niano/gridly-themes/styles.css"` once in the app, as in section 2. It is a plain stylesheet, so any bundler that handles CSS imports works. It is the only side effect: `@niano/gridly` and `@niano/gridly-core` are marked `"sideEffects": false` and tree-shake, and `@niano/gridly-themes` marks only `**/*.css`.
-- **React is a peer.** `@niano/gridly` needs `react` and `react-dom` `^19.0.0` from the app and bundles neither (the build only compiles TypeScript, so no copy of React can end up in `dist/`). `react-dom` is a peer because `@tanstack/react-virtual` requires it. Everything else the package imports (`@niano/gridly-core`, TanStack Table and Virtual, React Hook Form) is a regular dependency, and a test checks that every package imported from `dist/` is declared.
+- **React is a peer.** `@niano/gridly` needs `react` and `react-dom` `^18.0.0 || ^19.0.0` from the app and bundles neither (the build only compiles TypeScript, so no copy of React can end up in `dist/`). `react-dom` is a peer because `@tanstack/react-virtual` requires it. Everything else the package imports (`@niano/gridly-core`, TanStack Table and Virtual, React Hook Form) is a regular dependency, and a test checks that every package imported from `dist/` is declared.
 - **Zod is an optional peer** (`zod` `^3.25.0 || ^4`, `peerDependenciesMeta.zod.optional`). `@niano/gridly` has no runtime or type import of Zod: `GridColumnDef.schema` takes anything with the `safeParse` shape (`GridColumnSchema`). An app that only uses `validate` functions or the editor defaults installs no Zod; an app that passes a Zod schema installs `zod` itself, so there is one Zod copy and no version mismatch. (Breaking install change: before this, `zod` came with the package.) The range includes Zod 3.25+ because only `safeParse` is called; a Zod 3.25.76 schema was checked to type-check against `GridColumnSchema` (strict, `exactOptionalPropertyTypes`) and to return the expected `issues[0].message`. Default messages for built-in checks follow Zod 4's wording. Tests check the peer metadata and that `dist` never imports `zod`.
 
 ## 38. Installing outside the monorepo, SSR and import constraints (GRID-029)

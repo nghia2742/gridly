@@ -53,7 +53,7 @@ Gridly is young (0.x) and lacks features a mature suite has; read [Known limitat
 
 ## Quick start
 
-Gridly needs React 19. Install it with the optional stylesheet:
+Gridly needs React 18 or 19. Install it with the optional stylesheet:
 
 ```bash
 npm install @niano/gridly @niano/gridly-themes
@@ -136,7 +136,7 @@ The packages are ESM only, and `react` and `react-dom` are peer dependencies. Gr
 
 | What              | Supported                                                                                                                                                                        |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| React             | 19 (`react` and `react-dom` `^19.0.0`, as peer dependencies)                                                                                                                     |
+| React             | 18 or 19 (`react` and `react-dom` `^18.0.0 \|\| ^19.0.0`, as peer dependencies)                                                                                                  |
 | Modules           | ESM only; `require()` does not work. TypeScript resolves the types with `moduleResolution` `Bundler` or `NodeNext`                                                               |
 | Server rendering  | Renders on the server and hydrates; interaction starts after hydration ([`docs/API.md` §38](docs/API.md#38-installing-outside-the-monorepo-ssr-and-import-constraints-grid-029)) |
 | Browsers          | Current evergreen browsers. The end-to-end tests run in Chromium, Firefox and WebKit; see [Known limitations](#known-limitations) for what they skip                             |

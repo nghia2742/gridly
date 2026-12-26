@@ -66,6 +66,8 @@ export interface ColumnMenuProps {
     onChange: (value: number) => void;
     /** Absent while the column has its own width. */
     onReset?: (() => void) | undefined;
+    /** Makes the column as wide as its content. */
+    onFit?: () => void;
   };
 }
 
@@ -209,6 +211,7 @@ export function ColumnMenu({
   width,
 }: ColumnMenuProps) {
   const labels = useLabels().menu;
+  const { fitToContent } = useLabels().view;
   const panelRef = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<"settings" | "columns">("settings");
   const backRef = useRef<HTMLButtonElement>(null);
@@ -411,6 +414,12 @@ export function ColumnMenu({
                     <Icon name="plus" />
                   </Item>
                 </Section>
+              ) : null}
+              {width?.onFit ? (
+                <Item onClick={choose(width.onFit)}>
+                  <Icon name="width" />
+                  {fitToContent}
+                </Item>
               ) : null}
             </div>
           ) : null}

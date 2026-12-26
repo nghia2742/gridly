@@ -16,7 +16,7 @@
 
 ## Install
 
-Gridly needs React 19. The stylesheet package is optional; without it the grid works but has almost no styling.
+Gridly needs React 18 or 19. The stylesheet package is optional; without it the grid works but has almost no styling.
 
 ```bash
 npm install @niano/gridly @niano/gridly-themes
@@ -73,7 +73,7 @@ export function MembersGrid() {
 ## Good to know
 
 - ESM only; `require()` does not work.
-- `react` and `react-dom` `^19.0.0` are peer dependencies.
+- `react` and `react-dom` `^18.0.0 || ^19.0.0` are peer dependencies.
 - `zod` (3.25 or 4) is an optional peer: install it only if a column uses a Zod `schema`.
 - Not built in: row grouping, formulas and a date editor. See the [known limitations](https://github.com/nghia2742/gridly#known-limitations) and the [comparison with other grids](https://gridly-beta.vercel.app/docs/compare).
 

@@ -19,8 +19,11 @@ export type {
   GridColumnVisibilityState,
   GridEditorContext,
   GridEditorRenderer,
+  GridRowSelectionContext,
+  GridRowSelectionState,
   GridSort,
   GridSortingState,
+  GridSummaryKind,
 } from "./components/types.js";
 export type {
   GridFilterChoiceValue,

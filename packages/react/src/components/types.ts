@@ -74,6 +74,20 @@ export interface GridColumnPinningState {
  */
 export type GridColumnVisibilityState = Record<string, boolean>;
 
+/** IDs of the selected rows. */
+export type GridRowSelectionState = string[];
+
+/** What `renderSelectionActions` receives. */
+export interface GridRowSelectionContext {
+  /** Selected rows that exist, also those a filter hides, in the order of `data`. */
+  rowIds: string[];
+  /** Deselects every row, for example after deleting them. */
+  clear: () => void;
+}
+
+/** Built-in totals. `count` counts filled cells; the others only use numbers. */
+export type GridSummaryKind = "sum" | "average" | "min" | "max" | "count";
+
 /** Ordered list of selection range operations. */
 export type GridCellSelectionState = GridCellSelectionRange[];
 
@@ -123,6 +137,13 @@ export interface GridColumnMeta {
   header?: ReactNode;
   /** Decorative icon before the header text; hidden from screen readers. */
   icon?: ReactNode;
+  /** Name above the header. Adjacent columns with the same group share it. */
+  group?: string;
+  /**
+   * What the totals row shows for this column: a built-in total, or a function of the rows the
+   * filters leave, in display order. The row appears as soon as one shown column has a summary.
+   */
+  summary?: GridSummaryKind | ((rows: never) => ReactNode);
   /**
    * Cells in this column can be edited (double-click opens the editor). Default false.
    * A function decides per row: cells it returns `false` for are locked, and paste, cut,
@@ -267,6 +288,7 @@ export type GridEditorRenderer<TData = unknown> = (context: GridEditorContext<TD
 export interface GridColumnDef<TData = unknown> extends GridColumnMeta {
   editable?: boolean | ((row: TData) => boolean);
   validate?: (value: unknown, row: TData) => string | null;
+  summary?: GridSummaryKind | ((rows: TData[]) => ReactNode);
   /** Optional custom cell content renderer; defaults to rendering the raw value. */
   cell?: GridCellRenderer<TData>;
   /** Optional custom editor renderer; takes precedence over the built-in editor. */
