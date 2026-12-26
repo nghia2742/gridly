@@ -189,7 +189,6 @@ for (const [name, act, text] of [
 }
 
 test("a second error in a row is marked in its cell too", async ({ page }) => {
-  test.fail(true, "BUG-017 in docs/qa/findings.md");
   await openRows(page);
   await page.getByRole("button", { name: "Add row" }).click();
   await expect(rowsOf(page, "Items")).toHaveCount(4);

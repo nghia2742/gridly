@@ -75,9 +75,15 @@ function Row<TData>({
   );
 }
 
-const sameList = (a: readonly unknown[] | null, b: readonly unknown[] | null) =>
-  a === b ||
-  (a !== null && b !== null && a.length === b.length && a.every((value, at) => value === b[at]));
+/** By position: the list of errors has holes, which `every` would skip. */
+function sameList(a: readonly unknown[] | null, b: readonly unknown[] | null): boolean {
+  if (a === b) return true;
+  if (a === null || b === null || a.length !== b.length) return false;
+  for (let at = 0; at < a.length; at += 1) {
+    if (!Object.is(a[at], b[at])) return false;
+  }
+  return true;
+}
 
 /** Every prop is compared by identity, except the lists, which are compared by content. */
 function same<TData>(before: RowProps<TData>, after: RowProps<TData>): boolean {
