@@ -24,6 +24,7 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 
 - **Only rows and cells that change render again.**
 - **Large tables sort, filter and edit much faster.** Gridly has its own row model and its own virtualization, and no longer depends on `@tanstack/react-table` or `@tanstack/react-virtual`. The public API is the same.
+- **About 13 kB (gzip) smaller.** `@niano/gridly` no longer depends on `react-hook-form`; the cell editor behaves as before.
 
 ## [0.3.0] - 2026-12-27
 
