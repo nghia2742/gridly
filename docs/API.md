@@ -136,6 +136,7 @@ Immutable update operations in `@niano/gridly-core` return a discriminated resul
 - The returned `Transaction` is one history unit: `changes: CellChange[]` where each change carries `{ address, previous, next }`. `invertTransaction(transaction)` swaps previous/next, and inserted and deleted rows; `applyTransaction(rows, transaction, columns)` replays changes forward immutably and rejects atomically on any invalid change. One inverted transaction therefore reverses an entire multi-cell batch with a single undo.
 - Determinism: batch results depend only on (rows, edits, columns); error order follows edit order; `Transaction.id` is caller-supplied and optional.
 - **Rows:** `applyEdits(rows, { cells, insert, remove }, columns)` applies cell edits, new rows and deleted rows as one operation, all or nothing. `insert` is `{ rows, at? }`, where `at` is `{ before: rowId }` or `{ after: rowId }` and defaults to the end. It rejects with one `reason`: those of `applyBatch`, or `duplicate-row` when a new row has an ID that is taken. The transaction then also has `insertedRows` and `deletedRows`, lists of `RowPlacement` (`{ rowId, data, index, previousId, nextId }`). Undo puts a deleted row back next to the neighbours it had, and falls back to its old index when both are gone.
+- **Plain rows:** for large tables, `applyDataEdits(rows, { cells, insert, remove }, columns)` and `applyDataTransaction(rows, transaction, columns)` do the same on the consumer's own array. `rows` is a `RowLookup`: `{ data, idAt(index), indexOf(id, hint?) }`. They return `{ status: "applied", data, transaction, touched, ids }`, where an edit of cells has the positions of the edited rows in `touched`, and added or deleted rows give the `ids` of the new array. Cell edits copy the array once and only the edited rows. `createRowDiff(columns)` is `diffRows` for one row at a time.
 
 ## 11. Undo/redo history contract (GRID-007)
 
@@ -147,6 +148,7 @@ Immutable update operations in `@niano/gridly-core` return a discriminated resul
 - `canUndo()` / `canRedo()` report availability; `undoDepth()` / `redoDepth()` expose stack depths.
 - `new TransactionHistory({ limit })` keeps at most `limit` undo steps (default unlimited). `peek(direction)` reads and `discard(direction)` drops the next `"undo"` or `"redo"` entry.
 - `replayHistory(history, direction, rows, columns)` is the step to use on consumer-owned data: it compares each entry with the current rows first. See section 27 for the rules.
+- `replayData(history, direction, rows, columns)` is the same step on a `RowLookup`, with the result of `applyDataTransaction`. `move(direction)` moves the next entry to the other side for a caller that applies it itself.
 - `renameRows(ids, rename)` gives rows new IDs in every entry, for example when a server replaced temporary ones. `ids` maps old to new, and `rename(data, rowId)` writes the ID into a row the history holds.
 - One multi-cell transaction undoes as one action: a single `undo` reverses every cell of a batch paste.
 

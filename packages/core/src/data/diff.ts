@@ -17,25 +17,38 @@ export function diffRows<TData>(
   columns: readonly GridColumn[],
 ): CellChange[] {
   const baseById = new Map(base.map((row) => [row.id, row.data]));
+  const diff = createRowDiff(columns);
+  const changes: CellChange[] = [];
+  for (const row of current) {
+    if (!baseById.has(row.id)) continue;
+    for (const change of diff(row.id, baseById.get(row.id), row.data)) changes.push(change);
+  }
+  return changes;
+}
+
+const SAME: CellChange[] = [];
+
+/** `diffRows` for one row at a time, for a caller that matches the rows itself. */
+export function createRowDiff(
+  columns: readonly GridColumn[],
+): (rowId: string, before: unknown, after: unknown) => CellChange[] {
   const fields = columns.map((column) => ({
     id: column.id,
     field: column.accessorKey ?? column.id,
     equals: column.equals ?? Object.is,
   }));
-  const changes: CellChange[] = [];
-  for (const row of current) {
-    if (!baseById.has(row.id)) continue;
-    const before = baseById.get(row.id);
-    if (Object.is(before, row.data)) continue;
+  return (rowId, before, after) => {
+    if (Object.is(before, after)) return SAME;
     const previousRecord = before as Record<string, unknown> | null | undefined;
-    const nextRecord = row.data as Record<string, unknown> | null | undefined;
+    const nextRecord = after as Record<string, unknown> | null | undefined;
+    const changes: CellChange[] = [];
     for (const { id, field, equals } of fields) {
       const previous = previousRecord?.[field];
       const next = nextRecord?.[field];
       if (!equals(previous, next)) {
-        changes.push({ address: { rowId: row.id, columnId: id }, previous, next });
+        changes.push({ address: { rowId, columnId: id }, previous, next });
       }
     }
-  }
-  return changes;
+    return changes;
+  };
 }

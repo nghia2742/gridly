@@ -1,4 +1,5 @@
-import type { RowPlacement, Transaction } from "../data/transaction.js";
+import { applyDataTransaction, type DataResult, type RowLookup } from "../data/dataEdits.js";
+import { invertTransaction, type RowPlacement, type Transaction } from "../data/transaction.js";
 import type { GridColumn } from "../types/column.js";
 import type { GridRow } from "../types/row.js";
 import type { HistoryStep, TransactionHistory } from "./history.js";
@@ -34,15 +35,16 @@ function sameData(a: unknown, b: unknown): boolean {
  * Rows are inserted and deleted together or not at all, so rows of which only
  * some are there have been changed by somebody else: a conflict.
  */
-function compare<TData>(
+function compare(
   transaction: Transaction,
   direction: HistoryDirection,
-  rowsById: Map<string, GridRow<TData>>,
+  /** The row with the ID, if there is one; `hint` is where it may be. */
+  rowOf: (rowId: string, hint?: number) => { data: unknown } | undefined,
   columns: Map<string, GridColumn>,
 ): "ready" | "done" | "conflict" {
   let cellsReady = false;
   for (const { address, previous, next } of transaction.changes) {
-    const row = rowsById.get(address.rowId);
+    const row = rowOf(address.rowId);
     const column = columns.get(address.columnId);
     if (row === undefined || column === undefined) return "conflict";
     const equals = column.equals ?? Object.is;
@@ -61,7 +63,8 @@ function compare<TData>(
   let ready = 0;
   let done = 0;
   const check = (expected: RowPlacement | undefined, target: RowPlacement | undefined) => {
-    const current = rowsById.get((expected ?? target)!.rowId);
+    const { rowId, index } = (expected ?? target)!;
+    const current = rowOf(rowId, index);
     const matches = (row: RowPlacement | undefined) =>
       row === undefined ? current === undefined : current && sameData(current.data, row.data);
     if (matches(expected)) ready += 1;
@@ -97,10 +100,49 @@ export function replayHistory<TData>(
   for (;;) {
     const transaction = history.peek(direction);
     if (transaction === undefined) return { status: "empty" };
-    const state = compare(transaction, direction, rowsById, columnsById);
+    const state = compare(transaction, direction, (id) => rowsById.get(id), columnsById);
     if (state === "ready") {
       const step = direction === "undo" ? history.undo(rows, columns) : history.redo(rows, columns);
       if (step !== null) return { status: "applied", ...step };
+    }
+    history.discard(direction);
+    if (state !== "done") return { status: "conflict" };
+  }
+}
+
+/** Outcome of `replayData`. */
+export type ReplayDataResult<TData> =
+  Extract<DataResult<TData>, { status: "applied" }> | { status: "empty" } | { status: "conflict" };
+
+/**
+ * `replayHistory` for plain rows. A step of cell edits costs one copy of the array and the
+ * edited rows.
+ */
+export function replayData<TData>(
+  history: TransactionHistory<TData>,
+  direction: HistoryDirection,
+  rows: RowLookup<TData>,
+  columns: GridColumn[],
+): ReplayDataResult<TData> {
+  const columnsById = new Map(columns.map((column) => [column.id, column]));
+  const rowOf = (id: string, hint?: number) => {
+    const index = rows.indexOf(id, hint);
+    return index === -1 ? undefined : { data: rows.data[index] };
+  };
+  for (;;) {
+    const transaction = history.peek(direction);
+    if (transaction === undefined) return { status: "empty" };
+    const state = compare(transaction, direction, rowOf, columnsById);
+    if (state === "ready") {
+      const applied = applyDataTransaction(
+        rows,
+        direction === "undo" ? invertTransaction(transaction) : transaction,
+        columns,
+      );
+      if (applied.status === "applied") {
+        history.move(direction);
+        return { ...applied, transaction };
+      }
     }
     history.discard(direction);
     if (state !== "done") return { status: "conflict" };

@@ -80,6 +80,18 @@ export class TransactionHistory<TData> {
     return { rows: result.rows, transaction };
   }
 
+  /**
+   * Moves the next undo or redo entry to the other side, for a caller that applies it
+   * itself, as `replayData` does.
+   */
+  move(direction: "undo" | "redo"): Transaction | undefined {
+    const [from, to] =
+      direction === "undo" ? [this.undoStack, this.redoStack] : [this.redoStack, this.undoStack];
+    const transaction = from.pop();
+    if (transaction !== undefined) to.push(transaction);
+    return transaction;
+  }
+
   /** The transaction the next undo or redo would apply, without applying it. */
   peek(direction: "undo" | "redo"): Transaction | undefined {
     return (direction === "undo" ? this.undoStack : this.redoStack).at(-1);
