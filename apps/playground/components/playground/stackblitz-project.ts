@@ -29,15 +29,20 @@ export function stackblitzNote(settings: PlaygroundSettings, version: string): s
     ...(settings.totals ? ["totals"] : []),
     ...(settings.pages ? ["pages"] : []),
   ];
-  if (newer.length > 0)
-    return `${sentence(new Intl.ListFormat("en").format(newer))} need Gridly 0.3.0.`;
+  if (newer.length > 0) return needs(newer, "0.3.0");
   if (api === 2) return null;
   const lost = [
     ...(settings.height !== defaultSettings.height ? ["height"] : []),
     ...(columnsAreVirtual(settings) ? ["virtual columns"] : []),
   ];
-  if (lost.length === 0) return null;
-  return `${sentence(lost.join(" and "))} ${lost.join() === "height" ? "needs" : "need"} Gridly 0.2.0.`;
+  return lost.length === 0 ? null : needs(lost, "0.2.0");
+}
+
+/** "Row selection needs …", but "Totals need …": a plural name or several features. */
+function needs(features: string[], version: string): string {
+  const one = features.length === 1 && !features[0]!.endsWith("s");
+  const names = new Intl.ListFormat("en").format(features);
+  return `${sentence(names)} ${one ? "needs" : "need"} Gridly ${version}.`;
 }
 
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);

@@ -685,6 +685,7 @@ function ControlledGrid({ users, columns }: Props) {
 - Ctrl/Cmd+Z undoes. Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo. The usual guards apply: text inputs, open editors and IME composition keep the browser's own undo.
 - One editor commit, one cut, one clear, one paste, one fill, one "Replace all" and one row action are each one step. Sorting, filtering and selection are not recorded.
 - Undo and redo build immutable next data and call `onDataChange`, like any other edit. Without `onDataChange` nothing is recorded and the shortcuts do nothing. Values are not validated again.
+- Discard (`form.reset()` without rows) is one step too: one undo brings every changed cell, added row and deleted row back, and redo discards again (section 30). The undo and redo shortcuts also work while the focus is on a button of the toolbar, where Discard leaves it.
 - Rows that were added, duplicated or deleted come and go in the same history (section 41). The grid goes to the row that came back, or to the neighbour of the one that left.
 - Cells are found by row and column ID in all of `data`, so a step also reaches rows hidden by a filter. Afterwards the selection resets and the top-left visible cell of the step becomes active.
 - A new edit after an undo clears the redo path. The last 100 steps are kept.
@@ -693,7 +694,7 @@ function ControlledGrid({ users, columns }: Props) {
   - Replacing `data` with equal values keeps history usable. Object values such as `Date` only match while they are the same object.
 - History belongs to the form that the grid runs (section 30), so it survives a remount of `Grid` but not a remount of the component that calls `useGridForm`. `Grid` has no undo buttons of its own: use `form.undo()` and `form.redo()` (below).
 - **`form.undo()` and `form.redo()`** step through the same history as the keyboard shortcuts, with the same checks, and return a `GridHistoryOutcome` the way `submit()` returns a `GridSubmitOutcome`: `{ status: "applied" }`, `{ status: "empty" }` (nothing to step), `{ status: "conflict" }` (the data changed; that step was dropped and the grid shows its error, as for the shortcut) or `{ status: "unmounted" }` (no grid shows the form). They are synchronous.
-- **`form.canUndo` and `form.canRedo`** say whether the history holds a step, and the form renders again when that changes, so they can drive `disabled` on buttons. They do not compare the step with the data: `reset` and new data keep the history, so a step that no longer fits is found out by `undo()`, which then returns `conflict` or `empty`.
+- **`form.canUndo` and `form.canRedo`** say whether the history holds a step, and the form renders again when that changes, so they can drive `disabled` on buttons. They do not compare the step with the data: `reset(nextData)` and new data keep the history, so a step that no longer fits is found out by `undo()`, which then returns `conflict` or `empty`.
 - **Why the form owns the history (design choice):** the grid still does the work, because it knows the visible rows, focus and selection, and registers a step function with the form as it does for `goToCell`. The form holds the `TransactionHistory` so `canUndo` and `canRedo` exist before and after the grid mounts. `GridHistoryOutcome` is the one name added beyond `undo`, `redo`, `canUndo` and `canRedo`; a plain boolean could not tell an empty history from a conflict. Unlike the keyboard shortcut, a button click does not move focus into the grid.
 
 ## 28. Drag to fill (#57)
@@ -762,7 +763,9 @@ function ProductsForm({ products }: { products: Product[] }) {
 - **`restoredDraft`** says what came back after a reload (section 49), and **`conflicts`** which edited cells also changed on the server, with **`rowConflicts`** for whole rows (section 50).
 - **`gridProps.form`** connects the grid to the form (section 31). Its contents are not public API.
 - **`undo()`, `redo()`, `canUndo` and `canRedo`** are described in section 27.
-- **`reset()`** drops the draft. `reset(nextData)` also makes `nextData` the new original data. Section 34 says what they do while a submit runs, section 49 with a stored draft. Undo history is not cleared; a step that no longer fits the data is skipped as in section 27.
+- **`reset()`** drops the draft. `reset(nextData)` also makes `nextData` the new original data. Section 34 says what they do while a submit runs, section 49 with a stored draft.
+- **Undo after a discard:** a `reset()` that drops changes is one history step, so one `undo()` or Ctrl/Cmd+Z brings the whole draft back, rows in their places. It also stores the draft again with `persistDraft`. It records nothing without changes, while a submit runs, or while a stored draft still waits for its rows. With rows from a server the step is checked like any other (section 27): when a row it needs changed or is not loaded any more, the undo writes nothing and returns `conflict` or `empty`.
+- **History and new rows:** `reset(nextData)` records no step. Neither call clears the history; a step that no longer fits the data is skipped as in section 27.
 - **The ID field:** changing the value `getRowId` reads makes a row a different row. The form then reports one deleted and one added row, not a changed cell. Leave the ID column read-only.
 - **Reloads:** the draft is lost on a page reload, unless `persistDraft` is on (section 49).
 - **Core:** `diffRows(base, current, columns)` in `@niano/gridly-core` does the comparison and returns `CellChange` entries.
@@ -1291,7 +1294,7 @@ Limits:
 | `"find"` | Opens find and replace | `find={false}` |
 | `"columns"` | The list of all columns, to hide and show | no column can be hidden |
 | `"exportCsv"` | Downloads all rows of `data` with the shown columns, as `exportCsv` writes them. Not in the default set. With rows from a server: the loaded rows. | |
-| `"discard"`, `"save"` | Always at the right end, after the status text. Discard shows while there is something to discard. | there is no form |
+| `"discard"`, `"save"` | Always at the right end, after the status text. Discard shows while there is something to discard; Undo takes a discard back. | there is no form |
 | `"\|"` | A separator. Leading, trailing and doubled ones go. | |
 | `GridToolbarButton` | `{ id, label, icon?, onSelect, disabled? }` | |
 | `GridToolbarCustom` | `{ id, render() }`: a control of your own, never collapsed | |

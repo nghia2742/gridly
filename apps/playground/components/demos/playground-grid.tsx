@@ -141,15 +141,25 @@ function FormHost({
   return children(form);
 }
 
+/** Where the settings start open: from the tablet width up, in a window 800 px high or more. */
+const ROOM_FOR_SETTINGS = "(min-width: 40rem) and (min-height: 800px)";
+
 /**
- * The settings, open from the tablet width up. On a phone they start closed, so the table
- * is on the first screen; until React knows the width, CSS hides them there.
+ * The settings start closed on a phone and in a low window, so the table is on the first
+ * screen; until React knows the size, CSS hides them there. Decided once: a later resize
+ * changes nothing.
  */
 function SettingsDetails({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState<boolean | null>(null);
-  useEffect(() => setOpen(window.matchMedia("(min-width: 40rem)").matches), []);
+  const details = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const room = window.matchMedia(ROOM_FOR_SETTINGS).matches;
+    // A click before React was ready has closed the element: it asked for the other state.
+    setOpen(details.current?.open === false ? !room : room);
+  }, []);
   return (
     <details
+      ref={details}
       open={open ?? true}
       onToggle={(event) => {
         if (open !== null) setOpen(event.currentTarget.open);
@@ -159,9 +169,19 @@ function SettingsDetails({ children }: { children: ReactNode }) {
       <summary className="flex cursor-pointer items-center gap-2 text-sm font-semibold select-none">
         <LineIcon name="sliders" />
         Settings
-        <LineIcon name="chevron" className="ml-auto transition-transform group-open:rotate-180" />
+        <LineIcon
+          name="chevron"
+          className={cn(
+            "ml-auto transition-transform group-open:rotate-180",
+            open === null && "max-sm:rotate-0! [@media(height<800px)]:rotate-0!",
+          )}
+        />
       </summary>
-      <div className={cn("pt-4 pb-1", open === null && "max-sm:hidden")}>{children}</div>
+      <div
+        className={cn("pt-4 pb-1", open === null && "max-sm:hidden [@media(height<800px)]:hidden")}
+      >
+        {children}
+      </div>
     </details>
   );
 }
@@ -186,15 +206,22 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
   const fileInput = useRef<HTMLInputElement>(null);
   /** The form's draft: it gets the values of added columns, as `rows` does. */
   const draft = useRef(rows);
+  const formRef = useRef<GridForm<Person>>(null);
+  /** The original rows are still the sample ones: nothing was imported or saved. */
+  const isSample = useRef(true);
 
-  const loadRows = (next: Person[], columnCount = settings.columns) => {
-    setRows(addExtraValues(next, columnCount));
-    setDataset((current) => current + 1);
+  const resetView = () => {
     setSorting([]);
     setColumnFilters([]);
     setActiveCell(null);
     setCellSelection([]);
     setRowSelection([]);
+  };
+
+  const loadRows = (next: Person[], columnCount = settings.columns) => {
+    setRows(addExtraValues(next, columnCount));
+    setDataset((current) => current + 1);
+    resetView();
   };
 
   // Settings come from the address after the first render, so the server and the browser agree.
@@ -239,7 +266,12 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
       addExtraValues(draft.current, merged.columns);
       if (merged.columns < settings.columns) dropColumns(merged.columns);
     }
-    if (merged.rows !== settings.rows) loadRows(createPeople(merged.rows), merged.columns);
+    if (merged.rows !== settings.rows) loadSample(merged.rows, merged.columns);
+  };
+
+  const loadSample = (count: number, columnCount = settings.columns) => {
+    loadRows(createPeople(count), columnCount);
+    isSample.current = true;
   };
 
   const createRow =
@@ -259,6 +291,7 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
       : [];
     if (errors.length > 0) return { errors };
     setRows(data);
+    isSample.current = false;
     play.tick("save");
   };
 
@@ -286,6 +319,7 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
       dropColumns(shown);
     }
     loadRows(imported, shown);
+    isSample.current = false;
     setNotice({
       ok: true,
       title: `Imported ${imported.length} ${imported.length === 1 ? "row" : "rows"}.`,
@@ -294,7 +328,14 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
   };
 
   const resetTable = () => {
-    loadRows(createPeople(settings.rows));
+    const form = formRef.current;
+    // Over the sample rows only the edits have to go, so Undo can bring them back.
+    if (isSample.current && form !== null && !form.isSubmitting) {
+      form.reset();
+      resetView();
+    } else {
+      loadSample(settings.rows);
+    }
     setColumnPinning(initialPinning);
     setColumnOrder([]);
     setColumnSizing({});
@@ -319,7 +360,7 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
     {
       id: "reset",
       label: "Reset table",
-      icon: <LineIcon name="restart" />,
+      icon: <LineIcon name="rows" />,
       onSelect: resetTable,
     },
   ];
@@ -376,6 +417,7 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
   const body = (form: GridForm<Person>) => {
     const data = form.data;
     draft.current = data;
+    formRef.current = form;
     return (
       // Hidden, not removed, while the code shows: edits, scroll and selection stay.
       <div hidden={settings.code} className="flex min-w-0 flex-col gap-2">

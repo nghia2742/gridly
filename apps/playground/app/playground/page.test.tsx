@@ -185,6 +185,16 @@ describe("playground", () => {
     );
   });
 
+  it("brings the edits back with Undo after Reset table", async () => {
+    render(createElement(PlaygroundPage));
+    fireEvent.mouseDown(cellAt(9));
+    fireEvent.keyDown(cellAt(9), { key: " " });
+    fireEvent.click(screen.getByRole("button", { name: "Reset table" }));
+    expect(cellAt(9).querySelector('[aria-label="Checked"]')).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(cellAt(9).querySelector('[aria-label="Unchecked"]')).not.toBeNull();
+  });
+
   it("replaces the rows with an imported CSV and can reset them", async () => {
     render(createElement(PlaygroundPage));
     importFile(
