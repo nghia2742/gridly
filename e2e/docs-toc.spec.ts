@@ -56,9 +56,9 @@ test.describe("in a tall window", () => {
     page,
   }) => {
     await page.goto("/docs/accessibility");
-    const link = outline(page).getByRole("link", { name: "Input methods" });
+    const link = outline(page).getByRole("link", { name: "Options" });
     await link.click();
-    await expect(page).toHaveURL(/#input-methods$/);
+    await expect(page).toHaveURL(/#options$/);
     const scrolledToEnd = () =>
       page.evaluate(
         () => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2,
@@ -69,7 +69,7 @@ test.describe("in a tall window", () => {
     await page.mouse.move(600, 500);
     await page.mouse.wheel(0, -50);
     await page.mouse.wheel(0, 2_000);
-    await expect(current(page)).toHaveText("What is not tested");
+    await expect(current(page)).toHaveText("Good to know");
   });
 });
 
