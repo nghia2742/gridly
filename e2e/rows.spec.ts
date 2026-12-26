@@ -22,11 +22,12 @@ test("insert, paste an invalid value, fix it, delete, undo and submit", async ({
   await page.getByRole("button", { name: "Add row" }).click();
   await expect(rows(page)).toHaveCount(4);
   await says(page, "1 added");
-  // The new row has the focus and an empty name, which is an error.
+  // The new row has the focus. Its empty name is only an error once the user saves.
   await expect(at(page, 3, 0)).toBeFocused();
-  await expect(at(page, 3, NAME)).toHaveAttribute("aria-invalid", "true");
+  await expect(at(page, 3, NAME)).not.toHaveAttribute("aria-invalid", "true");
   await page.getByRole("button", { name: "Save" }).click();
   await says(page, "1 added. Fix the errors first.");
+  await expect(at(page, 3, NAME)).toHaveAttribute("aria-invalid", "true");
 
   // Two rows on the last one: the second needs a new row. "many" is not a number.
   await at(page, 3, NAME).click();

@@ -228,8 +228,8 @@ describe("playground as a form", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add row" }));
     expect(grid().getAttribute("aria-rowcount")).toBe("102");
     expect(status()).toContain("1 added row");
-    // The new row still needs a name and an email.
-    expect(within(errorList()).getByText("2 errors")).toBeTruthy();
+    // The new row still needs a name and an email, but nobody had the chance to type them.
+    expect(within(errorList()).getByText("No errors")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(status()).toContain("No changes");
 

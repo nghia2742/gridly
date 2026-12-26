@@ -17,6 +17,14 @@ Approved 2026-12-20. Delivery order is in `docs/ROADMAP.md`.
 
 **Riskiest assumption (untested):** these developers find the glue code painful enough to add a dependency. Test it with about 5 of them, using a short demo and sample code, before starting Phase 2 of the roadmap.
 
+## Principles
+
+Set by the owner on 2026-12-26. Many libraries do something similar, so Gridly has to be clearly better at these:
+
+- **Docs show first.** Visual and easy to follow. A live demo and its code belong together, pages share one structure, and text is short. Treat the docs as part of the product.
+- **Little code, few steps.** The common case works with a few lines.
+- **Still dynamic.** The short way has options and escape hatches, so an app never has to leave it for a custom need.
+
 ## Product decisions
 
 - **Ready-made UI, not headless.** Gridly ships a `Grid` component that works out of the box. There is no public headless API.

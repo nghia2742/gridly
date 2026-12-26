@@ -206,8 +206,8 @@ export default function RowsDocsPage() {
             the save.
           </li>
           <li>
-            Your own rules (<code>validate</code>, <code>schema</code>) check a new row at once, so a
-            required field shows its error before anyone types.
+            A new row starts without errors. Required cells nobody filled in are marked when the
+            user saves.
           </li>
           <li>
             With a sort or a filter on, new rows wait at the end until the sort or filter changes.
