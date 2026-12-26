@@ -1,139 +1,146 @@
 WEBVTT
 
-00:00:00.900 --> 00:00:04.550
-This is Gridly: the editable data grid for React.
+00:00:00.300 --> 00:00:02.512
+This is Gridly. Less code, more done.
 
-00:00:04.600 --> 00:00:09.582
-It's built for editing, with validation at the core, and a full table around it.
+00:00:04.400 --> 00:00:08.248
+Validation is at the core. And everything else you need is around it.
 
-00:00:10.400 --> 00:00:14.401
+00:00:12.300 --> 00:00:15.824
 Ten thousand rows, and fewer than thirty of them are in the page.
 
-00:00:16.500 --> 00:00:18.232
-Click a header to sort.
+00:00:20.300 --> 00:00:21.836
+Filters know what's in a column.
 
-00:00:20.500 --> 00:00:22.670
-Open its menu to filter.
+00:00:25.800 --> 00:00:26.869
+The totals follow.
 
-00:00:25.700 --> 00:00:27.943
-It searches all ten thousand.
+00:00:27.900 --> 00:00:29.211
+Choices get a checklist.
 
-00:00:28.400 --> 00:00:30.010
+00:00:31.800 --> 00:00:33.897
+Shift-click to sort by a second column.
+
+00:00:35.600 --> 00:00:37.650
+And split long tables into pages.
+
+00:00:38.300 --> 00:00:39.327
 Resize a column.
 
-00:00:31.100 --> 00:00:32.310
+00:00:40.800 --> 00:00:41.397
 Move it.
 
-00:00:33.600 --> 00:00:36.198
-Pin it, so it stays put while you scroll.
+00:00:43.000 --> 00:00:44.825
+Pin it, so it stays while you scroll.
 
-00:00:37.800 --> 00:00:40.325
-Hide it, and bring it back when you need it.
+00:00:46.700 --> 00:00:48.210
+Or hide it until you need it.
 
-00:00:45.200 --> 00:00:48.950
-With 120 columns, only the visible ones are drawn.
+00:00:52.300 --> 00:00:53.748
+And it edits like a spreadsheet.
 
-00:00:49.000 --> 00:00:51.386
-And Gridly can do so much more.
+00:00:56.300 --> 00:00:59.422
+Ten cell types are built in. Dates. Money. Tags.
 
-00:00:52.500 --> 00:00:54.765
-Copy a block from a spreadsheet.
+00:01:05.100 --> 00:01:07.736
+And lists you can search, even without the accents.
 
-00:00:57.000 --> 00:00:58.796
-Paste it into Gridly.
+00:01:10.300 --> 00:01:13.823
+Add a row, and just type. Tab saves the cell and moves on.
 
-00:01:01.500 --> 00:01:03.539
+00:01:18.200 --> 00:01:21.248
+Duplicate a row, and undo it if you change your mind.
+
+00:01:24.000 --> 00:01:26.984
+When you save, the real ID comes back from your server.
+
+00:01:28.300 --> 00:01:29.860
+Copy a block from a spreadsheet,
+
+00:01:31.600 --> 00:01:32.538
+and paste it in.
+
+00:01:34.900 --> 00:01:36.361
 Twelve cells, no errors.
 
-00:01:04.800 --> 00:01:07.205
-But what if you paste invalid data?
+00:01:38.400 --> 00:01:41.386
+Copy one cell, and paste it over the whole selection.
 
-00:01:08.500 --> 00:01:11.626
-Here's the same copy, with two bad values.
+00:01:44.300 --> 00:01:47.975
+Enter two dates, a week apart, and drag: the pattern goes on.
 
-00:01:13.300 --> 00:01:14.821
-Paste it anyway.
+00:01:51.900 --> 00:01:55.466
+Paste past the last row, and Gridly can add the rows you need.
 
-00:01:17.800 --> 00:01:21.610
-Gridly keeps every value, and lists the two errors it found.
+00:01:56.400 --> 00:01:57.679
+Control F finds it.
 
-00:01:22.700 --> 00:01:27.260
-Click an error, and you land on the cell. Fix it, and the error is gone.
+00:02:02.000 --> 00:02:05.046
+Replace all changes over fourteen hundred cells.
 
-00:01:28.800 --> 00:01:30.658
-Then fix the next one.
+00:02:05.700 --> 00:02:07.238
+One undo brings them back.
 
-00:01:34.500 --> 00:01:40.058
-Async validation runs too. This email is already taken, so the cell says so.
+00:02:08.600 --> 00:02:10.010
+But what if the data is wrong?
 
-00:01:41.800 --> 00:01:44.431
-Pick another one, and the check passes.
+00:02:12.400 --> 00:02:14.079
+Paste two bad values anyway.
 
-00:01:46.400 --> 00:01:47.796
-Save once.
+00:02:15.400 --> 00:02:17.401
+Gridly keeps them, and lists what's wrong.
 
-00:01:48.800 --> 00:01:51.714
-Even errors from the server land on the cell.
+00:02:17.800 --> 00:02:19.776
+Click an error, and you land on the cell.
 
-00:01:53.000 --> 00:01:54.958
+00:02:24.800 --> 00:02:26.322
+Fix it, and the error is gone.
+
+00:02:28.400 --> 00:02:31.593
+Async checks run too. This email is already taken.
+
+00:02:33.600 --> 00:02:35.022
+Pick another, and it passes.
+
+00:02:37.400 --> 00:02:38.650
+Save three changes.
+
+00:02:42.700 --> 00:02:45.995
+Two are done. One is refused, and it stays, with the reason.
+
+00:02:47.800 --> 00:02:50.376
+Now, reload the page. The draft is still here.
+
+00:02:54.000 --> 00:02:55.301
 Fix it, and save again.
 
-00:01:56.800 --> 00:01:58.950
-Every change, in one call.
+00:02:57.400 --> 00:03:00.705
+Import a CSV, and every bad row is explained.
 
-00:01:59.000 --> 00:02:00.843
-To edit, just type.
-
-00:02:02.700 --> 00:02:05.636
-Select and checkbox editors are built in.
-
-00:02:11.400 --> 00:02:15.555
-Or bring your own editor, like this status menu, or a date picker.
-
-00:02:21.000 --> 00:02:25.853
-Every edit is validated, so a score of 140 never gets in.
-
-00:02:28.400 --> 00:02:30.778
-Select a range, and copy it.
-
-00:02:32.600 --> 00:02:34.496
-Drag the corner to fill.
-
-00:02:36.900 --> 00:02:40.926
-The whole fill is one step to undo, and one step to redo.
-
-00:02:46.300 --> 00:02:48.215
-Export to CSV.
-
-00:02:48.600 --> 00:02:52.220
-Import it back, and Gridly explains every bad row.
-
-00:02:52.800 --> 00:02:54.774
+00:03:01.600 --> 00:03:02.964
 Fix the file, and it's in.
 
-00:02:56.400 --> 00:02:57.537
-Light.
+00:03:05.400 --> 00:03:08.804
+Too many rows to load at once? Fetch them as people scroll.
 
-00:02:58.300 --> 00:02:59.455
-Dark.
+00:03:13.300 --> 00:03:15.956
+Your server sorts, and the edits stay in the draft.
 
-00:03:00.800 --> 00:03:02.305
-Your own colors.
+00:03:17.300 --> 00:03:18.945
+Light, dark, or your own colors.
 
-00:03:03.200 --> 00:03:05.125
-Or your shadcn theme.
+00:03:25.400 --> 00:03:29.164
+Make it yours in the theme builder. Pick a preset, and change the accent.
 
-00:03:06.400 --> 00:03:11.831
-One typed component: your data, your columns, and one callback with every change.
+00:03:32.300 --> 00:03:33.745
+Then copy the CSS.
 
-00:03:12.400 --> 00:03:18.352
-In the playground, switch on what you need, and take the code with you. Or open it in StackBlitz.
+00:03:35.400 --> 00:03:37.459
+Move and select, all from the keyboard.
 
-00:03:20.600 --> 00:03:23.715
-Move, select and edit, all from the keyboard.
+00:03:41.500 --> 00:03:46.904
+In code, it's still one component. Need rows, pages, or a saved draft? Add a prop.
 
-00:03:26.200 --> 00:03:28.187
-And your app can own the state.
+00:03:51.500 --> 00:03:54.069
+Gridly. Free and open source. Try it today.
 
-00:03:28.900 --> 00:03:35.686
-Gridly. Free, open source, and MIT licensed. Install it from npm, and try it today.
