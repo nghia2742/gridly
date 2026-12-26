@@ -97,6 +97,25 @@ describe("right-click menu: cells", () => {
     expect(document.activeElement).toBe(item("Copy"));
   });
 
+  it("tells locked from editable cells in a large table", () => {
+    clipboard();
+    const many = Array.from({ length: 5_000 }, (_, i) => ({ id: `p${i}`, name: `P${i}`, qty: i }));
+    // Only the first row is locked.
+    showForm({
+      initialData: many,
+      columns: columns.map((column) => ({
+        ...column,
+        editable: (row: Product) => row.id !== "p0",
+      })),
+    });
+    const disabled = () => item("Cut").getAttribute("aria-disabled");
+    open(0, 0);
+    expect(disabled()).toBe("true");
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    open(1, 0);
+    expect(disabled()).toBeNull();
+  });
+
   it("filters by the clicked value and clears that filter", async () => {
     const onColumnFiltersChange = vi.fn();
     show({ onColumnFiltersChange });
