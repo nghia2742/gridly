@@ -135,7 +135,9 @@ export default function KeyboardDocsPage() {
 
         <DocsSection title="Cancel a drag">
           <ShortcutList items={shortcuts.drag} />
-          <p>Try it on the tables above: drag a header, or the small square of a selected cell.</p>
+          <p className="pointer-coarse:hidden">
+            Try it on the tables above: drag a header, or the small square of a selected cell.
+          </p>
         </DocsSection>
       </KeyPractice>
 
