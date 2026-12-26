@@ -120,7 +120,7 @@ describe("playground", () => {
     expect(inspector()).toContain("name asc");
 
     fireEvent.click(screen.getByRole("button", { name: "Team column options" }));
-    fireEvent.change(screen.getByLabelText("Filter Team"), { target: { value: "Data" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Data" }));
     await waitFor(() => expect(inspector()).toContain("team: Data"));
     expect(cellAt(3).textContent).toBe("Data");
     expect(screen.getByRole("grid").getAttribute("aria-rowcount")).toBe("2501");

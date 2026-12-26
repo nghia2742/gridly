@@ -867,8 +867,8 @@ export function GridCore<TData extends RowData>({
     const view =
       (scrollRef.current?.clientHeight ?? 0) -
       (headerRef.current?.offsetHeight ?? 0) -
-      find.measure();
-    footerRef.current?.offsetHeight ?? 0;
+      find.measure() -
+      (footerRef.current?.offsetHeight ?? 0);
     return Math.max(1, Math.floor(view / rowHeight) - 1);
   };
 

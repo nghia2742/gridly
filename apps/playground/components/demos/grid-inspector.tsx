@@ -19,6 +19,14 @@ function Entry({ label, children }: { label: string; children: ReactNode }) {
 
 const listed = (entries: string[]) => (entries.length === 0 ? "None" : entries.join(", "));
 
+/** A filter value on one line: typed text, checked values, or a condition with its values. */
+function filterText(value: unknown): string {
+  if (typeof value !== "object" || value === null) return String(value);
+  const { operator, ...rest } = value as Record<string, unknown>;
+  const values = Object.values(rest).flat().join(", ");
+  return operator === "anyOf" ? values : `${String(operator)} ${values}`.trim();
+}
+
 /** One line under a demo grid with the controlled state passed to it. */
 export function GridInspector({
   activeCell,
@@ -54,7 +62,7 @@ export function GridInspector({
           {listed(sorting.map((entry) => `${entry.id} ${entry.desc ? "desc" : "asc"}`))}
         </Entry>
         <Entry label="Filters">
-          {listed(columnFilters.map((entry) => `${entry.id}: ${String(entry.value)}`))}
+          {listed(columnFilters.map((entry) => `${entry.id}: ${filterText(entry.value)}`))}
         </Entry>
         {columnPinning ? (
           <Entry label="Pinned">
