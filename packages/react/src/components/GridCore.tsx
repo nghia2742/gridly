@@ -156,12 +156,14 @@ import {
   focusIsVisible,
   jumpFocus,
   moveFocus,
+  stepFocus,
   type FocusDirection,
   type FocusJump,
 } from "../focus/activeCell.js";
 import {
   focusWithin,
   isFocusTarget,
+  hasTabStop,
   isInteractiveTarget,
   isLinkGesture,
   openCellLink,
@@ -1233,6 +1235,34 @@ export function GridCore<TData extends RowData>({
     activate(next);
   };
 
+  /**
+   * The cell a Tab goes to, or null when there is none: past either end of the table, or
+   * a row on the other side of a gap in the loaded ones.
+   */
+  const tabTarget = (from: CellAddress, back: boolean): CellAddress | null => {
+    const next = stepFocus(from, back, focusOrders);
+    if (next === null || rowWindow === null || next.rowId === from.rowId) return next;
+    const at = (rowId: string) => rowWindow.positionOf(focusOrders.rowIds.indexOf(rowId));
+    return at(next.rowId) - at(from.rowId) === (back ? -1 : 1) ? next : null;
+  };
+
+  /** Tab on a cell. False at the first and last cell, where the browser leaves the table. */
+  const navigateByTab = (from: CellAddress, back: boolean): boolean => {
+    const next = tabTarget(from, back);
+    if (next !== null && next.rowId === from.rowId) navigate(back ? "left" : "right");
+    else if (next !== null) goToVisibleCell(next);
+    else if (rowWindow !== null) {
+      // The row is there on the server but not loaded yet: go to it as an arrow does.
+      const position =
+        rowWindow.positionOf(focusOrders.rowIds.indexOf(from.rowId)) + (back ? -1 : 1);
+      const columnId = back ? columnIds.at(-1) : columnIds[0];
+      if (position < 0 || position >= rowWindow.count || columnId === undefined) return false;
+      awaitedCell.current = { position, columnId };
+      rowVirtualizer.scrollToIndex(position);
+    } else return false;
+    return true;
+  };
+
   /** Pointer activation, on press (so a drag activates its first cell) or on a bare click. */
   const activateFromPointer = (
     event: MouseEvent<HTMLTableCellElement>,
@@ -2148,6 +2178,20 @@ export function GridCore<TData extends RowData>({
       clearCells();
       return;
     }
+    // As in a spreadsheet, Tab goes from cell to cell. After Escape no cell is active,
+    // so the next Tab is the browser's and leaves the table.
+    if (
+      event.key === "Tab" &&
+      !(event.ctrlKey || event.metaKey || event.altKey) &&
+      visibleActiveCell !== null &&
+      event.target instanceof Element &&
+      event.target === cellElement(visibleActiveCell)
+    ) {
+      // A control that a cell renderer put in the cell keeps its own Tab stop.
+      if (!event.shiftKey && hasTabStop(event.target)) return;
+      if (navigateByTab(visibleActiveCell, event.shiftKey)) event.preventDefault();
+      return;
+    }
     const jump = focusJump(event);
     if (jump !== undefined) {
       event.preventDefault();
@@ -2258,7 +2302,8 @@ export function GridCore<TData extends RowData>({
   const pendingMove = useRef<{ to: FocusDirection; blurred: boolean } | null>(null);
 
   /**
-   * Enter goes down and Tab right, and up and left with Shift. The editors save as they
+   * Enter goes down and Tab right, and up and left with Shift. Tab goes on to the next row
+   * after the last column. The editors save as they
    * always did; this only remembers the way, before the editor sees the key.
    */
   const moveFromEditor = (event: React.KeyboardEvent) => {
@@ -2310,7 +2355,10 @@ export function GridCore<TData extends RowData>({
       returnFocusTo.current = editingCell;
       if (move !== null) {
         // Found before the save, which can sort or filter the edited row away.
-        const next = target(editingCell, move.to) ?? editingCell;
+        const next =
+          (move.to === "left" || move.to === "right"
+            ? tabTarget(editingCell, move.to === "left")
+            : target(editingCell, move.to)) ?? editingCell;
         returnFocusTo.current = next;
         setDismissedCell(null);
         skipScrollFor.current = null;

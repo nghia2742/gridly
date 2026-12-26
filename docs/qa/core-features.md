@@ -22,6 +22,7 @@ Every keyboard shortcut is in `docs/qa/shortcuts.md`.
 |---|---|
 | F2 edits, Enter saves, and the cell is marked as changed | `e2e/keyboard.spec.ts › F2 edits a cell, Enter commits it and the cell is marked as changed` |
 | While typing, Enter saves and goes down, Tab saves and goes right | `e2e/shortcuts.spec.ts › Enter and Tab save and go on to the next cell, with Shift the other way` |
+| On a selected cell, Tab goes to the next one and on to the next row; Escape, then Tab leaves | `e2e/shortcuts.spec.ts › Tab goes from cell to cell and on to the next row` |
 | Escape cancels and keeps the cell active | `e2e/keyboard.spec.ts › Escape cancels an edit and keeps the cell active` |
 | Typing on a cell replaces its value | `e2e/ime.spec.ts › typing a letter on the active cell opens the editor and keeps the letter` |
 | Vietnamese typing keeps the whole word | `e2e/ime.spec.ts › Vietnamese Telex composition on a cell opens the editor and the composed text stays` |

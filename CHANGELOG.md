@@ -6,6 +6,7 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 
 ### Upgrading from 0.2.0
 
+- **Tab moves from cell to cell,** and on to the next row at the end of one, both on a selected cell and in an open editor. Before, it left the grid. Press Escape, then Tab, to leave from the middle of the table.
 - **A new toolbar replaces the bar above an editable grid.** It has undo, redo, add row, find, columns, discard and save in one frame with the grid and the pager. `toolbar={false}` leaves it out, `toolbar={[...]}` picks the buttons, and `renderActions` still replaces it. The classes `gridly-form-actions` and `gridly-form-summary` are gone.
 - **The default texts are "Save" and "Discard"**, not "Save changes" and "Discard changes". Discard only shows while there is something to discard, and Save is disabled without changes. Tests that look for the old texts need the new ones; `labels` can bring the old ones back.
 - **With a toolbar, `className` is on the frame** around toolbar, grid and pager, no longer on the scrolling element, which keeps `gridly-grid`. A string `height` sizes the whole frame.

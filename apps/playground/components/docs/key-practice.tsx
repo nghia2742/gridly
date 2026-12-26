@@ -109,6 +109,8 @@ export function KeyArea({ groups, children }: { groups: ShortcutGroup[]; childre
   const dragging = useRef(false);
   // A Tab that left an editor moves the focus too; it must not count twice.
   const leaving = useRef(false);
+  // A Tab from one cell to another is not one that goes into the cells.
+  const fromCell = useRef(false);
 
   const report = (id: string | null) => {
     // A drag can be cancelled on any of the tables.
@@ -141,13 +143,17 @@ export function KeyArea({ groups, children }: { groups: ShortcutGroup[]; childre
       className="min-w-0"
       onKeyDownCapture={(event) => {
         leaving.current = event.key === "Tab" && pressed(event) === "leave";
+        if (event.key === "Tab") {
+          fromCell.current = (event.target as Element).closest("tbody") !== null;
+        }
         if (!dragging.current) report(pressed(event));
       }}
       onKeyUpCapture={(event) => {
         if (event.key !== "Tab" || leaving.current) return;
         const target = event.target as Element;
         if (target.closest("thead") !== null) report("header");
-        else if (target.closest("tbody") !== null) report("enter");
+        else if (target.closest("tbody") !== null) report(fromCell.current ? "across" : "enter");
+        fromCell.current = false;
       }}
       onPointerDownCapture={(event) => {
         const target = event.target as Element;

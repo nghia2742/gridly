@@ -19,6 +19,13 @@ export function isInteractiveTarget(target: Element, cell?: Element): boolean {
   return control !== null && control !== cell && !control.matches('[role="gridcell"]');
 }
 
+/** Whether Tab would go to something inside this element. */
+export function hasTabStop(element: Element): boolean {
+  return Array.from(element.querySelectorAll<HTMLElement>(INTERACTIVE)).some(
+    (control) => control.tabIndex >= 0 && !control.matches(":disabled"),
+  );
+}
+
 /** Ctrl or Cmd is held: the gesture that opens the address of a link cell. */
 export function isLinkGesture(event: { ctrlKey: boolean; metaKey: boolean }): boolean {
   return event.ctrlKey || event.metaKey;
