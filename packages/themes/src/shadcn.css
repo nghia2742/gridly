@@ -45,6 +45,7 @@
   --gridly-color-invalid-bg: color-mix(in oklab, var(--destructive) 8%, var(--background));
   --gridly-color-pin-shadow: rgb(0 0 0 / 18%);
   --gridly-color-changed-marker: #c8800d;
+  --gridly-color-match-bg: color-mix(in oklab, #ffc400 38%, var(--background));
 }
 
 :not(gridly-none):where(.dark) {
@@ -55,6 +56,7 @@
   --gridly-color-invalid-bg: color-mix(in oklab, var(--destructive) 14%, var(--background));
   --gridly-color-pin-shadow: rgb(0 0 0 / 45%);
   --gridly-color-changed-marker: #eba941;
+  --gridly-color-match-bg: color-mix(in oklab, #ffc400 30%, var(--background));
 }
 
 /*

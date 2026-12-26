@@ -83,6 +83,11 @@ import { useColumnDrag } from "../columns/useColumnDrag.js";
 import { useColumnResize } from "../columns/useColumnResize.js";
 import { toCoreColumns, toCoreRows, writeCells, type SourceRow } from "../data/writeCells.js";
 import { useSelectionScroll } from "../drag/useSelectionScroll.js";
+import { filterChoices } from "../filter/choices.js";
+import { conditionTest, isFilterCondition, withFilter } from "../filter/condition.js";
+import { filterKind } from "../filter/filterKind.js";
+import { isFindShortcut } from "../find/FindBar.js";
+import { useFind } from "../find/useFind.js";
 import { fillCells } from "../fill/fillCells.js";
 import { useFillDrag } from "../fill/useFillDrag.js";
 import { useTouchCells } from "../touch/useTouchCells.js";
@@ -211,6 +216,18 @@ function focusJump(event: React.KeyboardEvent): FocusJump | undefined {
   }
 }
 
+/** How a column's filter value is applied; other values keep TanStack's own choice. */
+function columnFilterFn(value: unknown) {
+  // Typed text has to match numbers too, not only strings.
+  if (typeof value === "string") return { filterFn: "includesString" };
+  if (!isFilterCondition(value)) return {};
+  const test = conditionTest(value);
+  const filterFn = (row: { getValue: (id: string) => unknown }, id: string) =>
+    test(row.getValue(id));
+  // TanStack would drop the filter as empty by the rules of the function it replaces.
+  return { filterFn: Object.assign(filterFn, { autoRemove: () => false }) };
+}
+
 /**
  * Public React Grid component with row virtualization.
  *
@@ -256,6 +273,7 @@ export function GridCore<TData extends RowData>({
   columnVisibility: columnVisibilityProp,
   defaultColumnVisibility,
   onColumnVisibilityChange,
+  find: findEnabled = true,
   form,
   labels: labelOverrides,
   "aria-label": ariaLabel,
@@ -328,6 +346,11 @@ export function GridCore<TData extends RowData>({
   defaultColumnVisibility?: GridColumnVisibilityState;
   /** Called with the proposed next visibility (also reports uncontrolled changes). */
   onColumnVisibilityChange?: (next: GridColumnVisibilityState) => void;
+  /**
+   * Ctrl/Cmd+F with focus in the grid opens its find bar, which also searches rows that are not
+   * in the page. Default true; `false` leaves the shortcut to the browser.
+   */
+  find?: boolean;
   /** Set by `useGridForm` through `gridProps`: invalid edits are kept and reported as errors. */
   form?: GridFormBinding;
   /** Texts to use instead of the English ones, by group. */
@@ -419,10 +442,7 @@ export function GridCore<TData extends RowData>({
         id: column.id,
         header: column.header,
         enableSorting: column.sortable !== false,
-        // Typed text has to match numbers too, not only strings.
-        ...(typeof columnFilters.find(({ id }) => id === column.id)?.value === "string"
-          ? { filterFn: "includesString" }
-          : {}),
+        ...columnFilterFn(columnFilters.find(({ id }) => id === column.id)?.value),
       }) as ColumnDef<typeof features, RowData, unknown>,
   );
   /** Next data made by a fill: its new selection must survive the reset on data changes. */
@@ -638,7 +658,13 @@ export function GridCore<TData extends RowData>({
 
   const revealCell = (cell: HTMLTableCellElement) => {
     if (scrollRef.current) {
-      scrollCellIntoView(scrollRef.current, headerRef.current, cell, layout.pinnedWidth);
+      scrollCellIntoView(
+        scrollRef.current,
+        headerRef.current,
+        cell,
+        layout.pinnedWidth,
+        find.measure(),
+      );
     }
   };
 
@@ -727,7 +753,10 @@ export function GridCore<TData extends RowData>({
 
   /** Rows one press of Page Up or Page Down moves by: those in view, less one to keep context. */
   const pageRows = (): number => {
-    const view = (scrollRef.current?.clientHeight ?? 0) - (headerRef.current?.offsetHeight ?? 0);
+    const view =
+      (scrollRef.current?.clientHeight ?? 0) -
+      (headerRef.current?.offsetHeight ?? 0) -
+      find.measure();
     return Math.max(1, Math.floor(view / rowHeight) - 1);
   };
 
@@ -888,8 +917,11 @@ export function GridCore<TData extends RowData>({
     activate(origin);
   };
 
-  /** Selects a visible cell, makes it active and focuses it, scrolling it into view. */
-  const goToVisibleCell = (address: CellAddress) => {
+  /**
+   * Selects a visible cell, makes it active and focuses it, scrolling it into view.
+   * `moveFocus: false` leaves DOM focus where it is, such as in the find bar.
+   */
+  const goToVisibleCell = (address: CellAddress, { moveFocus = true } = {}) => {
     setDismissedCell(null);
     skipScrollFor.current = null;
     selectOnly(address);
@@ -897,10 +929,10 @@ export function GridCore<TData extends RowData>({
       const cell = cellElement(address);
       if (cell === null) return;
       revealCell(cell);
-      focusCell(cell);
+      if (moveFocus) focusCell(cell);
       return;
     }
-    pendingFocus.current = address;
+    pendingFocus.current = moveFocus ? address : null;
     activate(address);
   };
 
@@ -1060,6 +1092,11 @@ export function GridCore<TData extends RowData>({
     // Caps Lock reports "C"; Ctrl+Shift+C/V stay with the browser.
     const shortcut =
       (event.ctrlKey || event.metaKey) && !event.shiftKey ? event.key.toLowerCase() : undefined;
+    if (findEnabled && isFindShortcut(event)) {
+      event.preventDefault();
+      find.open();
+      return;
+    }
     const historyStep = historyShortcut(event);
     if (historyStep !== undefined && onDataChange !== undefined) {
       event.preventDefault();
@@ -1354,6 +1391,36 @@ export function GridCore<TData extends RowData>({
     setCellSelection((ranges) => [...ranges.slice(0, -1), { ...range, focusRowId, focusColumnId }]);
   };
 
+  const find = useFind({
+    rows: displayedRows,
+    columnIds,
+    columns,
+    activeCell: visibleActiveCell,
+    goTo: (address) => goToVisibleCell(address, { moveFocus: false }),
+    focusCells: () => {
+      const cell = tabStop === null ? null : cellElement(tabStop);
+      if (cell === null) return;
+      revealCell(cell);
+      focusCell(cell);
+    },
+    write:
+      onDataChange === undefined
+        ? undefined
+        : (edits) => {
+            const edited = new Set(edits.map((edit) => edit.columnId));
+            const rowsMayMove = [...sorting, ...columnFilters].some(({ id }) => edited.has(id));
+            const range = cellSelection[0];
+            const oneCell =
+              cellSelection.length === 1 &&
+              range?.anchorRowId === range?.focusRowId &&
+              range?.anchorColumnId === range?.focusColumnId;
+            // A larger range would cover other cells once its rows have moved.
+            return writeEdits(edits, oneCell || !rowsMayMove);
+          },
+    policy,
+    labels,
+  });
+
   /** The range the fill handle belongs to; null when there is nothing to fill from. */
   const fillSource = ((): RangeBounds | null => {
     const range = cellSelection[0];
@@ -1475,6 +1542,12 @@ export function GridCore<TData extends RowData>({
     return columnIds[index + 1] ?? columnIds[index - 1] ?? null;
   };
 
+  /** Values for the checklist of the open menu; stable while the data and the menu are. */
+  const menuChoices = useCallback(() => {
+    const column = columns.find((entry) => entry.id === menuColumnId);
+    return column === undefined ? [] : filterChoices(column, data, labels);
+  }, [data, columns, labels, menuColumnId]);
+
   const columnMenu = (columnId: string): ReactNode => {
     const column = columns.find((entry) => entry.id === columnId);
     const tableColumn = table.getColumn(columnId);
@@ -1482,10 +1555,13 @@ export function GridCore<TData extends RowData>({
     if (!column || !tableColumn || !menuLayout) return null;
     const group = columnGroup(columnId);
     const groupIndex = group.indexOf(columnId);
-    const filterValue = columnFilters.find(({ id }) => id === columnId)?.value;
     const field = String(column.accessorKey ?? column.id) as keyof TData;
     // The first filled row speaks for the column.
-    const sample = typeof data.find((row) => row[field] != null)?.[field];
+    const sampleValue = data.find((row) => row[field] != null)?.[field];
+    const sample = typeof sampleValue;
+    const sortIndex = sorting.findIndex(({ id }) => id === columnId);
+    const sortValue = tableColumn.getIsSorted() || null;
+    const otherSorts = sorting.filter(({ id }) => id !== columnId);
     return (
       <ColumnMenu
         key={columnId}
@@ -1501,16 +1577,35 @@ export function GridCore<TData extends RowData>({
         }}
         {...(column.sortable !== false && {
           sort: {
-            value: tableColumn.getIsSorted() || null,
+            // With several sorted columns, `multi` shows this one's part instead.
+            value: otherSorts.length === 0 ? sortValue : null,
             kind: sample === "string" ? "text" : sample === "number" ? "number" : "other",
             onChange: (value) =>
               setSorting(value === null ? [] : [{ id: columnId, desc: value === "desc" }]),
+            ...(otherSorts.length > 0 && {
+              multi: {
+                value: sortValue,
+                place: sortIndex === -1 ? null : sortIndex + 1,
+                count: sorting.length,
+                onChange: (value) =>
+                  setSorting((sorts) => {
+                    if (value === null) return sorts.filter(({ id }) => id !== columnId);
+                    const next = { id: columnId, desc: value === "desc" };
+                    return sorts.some(({ id }) => id === columnId)
+                      ? sorts.map((sort) => (sort.id === columnId ? next : sort))
+                      : [...sorts, next];
+                  }),
+              },
+            }),
           },
         })}
         {...(column.filterable === true && {
           filter: {
-            value: filterValue == null ? "" : String(filterValue),
-            onChange: (value) => tableColumn.setFilterValue(value),
+            kind: filterKind(column, sampleValue),
+            value: columnFilters.find(({ id }) => id === columnId)?.value,
+            onChange: (value) =>
+              setColumnFilters((filters) => withFilter(filters, columnId, value)),
+            getChoices: menuChoices,
           },
         })}
         {...(column.pinnable !== false && {
@@ -1598,6 +1693,7 @@ export function GridCore<TData extends RowData>({
         onPaste={handlePaste}
         onBlur={handleBlur}
       >
+        {find.bar}
         <table
           className="gridly-table"
           role="grid"
@@ -1618,7 +1714,12 @@ export function GridCore<TData extends RowData>({
               );
             })}
           </colgroup>
-          <thead ref={headerRef} className="gridly-header">
+          <thead
+            ref={headerRef}
+            className="gridly-header"
+            // Under the find bar, which stays in view too.
+            style={find.height > 0 ? { top: find.height } : undefined}
+          >
             {table.getHeaderGroups().map((group, groupIndex) => (
               <tr
                 key={group.id}
@@ -1662,7 +1763,17 @@ export function GridCore<TData extends RowData>({
                       columnIndex={mountedColumns !== null ? slot.index : undefined}
                       sorted={header.column.getIsSorted()}
                       filtered={columnFilters.some(({ id }) => id === columnId)}
-                      onSort={sortable ? () => header.column.toggleSorting() : undefined}
+                      sortPlace={
+                        sorting.length > 1 && header.column.getIsSorted() !== false
+                          ? {
+                              place: sorting.findIndex(({ id }) => id === columnId) + 1,
+                              count: sorting.length,
+                            }
+                          : undefined
+                      }
+                      onSort={
+                        sortable ? (add) => header.column.toggleSorting(undefined, add) : undefined
+                      }
                       onToggleMenu={
                         hasMenu
                           ? () => setMenuColumnId(menuColumnId === columnId ? null : columnId)
@@ -1878,6 +1989,9 @@ export function GridCore<TData extends RowData>({
                       changed ? "gridly-cell-changed" : undefined,
                       cellError !== undefined ? "gridly-cell-invalid" : undefined,
                       pending ? "gridly-cell-pending" : undefined,
+                      find.isMatch(virtualItem.index, columnIndex)
+                        ? "gridly-cell-match"
+                        : undefined,
                       isActive ? "gridly-cell-active" : undefined,
                       isSelected ? "gridly-cell-selected" : undefined,
                       inBounds(fillDrag.target, virtualItem.index, columnIndex)

@@ -36,6 +36,8 @@ export function scrollCellIntoView(
   header: HTMLElement | null,
   cell: HTMLElement,
   pinnedWidth: { left: number; right: number } = { left: 0, right: 0 },
+  /** Height of a bar above the header that also stays in view. */
+  barHeight = 0,
 ): void {
   const containerRect = container.getBoundingClientRect();
   const cellRect = cell.getBoundingClientRect();
@@ -43,7 +45,7 @@ export function scrollCellIntoView(
   const headerHeight = headerIsSticky ? header.getBoundingClientRect().height : 0;
 
   const viewTop = containerRect.top + container.clientTop;
-  const top = viewTop + headerHeight;
+  const top = viewTop + barHeight + headerHeight;
   const bottom = viewTop + container.clientHeight;
   if (cellRect.top < top) {
     container.scrollTop -= Math.ceil(top - cellRect.top);

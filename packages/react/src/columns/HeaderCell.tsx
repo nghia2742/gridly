@@ -1,10 +1,21 @@
-import type { PointerEvent, ReactNode } from "react";
+import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { isInteractiveTarget } from "../focus/domFocus.js";
+import { useLabels } from "../labels.js";
 import { Icon } from "./icons.js";
 import { pinStyle, type ColumnLayout } from "./layout.js";
 
 /** Grab area of the resize handle, in pixels. */
 const HANDLE_WIDTH = 8;
+
+/** Read out but not shown; inline so it also works without the stylesheet. */
+const HIDDEN_TEXT: CSSProperties = {
+  position: "absolute",
+  width: 1,
+  height: 1,
+  overflow: "hidden",
+  clipPath: "inset(50%)",
+  whiteSpace: "nowrap",
+};
 
 /** The header text, or the column ID when the header is not plain text. */
 export function columnName(header: ReactNode, id: string): string {
@@ -30,9 +41,11 @@ export interface HeaderCellProps {
   /** Position among all columns; set when some columns are not in the DOM. */
   columnIndex: number | undefined;
   sorted: "asc" | "desc" | false;
+  /** Place in the sort, counting from 1; undefined unless several columns sort. */
+  sortPlace?: { place: number; count: number } | undefined;
   filtered: boolean;
-  /** Undefined when the column cannot be sorted. */
-  onSort: (() => void) | undefined;
+  /** `add` keeps the other sorted columns. Undefined when the column cannot be sorted. */
+  onSort: ((add: boolean) => void) | undefined;
   /** Undefined when the column has no settings. */
   onToggleMenu: (() => void) | undefined;
   menuOpen: boolean;
@@ -61,6 +74,7 @@ export function HeaderCell({
   layout,
   columnIndex,
   sorted,
+  sortPlace,
   filtered,
   onSort,
   onToggleMenu,
@@ -75,12 +89,13 @@ export function HeaderCell({
   onResizeStart,
   onResetWidth,
 }: HeaderCellProps) {
+  const labels = useLabels().menu;
   const pinned = layout?.pinned ?? null;
   const name = columnName(header, id);
   const menuLabel = [
-    `${name} column options`,
-    filtered ? "filtered" : null,
-    pinned !== null ? `pinned ${pinned}` : null,
+    labels.title(name),
+    filtered ? labels.filtered : null,
+    pinned !== null ? labels.pinned(pinned) : null,
   ]
     .filter(Boolean)
     .join(", ");
@@ -129,8 +144,8 @@ export function HeaderCell({
           <button
             type="button"
             className="gridly-header-pin"
-            aria-label={`Unpin ${name}`}
-            title={`Unpin ${name}`}
+            aria-label={labels.unpinColumn(name)}
+            title={labels.unpinColumn(name)}
             onClick={onUnpin}
           >
             <Icon name="pin" />
@@ -141,13 +156,21 @@ export function HeaderCell({
           </span>
         )}
         {onSort ? (
-          <button type="button" className="gridly-header-sort" onClick={onSort}>
+          <button
+            type="button"
+            className="gridly-header-sort"
+            onClick={(event) => onSort(event.shiftKey)}
+          >
             {label}
             <span className="gridly-sort-indicator" data-sort={sorted || "none"} aria-hidden="true">
               <Icon
                 name={sorted === "asc" ? "sortAsc" : sorted === "desc" ? "sortDesc" : "sortNone"}
               />
+              {sortPlace ? <span className="gridly-sort-place">{sortPlace.place}</span> : null}
             </span>
+            {sortPlace ? (
+              <span style={HIDDEN_TEXT}>{labels.sortPlace(sortPlace.place, sortPlace.count)}</span>
+            ) : null}
           </button>
         ) : (
           label
@@ -248,7 +271,7 @@ export function HeaderCell({
                   pointerEvents: "none",
                 }}
               >
-                {layout?.width} px
+                {layout?.width} {labels.pixels}
               </span>
             </>
           ) : null}

@@ -28,6 +28,16 @@ const ICONS = {
     line: "m2.5 2.5 11 11M6.3 4a7 7 0 0 1 1.7-.2c3.3 0 5.3 2.4 6 4.2a7.6 7.6 0 0 1-1.7 2.5M4.2 5.3A7.6 7.6 0 0 0 2 8c.7 1.8 2.7 4.2 6 4.2 1 0 1.9-.2 2.7-.6",
   },
   check: { line: "M3.5 8.3 6.7 11.5 12.5 4.8" },
+  // Two columns of a sort, one after the other.
+  sortMulti: { line: "M4.5 12.5v-9M2 6l2.5-2.5L7 6M9.5 4.5H14M9.5 8h3.2M9.5 11.5H11" },
+  checkboxOff: { line: "M3 3h10v10H3z" },
+  checkboxOn: { line: "M3 3h10v10H3zM5.4 8.2l1.9 1.9 3.4-4" },
+  matchCase: {
+    line: "M1.8 12 5 4l3.2 8M2.9 9.4h4.2M14 7.6V12M14 9.8a2.1 2.1 0 1 1-4.2 0 2.1 2.1 0 0 1 4.2 0z",
+  },
+  wholeCell: { line: "M2 4.5h12v7H2zM5 8h6" },
+  chevronUp: { line: "M3.5 10 8 5.5l4.5 4.5" },
+  chevronDown: { line: "M3.5 6 8 10.5 12.5 6" },
   clear: { line: "m4 4 8 8M12 4l-8 8" },
 } satisfies Record<string, { line?: string; solid?: string }>;
 
