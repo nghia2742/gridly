@@ -253,7 +253,7 @@ export default function SavingDocsPage() {
         <Details summary="When the draft is written and restored">
           It is written within half a second of an edit, and when the page is closed. It is restored
           after the first render, because a server has no browser storage. Only the changes are
-          stored, not the table. The undo history does not come back.
+          stored, not the table. The undo history and the errors from your server do not come back.
         </Details>
       </DocsSection>
 

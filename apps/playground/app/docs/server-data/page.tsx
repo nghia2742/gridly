@@ -232,17 +232,17 @@ export default function ServerDataDocsPage() {
             export on your server.
           </li>
           <li>
-            <strong>Several hundred thousand rows is the most to plan for.</strong> A browser limits
+            <strong>There is a highest number of rows.</strong> A browser limits
             how tall an element can be, and the rows after that limit cannot be reached. We have not
-            measured where that is. Let users filter a larger table first.
+            measured where that is. Let users filter a very large table first.
           </li>
           <li>
             <strong>No rows in the server-rendered page.</strong> The first request starts in the
             browser. Until then the grid shows grey placeholder rows.
           </li>
           <li>
-            <strong>Going to a cell</strong> works for loaded rows only. The error list says when a
-            row is not loaded.
+            <strong>Going to a cell</strong> works for loaded rows only. The grid says so when a row is
+            not loaded.
           </li>
         </ul>
       </DocsSection>

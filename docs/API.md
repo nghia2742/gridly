@@ -1113,7 +1113,7 @@ const draft: GridDraftOptions = { key: `products-${userId}`, version: 1 };
 | `onError(error)` | Called when the draft could not be written, for example because the storage is full. Without it the first error is logged. |
 
 - **Written** within half a second of an edit, and when the page is closed or the form unmounts. Only the differences are stored: changed cells with their original values, added rows, and the IDs of deleted rows. Saving or discarding removes it. After a partial save only the unsaved rows stay in it.
-- **Restored** after the first render, because a server has no browser storage. The undo history does not come back.
+- **Restored** after the first render, because a server has no browser storage. The undo history and the errors `onSubmit` returned do not come back.
 - **Changed data:** a cell comes back only while its original value is still the same, and a deletion only while the row is. Everything else is left out and listed in `dropped`.
 - **`form.restoredDraft`** (`GridRestoredDraft`, or `null`) has `savedAt` (a `Date`), the counts `cells`, `addedRows` and `deletedRows`, and `dropped`: `{ kind, rowId, columnId?, value?, reason }` (`GridDroppedDraftChange`). `kind` is `cell`, `added-row` or `deleted-row`. `reason` is `conflict` (the original changed, or the ID of an added row is in use), `missing` (the row or column is gone) or `not-stored` (the value could not be written as JSON, such as a class instance). It is `null` again after `reset` or once something is saved. The default bar shows "Unsaved changes restored" and the number of changes that did not come back.
 - **Two tabs** with the same key share one draft: the tab that writes last wins.
