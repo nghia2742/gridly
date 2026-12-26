@@ -717,7 +717,7 @@ export function GridCore<TData extends RowData>({
   );
   const allColumnSlots = columnSlots(layout.columns, null);
   const focusOrders = {
-    rowIds: displayedRows.map((row) => row.id),
+    rowIds: useMemo(() => displayedRows.map((row) => row.id), [displayedRows]),
     columnIds,
   };
   const coreRows = table.getCoreRowModel().rows;
@@ -1980,7 +1980,10 @@ export function GridCore<TData extends RowData>({
       area: selectedArea(anchor),
       labels,
       // A block longer than the page goes on over the next pages.
-      orders: { rowIds: allRows.map((row) => row.id), columnIds },
+      orders: {
+        rowIds: page === null ? focusOrders.rowIds : allRows.map((row) => row.id),
+        columnIds,
+      },
       columns,
       displayedRows: allRows as unknown as SourceRow<TData>[],
       write: (edits, newRows = []) => {

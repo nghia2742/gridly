@@ -70,4 +70,16 @@ describe("the cost of an edit", () => {
     expect(latest.form.data[1]?.name).toBe("Typed");
     expect(latest.form.data[5]?.name).toBe("c");
   }, 60_000);
+
+  it("is the same when `Grid` runs the form, with its error list", async () => {
+    const rows = Array.from({ length: ROWS }, (_, n) => counted(n));
+    render(createElement(Grid<Row>, { data: rows, columns, getRowId, onSubmit: () => undefined }));
+    counts.ids = 0;
+    counts.reads = 0;
+    await edit(1, 1, "41");
+    await edit(2, 0, "Typed");
+    expect(document.querySelector(".gridly-error-list")).not.toBeNull();
+    expect(counts.ids, "getRowId calls").toBeLessThan(20);
+    expect(counts.reads, "row values read").toBeLessThan(400);
+  }, 60_000);
 });
