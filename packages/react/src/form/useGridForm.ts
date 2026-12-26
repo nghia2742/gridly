@@ -438,6 +438,7 @@ export function useFormEngine<TData>({
     saved: draftSaved,
     discarded,
     isWaiting,
+    hidesChanges,
     hasReport,
     hasNewKey,
     switchKey,
@@ -493,7 +494,7 @@ export function useFormEngine<TData>({
       if (nextData !== undefined && (isWaiting() || hasNewKey())) return takeRows(nextData);
       // A plain discard of changes is one undo step. Not while a submit can still save them.
       let step;
-      if (nextData === undefined && !submitting.current && !isWaiting() && !hasNewKey()) {
+      if (nextData === undefined && !submitting.current && !hidesChanges() && !hasNewKey()) {
         const draft = currentDraft();
         if (draft.changes.length + draft.addedIds.length + draft.deletedIds.length > 0) {
           step = discardStep(store.current, draft, latest.current.getRowId);
@@ -512,7 +513,7 @@ export function useFormEngine<TData>({
         historyChanged();
       }
     },
-    [startFrom, isWaiting, hasNewKey, takeRows, discarded, currentDraft, history],
+    [startFrom, isWaiting, hidesChanges, hasNewKey, takeRows, discarded, currentDraft, history],
   );
 
   const [checkVersion, checksSettled] = useReducer((version: number) => version + 1, 0);

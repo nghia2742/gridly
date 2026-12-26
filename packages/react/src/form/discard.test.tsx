@@ -371,4 +371,37 @@ describe("Discard with persistDraft", () => {
     run(() => latest.form.undo());
     expect(latest.form.data).toEqual(draft);
   });
+
+  it("can be taken back for rows that were restored into an empty table", () => {
+    show({ ...options, initialData: [] });
+    run(() => latest.form.addRows(2));
+    const draft = latest.form.data;
+    leave();
+    cleanup();
+    show({ ...options, initialData: [] });
+    expect(latest.form.data).toEqual(draft);
+
+    pressDiscard();
+    expect(latest.form.data).toEqual([]);
+    expect(localStorage.getItem(NAME)).toBeNull();
+    expect(latest.form.canUndo).toBe(true);
+    run(() => latest.form.undo());
+    expect(latest.form.data).toEqual(draft);
+    expect(counts()).toEqual([0, 2, 0]);
+    leave();
+    expect(localStorage.getItem(NAME)).not.toBeNull();
+  });
+
+  it("records no step while stored changes still wait for their rows", async () => {
+    show(options);
+    await edit(0, 0, "Apricot");
+    leave();
+    cleanup();
+    show({ ...options, initialData: [] });
+    run(() => latest.form.addRows());
+    pressDiscard();
+    // Only the step of the added row is left, which no longer fits.
+    run(() => latest.form.undo());
+    expect(latest.form.data).toEqual([]);
+  });
 });
