@@ -240,10 +240,24 @@ test.describe("edit", () => {
   });
 
   test("Tab goes through the parts of a date before it leaves the cell", async ({ page }) => {
+    // Month, day and year are parts of the field in most browsers, but not in WebKit on Linux.
+    // Asked of a plain field, so that a bug in the grid does not look like a browser without them.
+    await page.setContent('<input type="date"><input>');
+    const plain = page.locator("input").first();
+    await plain.focus();
+    await press(page, "Tab");
+    const hasParts = await plain.evaluate((input) => input === document.activeElement);
+
     const at = await openTypes(page);
     await at(1, TYPE.date).click();
+    if (!hasParts) {
+      await press(page, "F2", "Tab");
+      await expectActive(page, 1, TYPE.date + 1);
+      return;
+    }
     await press(page, "Delete", "F2", "1", "Tab", "2", "Tab");
     await page.keyboard.type("2026");
+    await expect(editor(page)).toHaveValue("2026-01-02");
     await press(page, "Enter");
     await expect(at(1, TYPE.date)).toHaveText("Jan 2, 2026");
   });
