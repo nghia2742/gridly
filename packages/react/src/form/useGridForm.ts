@@ -6,6 +6,7 @@ import type { GridColumnDef } from "../components/types.js";
 import { writeCells, type NewRow, type RowEdits } from "../data/writeCells.js";
 import { rowIndexOf, rowIndexWithIds, type RowIndex } from "../data/rowIndex.js";
 import { readDraft, type Draft, type Lookup } from "./draft.js";
+import { RowChecks, uniqueRules, type GridValidateRows } from "./rowChecks.js";
 import {
   cellKey,
   createFormBinding,
@@ -60,6 +61,12 @@ export interface UseGridFormOptions<TData> {
    */
   initialData: TData[];
   columns: GridColumnDef<TData>[];
+  /**
+   * Checks rows against each other, for rules that `validate` and `unique` cannot express. It
+   * gets every draft row, so it reads them all, each time the rows change while the draft
+   * differs from the original data. Its errors block `submit`, also on rows nobody edited.
+   */
+  validateRows?: GridValidateRows<TData> | undefined;
   /**
    * Required: changes are matched to rows by these IDs. To add or delete rows
    * the ID has to come from the row itself, not from `index`.
@@ -118,7 +125,7 @@ export interface GridCellError {
   columnId: string;
   message: string;
   /**
-   * `validation`: the column's own rules; `async`: its `validateAsync`;
+   * `validation`: the column's own rules, `unique` and `validateRows`; `async`: its `validateAsync`;
    * `server`: returned by `onSubmit`.
    */
   source: "validation" | "async" | "server";
@@ -384,6 +391,7 @@ export function useFormEngine<TData>({
   warnOnLeave = false,
   labels: labelOverrides,
   server,
+  validateRows,
 }: UseGridFormOptions<TData>): { form: GridForm<TData>; takeRows: (rows: TData[]) => void } {
   const cellLabels = useMemo(() => mergeLabels(labelOverrides).cells, [labelOverrides]);
   const [state, setState] = useState<FormState<TData>>(() => ({
@@ -414,8 +422,10 @@ export function useFormEngine<TData>({
   const [, historyChanged] = useReducer((version: number) => version + 1, 0);
 
   // Submit, the checks and the row actions read the latest options, not those they were created with.
-  const latest = useRef({ columns, getRowId, createRow, setRowId, onSubmit, cellLabels });
-  latest.current = { columns, getRowId, createRow, setRowId, onSubmit, cellLabels };
+  const rules = useMemo(() => uniqueRules(columns), [columns]);
+  const options = { columns, getRowId, createRow, setRowId, onSubmit, cellLabels, validateRows };
+  const latest = useRef({ ...options, rules });
+  latest.current = { ...options, rules };
 
   const lastDraft = useRef<Draft<TData> | undefined>(undefined);
   const draft = useMemo(
@@ -434,6 +444,22 @@ export function useFormEngine<TData>({
       ? seen.draft
       : readDraft(store.current, columns, getRowId, cellLabels, seen.draft);
   }, []);
+
+  const [rowChecks] = useState(() => new RowChecks<TData>());
+  /** The errors of `unique` and `validateRows`, for a draft. */
+  const checkRows = useCallback(
+    (draft: Draft<TData>) => {
+      const { columns, rules, getRowId, cellLabels, validateRows } = latest.current;
+      const { duplicate } = cellLabels;
+      return rowChecks.read({ draft, columns, rules, getRowId, duplicate, validateRows });
+    },
+    [rowChecks],
+  );
+  const crossErrors = checkRows(draft);
+  const ruleErrors = useMemo(
+    () => mergeErrors(syncErrors, crossErrors, lookup),
+    [syncErrors, crossErrors, lookup],
+  );
 
   const [draftOwner] = useState((): DraftOwner<TData> => ({
     rows: () => store.current,
@@ -536,7 +562,7 @@ export function useFormEngine<TData>({
 
   const errors = useMemo(
     () => {
-      const all = collectErrors(checked, syncErrors, checks, stored, lookup);
+      const all = collectErrors(checked, ruleErrors, checks, stored, lookup);
       const waiting = new Set<string>();
       for (const cell of checked) {
         if (cell.untouched === true && !submittedNew.has(cell.rowId)) {
@@ -544,15 +570,15 @@ export function useFormEngine<TData>({
         }
       }
       // Nobody had the chance to fill in a new row yet, so its empty cells are no mistakes.
-      return waiting.size === 0
-        ? all
-        : all.filter(
-            (error) =>
-              error.source === "server" || !waiting.has(cellKey(error.rowId, error.columnId)),
-          );
+      if (waiting.size === 0) return all;
+      // A value that another row has is a mistake also in a row nobody filled in.
+      for (const error of crossErrors) waiting.delete(cellKey(error.rowId, error.columnId));
+      return all.filter(
+        (error) => error.source === "server" || !waiting.has(cellKey(error.rowId, error.columnId)),
+      );
     },
     // A settled check changes `checks` in place.
-    [checked, syncErrors, checks, stored, lookup, submittedNew, checkVersion],
+    [checked, ruleErrors, crossErrors, checks, stored, lookup, submittedNew, checkVersion],
   );
 
   const rowErrors = useMemo(
@@ -823,7 +849,7 @@ export function useFormEngine<TData>({
       const { data: snapshot, stored } = store.current;
       const blocking = collectErrors(
         current.checked,
-        current.syncErrors,
+        mergeErrors(current.syncErrors, checkRows(current), current.lookup),
         checks,
         stored,
         current.lookup,
@@ -921,7 +947,18 @@ export function useFormEngine<TData>({
       waitingRows.current = null;
       if (rows !== null && mounted.current) takeRows(rows, true);
     }
-  }, [getRowId, checks, needs, currentDraft, update, history, draftSaved, moveTo, takeRows]);
+  }, [
+    getRowId,
+    checks,
+    needs,
+    currentDraft,
+    checkRows,
+    update,
+    history,
+    draftSaved,
+    moveTo,
+    takeRows,
+  ]);
 
   const isDirty = changes.length + addedRows.length + deletedRows.length > 0;
   useEffect(() => {
@@ -1131,6 +1168,23 @@ function realIds<TData>(
     });
   };
   return { ids: accepted as ReadonlyMap<string, string>, rename };
+}
+
+/** The column rules' errors and those across rows, one per cell; a cell's own rule wins. */
+function mergeErrors<TData>(
+  own: GridCellError[],
+  across: GridCellError[],
+  lookup: Lookup<TData>,
+): GridCellError[] {
+  if (across.length === 0) return own;
+  const found = new Map<string, GridCellError>();
+  for (const errors of [own, across]) {
+    for (const error of errors) {
+      const key = cellKey(error.rowId, error.columnId);
+      if (!found.has(key)) found.set(key, error);
+    }
+  }
+  return [...found.values()].sort(lookup.compare);
 }
 
 /** Every error of the form, one per cell, in data order, then column order. */

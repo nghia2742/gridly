@@ -36,6 +36,8 @@ interface FormModeProps<TData> {
   onSubmit?: (
     submission: GridSubmission<TData>,
   ) => void | GridSubmitResult | Promise<void | GridSubmitResult>;
+  /** Checks rows against each other; see `validateRows` of `useGridForm`. */
+  validateRows?: UseGridFormOptions<TData>["validateRows"];
   /** Makes a new row, with an ID no other row has. Turns on adding rows and the row menu. */
   createRow?: UseGridFormOptions<TData>["createRow"];
   /** What a paste does past the last row: `"clip"` (default) or `"addRows"`. */
@@ -66,6 +68,8 @@ interface ExternalFormProps<TData> {
   form: GridFormBinding;
   onDataChange: (nextData: TData[]) => void;
   onSubmit?: undefined;
+  /** An option of your `useGridForm`. */
+  validateRows?: undefined;
   /** Rows are added by your `useGridForm`: pass it these three. */
   createRow?: undefined;
   pasteOverflow?: undefined;
@@ -96,6 +100,7 @@ export function Grid<TData extends object>(props: GridProps<TData>): ReactNode {
   }
   const {
     onSubmit,
+    validateRows,
     createRow,
     pasteOverflow,
     setRowId,
@@ -107,7 +112,7 @@ export function Grid<TData extends object>(props: GridProps<TData>): ReactNode {
     onDataChange,
     ...view
   } = props;
-  void [onSubmit, createRow, pasteOverflow, setRowId, persistDraft, warnOnLeave];
+  void [onSubmit, validateRows, createRow, pasteOverflow, setRowId, persistDraft, warnOnLeave];
   void [actions, renderActions, form, onDataChange];
   return <GridCore<TData> {...(view as CoreProps<TData>)} />;
 }
@@ -117,6 +122,7 @@ function FormGrid<TData extends object>({
   columns,
   getRowId,
   onSubmit,
+  validateRows,
   createRow,
   pasteOverflow,
   setRowId,
@@ -141,6 +147,7 @@ function FormGrid<TData extends object>({
     persistDraft,
     warnOnLeave,
     server,
+    validateRows,
     ...(onSubmit !== undefined ? { onSubmit } : {}),
     ...(view.labels !== undefined ? { labels: view.labels } : {}),
   });

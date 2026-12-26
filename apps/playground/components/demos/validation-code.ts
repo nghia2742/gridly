@@ -298,3 +298,47 @@ const columns: GridColumnDef<Row>[] = [
   "{ id: string; product: string; price: number }",
   { types: "type GridSubmission, ", jsx: " onSubmit={savePrices}" },
 );
+
+export const uniqueCode = sample(
+  String.raw`const columns: GridColumnDef<Row>[] = [
+  { id: "order", header: "Order" },
+  { id: "sku", header: "SKU", editable: true },
+  // No line ID twice under one order and SKU.
+  { id: "line", header: "Line", editable: true,
+    unique: { within: ["order", "sku"] } },
+];`,
+  "{ id: string; order: string; sku: string; line: string }",
+);
+
+export const validateRowsCode = `"use client";
+
+import { Grid, type GridColumnDef, type GridValidateRows } from "@niano/gridly";
+
+type Row = { id: string; channel: string; share: number };
+
+const columns: GridColumnDef<Row>[] = [
+  { id: "channel", header: "Channel" },
+  { id: "share", header: "Share %", editable: true, editor: "number" },
+];
+
+// All shares together, at most 100.
+const checkShares: GridValidateRows<Row> = (rows) => {
+  const total = rows.reduce((sum, row) => sum + row.share, 0);
+  if (total <= 100) return [];
+  return rows.map((row) => ({
+    rowId: row.id,
+    columnId: "share",
+    message: "The shares add up to more than 100%",
+  }));
+};
+
+export function Example({ rows }: { rows: Row[] }) {
+  return (
+    <Grid
+      data={rows}
+      columns={columns}
+      getRowId={(row) => row.id}
+      validateRows={checkShares}
+    />
+  );
+}`;

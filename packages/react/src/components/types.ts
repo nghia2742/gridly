@@ -147,6 +147,14 @@ export type GridSelectOption = string | number | { value: string | number; label
  * helpers. Keeping this type free of `cell`/`renderEditor` avoids recursive
  * generic variance and lets typed and untyped column definitions interoperate.
  */
+/** The options of `unique`. */
+export interface GridUniqueOptions {
+  /** IDs of the columns that have to match as well for two rows to be duplicates. */
+  within?: readonly string[];
+  /** The error message. Default: `labels.cells.duplicate`. */
+  message?: string;
+}
+
 export interface GridColumnMeta {
   /** Stable column identifier. Required. */
   id: string;
@@ -249,6 +257,12 @@ export interface GridColumnMeta {
    */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   validate?: (value: unknown, row?: any) => string | null;
+  /**
+   * No two rows of a form may have the same value in this column; `within` narrows that to rows
+   * with the same values in those columns (column IDs). Every cell of a duplicate is an error
+   * once one of its rows was edited or added. Empty cells do not count.
+   */
+  unique?: boolean | GridUniqueOptions;
 }
 
 /**

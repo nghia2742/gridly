@@ -792,7 +792,7 @@ function ProductsForm({ products }: { products: Product[] }) {
 Invalid values from paste, fill and cut are written to the draft and reported in `form.errors`, so a pasted block can be fixed cell by cell.
 
 - **Paste, fill, cut, clear, replace:** every editable target is written, valid or not, as one undo step. Read-only and locked cells are still skipped. Text that is not a number is kept as text, and the cell reports "Invalid number".
-- **Errors:** `form.errors` lists `{ rowId, columnId, message, source: "validation" }` for every changed cell whose value fails validation (`validate`, then `schema`, then the default of the editor kind). They are worked out from the current values, so they stay on the same cells through sorting and filtering, and follow undo and redo. Cells the user did not change are not checked, with two exceptions: a `validate` that reads the row (section 19), and cells of added rows that have a `validate` or `schema` (section 41).
+- **Errors:** `form.errors` lists `{ rowId, columnId, message, source: "validation" }` (also for `unique` and `validateRows`, section 54) for every changed cell whose value fails validation (`validate`, then `schema`, then the default of the editor kind). They are worked out from the current values, so they stay on the same cells through sorting and filtering, and follow undo and redo. Cells the user did not change are not checked, with two exceptions: a `validate` that reads the row (section 19), and cells of added rows that have a `validate` or `schema` (section 41).
 - **Cell kind:** a column without `editor` takes its kind from the value in the original data, not the current one, so "abc" pasted into a number cell stays an error. Set `editor` on columns whose original values can be empty.
 - **Built-in editor:** a number cell opens a text input with a decimal keyboard, so it shows invalid text as it is. Enter on an invalid value still shows the message and keeps the editor open. Leaving the editor saves the typed value, valid or not, so pressing a submit button never loses it; outside a form, leaving still cancels. Escape cancels in both.
 - **Custom editors** validate in `commit` as before (section 25). A custom editor that is still open has not saved its value.
@@ -1348,3 +1348,41 @@ Right-click, Shift+F10 or the menu key on a cell opens a menu (`role="menu"`).
 - **Keyboard:** Up and Down go through all items, Left and Right through the top row. Escape and Tab close it and give the focus back to the cell.
 - Text fields and links you render in a cell keep the browser's menu. The address of a built-in `link` or `email` cell opens the grid's menu; on a read-only grid without `rowMenu` it keeps the browser's. A long press selects cells and opens no menu.
 - **Texts:** the `rows` group of `labels`, and `filter.clear`.
+
+## 54. Checks across rows: `unique` and `validateRows`
+
+```tsx
+{ id: "sku", editable: true, unique: true }
+{ id: "lineId", editable: true, unique: { within: ["order", "sku"] } }
+{ id: "code", editable: true, unique: { message: "Code is taken" } }
+
+useGridForm({
+  ...,
+  validateRows: (rows) =>
+    total(rows) > 100
+      ? rows.map((row) => ({ rowId: row.id, columnId: "share", message: "Over 100%" }))
+      : [],
+});
+```
+
+Both are checks of a form (`useGridForm`, or a `Grid` with an editable column; `validateRows` is a prop of `Grid` too). Their errors join `form.errors` with `source: "validation"`: the list, the count, `goToCell` and `submit` blocking work as for other errors. They are worked out from the draft, so undo, redo, typing the value back, deleting a row or `reset` clears them on every cell by itself. A cell's own `validate`, `schema` or type error wins over them, and they win over `validateAsync` and server errors.
+
+**`unique`**
+
+- No two rows may have the same value in the column. With `within` (column ids, read through their `accessorKey`), only rows that also have the same values there count as duplicates. An id no column has throws an error when the form renders.
+- Every cell of a duplicate group gets the error, also in rows nobody edited, and in added rows before a submit.
+- A group is an error only when at least one of its rows was edited (in this column or a `within` column) or added. Duplicates the original data already has do not block saving.
+- Empty cells (`""`, `null`, `undefined`, `[]`) are not compared, also not in a `within` column. Deleted rows do not count.
+- Values are compared as stored: `1` and `"1"` differ, text is not trimmed and case counts. Dates compare by time, lists of choices in any order, other objects by their JSON.
+- The message is `labels.cells.duplicate` ("Already used in another row"), or your `message`.
+- Cost: nothing until the first edit that needs it. That edit reads every row once (a few hundred ms for 1,000,000 rows); later edits of cells only move the edited rows. Adding or deleting rows, `reset` and new data read every row again on the next look.
+
+**`validateRows(rows, context)`** (`GridValidateRows`)
+
+- `rows` is the draft without deleted rows (`form.data`). Return one `{ rowId, columnId, message }` per wrong cell, of any row; entries with an unknown row or column are ignored.
+- `context.getRowId(row)` gives a row's id; `context.changedRowIds` has the ids of edited and added rows.
+- It runs each time the rows change while the draft differs from the original data, and not while nothing is changed. It does not run again because something outside the rows changed. **It reads every row**: keep it cheap for large tables.
+- Every error it returns blocks, also on rows nobody edited. To leave old data alone, as `unique` does, return errors only when a row of the problem is in `changedRowIds`.
+
+**Rows from a server:** only the loaded rows (and rows with changes) are compared. Ask the server about the rest with `validateAsync` (section 35).
+

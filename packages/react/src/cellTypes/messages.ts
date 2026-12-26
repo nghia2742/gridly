@@ -16,6 +16,8 @@ export const defaultCellLabels = {
   unknownOption: (value: string) => `Not an option: ${value}`,
   invalidDate: "Invalid date",
   invalidDateTime: "Invalid date and time",
+  /** A value of a `unique` column that several rows have. */
+  duplicate: "Already used in another row",
   /** `01/02/2026` in a column without `dateOrder`. */
   ambiguousDate: "Ambiguous date: use YYYY-MM-DD",
   dateTimeWithZone: "Use a date and time without a time zone",

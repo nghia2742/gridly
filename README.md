@@ -55,7 +55,7 @@ Gridly is young (0.x) and lacks features a mature suite has; read [Known limitat
 ## Features
 
 - **Typed columns.** `GridColumnDef<TData>` checks your columns and cell renderers against your row type.
-- **Validation before your data changes.** A function, a Zod schema or the editor's own rules, plus async checks per column.
+- **Validation before your data changes.** A function, a Zod schema or the editor's own rules, plus async checks per column, `unique` columns and rules over all rows.
 - **Spreadsheet clipboard.** Copy, cut and paste ranges to and from Excel and Google Sheets.
 - **Drag to fill and undo.** Two or more numbers or dates count on. Every edit, paste and fill is one undo step.
 - **Bulk-edit forms.** A grid with an editable column is a form: changes stay a draft, invalid cells are listed, and `onSubmit` gets every change at once.

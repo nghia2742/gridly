@@ -71,6 +71,45 @@ describe("the cost of an edit", () => {
     expect(latest.form.data[5]?.name).toBe("c");
   }, 60_000);
 
+  it("is the same with a `unique` column, after the one pass of the first edit", async () => {
+    let rows: Row[] = [];
+    const unique = columns.map((column) =>
+      column.id === "name" ? { ...column, unique: true } : column,
+    );
+    const latest = productForm as unknown as { form: GridForm<Row> };
+    const mount = (shown: GridColumnDef<Row>[]) => {
+      // New rows: what one mount learned about an array would save the next one the reads.
+      rows = Array.from({ length: ROWS }, (_, n) => counted(n));
+      function Harness() {
+        const form = useGridForm<Row>({ initialData: rows, columns: shown, getRowId });
+        latest.form = form;
+        return createElement(Grid<Row>, form.gridProps);
+      }
+      counts.reads = 0;
+      render(createElement(Harness));
+      return counts.reads;
+    };
+    // Mounting maps nothing: it reads what it reads without `unique`.
+    const plain = mount(columns);
+    cleanup();
+    expect(mount(unique)).toBe(plain);
+
+    const step = async (name: string, reads: number, run: () => unknown) => {
+      counts.ids = 0;
+      counts.reads = 0;
+      await run();
+      expect(counts.ids, `${name}: getRowId calls`).toBeLessThan(20);
+      expect(counts.reads, `${name}: row values read`).toBeLessThan(reads);
+    };
+    await step("first edit", ROWS + 200, () => edit(1, 0, "name 5"));
+    expect(latest.form.errors).toHaveLength(2);
+    await step("typing", 200, () => edit(2, 0, "name 5"));
+    await step("pasting", 200, () => paste([3, 0], "a\t1\nb\t2"));
+    await step("undo", 200, () => act(() => void latest.form.undo()));
+    await step("redo", 200, () => act(() => void latest.form.redo()));
+    expect(latest.form.errors).toHaveLength(3);
+  }, 60_000);
+
   it("is the same when `Grid` runs the form, with its error list", async () => {
     const rows = Array.from({ length: ROWS }, (_, n) => counted(n));
     render(createElement(Grid<Row>, { data: rows, columns, getRowId, onSubmit: () => undefined }));

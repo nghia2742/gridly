@@ -1346,3 +1346,21 @@ describe("undoing a discard with server rows", () => {
     expect(now.form.data).toHaveLength(now.data.rows.length);
   });
 });
+
+describe("unique over rows of a server", () => {
+  it("compares the loaded rows, also those loaded after the edit", async () => {
+    const server = fakeServer(1000);
+    const columns = itemColumns.map((column) =>
+      column.id === "name" ? { ...column, unique: true } : column,
+    );
+    await show(server, { columns });
+    const cells = () => now.form.errors.map((error) => `${error.rowId}.${error.columnId}`);
+    await edit(0, 0, "Item 3");
+    expect(cells()).toEqual(["r0.name", "r3.name"]);
+    await edit(1, 0, "Item 500");
+    expect(cells()).toEqual(["r0.name", "r3.name"]);
+    await scrollTo(500);
+    // In the order of the rows.
+    expect(cells()).toEqual(["r0.name", "r1.name", "r3.name", "r500.name"]);
+  });
+});

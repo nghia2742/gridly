@@ -10,6 +10,9 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 
 ### Added
 
+- **`unique` columns,** alone or within other columns: `unique: { within: ["order", "sku"] }`. Every cell of a duplicate is marked and blocks Save.
+- **`validateRows`** for rules over all rows, on `useGridForm` and `Grid`.
+- **`labels.cells.duplicate`,** the text for a `unique` error.
 - **`importCsv` options and results:** `matchBy`, `unmatched` and `missing`.
 
 ### Fixed

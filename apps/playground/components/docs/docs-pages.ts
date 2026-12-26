@@ -421,6 +421,16 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
             keywords: "validate row cross-field start end date",
           },
           {
+            id: "unique-values",
+            title: "Unique values",
+            keywords: "unique duplicate within across rows",
+          },
+          {
+            id: "rules-over-all-rows",
+            title: "Rules over all rows",
+            keywords: "validateRows cross-row total sum",
+          },
+          {
             id: "check-a-column",
             title: "Check on a server",
             keywords: "validateAsync unique username server async batch abort signal race",
