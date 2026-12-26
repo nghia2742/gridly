@@ -20,6 +20,10 @@ const NONE: readonly string[] = [];
 /** Table `meta` read by `createHeldRowModel`. */
 export interface HeldRowsMeta {
   heldRowIds: readonly string[];
+  /** The consumer sorts: rows keep the order of the data. */
+  manualSorting?: boolean;
+  /** Exactly these rows, in this order: those of a server, which sorts and filters them. */
+  rowOrder?: readonly string[] | undefined;
 }
 
 /** Equal content: a consumer may pass a new array with the same sort on every render. */
@@ -79,9 +83,22 @@ export function createHeldRowModel<TFeatures extends TableFeatures, TData extend
     type Model = RowModel<TFeatures, TData>;
     let last: { sorted: Model; core: Model; ids: readonly string[]; model: Model } | null = null;
     return () => {
-      const sorted = getSorted();
-      const ids = (table.options as { meta?: HeldRowsMeta }).meta?.heldRowIds ?? NONE;
-      const core = (table as unknown as { getCoreRowModel: () => Model }).getCoreRowModel();
+      const meta = (table.options as { meta?: HeldRowsMeta }).meta;
+      const models = table as unknown as Record<
+        "getCoreRowModel" | "getPreSortedRowModel",
+        () => Model
+      >;
+      const core = models.getCoreRowModel();
+      const order = meta?.rowOrder;
+      if (order !== undefined) {
+        if (last?.core === core && last.ids === order) return last.model;
+        const rows = order.flatMap((id) => core.rowsById[id] ?? []);
+        const model: Model = { ...core, rows, flatRows: rows };
+        last = { sorted: core, core, ids: order, model };
+        return model;
+      }
+      const sorted = meta?.manualSorting === true ? models.getPreSortedRowModel() : getSorted();
+      const ids = meta?.heldRowIds ?? NONE;
       // Without a sort or filter the model is the data itself: rows stand where they were added.
       if (ids.length === 0 || sorted === core) return sorted;
       if (last?.sorted === sorted && last.core === core && last.ids === ids) return last.model;

@@ -74,9 +74,12 @@ export function cellAtPoint(elements: GridElements, point: Point): CellPosition 
   const area = visibleArea(elements);
   const x = Math.min(Math.max(point.x, area.left), area.right - 1);
   const y = Math.min(Math.max(point.y, area.top), area.bottom - 1);
-  const rows = Array.from(elements.body.rows).filter((row) => row.dataset.index !== undefined);
+  // A row that is not loaded has only a position, and no cells to point at.
+  const rows = Array.from(elements.body.rows).filter(
+    ({ dataset }) => dataset.index !== undefined || dataset.position !== undefined,
+  );
   const row = nearest(rows, (rect) => distance(y, rect.top, rect.bottom - 1));
-  if (row === null) return null;
+  if (row?.dataset.index === undefined) return null;
   // Pinned cells come first: they cover the cells that scroll under them.
   const cells = Array.from(row.cells)
     .filter((cell) => !cell.matches(".gridly-spacer, .gridly-select-cell"))

@@ -1,0 +1,88 @@
+import type { GridColumnFiltersState, GridSortingState } from "../components/types.js";
+
+/** What `getRows` is asked for: the rows from `start` up to, not including, `end`. */
+export interface GridServerRequest {
+  /** Place of the first row, from 0, after sorting and filtering. */
+  start: number;
+  /** One past the last row. The first request can ask for more rows than there are. */
+  end: number;
+  /** Sort to apply, the most important column first. End with a unique column to keep pages apart. */
+  sorting: GridSortingState;
+  /** Filters to apply; a row has to pass all of them. */
+  filters: GridColumnFiltersState;
+  /** Aborted when the rows are not needed any more. Pass it to `fetch`. */
+  signal: AbortSignal;
+}
+
+/** What `getRows` resolves to. */
+export interface GridServerResult<TData> {
+  /** The rows from `start` on, in order. */
+  rows: TData[];
+  /** Number of rows the filters leave, loaded or not. */
+  rowCount: number;
+  /**
+   * Values for the totals row over every row the filters leave, by column ID, for columns with
+   * a `summary`. Without one a column shows the total of the loaded rows and says so.
+   */
+  totals?: Record<string, unknown>;
+}
+
+/** The rows known so far. `positions`, `ids` and `rows` run in parallel, in display order. */
+export interface ServerView<TData = unknown> {
+  /** Another number for another sort or filter: positions mean something else then. */
+  version: number;
+  /** Null until the first rows of this sort and filter arrive. */
+  rowCount: number | null;
+  positions: readonly number[];
+  ids: readonly string[];
+  /** A new array only when other rows arrived. */
+  rows: TData[];
+  totals: Readonly<Record<string, unknown>> | undefined;
+  loading: boolean;
+  /** The first request that failed and was not tried again. */
+  failure: { error: unknown } | null;
+}
+
+/** Props the server hook gives the grid, next to the rows themselves. */
+export interface GridServerViewProps {
+  sorting: GridSortingState;
+  onSortingChange: (next: GridSortingState) => void;
+  columnFilters: GridColumnFiltersState;
+  onColumnFiltersChange: (next: GridColumnFiltersState) => void;
+  manualSorting: true;
+  manualFiltering: true;
+  loading: boolean;
+}
+
+export interface ServerBindingState {
+  view: ServerView;
+  /** The rows right now, also those not rendered yet. */
+  current: () => ServerView;
+  /** The grid reports which rows are in view; `end` is not included. */
+  setRange: (start: number, end: number) => void;
+  /** While held, a refresh waits: replacing the rows would take an open editor away. */
+  setHeld: (held: boolean) => void;
+  retry: () => void;
+  refresh: () => void;
+  viewProps: GridServerViewProps;
+}
+
+const internals: unique symbol = Symbol("gridly.server");
+
+/**
+ * Connects a `Grid` or `useGridForm` to `useGridServerData`, which creates it. Its contents
+ * are not public API.
+ */
+export interface GridServerBinding {
+  readonly [internals]: ServerBindingState;
+}
+
+export function createServerBinding(state: ServerBindingState): GridServerBinding {
+  return { [internals]: state };
+}
+
+export function readServerBinding(
+  binding: GridServerBinding | undefined,
+): ServerBindingState | undefined {
+  return binding?.[internals];
+}

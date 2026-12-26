@@ -15,6 +15,8 @@ export function SummaryRow({
   leadingColumns,
   rowIndex,
   blank,
+  partial = false,
+  given,
   footerRef,
 }: {
   /** The displayed rows. A new array when their values, order or filters change. */
@@ -28,6 +30,10 @@ export function SummaryRow({
   rowIndex: number;
   /** The first data is still loading, so a total of 0 would be wrong. */
   blank: boolean;
+  /** Not every row is loaded, so a total worked out here does not cover them all. */
+  partial?: boolean;
+  /** Totals the server worked out, by column ID. They go before those of the rows here. */
+  given?: Readonly<Record<string, unknown>> | undefined;
   footerRef: Ref<HTMLTableSectionElement>;
 }) {
   const labels = useLabels();
@@ -37,25 +43,33 @@ export function SummaryRow({
     for (const column of columns) {
       const { summary } = column;
       if (summary === undefined) continue;
+      const isGiven = given !== undefined && Object.hasOwn(given, column.id);
       if (typeof summary === "function") {
+        if (isGiven) {
+          byColumn.set(column.id, given[column.id] as ReactNode);
+          continue;
+        }
         byColumn.set(column.id, (summary as (rows: unknown[]) => ReactNode)(data));
         continue;
       }
-      const total = summarize(summary, columnValues(column, data));
-      if (total === null) continue;
+      const total = isGiven ? given[column.id] : summarize(summary, columnValues(column, data));
+      if (total == null) continue;
+      const kind = labels.summary[summary];
       byColumn.set(
         column.id,
         <span className="gridly-summary-content">
-          <span className="gridly-summary-kind">{labels.summary[summary]} </span>
+          <span className="gridly-summary-kind">
+            {partial && !isGiven ? labels.server.loadedTotal(kind) : kind}{" "}
+          </span>
           <span className="gridly-summary-value">
             {/* A total looks like the values of its column; a count is only a number. */}
-            {summary === "count" ? total : builtInContent(column, total, labels)}
+            {summary === "count" ? String(total) : builtInContent(column, total, labels)}
           </span>
         </span>,
       );
     }
     return byColumn;
-  }, [rows, columns, labels]);
+  }, [rows, columns, labels, partial, given]);
 
   return (
     <tfoot ref={footerRef} className="gridly-summary">

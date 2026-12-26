@@ -114,6 +114,7 @@ function FormGrid<TData extends object>({
   setRowId,
   persistDraft,
   warnOnLeave,
+  server,
   actions = true,
   renderActions,
   form: _form,
@@ -130,6 +131,7 @@ function FormGrid<TData extends object>({
     setRowId,
     persistDraft,
     warnOnLeave,
+    server,
     ...(onSubmit !== undefined ? { onSubmit } : {}),
     ...(view.labels !== undefined ? { labels: view.labels } : {}),
   });
@@ -139,8 +141,9 @@ function FormGrid<TData extends object>({
   useEffect(() => {
     if (seen.current === data) return;
     seen.current = data;
-    reset(data);
-  }, [data, reset]);
+    // Rows from a server go into the form as they load, and keep its draft.
+    if (server === undefined) reset(data);
+  }, [data, reset, server]);
   const labels = useMemo(() => mergeLabels(view.labels), [view.labels]);
   return (
     <LabelsContext.Provider value={labels}>
@@ -150,8 +153,8 @@ function FormGrid<TData extends object>({
         <FormActions form={form} />
       ) : null}
       <GridCore<TData>
-        {...(view as unknown as Omit<CoreProps<TData>, "data" | "columns" | "getRowId">)}
         {...(form.gridProps as unknown as CoreProps<TData>)}
+        {...(view as unknown as Omit<CoreProps<TData>, "data" | "columns" | "getRowId">)}
       />
       {actions && renderActions === undefined ? <GridErrorList form={form} /> : null}
     </LabelsContext.Provider>
@@ -159,7 +162,7 @@ function FormGrid<TData extends object>({
 }
 
 function FormActions<TData>({ form }: { form: GridForm<TData> }): ReactNode {
-  const { form: labels, rows: rowLabels, draft: draftLabels } = useLabels();
+  const { form: labels, rows: rowLabels, draft: draftLabels, server: serverLabels } = useLabels();
   const [message, setMessage] = useState<{ text: string } | null>(null);
   /** The rows when the message appeared; null until it is on the page. */
   const messageRows = useRef<TData[] | null>(null);
@@ -194,6 +197,7 @@ function FormActions<TData>({ form }: { form: GridForm<TData> }): ReactNode {
     changed > 0 ? labels.changedCells(changed) : "",
     added > 0 ? rowLabels.added(added) : "",
     deleted > 0 ? rowLabels.deleted(deleted) : "",
+    form.conflicts.length > 0 ? serverLabels.conflicts(form.conflicts.length) : "",
   ].filter((part) => part !== "");
   const summary = [
     ...(parts.length === 0 ? [labels.noChanges] : parts),

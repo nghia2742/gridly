@@ -23,7 +23,16 @@ import {
 } from "@tanstack/react-virtual";
 import type { CSSProperties, FocusEvent, MouseEvent, ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { Fragment, useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   rangeBounds,
   replayHistory,
@@ -110,6 +119,9 @@ import {
   useRowKeys,
 } from "../rows/rowInteraction.js";
 import { rejectMessage } from "../rows/rowMessages.js";
+import { LoadFailure, UnloadedRow } from "../server/ServerParts.js";
+import { buildRowWindow } from "../server/rowWindow.js";
+import { readServerBinding, type GridServerBinding } from "../server/types.js";
 import { useSelectionScroll } from "../drag/useSelectionScroll.js";
 import { filterChoices } from "../filter/choices.js";
 import { conditionTest, isFilterCondition, withFilter } from "../filter/condition.js";
@@ -136,7 +148,7 @@ import {
   scrollColumnIntoView,
 } from "../focus/domFocus.js";
 import { useActiveCell } from "../focus/useActiveCell.js";
-import { useControllableState } from "../state/useControllableState.js";
+import { useControllableState, type StateUpdater } from "../state/useControllableState.js";
 
 const features = tableFeatures({
   cellSelectionFeature,
@@ -194,6 +206,15 @@ const NO_ORDER: GridColumnOrderState = [];
 const NO_HIDDEN: GridColumnVisibilityState = {};
 
 const NO_SIZES: GridColumnSizingState = {};
+
+/** Above the pinned cells and the totals row, at the bottom of the view and not of all rows. */
+const STICKY_MESSAGE: CSSProperties = {
+  position: "sticky",
+  bottom: 0,
+  left: 0,
+  zIndex: 4,
+  background: "var(--gridly-color-bg, #fff)",
+};
 
 /** Read out by a screen reader, but not shown. */
 const HIDDEN_STATUS: CSSProperties = {
@@ -325,6 +346,9 @@ export function GridCore<TData extends RowData>({
     renderSelectionActions !== undefined,
   loading,
   emptyState,
+  manualSorting = false,
+  manualFiltering = false,
+  server: serverBinding,
   form,
   rowMenu = true,
   labels: labelOverrides,
@@ -417,6 +441,18 @@ export function GridCore<TData extends RowData>({
   loading?: boolean;
   /** Shown instead of rows when `data` is empty and not loading. */
   emptyState?: ReactNode;
+  /**
+   * Shows the rows in the order of `data`: you sort them, by what `onSortingChange` reports.
+   * Default false.
+   */
+  manualSorting?: boolean;
+  /**
+   * Shows every row of `data`: you filter them, by what `onColumnFiltersChange` reports.
+   * A checklist then offers `filterChoices` or `options` of its column. Default false.
+   */
+  manualFiltering?: boolean;
+  /** Set by `useGridServerData` through `gridProps`: `data` holds the rows loaded so far. */
+  server?: GridServerBinding;
   /** Set by `useGridForm` through `gridProps`: invalid edits are kept and reported as errors. */
   form?: GridFormBinding;
   /**
@@ -432,6 +468,7 @@ export function GridCore<TData extends RowData>({
   "aria-labelledby"?: string;
 }): ReactNode {
   const formState = readFormBinding(form);
+  const server = readServerBinding(serverBinding);
   const labels = useMemo(() => mergeLabels(labelOverrides), [labelOverrides]);
   // Edits need a form: it keeps invalid values and reports them as errors.
   const onDataChange = formState === undefined ? undefined : onDataChangeProp;
@@ -466,7 +503,7 @@ export function GridCore<TData extends RowData>({
     defaultValue: defaultColumnFilters ?? [],
     onChange: onColumnFiltersChange,
   });
-  const [cellSelection, setCellSelection] = useControllableState<GridCellSelectionState>({
+  const [cellSelection, setAnyCellSelection] = useControllableState<GridCellSelectionState>({
     value: cellSelectionProp,
     defaultValue: defaultCellSelection ?? [],
     onChange: onCellSelectionChange,
@@ -520,6 +557,45 @@ export function GridCore<TData extends RowData>({
         ...columnSort(column),
       }) as ColumnDef<typeof features, RowData, unknown>,
   );
+  const serverView = server?.view;
+  const hasOriginal = formState?.hasOriginal;
+  /** Where the loaded rows stand among all rows; null when `data` is all there is. */
+  const rowWindow = useMemo(
+    () =>
+      serverView === undefined
+        ? null
+        : buildRowWindow(
+            serverView,
+            data.map((row, index) => resolveRowId(row, index, getRowId)),
+            hasOriginal,
+          ),
+    [serverView, data, getRowId, hasOriginal],
+  );
+  /** Tells about a selection that stopped at rows that are not loaded; set further down. */
+  const reportSelectionStop = useRef<() => void>(() => {});
+  /**
+   * With rows that are not loaded a range ends where they begin. Whatever then acts on the
+   * selected cells acts on all of them, and none is left out without a word.
+   */
+  const setCellSelection = (updater: StateUpdater<GridCellSelectionState>) => {
+    if (rowWindow === null) {
+      setAnyCellSelection(updater);
+      return;
+    }
+    const { rowIds, isWhole, runOf } = rowWindow;
+    let stopped = false;
+    setAnyCellSelection((previous) =>
+      (typeof updater === "function" ? updater(previous) : updater).map((range) => {
+        const anchor = rowIds.indexOf(range.anchorRowId);
+        const focus = rowIds.indexOf(range.focusRowId);
+        if (anchor === -1 || focus === -1 || isWhole(anchor, focus)) return range;
+        stopped = true;
+        const { first, last } = runOf(anchor);
+        return { ...range, focusRowId: rowIds[focus > anchor ? last : first] ?? range.anchorRowId };
+      }),
+    );
+    if (stopped) reportSelectionStop.current();
+  };
   /** Next data made by a fill: its new selection must survive the reset on data changes. */
   const [filledData] = useState(() => new WeakSet<object>());
   const table = useTable({
@@ -534,8 +610,14 @@ export function GridCore<TData extends RowData>({
       columnOrder,
       columnVisibility: shownVisibility,
     },
-    meta: { heldRowIds: heldRows.ids } satisfies HeldRowsMeta,
-    autoResetCellSelection: !filledData.has(data),
+    meta: {
+      heldRowIds: heldRows.ids,
+      manualSorting,
+      rowOrder: rowWindow?.rowIds,
+    } satisfies HeldRowsMeta,
+    manualFiltering,
+    // Rows from a server only arrive; what is selected stays where it is.
+    autoResetCellSelection: rowWindow === null && !filledData.has(data),
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     onCellSelectionChange: setCellSelection,
@@ -586,6 +668,18 @@ export function GridCore<TData extends RowData>({
       () => (selectableRows ? displayedRows.map(({ id }) => id) : []),
       [selectableRows, displayedRows],
     ),
+    loaded:
+      rowWindow === null
+        ? undefined
+        : {
+            complete: rowWindow.complete,
+            isDeleted: (id) => hasOriginal?.(id) === true,
+            isWhole: rowWindow.isWhole,
+            onLimited: (count) =>
+              reportError(
+                count === null ? labels.server.selectionStops : labels.server.selectedLoaded(count),
+              ),
+          },
   });
   const { activeCell, activate, clear } = useActiveCell(focusOrders, {
     activeCell: activeCellProp,
@@ -644,6 +738,7 @@ export function GridCore<TData extends RowData>({
     setClipboardError(message);
     setTimeout(() => setClipboardError(null), 3000);
   };
+  reportSelectionStop.current = () => reportError(labels.server.selectionStops);
   /** Cell dismissed with Escape: no longer active, but it keeps DOM focus and stays mounted. */
   const [dismissedCell, setDismissedCell] = useState<CellAddress | null>(null);
 
@@ -689,6 +784,12 @@ export function GridCore<TData extends RowData>({
     return true;
   };
 
+  /** The sorts and filters an edit can move or hide a row by: those the grid applies itself. */
+  const movingState = [
+    ...(manualSorting ? [] : sorting),
+    ...(manualFiltering ? [] : columnFilters),
+  ];
+
   const firstRowId = focusOrders.rowIds[0];
   const firstColumnId = focusOrders.columnIds[0];
   const firstCell: CellAddress | null =
@@ -704,7 +805,8 @@ export function GridCore<TData extends RowData>({
   // the tab stop, DOM focus, or an open editor.
   const pinnedRows = [tabStop?.rowId, editingCell?.rowId, dismissedCell?.rowId]
     .map((rowId) => (rowId == null ? -1 : focusOrders.rowIds.indexOf(rowId)))
-    .filter((index) => index !== -1);
+    .filter((index) => index !== -1)
+    .map((index) => rowWindow?.positionOf(index) ?? index);
   const pinnedKey = [...new Set(pinnedRows)].sort((a, b) => a - b).join(",");
   const rangeExtractor = useCallback(
     (range: Range) => {
@@ -716,14 +818,17 @@ export function GridCore<TData extends RowData>({
   const rowKeys = useRowKeys();
   // Measured heights belong to rows, not positions, so they survive a sort.
   const getItemKey = useCallback(
-    (index: number) => {
-      const id = displayedRows[index]?.id;
-      return id === undefined ? index : rowKeys.keyOf(id);
+    (position: number) => {
+      const index = rowWindow === null ? position : rowWindow.indexAt(position);
+      const id = index === undefined ? undefined : displayedRows[index]?.id;
+      return id === undefined ? position : rowKeys.keyOf(id);
     },
-    [displayedRows, rowKeys],
+    [displayedRows, rowKeys, rowWindow],
   );
   const rowVirtualizer = useVirtualizer<HTMLDivElement, HTMLTableRowElement>({
-    count: displayedRows.length,
+    count: rowWindow?.count ?? displayedRows.length,
+    // `data-index` counts the loaded rows, as everything but the scrolling does.
+    ...(rowWindow === null ? {} : { indexAttribute: "data-position" }),
     getScrollElement: () => scrollRef.current,
     estimateSize: () => rowHeight,
     overscan,
@@ -743,6 +848,17 @@ export function GridCore<TData extends RowData>({
   const totalSize = rowVirtualizer.getTotalSize();
   const lastEnd = virtualItems.length > 0 ? (virtualItems[virtualItems.length - 1]?.end ?? 0) : 0;
   const bottomOffset = Math.max(0, totalSize - lastEnd);
+
+  const shownRange = rowVirtualizer.range;
+  const firstShown = shownRange?.startIndex;
+  const lastShown = shownRange?.endIndex;
+  useEffect(() => {
+    if (rowWindow?.known !== true || firstShown === undefined || lastShown === undefined) return;
+    server?.setRange(
+      rowWindow.serverPosition(Math.max(0, firstShown - overscan)),
+      rowWindow.serverPosition(lastShown + overscan) + 1,
+    );
+  }, [rowWindow, firstShown, lastShown, overscan, server?.setRange]);
 
   const cellElement = (address: CellAddress): HTMLTableCellElement | null => {
     const rowIndex = focusOrders.rowIds.indexOf(address.rowId);
@@ -835,7 +951,9 @@ export function GridCore<TData extends RowData>({
     }
     // The user scrolled away from the edge. Centering keeps it clear of the sticky header.
     const index = focusOrders.rowIds.indexOf(range.focusRowId);
-    if (index !== -1) rowVirtualizer.scrollToIndex(index, { align: "center" });
+    if (index !== -1) {
+      rowVirtualizer.scrollToIndex(rowWindow?.positionOf(index) ?? index, { align: "center" });
+    }
     scrollToColumn(range.focusColumnId);
   }, [cellSelection]);
 
@@ -903,8 +1021,59 @@ export function GridCore<TData extends RowData>({
     ]);
   };
 
+  /** Where a key moved to while the row there still loads. The cell becomes active on arrival. */
+  const awaitedCell = useRef<{ position: number; columnId: string } | null>(null);
+
+  /**
+   * Moves over rows that are not loaded, by position; true when it did. The active cell stays
+   * until the row is there, so nothing is typed into a cell the user cannot see yet.
+   */
+  const navigateUnloaded = (move: FocusDirection | FocusJump): boolean => {
+    if (rowWindow === null || rowWindow.count === 0 || firstCell === null) return false;
+    const from = visibleActiveCell ?? firstCell;
+    const at = awaitedCell.current ?? {
+      position: rowWindow.positionOf(focusOrders.rowIds.indexOf(from.rowId)),
+      columnId: from.columnId,
+    };
+    if (move === "left" || move === "right" || move === "row-start" || move === "row-end") {
+      if (awaitedCell.current === null) return false;
+      const moved = target({ rowId: from.rowId, columnId: at.columnId }, move);
+      if (moved !== null) awaitedCell.current = { ...at, columnId: moved.columnId };
+      return true;
+    }
+    const last = rowWindow.count - 1;
+    const position = {
+      up: at.position - 1,
+      down: at.position + 1,
+      "page-up": at.position - pageRows(),
+      "page-down": at.position + pageRows(),
+      "column-start": 0,
+      "grid-start": 0,
+      "column-end": last,
+      "grid-end": last,
+    }[move];
+    const wanted = Math.max(0, Math.min(last, position));
+    const columnId =
+      move === "grid-start"
+        ? firstCell.columnId
+        : move === "grid-end"
+          ? columnIds.at(-1)
+          : at.columnId;
+    if (columnId === undefined) return false;
+    const rowId = focusOrders.rowIds[rowWindow.indexAt(wanted) ?? -1];
+    if (rowId !== undefined) {
+      awaitedCell.current = null;
+      goToVisibleCell({ rowId, columnId });
+      return true;
+    }
+    awaitedCell.current = { position: wanted, columnId };
+    rowVirtualizer.scrollToIndex(wanted);
+    return true;
+  };
+
   /** Keyboard movement: the active cell, the selection and DOM focus move together. */
   const navigate = (move: FocusDirection | FocusJump) => {
+    if (visibleActiveCell !== null && navigateUnloaded(move)) return;
     const next = visibleActiveCell === null ? firstCell : target(visibleActiveCell, move);
     if (next === null) return;
     setDismissedCell(null);
@@ -929,6 +1098,7 @@ export function GridCore<TData extends RowData>({
     const cell = event.currentTarget;
     // React also delivers events from portals rendered inside the cell.
     if (!(event.target instanceof Element) || !cell.contains(event.target)) return;
+    awaitedCell.current = null;
     if (!isInteractiveTarget(event.target, cell)) focusCell(cell);
     if (sameCell(address, activeCell)) return;
     setDismissedCell(null);
@@ -962,6 +1132,7 @@ export function GridCore<TData extends RowData>({
     const next = event.relatedTarget;
     if (next instanceof Node && bodyRef.current?.contains(next) === true) return;
     // The user left the cells: a move the consumer accepts later must not pull focus back.
+    awaitedCell.current = null;
     pendingFocus.current = null;
     skipScrollFor.current = null;
   };
@@ -992,6 +1163,18 @@ export function GridCore<TData extends RowData>({
       if (rowId !== undefined && columnId !== undefined && selected) return { rowId, columnId };
     }
     return null;
+  };
+
+  /** Whether a selected range reaches over rows that are not loaded; then nothing is done to it. */
+  const refuseGaps = (): boolean => {
+    if (rowWindow === null) return false;
+    const reaches = cellSelection.some((range) => {
+      const anchor = focusOrders.rowIds.indexOf(range.anchorRowId);
+      const focus = focusOrders.rowIds.indexOf(range.focusRowId);
+      return anchor !== -1 && focus !== -1 && !rowWindow.isWhole(anchor, focus);
+    });
+    if (reaches || awaitedCell.current !== null) reportError(labels.server.notLoaded);
+    return reaches || awaitedCell.current !== null;
   };
 
   /** Size of the one selected range when it starts at this cell. */
@@ -1057,6 +1240,13 @@ export function GridCore<TData extends RowData>({
       goToVisibleCell(address);
       return true;
     }
+    if (rowWindow !== null && !focusOrders.rowIds.includes(address.rowId)) {
+      // Only the server knows where the row is, and other filters would load other rows.
+      if (data.some((row, index) => resolveRowId(row, index, getRowId) === address.rowId)) {
+        reportError(labels.server.notShown);
+      }
+      return false;
+    }
     const known =
       sourceRows().some((row) => row.id === address.rowId) &&
       columns.some((column) => column.id === address.columnId);
@@ -1082,6 +1272,32 @@ export function GridCore<TData extends RowData>({
     pendingGoTo.current = null;
     if (isVisible(address)) goToVisibleCell(address);
   });
+  // The row a key moved to is there.
+  useLayoutEffect(() => {
+    const awaited = awaitedCell.current;
+    if (awaited === null || rowWindow === null) return;
+    const rowId = focusOrders.rowIds[rowWindow.indexAt(awaited.position) ?? -1];
+    if (rowId === undefined) return;
+    awaitedCell.current = null;
+    if (focusOrders.columnIds.includes(awaited.columnId)) {
+      goToVisibleCell({ rowId, columnId: awaited.columnId });
+    }
+  }, [rowWindow]);
+  // Another sort or filter is another list, which starts at the top.
+  const listVersion = useRef(serverView?.version);
+  useLayoutEffect(() => {
+    if (listVersion.current === serverView?.version) return;
+    listVersion.current = serverView?.version;
+    awaitedCell.current = null;
+    setEditingCell(null);
+    if (cellSelection.length > 0) setCellSelection([]);
+    if (scrollRef.current !== null) scrollRef.current.scrollTop = 0;
+  }, [serverView?.version]);
+  const isEditing = editingCell !== null;
+  useEffect(() => {
+    server?.setHeld(isEditing);
+    return () => server?.setHeld(false);
+  }, [isEditing, server?.setHeld]);
   useLayoutEffect(() => {
     if (formState === undefined) return;
     formState.register({
@@ -1106,6 +1322,7 @@ export function GridCore<TData extends RowData>({
   ) => {
     const gone = new Set(removed);
     if (editingCell !== null && gone.has(editingCell.rowId)) closeEditor();
+    awaitedCell.current = null;
     if (shown.length > 0) heldRows.hold(shown);
     let target: CellAddress | null = null;
     if (shown[0] !== undefined && column !== undefined) {
@@ -1157,9 +1374,11 @@ export function GridCore<TData extends RowData>({
   /** Opens the row menu for the selected rows, or for this cell's row when it is not selected. */
   const openRowMenu = (address: CellAddress, at: { x: number; y: number }) => {
     const row = displayedRows.find((entry) => entry.id === address.rowId);
-    const selected = row
-      ?.getAllCells()
-      .some((cell) => cell.column.id === address.columnId && cell.getIsSelected());
+    const selected =
+      row
+        ?.getAllCells()
+        .some((cell) => cell.column.id === address.columnId && cell.getIsSelected()) === true &&
+      !refuseGaps();
     const selectedIds = new Set(selected === true ? table.getCellSelectionRowIds() : []);
     // The menu takes the focus, and gives it to the cell when it closes.
     if (selected !== true) goToVisibleCell(address, { moveFocus: false });
@@ -1218,6 +1437,7 @@ export function GridCore<TData extends RowData>({
     const rowId = focusOrders.rowIds.find((id) => changedRows.has(id));
     const columnId = focusOrders.columnIds.find((id) => changedColumns.has(id));
     const origin = rowId !== undefined && columnId !== undefined ? { rowId, columnId } : null;
+    if (rowWindow !== null && rowId === undefined) reportError(labels.server.changedElsewhere);
     setDismissedCell(null);
     finishClipboardEdit(origin);
     if (sameCell(origin, visibleActiveCell)) {
@@ -1263,8 +1483,12 @@ export function GridCore<TData extends RowData>({
       reportError(labels.grid.pasteFailed);
       return;
     }
+    if (refuseGaps()) return;
     const anchor = selectionOrigin() ?? activeCell ?? firstCell;
     if (anchor === null) return;
+    const anchorIndex = focusOrders.rowIds.indexOf(anchor.rowId);
+    const lastLoaded =
+      rowWindow === null || anchorIndex === -1 ? undefined : rowWindow.runOf(anchorIndex).last;
     const result = pasteTsv({
       tsv: text,
       anchor,
@@ -1279,6 +1503,11 @@ export function GridCore<TData extends RowData>({
       write: (edits, newRows) => writeEdits(edits, false, newRows),
       policy,
       newRows: pasteNewRows(),
+      // Past the very last row a paste clips or adds rows, as in any grid.
+      lastRow:
+        lastLoaded !== undefined && rowWindow?.positionOf(lastLoaded) !== rowWindow!.count - 1
+          ? lastLoaded
+          : undefined,
     });
     if (!result.ok) {
       reportError(result.error ?? labels.grid.pasteFailed);
@@ -1312,6 +1541,15 @@ export function GridCore<TData extends RowData>({
     ) {
       event.preventDefault();
       rowSelection.toggle(visibleActiveCell.rowId);
+      return;
+    }
+    if (
+      awaitedCell.current !== null &&
+      (isImeKey(native) || isTextKey(event) || event.key === "F2" || event.key === " ")
+    ) {
+      // The cell the user means is not there yet; the active one is somewhere else.
+      event.preventDefault();
+      reportError(labels.server.notLoaded);
       return;
     }
     // Typing on a cell opens its editor. The key is not cancelled: the browser
@@ -1367,7 +1605,7 @@ export function GridCore<TData extends RowData>({
     }
     if (shortcut === "c" || shortcut === "x") {
       event.preventDefault();
-      if (table.getSelectedCellCount() === 0) return;
+      if (table.getSelectedCellCount() === 0 || refuseGaps()) return;
       if (shortcut === "c") {
         copySelection(table as unknown as ClipboardTable, columns)
           .then((ok) => {
@@ -1393,6 +1631,22 @@ export function GridCore<TData extends RowData>({
     if (shortcut === "a" && !event.altKey) {
       if (firstCell === null || lastRowId === undefined || lastColumnId === undefined) return;
       event.preventDefault();
+      if (rowWindow !== null && !rowWindow.complete) {
+        const { rowIds } = focusOrders;
+        const { first, last } = rowWindow.runOf(
+          Math.max(0, rowIds.indexOf(visibleActiveCell?.rowId ?? "")),
+        );
+        setCellSelection([
+          {
+            anchorRowId: rowIds[first] ?? firstCell.rowId,
+            anchorColumnId: firstCell.columnId,
+            focusRowId: rowIds[last] ?? lastRowId,
+            focusColumnId: lastColumnId,
+          },
+        ]);
+        reportError(labels.server.selectedLoaded(last - first + 1));
+        return;
+      }
       setCellSelection([
         {
           anchorRowId: firstCell.rowId,
@@ -1409,6 +1663,7 @@ export function GridCore<TData extends RowData>({
       if (event.target instanceof Element && isInteractiveTarget(event.target)) return;
       if (table.getSelectedCellCount() === 0) return;
       event.preventDefault();
+      if (refuseGaps()) return;
       const edits = clearEdits(table as unknown as ClipboardTable<TData>, columns);
       if (edits.length === 0) {
         reportError(labels.grid.clearReadOnly);
@@ -1416,7 +1671,7 @@ export function GridCore<TData extends RowData>({
       }
       // The same cells stay selected, unless clearing them can move their rows.
       const cleared = new Set(edits.map((edit) => edit.columnId));
-      const rowsMayMove = [...sorting, ...columnFilters].some(({ id }) => cleared.has(id));
+      const rowsMayMove = movingState.some(({ id }) => cleared.has(id));
       const origin = selectionOrigin();
       writeEdits(edits, !rowsMayMove);
       if (rowsMayMove) finishClipboardEdit(origin);
@@ -1493,6 +1748,7 @@ export function GridCore<TData extends RowData>({
     }
     if (event.key === "Escape") {
       event.preventDefault();
+      awaitedCell.current = null;
       setDismissedCell(visibleActiveCell);
       clear();
       table.resetCellSelection(true);
@@ -1594,8 +1850,10 @@ export function GridCore<TData extends RowData>({
       : null;
   const dragCancelledBy = [data, sorting, columnFilters, columnPinning, columnKey];
   const fillDrag = useFillDrag(dragElements, dragCancelledBy);
-  const startSelectionScroll = useSelectionScroll(dragElements, dragCancelledBy);
-  const columnDrag = useColumnDrag(dragElements, dragCancelledBy);
+  // Rows that load on the way do not end a selection, and do not matter to a column.
+  const dragOverLoading = [rowWindow === null ? data : null, ...dragCancelledBy.slice(1)];
+  const startSelectionScroll = useSelectionScroll(dragElements, dragOverLoading);
+  const columnDrag = useColumnDrag(dragElements, dragOverLoading);
   const startResize = useColumnResize();
   const touch = useTouchCells<CellAddress>(dragElements, dragCancelledBy, {
     onSelect: (address) => {
@@ -1669,6 +1927,10 @@ export function GridCore<TData extends RowData>({
     setCellSelection((ranges) => [...ranges.slice(0, -1), { ...range, focusRowId, focusColumnId }]);
   };
 
+  /** A drag outlives the render it started in, and rows can load meanwhile. */
+  const extendDrag = useRef(extendSelectionTo);
+  extendDrag.current = extendSelectionTo;
+
   const find = useFind({
     rows: displayedRows,
     columnIds,
@@ -1686,7 +1948,7 @@ export function GridCore<TData extends RowData>({
         ? undefined
         : (edits) => {
             const edited = new Set(edits.map((edit) => edit.columnId));
-            const rowsMayMove = [...sorting, ...columnFilters].some(({ id }) => edited.has(id));
+            const rowsMayMove = movingState.some(({ id }) => edited.has(id));
             const range = cellSelection[0];
             const oneCell =
               cellSelection.length === 1 &&
@@ -1697,6 +1959,7 @@ export function GridCore<TData extends RowData>({
           },
     policy,
     labels,
+    partial: rowWindow?.complete === false,
   });
 
   /** The range the fill handle belongs to; null when there is nothing to fill from. */
@@ -1720,10 +1983,16 @@ export function GridCore<TData extends RowData>({
   })();
 
   const fillRange = (source: RangeBounds, target: RangeBounds, switched: boolean) => {
+    const from = Math.min(source.minRowIndex, target.minRowIndex);
+    const to = Math.max(source.maxRowIndex, target.maxRowIndex);
+    if (rowWindow?.isWhole(from, to) === false) {
+      reportError(labels.server.notLoaded);
+      return;
+    }
     const filledColumns = columnIds.slice(target.minColumnIndex, target.maxColumnIndex + 1);
     // New values in a sorted or filtered column can move rows, and the range
     // between the old corners would then cover other cells.
-    const rowsMayMove = [...sorting, ...columnFilters].some(({ id }) => filledColumns.includes(id));
+    const rowsMayMove = movingState.some(({ id }) => filledColumns.includes(id));
     const result = fillCells({
       source,
       target,
@@ -1858,8 +2127,10 @@ export function GridCore<TData extends RowData>({
   /** Values for the checklist of the open menu; stable while the data and the menu are. */
   const menuChoices = useCallback(() => {
     const column = columns.find((entry) => entry.id === menuColumnId);
-    return column === undefined ? [] : filterChoices(column, data, labels);
-  }, [data, columns, labels, menuColumnId]);
+    return column === undefined ? [] : filterChoices(column, data, labels, manualFiltering);
+  }, [data, columns, labels, menuColumnId, manualFiltering]);
+  /** The last value seen per field: a server's filter can leave no row to tell the kind by. */
+  const samples = useRef(new Map<unknown, unknown>());
 
   const columnMenu = (columnId: string): ReactNode => {
     const column = columns.find((entry) => entry.id === columnId);
@@ -1870,7 +2141,13 @@ export function GridCore<TData extends RowData>({
     const groupIndex = group.indexOf(columnId);
     const field = String(column.accessorKey ?? column.id) as keyof TData;
     // The first filled row speaks for the column.
-    const sampleValue = data.find((row) => row[field] != null)?.[field];
+    const found = data.find((row) => row[field] != null)?.[field];
+    if (manualFiltering && found != null) samples.current.set(field, found);
+    const sampleValue = found ?? samples.current.get(field);
+    const kind = filterKind(column, sampleValue);
+    // Without a list of values there is nothing to check; the loaded rows would only show some.
+    const noChoices =
+      manualFiltering && kind === "choice" && menuChoices().every(({ value }) => value === null);
     const sample = typeof sampleValue;
     const sortIndex = sorting.findIndex(({ id }) => id === columnId);
     const sortValue = tableColumn.getIsSorted() || null;
@@ -1914,7 +2191,7 @@ export function GridCore<TData extends RowData>({
         })}
         {...(column.filterable === true && {
           filter: {
-            kind: filterKind(column, sampleValue),
+            kind: noChoices ? "text" : kind,
             value: columnFilters.find(({ id }) => id === columnId)?.value,
             onChange: (value) =>
               setColumnFilters((filters) => withFilter(filters, columnId, value)),
@@ -1988,13 +2265,21 @@ export function GridCore<TData extends RowData>({
   };
 
   const headerRowCount = table.getHeaderGroups().length + (hasGroups ? 1 : 0);
-  const showEmptyRow = data.length > 0 && displayedRows.length === 0;
-  const showSkeleton = loading === true && data.length === 0;
-  const showEmptyState = emptyState !== undefined && loading !== true && data.length === 0;
+  const noRows = rowWindow === null ? data.length === 0 : rowWindow.known && rowWindow.count === 0;
+  // With filters the consumer applies, no rows can also mean that none passes them.
+  const noMatches = noRows && manualFiltering && loading !== true && columnFilters.length > 0;
+  const showSkeleton = rowWindow === null ? loading === true && noRows : !rowWindow.known;
+  const showEmptyState =
+    emptyState !== undefined && noRows && !noMatches && (rowWindow !== null || loading !== true);
+  const showEmptyRow =
+    (rowWindow === null ? data.length > 0 && displayedRows.length === 0 : noRows) || noMatches
+      ? !showEmptyState
+      : false;
   const slots = mountedColumns ?? allColumnSlots;
   /** Whether cells say which column they are in, because their position in the row does not. */
   const indexed = mountedColumns !== null || leadingColumns > 0;
-  const bodyRowCount = showEmptyRow || showEmptyState ? 1 : displayedRows.length;
+  const bodyRowCount =
+    showEmptyRow || showEmptyState ? 1 : (rowWindow?.count ?? displayedRows.length);
   /** Placeholder rows that fill the grid without making it scroll. */
   const skeletonCount = Math.max(
     1,
@@ -2026,6 +2311,16 @@ export function GridCore<TData extends RowData>({
           onFocusLost={() => selectAllRef.current?.focus({ preventScroll: true })}
         />
       ) : null}
+      {server !== undefined && server.view.failure !== null ? (
+        <LoadFailure
+          onRetry={() => {
+            // The button goes away with the failure.
+            const cell = tabStop === null ? null : cellElement(tabStop);
+            if (cell !== null) focusCell(cell);
+            server.retry();
+          }}
+        />
+      ) : null}
       {/* Outside the scroll container, which would not clip it. */}
       {loading !== undefined ? (
         <span role="status" style={HIDDEN_STATUS}>
@@ -2044,6 +2339,14 @@ export function GridCore<TData extends RowData>({
         }}
         onKeyDown={handleKeyDown}
         onPaste={handlePaste}
+        // Who scrolls away does not wait for that row any more.
+        onWheel={
+          rowWindow === null
+            ? undefined
+            : () => {
+                awaitedCell.current = null;
+              }
+        }
         onBlur={handleBlur}
       >
         {find.bar}
@@ -2070,7 +2373,12 @@ export function GridCore<TData extends RowData>({
               );
             })}
           </colgroup>
-          <thead ref={headerRef} className="gridly-header">
+          <thead
+            ref={headerRef}
+            className="gridly-header"
+            // Under the find bar, which stays in view too.
+            style={find.height > 0 ? { top: find.height } : undefined}
+          >
             {hasGroups ? (
               <HeaderGroupRow
                 spans={headerGroupSpans(
@@ -2234,16 +2542,37 @@ export function GridCore<TData extends RowData>({
               </tr>
             ) : null}
             {virtualItems.map((virtualItem, position) => {
-              const row = displayedRows[virtualItem.index];
-              if (!row) return null;
+              /** Among the loaded rows, while `virtualItem.index` counts the others too. */
+              const rowIndex =
+                rowWindow === null ? virtualItem.index : rowWindow.indexAt(virtualItem.index);
+              const row = rowIndex === undefined ? undefined : displayedRows[rowIndex];
               // A pinned row can sit apart from the visible window, so there may
               // be a gap (and a spacer) before any row, not just the first.
               const gap = virtualItem.start - (virtualItems[position - 1]?.end ?? 0);
+              const spacer =
+                position === 0 || gap > 0 ? (
+                  <tr className="gridly-spacer" style={{ height: `${gap}px` }} aria-hidden="true" />
+                ) : null;
+              if (row === undefined || rowIndex === undefined) {
+                if (rowWindow === null) return null;
+                return (
+                  <Fragment key={virtualItem.key}>
+                    {spacer}
+                    <UnloadedRow
+                      position={virtualItem.index}
+                      rowHeight={rowHeight}
+                      leadingColumns={leadingColumns}
+                      columns={slots.length}
+                    />
+                  </Fragment>
+                );
+              }
               const rowElement = (
                 <tr
                   key={rowKeys.keyOf(row.id)}
                   ref={rowVirtualizer.measureElement}
-                  data-index={virtualItem.index}
+                  data-index={rowIndex}
+                  data-position={rowWindow === null ? undefined : virtualItem.index}
                   role="row"
                   aria-rowindex={headerRowCount + virtualItem.index + 1}
                   className={
@@ -2388,7 +2717,7 @@ export function GridCore<TData extends RowData>({
                     const pending = formState?.isPending(row.id, cell.column.id) === true;
                     const errorId =
                       cellError !== undefined && isActive
-                        ? `${errorIdPrefix}-error-${virtualItem.index}-${columnIndex}`
+                        ? `${errorIdPrefix}-error-${rowIndex}-${columnIndex}`
                         : undefined;
                     const classes = [
                       "gridly-cell",
@@ -2396,12 +2725,10 @@ export function GridCore<TData extends RowData>({
                       changed ? "gridly-cell-changed" : undefined,
                       cellError !== undefined ? "gridly-cell-invalid" : undefined,
                       pending ? "gridly-cell-pending" : undefined,
-                      find.isMatch(virtualItem.index, columnIndex)
-                        ? "gridly-cell-match"
-                        : undefined,
+                      find.isMatch(rowIndex, columnIndex) ? "gridly-cell-match" : undefined,
                       isActive ? "gridly-cell-active" : undefined,
                       isSelected ? "gridly-cell-selected" : undefined,
-                      inBounds(fillDrag.target, virtualItem.index, columnIndex)
+                      inBounds(fillDrag.target, rowIndex, columnIndex)
                         ? "gridly-cell-fill-target"
                         : undefined,
                     ]
@@ -2421,7 +2748,7 @@ export function GridCore<TData extends RowData>({
                     const address = { rowId: row.id, columnId: cell.column.id };
                     const hasFillHandle =
                       fillSource !== null &&
-                      fillSource.maxRowIndex === virtualItem.index &&
+                      fillSource.maxRowIndex === rowIndex &&
                       fillSource.maxColumnIndex === columnIndex;
                     const startSelection = cell.getSelectionStartHandler();
                     return (
@@ -2457,7 +2784,7 @@ export function GridCore<TData extends RowData>({
                             return;
                           }
                           startSelection(event);
-                          startSelectionScroll(event, extendSelectionTo);
+                          startSelectionScroll(event, (reached) => extendDrag.current(reached));
                           activateFromPointer(event, address);
                         }}
                         onMouseEnter={cell.getSelectionExtendHandler()}
@@ -2511,13 +2838,7 @@ export function GridCore<TData extends RowData>({
               );
               return (
                 <Fragment key={rowKeys.keyOf(row.id)}>
-                  {position === 0 || gap > 0 ? (
-                    <tr
-                      className="gridly-spacer"
-                      style={{ height: `${gap}px` }}
-                      aria-hidden="true"
-                    />
-                  ) : null}
+                  {spacer}
                   {rowElement}
                 </Fragment>
               );
@@ -2540,6 +2861,8 @@ export function GridCore<TData extends RowData>({
               leadingColumns={leadingColumns}
               rowIndex={headerRowCount + bodyRowCount + 1}
               blank={showSkeleton}
+              partial={rowWindow?.complete === false}
+              given={serverView?.totals}
               footerRef={footerRef}
             />
           ) : null}
@@ -2549,12 +2872,18 @@ export function GridCore<TData extends RowData>({
           <RowMenu
             at={rowMenuAt}
             count={rowMenuAt.rowIds.length}
+            addsAtEnd={rowWindow !== null}
             onInsert={(side) => {
               const { rowIds } = rowMenuAt;
               const first = rowIds[0];
               const last = rowIds.at(-1);
               if (first === undefined || last === undefined) return;
-              const at = side === "above" ? { before: first } : { after: last };
+              const at =
+                rowWindow !== null
+                  ? undefined
+                  : side === "above"
+                    ? { before: first }
+                    : { after: last };
               runRowAction(formState?.rows.insert(at, rowIds.length));
             }}
             onDuplicate={() => runRowAction(formState?.rows.duplicate(rowMenuAt.rowIds))}
@@ -2563,7 +2892,12 @@ export function GridCore<TData extends RowData>({
           />
         ) : null}
         {clipboardError !== null ? (
-          <span role="alert" aria-live="polite" className="gridly-clipboard-error">
+          <span
+            role="alert"
+            aria-live="polite"
+            className="gridly-clipboard-error"
+            style={rowWindow === null ? undefined : STICKY_MESSAGE}
+          >
             {clipboardError}
           </span>
         ) : null}

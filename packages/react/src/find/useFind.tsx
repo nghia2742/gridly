@@ -30,6 +30,8 @@ interface FindGrid {
   write: WriteEdits | undefined;
   policy: EditPolicy;
   labels: GridLabels;
+  /** More rows exist than `rows`; the result says that it is about those only. */
+  partial?: boolean;
 }
 
 export interface FindControl {
@@ -173,7 +175,7 @@ export function useFind(grid: FindGrid): FindControl {
     grid.focusCells();
   };
 
-  const status =
+  const result =
     message !== null && message !== ""
       ? message
       : query === ""
@@ -183,6 +185,9 @@ export function useFind(grid: FindGrid): FindControl {
           : current === -1
             ? labels.find.matches(matches.length)
             : labels.find.count(current + 1, matches.length);
+
+  const status =
+    grid.partial === true && result !== "" ? labels.server.findInLoaded(result) : result;
 
   return {
     open: () => {

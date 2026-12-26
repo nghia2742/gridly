@@ -38,6 +38,9 @@ import {
   type GridRowError,
   type StoredRowError,
 } from "./partialSave.js";
+import type { GridServerBinding, GridServerViewProps } from "../server/types.js";
+import { mergeServerRows } from "../server/mergeServerRows.js";
+import { useServerForm, type GridCellConflict } from "../server/useServerForm.js";
 
 /** One cell whose draft value differs from the original data. */
 export interface GridCellChange {
@@ -90,6 +93,7 @@ export interface UseGridFormOptions<TData> {
    * Keeps the draft in browser storage, so that it is still there after a
    * reload; see `restoredDraft` of the form. It is stored as plain text that
    * other users of the browser can read, so leave it off for secret data.
+   * Ignored together with `server`: the rows it belongs to may not be loaded.
    */
   persistDraft?: GridDraftOptions | undefined;
   /**
@@ -99,6 +103,12 @@ export interface UseGridFormOptions<TData> {
   warnOnLeave?: boolean | undefined;
   /** Texts for the errors of the built-in cell types: the `cells` group. As `labels` of `Grid`. */
   labels?: GridLabelOverrides;
+  /**
+   * Rows that load from a server while the user scrolls: spread `formOptions` of
+   * `useGridServerData` instead of setting this and `initialData` yourself.
+   * Added rows then stand after the last row, wherever they are inserted, until a submit.
+   */
+  server?: GridServerBinding | undefined;
 }
 
 /** A cell whose draft value is not valid. */
@@ -191,17 +201,22 @@ export type GridHistoryOutcome =
   | { status: "unmounted" };
 
 /** Props to spread on `Grid`. */
-export interface GridFormGridProps<TData> {
+export interface GridFormGridProps<TData> extends Partial<GridServerViewProps> {
   data: TData[];
   columns: GridColumnDef<TData>[];
   getRowId: (row: TData, index: number) => string;
   onDataChange: (nextData: TData[]) => void;
   /** Makes the grid keep invalid edits and report them as errors. */
   form: GridFormBinding;
+  /** With rows from a server, what the grid needs to load them. */
+  server?: GridServerBinding;
 }
 
 export interface GridForm<TData> {
-  /** The draft: the original rows with every edit applied. */
+  /**
+   * The draft: the original rows with every edit applied. With rows from a server: the loaded
+   * rows, and every row with a change.
+   */
   data: TData[];
   gridProps: GridFormGridProps<TData>;
   /**
@@ -213,6 +228,11 @@ export interface GridForm<TData> {
   addedRows: TData[];
   /** Original rows that are not in the draft any more, as they were. */
   deletedRows: TData[];
+  /**
+   * With rows from a server: changed cells of loaded rows for which the server now has another
+   * value than the user saw. The edit is kept, and a submit sends it. Otherwise empty.
+   */
+  conflicts: GridCellConflict[];
   /** Whether any cell differs from the original data, or any row was added or deleted. */
   isDirty: boolean;
   /**
@@ -323,6 +343,7 @@ export function useGridForm<TData>({
   persistDraft,
   warnOnLeave = false,
   labels: labelOverrides,
+  server,
 }: UseGridFormOptions<TData>): GridForm<TData> {
   const cellLabels = useMemo(() => mergeLabels(labelOverrides).cells, [labelOverrides]);
   const [state, setState] = useState<FormState<TData>>(() => ({
@@ -377,7 +398,11 @@ export function useGridForm<TData>({
     view: () => latest.current,
     restore: (data, created) => update(() => ({ data, created })),
   }));
-  const storedDraft = useStoredDraft(persistDraft, state, draftOwner);
+  const storedDraft = useStoredDraft(
+    server === undefined ? persistDraft : undefined,
+    state,
+    draftOwner,
+  );
   const { settle: settleStoredDraft, isWaiting } = storedDraft;
 
   const reset = useCallback(
@@ -547,9 +572,11 @@ export function useGridForm<TData>({
       const wanted = new Set(rowIds);
       const rows = sourceRows();
       const remove = rows.filter((row) => wanted.has(row.id)).map((row) => row.id);
+      // The caller may not know which rows are loaded, so none is left out silently.
+      if (server !== undefined && remove.length < wanted.size) return rejected("unknown-row");
       return remove.length === 0 ? rejected("unknown-row") : writeRows(rows, { remove });
     },
-    [sourceRows, writeRows],
+    [sourceRows, writeRows, server !== undefined],
   );
 
   const canCreate = createRow !== undefined;
@@ -569,6 +596,9 @@ export function useGridForm<TData>({
     [canCreate, pasteOverflow, identify, update, createRows, duplicateRows, deleteRows],
   );
 
+  const originalIds = useMemo(() => new Set(base.map(getRowId)), [base, getRowId]);
+  const hasOriginal = useCallback((rowId: string) => originalIds.has(rowId), [originalIds]);
+
   const binding = useMemo(() => {
     const rows = new Map(base.map((row, index) => [getRowId(row, index), row]));
     const fields = new Map(columns.map((column) => [column.id, column.accessorKey ?? column.id]));
@@ -583,6 +613,7 @@ export function useGridForm<TData>({
         const row = (rows.get(rowId) ?? created.get(rowId)) as Record<string, unknown> | undefined;
         return field === undefined ? undefined : row?.[field];
       },
+      hasOriginal,
       isChanged: (rowId, columnId) => changed.has(cellKey(rowId, columnId)),
       errorOf: (rowId, columnId) => messages.get(cellKey(rowId, columnId)),
       isPending: (rowId, columnId) => pending.has(cellKey(rowId, columnId)),
@@ -602,6 +633,7 @@ export function useGridForm<TData>({
     register,
     history,
     rowActions,
+    hasOriginal,
   ]);
 
   const submitting = useRef(false);
@@ -712,16 +744,35 @@ export function useGridForm<TData>({
   const isDirty = changes.length + addedRows.length + deletedRows.length > 0;
   useLeaveWarning(warnOnLeave && isDirty);
 
+  const mergeRows = useCallback(
+    (rows: TData[]) => {
+      const { columns, getRowId } = latest.current;
+      const merged = mergeServerRows(store.current, rows, columns, getRowId);
+      if (merged !== null) update(() => merged);
+    },
+    [update],
+  );
+  const serverForm = useServerForm({
+    server,
+    changes,
+    draftRows: data,
+    columns,
+    getRowId,
+    merge: mergeRows,
+    submit,
+  });
+
   return {
     data,
-    gridProps: { data, columns, getRowId, onDataChange, form: binding },
+    gridProps: { ...serverForm.gridProps, data, columns, getRowId, onDataChange, form: binding },
     changes,
     addedRows,
     deletedRows,
     isDirty,
     errors,
     rowErrors,
-    submit,
+    conflicts: serverForm.conflicts,
+    submit: serverForm.submit,
     isSubmitting,
     pendingCells,
     isValidating: pendingCells.length > 0,

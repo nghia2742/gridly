@@ -157,6 +157,12 @@ export interface GridColumnMeta {
    * `select` and `checkbox`), else by the first value in the column.
    */
   filterKind?: GridFilterKind;
+  /**
+   * The values the checklist of a `choice` filter offers, instead of those found in the data;
+   * also makes that filter the default. Needed for a checklist when the server filters, because
+   * the loaded rows do not say which values there are. A `select` offers its `options` anyway.
+   */
+  filterChoices?: readonly GridSelectOption[];
   /** Column can be sorted from its header. Default true. */
   sortable?: boolean;
   /** Column can be pinned from its header menu. Default true. */

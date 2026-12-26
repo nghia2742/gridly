@@ -110,6 +110,7 @@ describe("themes styling contract", () => {
       "gridly-column-menu-columns",
       "gridly-column-menu-check",
       "gridly-row-menu",
+      "gridly-load-failure",
       "gridly-column-filter",
       "gridly-column-filter-condition",
       "gridly-column-filter-values",

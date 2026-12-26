@@ -193,6 +193,24 @@ export const defaultLabels = {
     max: "Max",
     count: "Count",
   },
+  server: {
+    loadFailed: "Some rows could not be loaded",
+    retry: "Try again",
+    notLoaded: "Nothing was done: some of these rows are not loaded yet. Scroll to them first",
+    selectionStops: "The selection stops at rows that are not loaded yet",
+    selectedLoaded: (count: number) =>
+      `Only ${count.toLocaleString("en-US")} loaded ${count === 1 ? "row is" : "rows are"} selected`,
+    notShown: "That row is not among the loaded rows. Change the sort or the filters to find it",
+    changedElsewhere: "This changed rows that are not shown",
+    /** `result` is a text of the find bar, such as "3 matches". */
+    findInLoaded: (result: string) => `${result} in the loaded rows`,
+    /** `kind` is a text of the totals row, such as "Sum". */
+    loadedTotal: (kind: string) => `${kind} of loaded rows`,
+    addAtEnd: (count: number) =>
+      count === 1 ? "Add row at the end" : `Add ${count.toLocaleString("en-US")} rows at the end`,
+    conflicts: (count: number) =>
+      `${count.toLocaleString("en-US")} ${count === 1 ? "cell" : "cells"} also changed on the server`,
+  },
   view: {
     loading: "Loading…",
     fitToContent: "Fit to content",

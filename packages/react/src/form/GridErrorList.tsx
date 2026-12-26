@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { columnName } from "../columns/HeaderCell.js";
 import { mergeLabels, useLabels, type GridLabelOverrides } from "../labels.js";
+import { readServerBinding } from "../server/types.js";
 import type { GridForm } from "./useGridForm.js";
 
 /** Errors listed when `limit` is not given. */
@@ -31,7 +32,12 @@ export function GridErrorList<TData>({
   const inherited = useLabels();
   const labels = (overrides === undefined ? inherited : mergeLabels(overrides)).errors;
   const { errors, rowErrors, data, gridProps } = form;
-  const rowNumbers = new Map(data.map((row, index) => [gridProps.getRowId(row, index), index + 1]));
+  const server = readServerBinding(gridProps.server)?.view;
+  const rowNumbers = new Map(
+    server === undefined
+      ? data.map((row, index) => [gridProps.getRowId(row, index), index + 1])
+      : server.ids.map((id, index) => [id, (server.positions[index] ?? 0) + 1]),
+  );
   const names = new Map(
     gridProps.columns.map((column) => [column.id, columnName(column.header, column.id)]),
   );

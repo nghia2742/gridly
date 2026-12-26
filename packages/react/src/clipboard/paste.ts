@@ -68,6 +68,8 @@ export function pasteTsv<TData>(deps: {
   policy: EditPolicy;
   labels?: GridLabels;
   newRows?: PasteNewRows<TData> | undefined;
+  /** Index after which rows are not loaded: a block that reaches past it is refused, not clipped. */
+  lastRow?: number | undefined;
 }): PasteResult {
   const { tsv, anchor, area, orders, columns, displayedRows, write, policy, newRows } = deps;
   const labels = deps.labels ?? defaultLabels;
@@ -78,6 +80,9 @@ export function pasteTsv<TData>(deps: {
   const anchorColumn = orders.columnIds.indexOf(anchor.columnId);
   if (anchorRow === -1 || anchorColumn === -1) {
     return { ok: false, error: "Paste anchor is not visible" };
+  }
+  if (deps.lastRow !== undefined && anchorRow + matrix.length - 1 > deps.lastRow) {
+    return { ok: false, error: labels.server.notLoaded };
   }
   const originals = new Map(displayedRows.map((row) => [row.id, row.original]));
   const columnsById = new Map(columns.map((column) => [column.id, column]));

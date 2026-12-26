@@ -355,6 +355,7 @@ Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exp
 | `gridly-skeleton-cell` | Placeholder cell while data loads |
 | `gridly-skeleton` | The bar in a placeholder cell |
 | `gridly-empty-state-content` | Wrapper of `emptyState` |
+| `gridly-load-failure` | Message with "Try again" when rows from a server did not load |
 | `gridly-row-menu` | The menu with the actions for rows, opened by a right-click on a cell |
 | `gridly-column-filter` | The filter of a column in its menu |
 | `gridly-column-filter-condition` | The condition of the filter, with its clear button |

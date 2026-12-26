@@ -152,6 +152,7 @@ export function FormDemo({
       busy: "Still saving.",
       blocked: "Fix the errors first.",
       rejected: "The server rejected some cells.",
+      partial: "Some rows were saved.",
       failed: "Saving failed. Try again.",
     };
     setMessage(text[outcome.status]);

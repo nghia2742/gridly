@@ -40,6 +40,7 @@ export function useRowSelection({
   onChange,
   rowIds,
   shownIds,
+  loaded,
 }: {
   value: GridRowSelectionState | undefined;
   defaultValue: GridRowSelectionState | undefined;
@@ -48,6 +49,19 @@ export function useRowSelection({
   rowIds: readonly string[];
   /** The rows the filters leave, in display order. */
   shownIds: readonly string[];
+  /** Given when more rows exist than are loaded, as with rows from a server. */
+  loaded?:
+    | {
+        /** Whether these are all rows after all. */
+        complete: boolean;
+        /** Whether a selected row was deleted, and so is not only out of sight. */
+        isDeleted: (rowId: string) => boolean;
+        /** Whether every row between two shown ones is loaded. */
+        isWhole: (from: number, to: number) => boolean;
+        /** A click selected fewer rows than it asked for. */
+        onLimited: (count: number | null) => void;
+      }
+    | undefined;
 }): RowSelection {
   const [state, setState] = useControllableState<GridRowSelectionState>({
     value,
@@ -57,9 +71,18 @@ export function useRowSelection({
   /** Where a Shift+click range starts. */
   const lastToggled = useRef<string | null>(null);
   const selected = useMemo(() => new Set(state), [state]);
+  const partial = loaded !== undefined;
+  /** Rows that are not loaded stay selected; nothing says that they are gone. */
+  const known = (ids: ReadonlySet<string>): GridRowSelectionState => {
+    const present = rowIds.filter((id) => ids.has(id));
+    if (loaded === undefined || present.length === ids.size) return present;
+    const presentIds = new Set(present);
+    const away = [...ids].filter((id) => !presentIds.has(id) && !loaded.isDeleted(id));
+    return [...present, ...away];
+  };
   const selectedIds = useMemo(
-    () => (selected.size === 0 ? NO_ROWS : rowIds.filter((id) => selected.has(id))),
-    [selected, rowIds],
+    () => (selected.size === 0 ? NO_ROWS : known(selected)),
+    [selected, rowIds, partial],
   );
   const shown = useMemo(() => {
     const count = selected.size === 0 ? 0 : shownIds.filter((id) => selected.has(id)).length;
@@ -73,21 +96,30 @@ export function useRowSelection({
         if (select) next.add(id);
         else next.delete(id);
       }
-      return rowIds.filter((id) => next.has(id));
+      return known(next);
     });
 
   return {
     selectedIds,
     isSelected: (rowId) => selected.has(rowId),
-    shown,
+    shown: shown === "all" && loaded?.complete === false ? "some" : shown,
     toggle: (rowId, extend = false) => {
-      const ids = extend ? rowsBetween(shownIds, lastToggled.current, rowId) : [rowId];
+      let ids = extend ? rowsBetween(shownIds, lastToggled.current, rowId) : [rowId];
+      if (
+        loaded !== undefined &&
+        ids.length > 1 &&
+        !loaded.isWhole(shownIds.indexOf(ids[0]!), shownIds.indexOf(ids.at(-1)!))
+      ) {
+        ids = [rowId];
+        loaded.onLimited(null);
+      }
       lastToggled.current = rowId;
       change(ids, !selected.has(rowId));
     },
     toggleShown: () => {
       lastToggled.current = null;
       change(shownIds, shown !== "all");
+      if (shown !== "all" && loaded?.complete === false) loaded.onLimited(shownIds.length);
     },
     clear: () => {
       lastToggled.current = null;

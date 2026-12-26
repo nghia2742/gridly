@@ -8,6 +8,7 @@ import type { GridFilterKind } from "./types.js";
  */
 export function filterKind(column: GridColumnMeta, sample: unknown): GridFilterKind {
   if (column.filterKind !== undefined) return column.filterKind;
+  if (column.filterChoices !== undefined) return "choice";
   // Booleans without an editor get the checklist too, although they edit as text.
   if (column.editor === undefined && typeof sample === "boolean") return "choice";
   const kind = valueKindOf(column, sample);
