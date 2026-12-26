@@ -340,6 +340,121 @@ describe("the draft", () => {
     expect(now.form.isDirty).toBe(false);
   });
 
+  it("keeps the rows a partial save left, with their errors, and nothing else, after the reload", async () => {
+    const server = fakeServer(300);
+    let made = 0;
+    let sent: GridSubmission<Item> | undefined;
+    const onSubmit = vi.fn((submission: GridSubmission<Item>) => {
+      if (sent !== undefined) return undefined;
+      sent = submission;
+      server.rows = server.rows
+        .filter(({ id }) => id !== "r5")
+        // Saving also touches a field of the refused row that nobody edited.
+        .map((row) =>
+          row.id === "r1"
+            ? { ...row, name: "Saved" }
+            : row.id === "r2" || row.id === "r3"
+              ? { ...row, kind: "touched" }
+              : row,
+        );
+      server.rows.splice(1, 0, { id: "real1", name: "Added", qty: 7, kind: "" });
+      return {
+        saved: "others" as const,
+        errors: [
+          { rowId: "r2", columnId: "name", message: "Name taken" },
+          { rowId: "r3", message: "Row locked" },
+          { rowId: "r6", message: "In use" },
+          { rowId: "n2", columnId: "name", message: "Name missing" },
+        ],
+        ids: { n1: "real1" },
+      };
+    });
+    await show(server, {
+      form: { onSubmit, createRow: () => ({ id: `n${++made}`, name: "Added", qty: 7, kind: "" }) },
+    });
+    await edit(1, 0, "Saved");
+    await edit(2, 0, "Taken");
+    await edit(3, 0, "Locked");
+    act(() => void now.form.deleteRows(["r5", "r6"]));
+    act(() => void now.form.addRows(2));
+    let outcome;
+    await act(async () => {
+      outcome = await now.form.submit();
+    });
+    expect(outcome).toMatchObject({ status: "partial", unsavedRowIds: ["r2", "r3", "n2", "r6"] });
+    expect(sent!.addedRows).toHaveLength(2);
+    const check = () => {
+      expect(now.form.changes).toEqual([
+        { rowId: "r2", columnId: "name", previous: "Item 2", next: "Taken" },
+        { rowId: "r3", columnId: "name", previous: "Item 3", next: "Locked" },
+      ]);
+      expect(now.form.addedRows.map(({ id }) => id)).toEqual(["n2"]);
+      expect(now.form.deletedRows.map(({ id }) => id)).toEqual(["r6"]);
+      expect(now.form.errors.map(({ rowId, message }) => [rowId, message])).toEqual([
+        ["r2", "Name taken"],
+        ["n2", "Name missing"],
+      ]);
+      expect(now.form.rowErrors).toEqual([
+        { rowId: "r3", message: "Row locked" },
+        { rowId: "r6", message: "In use" },
+      ]);
+      expect(now.form.conflicts).toEqual([]);
+    };
+    check();
+    await settle();
+    check();
+    await scrollTo(0);
+    // In the place the server gives it, and once.
+    expect([0, 1, 2, 3, 4, 5, 6].map((position) => text(position))).toEqual([
+      "Item 0",
+      "Added",
+      "Saved",
+      "Taken",
+      "Locked",
+      "Item 4",
+      "Item 7",
+    ]);
+    expect(text(3, 2)).toBe("touched");
+    expect(now.form.data.filter(({ id }) => id === "real1")).toHaveLength(1);
+    // 300 rows, one deleted and one added by the save, one deleted and one added in the draft.
+    expect(screen.getByRole("grid").getAttribute("aria-rowcount")).toBe("301");
+
+    await scrollTo(200);
+    check();
+    await scrollTo(0);
+    await edit(3, 0, "Free");
+    await edit(4, 0, "Unlocked");
+    expect(now.form.rowErrors).toEqual([{ rowId: "r6", message: "In use" }]);
+    act(() => void now.form.deleteRows(["n2"]));
+    await act(async () => {
+      outcome = await now.form.submit();
+    });
+    expect(outcome).toEqual({ status: "submitted" });
+    expect(onSubmit.mock.calls[1]?.[0]).toMatchObject({
+      changes: [
+        { rowId: "r2", next: "Free" },
+        { rowId: "r3", next: "Unlocked" },
+      ],
+      addedRows: [],
+      deletedRows: [{ id: "r6" }],
+    });
+  });
+
+  it("drops the error of a refused row when the server has the same values now", async () => {
+    const server = fakeServer(100);
+    await show(server, {
+      form: { onSubmit: () => ({ errors: [{ rowId: "r3", message: "Row locked" }] }) },
+    });
+    await edit(3, 0, "Mine");
+    await act(() => now.form.submit());
+    expect(now.form.rowErrors).toHaveLength(1);
+    server.rows = server.rows.map((row) => (row.id === "r3" ? { ...row, name: "Mine" } : row));
+    act(() => now.data.refresh());
+    await settle();
+    expect(now.form.isDirty).toBe(false);
+    expect(now.form.rowErrors).toEqual([]);
+  });
+
   it("does not take rows that arrive during a submit for added ones", async () => {
     const server = fakeServer(1000);
     let save = () => {};

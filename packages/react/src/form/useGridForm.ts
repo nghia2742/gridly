@@ -749,7 +749,11 @@ export function useGridForm<TData>({
     (rows: TData[]) => {
       const { columns, getRowId } = latest.current;
       const merged = mergeServerRows(store.current, rows, columns, getRowId);
-      if (merged !== null) update(() => merged);
+      if (merged === null) return;
+      update((state) => ({
+        ...merged,
+        rowErrors: movedRowErrors(state.rowErrors, state.data, merged, getRowId),
+      }));
     },
     [update],
   );
@@ -793,6 +797,29 @@ export function useGridForm<TData>({
 
 function rejected(reason: GridRowsRejectReason): GridRowsOutcome {
   return { status: "rejected", reason };
+}
+
+/**
+ * A row error holds while its row is the object it was given for. A row that takes over values of
+ * the server is another object without an edit of the user, so its error moves along, unless the
+ * server's values leave no edit in it.
+ */
+function movedRowErrors<TData>(
+  errors: StoredRowError[],
+  before: TData[],
+  { base, data }: { base: TData[]; data: TData[] },
+  getRowId: (row: TData, index: number) => string,
+): StoredRowError[] {
+  if (errors.length === 0) return errors;
+  const byId = (rows: TData[]) => new Map(rows.map((row, index) => [getRowId(row, index), row]));
+  const old = byId(before);
+  const now = byId(data);
+  const originals = byId(base);
+  return errors.flatMap((error) => {
+    const row = now.get(error.rowId);
+    if (error.row === undefined || old.get(error.rowId) !== error.row) return [error];
+    return row === undefined || row === originals.get(error.rowId) ? [] : [{ ...error, row }];
+  });
 }
 
 function withCreated<TData>(
