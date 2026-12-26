@@ -1,97 +1,97 @@
 WEBVTT
 
-00:00:00.900 --> 00:00:03.309
+00:00:00.900 --> 00:00:03.112
 This is Gridly. Less code, more done.
 
-00:00:04.500 --> 00:00:11.191
+00:00:04.500 --> 00:00:10.391
 A lot is new. Rows, menus, filters, find and replace, and a draft that survives a reload.
 
-00:00:12.400 --> 00:00:14.250
+00:00:12.400 --> 00:00:14.102
 Your table comes with a toolbar.
 
-00:00:17.000 --> 00:00:22.689
+00:00:17.000 --> 00:00:22.145
 Right-click a cell for the rest: copy, insert a row, or filter by the value you clicked.
 
-00:00:24.300 --> 00:00:28.251
+00:00:24.300 --> 00:00:27.823
 Add a row, and just type. Tab saves the cell and moves on.
 
-00:00:32.200 --> 00:00:35.681
+00:00:32.200 --> 00:00:35.248
 Duplicate a row, and undo it if you change your mind.
 
-00:00:38.000 --> 00:00:41.275
+00:00:38.000 --> 00:00:40.984
 When you save, the real ID comes back from your server.
 
-00:00:42.300 --> 00:00:45.667
+00:00:42.300 --> 00:00:45.422
 Ten cell types are built in. Dates. Money. Tags.
 
-00:00:51.100 --> 00:00:54.090
+00:00:51.100 --> 00:00:53.736
 And lists you can search, even without the accents.
 
-00:00:56.300 --> 00:00:58.149
+00:00:56.300 --> 00:00:57.836
 Filters know what's in a column.
 
-00:01:01.800 --> 00:01:02.985
+00:01:01.800 --> 00:01:02.869
 The totals follow.
 
-00:01:03.900 --> 00:01:05.298
+00:01:03.900 --> 00:01:05.211
 Choices get a checklist.
 
-00:01:07.800 --> 00:01:10.058
+00:01:07.800 --> 00:01:09.897
 Shift-click to sort by a second column.
 
-00:01:11.600 --> 00:01:13.814
+00:01:11.600 --> 00:01:13.650
 And split long tables into pages.
 
-00:01:14.300 --> 00:01:15.740
+00:01:14.300 --> 00:01:15.579
 Control F finds it.
 
-00:01:19.900 --> 00:01:23.262
+00:01:19.900 --> 00:01:22.946
 Replace all changes over fourteen hundred cells.
 
-00:01:23.600 --> 00:01:25.311
+00:01:23.600 --> 00:01:25.138
 One undo brings them back.
 
-00:01:26.500 --> 00:01:28.123
+00:01:26.500 --> 00:01:27.948
 And it edits like a spreadsheet.
 
-00:01:30.300 --> 00:01:33.604
+00:01:30.300 --> 00:01:33.286
 Copy one cell, and paste it over the whole selection.
 
-00:01:36.200 --> 00:01:40.140
+00:01:36.200 --> 00:01:39.875
 Enter two dates, a week apart, and drag: the pattern goes on.
 
-00:01:43.800 --> 00:01:47.756
+00:01:43.800 --> 00:01:47.366
 Paste past the last row, and Gridly can add the rows you need.
 
-00:01:48.500 --> 00:01:50.140
+00:01:48.500 --> 00:01:50.007
 But what if the server says no?
 
-00:01:52.300 --> 00:01:53.629
+00:01:52.300 --> 00:01:53.550
 Save three changes.
 
-00:01:57.600 --> 00:02:01.218
+00:01:57.600 --> 00:02:00.895
 Two are done. One is refused, and it stays, with the reason.
 
-00:02:02.700 --> 00:02:05.554
+00:02:02.700 --> 00:02:05.276
 Now, reload the page. The draft is still here.
 
-00:02:08.900 --> 00:02:10.369
+00:02:08.900 --> 00:02:10.201
 Fix it, and save again.
 
-00:02:12.300 --> 00:02:15.963
+00:02:12.300 --> 00:02:15.704
 Too many rows to load at once? Fetch them as people scroll.
 
-00:02:20.200 --> 00:02:23.056
+00:02:20.200 --> 00:02:22.856
 Your server sorts, and the edits stay in the draft.
 
-00:02:24.300 --> 00:02:28.522
+00:02:24.300 --> 00:02:28.064
 Make it yours in the theme builder. Pick a preset, and change the accent.
 
-00:02:31.200 --> 00:02:32.778
+00:02:31.200 --> 00:02:32.645
 Then copy the CSS.
 
-00:02:34.300 --> 00:02:40.182
+00:02:34.300 --> 00:02:39.704
 In code, it's still one component. Need rows, pages, or a saved draft? Add a prop.
 
-00:02:44.300 --> 00:02:49.144
+00:02:44.300 --> 00:02:48.699
 Gridly. Free and open source, for React 18 and 19. Try it today.
