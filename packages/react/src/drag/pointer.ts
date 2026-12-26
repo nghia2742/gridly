@@ -157,8 +157,9 @@ export function startEdgeScroll(
   let lastTick = view.performance.now();
   const tick = (now: number) => {
     frame = view.requestAnimationFrame(tick);
-    // Same speed on every display; a long pause must not cause a jump.
-    const frames = Math.min(now - lastTick, MAX_PAUSE) / FRAME;
+    // Same speed on every display; a long pause must not cause a jump. A frame can be stamped
+    // with a time before the drag began, and that must not scroll the other way.
+    const frames = Math.max(0, Math.min(now - lastTick, MAX_PAUSE)) / FRAME;
     lastTick = now;
     const point = getPoint();
     if (point === null) return;
