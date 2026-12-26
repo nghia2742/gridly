@@ -8,6 +8,10 @@ import { createPeople, parsePeople, peopleColumns } from "@/components/demos/peo
 import PlaygroundPage from "./page.js";
 import { defaultSettings, readSettings, writeSettings } from "@/components/playground/settings";
 
+// The StackBlitz note compares the settings with the published version. Pin an older one,
+// so that the note has something to say whatever this release is.
+vi.mock("../../../../packages/react/package.json", () => ({ version: "0.2.0" }));
+
 beforeAll(() => {
   Object.defineProperty(HTMLElement.prototype, "clientHeight", {
     get() {

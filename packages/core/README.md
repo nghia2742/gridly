@@ -1,6 +1,6 @@
 # @niano/gridly-core
 
-The framework-independent engine of [Gridly](https://www.npmjs.com/package/@niano/gridly): immutable cell updates, undo and redo history, cell ranges, and TSV and CSV parsing. It has no dependencies.
+The framework-independent engine of [Gridly](https://www.npmjs.com/package/@niano/gridly): immutable cell updates, adding and deleting rows, undo and redo history, cell ranges, and TSV and CSV parsing. It has no dependencies.
 
 **Building a React grid? Install [`@niano/gridly`](https://www.npmjs.com/package/@niano/gridly) instead.** It brings this package with it. Use `@niano/gridly-core` directly only when you need the data logic without the UI.
 

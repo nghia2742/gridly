@@ -14,6 +14,14 @@
 
 > **Status: 0.x.** Until 1.0, a minor version (0.1 → 0.2) can change the API.
 
+## New in 0.3.0
+
+A menu bar and a right-click menu, rows you can add and delete, six more cell types, find and replace, row selection, totals, pages, rows from a server, and React 18.
+
+[![A Gridly table with its menu bar, two changed cells, one invalid email listed as an error, and the right-click menu open on a cell](https://raw.githubusercontent.com/nghia2742/gridly/main/docs/assets/readme-grid.png)](https://gridly-beta.vercel.app/playground)
+
+Upgrading from 0.2.0? A few defaults changed, such as Tab moving to the next cell. Read [what to check](https://gridly-beta.vercel.app/changelog#v0.3.0).
+
 ## Install
 
 Gridly needs React 18 or 19. The stylesheet package is optional; without it the grid works but has almost no styling.
@@ -62,6 +70,7 @@ export function MembersGrid() {
 ## Features
 
 - **Spreadsheet editing.** Range selection, copy, cut and paste with Excel and Google Sheets, drag to fill, find and replace, undo and redo.
+- **Menus.** A menu bar above the grid and a right-click menu on every cell; choose the buttons or add your own.
 - **Rows.** Add, insert, duplicate and delete rows, also by pasting past the last one.
 - **Validation.** A function, a Zod schema or async checks per column. Invalid cells are kept and listed.
 - **Bulk-edit forms.** `onSubmit` gets every change at once; `useGridForm` lets you build your own toolbar. Save some rows and refuse others, and keep a draft over a page reload.
