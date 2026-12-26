@@ -13,9 +13,9 @@
 
 **[Try it live](https://gridly-beta.vercel.app/playground)** · **[Preview (develop)](https://gridly-git-develop-nghia2742s-projects.vercel.app/playground)** · **[Documentation](https://gridly-beta.vercel.app/docs)** · **[Compare with other grids](https://gridly-beta.vercel.app/docs/compare)**
 
-[![Gridly demo: type to edit a cell, drag to fill, paste a block with two bad values, fix them from the error list and save every change at once](docs/assets/gridly-demo.gif)](docs/assets/gridly-demo.mp4)
+[![Gridly demo: add a row and type in it, drag to fill dates, paste a block with two bad values and fix them from the error list, then save and see one row refused by the server](docs/assets/gridly-demo.gif)](docs/assets/gridly-demo.mp4)
 
-▶ **[Watch the full demo](docs/assets/gridly-demo.mp4)** (3:36, with sound): 10,000 rows, sorting and filters, column menus, paste and validation, editors, fill and undo, CSV, theming and the code.
+▶ **[Watch the full demo](docs/assets/gridly-demo.mp4)** (3:57, with sound): 10,000 rows, filters, sorting and pages, column menus, ten cell types, adding rows, paste and validation, fill, find and replace, saving and drafts, CSV, server data, themes, the keyboard and the code.
 
 > **Status: 0.x.** Gridly is in early development. Until 1.0, a minor version (0.1 → 0.2) can change the API; see the [changelog](CHANGELOG.md).
 

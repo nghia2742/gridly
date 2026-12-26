@@ -8,7 +8,7 @@
 
 [![The Gridly home page: "A React grid you can edit", beside a checklist of its features](https://raw.githubusercontent.com/nghia2742/gridly/main/docs/assets/readme-hero.png)](https://gridly-beta.vercel.app/playground)
 
-[![Gridly demo: type to edit a cell, drag to fill, paste a block with two bad values, fix them from the error list and save every change at once](https://raw.githubusercontent.com/nghia2742/gridly/main/docs/assets/gridly-demo.gif)](https://github.com/nghia2742/gridly/blob/main/docs/assets/gridly-demo.mp4)
+[![Gridly demo: add a row and type in it, drag to fill dates, paste a block with two bad values and fix them from the error list, then save and see one row refused by the server](https://raw.githubusercontent.com/nghia2742/gridly/main/docs/assets/gridly-demo.gif)](https://github.com/nghia2742/gridly/blob/main/docs/assets/gridly-demo.mp4)
 
 **[Watch the full demo](https://github.com/nghia2742/gridly/blob/main/docs/assets/gridly-demo.mp4)** · **[Try it live](https://gridly-beta.vercel.app/playground)** · **[Documentation](https://gridly-beta.vercel.app/docs)** · **[GitHub](https://github.com/nghia2742/gridly)** · **[Changelog](https://gridly-beta.vercel.app/changelog)**
 
