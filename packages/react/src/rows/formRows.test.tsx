@@ -444,10 +444,10 @@ describe("Grid with createRow", () => {
     fireEvent.paste(cellAt(2, 0), { clipboardData: { getData: () => "A\nB\nC" } });
     fireEvent.contextMenu(cellAt(0, 0));
     fireEvent.click(screen.getByRole("menuitem", { name: "Delete row" }));
-    expect(document.querySelector(".gridly-form-summary")?.textContent).toBe(
+    expect(document.querySelector(".gridly-toolbar-status")?.textContent).toBe(
       "1 changed cell · 2 added rows · 1 weg",
     );
-    fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
-    expect(document.querySelector(".gridly-form-summary")?.textContent).toBe("No changes");
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+    expect(document.querySelector(".gridly-toolbar-status")?.textContent).toBe("No changes");
   });
 });

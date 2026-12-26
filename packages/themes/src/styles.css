@@ -731,19 +731,9 @@ button.gridly-header-pin:hover {
   cursor: default;
 }
 
-/* The actions of a right-click: the column menu's look, only as wide as its texts. */
-.gridly-row-menu {
-  width: max-content;
-  min-width: 180px;
-}
-
 @media (pointer: coarse) {
   .gridly-column-menu {
     width: 312px;
-  }
-
-  .gridly-row-menu {
-    width: max-content;
   }
 
   .gridly-column-menu-item,
@@ -968,6 +958,328 @@ button.gridly-header-pin:hover {
   }
 
   .gridly-find-field {
+    height: 44px;
+  }
+}
+
+/* Toolbar, grid and pager in one frame. */
+.gridly-frame {
+  box-sizing: border-box;
+  overflow: clip;
+  color: var(--gridly-color-text);
+  background-color: var(--gridly-color-bg);
+  border: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
+  border-radius: calc(var(--gridly-border-radius) + 8px);
+  font-family: var(--gridly-font-family);
+  font-size: var(--gridly-font-size);
+  line-height: var(--gridly-line-height);
+}
+
+.gridly-frame > .gridly-grid {
+  border: 0;
+  border-radius: 0;
+}
+
+.gridly-frame > .gridly-load-failure {
+  padding-inline: 10px;
+}
+
+.gridly-toolbar {
+  box-sizing: border-box;
+  gap: 2px;
+  height: 48px;
+  padding: 0 6px;
+  border-bottom: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
+}
+
+.gridly-toolbar * {
+  box-sizing: border-box;
+}
+
+/* The bar of the ticked rows. */
+.gridly-toolbar-selecting {
+  background-color: color-mix(
+    in oklab,
+    var(--gridly-color-active-ring) 12%,
+    var(--gridly-color-bg)
+  );
+}
+
+.gridly-toolbar-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 36px;
+  height: 36px;
+  margin: 0;
+  padding: 0 10px;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: calc(var(--gridly-border-radius) + 4px);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* Without a label: a square. */
+.gridly-toolbar-button[aria-label] {
+  padding: 0;
+}
+
+.gridly-toolbar-button:hover,
+.gridly-toolbar-button[aria-expanded="true"] {
+  background-color: color-mix(in oklab, var(--gridly-color-text) 7%, transparent);
+}
+
+.gridly-toolbar-button[aria-disabled="true"] {
+  background: none;
+  opacity: 0.4;
+  cursor: default;
+}
+
+.gridly-toolbar-button:focus-visible,
+.gridly-menu-item:focus-visible {
+  outline: var(--gridly-focus-ring-width) var(--gridly-focus-ring-style)
+    var(--gridly-focus-ring-color);
+  outline-offset: -2px;
+}
+
+.gridly-toolbar-icon {
+  display: inline-flex;
+  flex: none;
+}
+
+.gridly-toolbar-icon > svg,
+.gridly-menu-icon > svg {
+  width: 16px;
+  height: 16px;
+}
+
+.gridly-toolbar-separator {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  margin: 0 5px;
+  background-color: var(--gridly-color-border);
+}
+
+.gridly-toolbar-custom {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.gridly-toolbar-status {
+  color: var(--gridly-color-muted);
+  padding: 0 8px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.gridly-toolbar-selecting > .gridly-selection-count {
+  margin: 0;
+  padding: 0 4px;
+  color: inherit;
+  font-weight: 500;
+}
+
+.gridly-toolbar-danger {
+  color: var(--gridly-color-error);
+}
+
+.gridly-toolbar-save {
+  margin-left: 4px;
+  padding: 0 14px;
+  color: var(--gridly-color-bg);
+  background-color: var(--gridly-color-active-ring);
+}
+
+.gridly-toolbar-save:hover {
+  background-color: color-mix(
+    in oklab,
+    var(--gridly-color-active-ring) 88%,
+    var(--gridly-color-text)
+  );
+}
+
+.gridly-toolbar-save[aria-disabled="true"] {
+  color: var(--gridly-color-muted);
+  background-color: color-mix(in oklab, var(--gridly-color-text) 8%, var(--gridly-color-bg));
+  opacity: 1;
+}
+
+.gridly-toolbar-badge {
+  min-width: 19px;
+  padding: 0 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 19px;
+  background-color: color-mix(in oklab, currentColor 24%, transparent);
+  border-radius: 99px;
+}
+
+/* In a narrow bar: what the last save or a restored draft has to say. */
+.gridly-toolbar-note {
+  padding: 4px 12px;
+  color: var(--gridly-color-muted);
+  border-bottom: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
+}
+
+/* The pager inside the frame looks like the bar above. */
+.gridly-frame > .gridly-pagination {
+  padding: 5px 10px;
+  border-top: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
+}
+
+.gridly-frame > .gridly-pagination .gridly-pagination-button {
+  width: 36px;
+  height: 36px;
+  border-radius: calc(var(--gridly-border-radius) + 4px);
+}
+
+.gridly-frame > .gridly-pagination .gridly-pagination-select {
+  border-radius: calc(var(--gridly-border-radius) + 4px);
+}
+
+/* A right press that drags must not select the texts of the menu. */
+.gridly-row-menu {
+  user-select: none;
+}
+
+/* The right-click menu and the three-dot menu of the toolbar. */
+.gridly-menu {
+  box-sizing: border-box;
+  width: 256px;
+  max-width: calc(100vw - 8px);
+  max-height: calc(100vh - 8px);
+  max-height: calc(100dvh - 8px);
+  overflow-y: auto;
+  padding: 6px;
+  color: var(--gridly-color-text);
+  background-color: var(--gridly-color-control-bg);
+  border: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-control-border);
+  border-radius: calc(var(--gridly-border-radius) + 8px);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 8%),
+    0 12px 32px rgb(0 0 0 / 18%);
+  font-family: var(--gridly-font-family);
+  font-size: var(--gridly-font-size);
+  font-weight: 400;
+  line-height: var(--gridly-line-height);
+  text-align: left;
+}
+
+.gridly-menu * {
+  box-sizing: border-box;
+}
+
+.gridly-menu-separator {
+  margin: 6px 0;
+  border-top: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
+}
+
+.gridly-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 34px;
+  margin: 0;
+  padding: 0 10px;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: calc(var(--gridly-border-radius) + 3px);
+  font: inherit;
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.gridly-menu-item:hover,
+.gridly-menu-item:focus {
+  background-color: color-mix(
+    in oklab,
+    var(--gridly-color-text) 7%,
+    var(--gridly-color-control-bg)
+  );
+}
+
+.gridly-menu-item[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.gridly-menu-icon {
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  width: 16px;
+  color: var(--gridly-color-muted);
+}
+
+.gridly-menu-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gridly-menu-hint {
+  margin-left: auto;
+  color: var(--gridly-color-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.75rem;
+}
+
+.gridly-menu-danger,
+.gridly-menu-danger > .gridly-menu-icon {
+  color: var(--gridly-color-error);
+}
+
+/* Cut, copy and paste side by side. */
+.gridly-menu-quick {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.gridly-menu-quick > .gridly-menu-item {
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  height: 66px;
+  padding: 0 4px;
+  font-size: 0.93em;
+}
+
+.gridly-menu-quick .gridly-menu-hint {
+  margin: -2px 0 0;
+  font-size: 0.6875rem;
+}
+
+@media (pointer: coarse) {
+  .gridly-toolbar {
+    height: 52px;
+  }
+
+  .gridly-toolbar-button {
+    min-width: 44px;
+    height: 44px;
+  }
+
+  .gridly-menu-item {
+    height: 44px;
+  }
+
+  .gridly-menu-quick > .gridly-menu-item {
+    height: 70px;
+  }
+
+  .gridly-frame > .gridly-pagination .gridly-pagination-button {
+    width: 44px;
     height: 44px;
   }
 }
@@ -1692,23 +2004,6 @@ button.gridly-header-pin:hover {
     /* Safari on iPhone zooms the page into a focused field with smaller text. */
     font-size: max(16px, 1em);
   }
-}
-
-.gridly-form-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 0;
-  color: var(--gridly-color-text);
-  font-family: var(--gridly-font-family);
-  font-size: var(--gridly-font-size);
-  line-height: var(--gridly-line-height);
-}
-
-.gridly-form-summary {
-  margin: 0 auto 0 0;
-  color: var(--gridly-color-muted);
 }
 
 .gridly-form-button {

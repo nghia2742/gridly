@@ -152,7 +152,7 @@ describe("new `data` around a submit", () => {
     const view = render(grid({ onSubmit, renderActions: undefined }));
     await edit(0, 0, "Apricot");
     await edit(1, 0, "Blueberry");
-    await act(async () => void fireEvent.click(screen.getByText("Save changes")));
+    await act(async () => void fireEvent.click(screen.getByText("Save")));
     await screen.findByText("1 changed cell · 1 row saved, 1 not saved");
     const saved = (name: string) =>
       copy((row) => (row.id === "p2" ? { name: "Blueberry" } : row.id === "p1" ? { name } : {}));
@@ -163,7 +163,7 @@ describe("new `data` around a submit", () => {
     expect(cellAt(0, 0).textContent).toBe("Alien");
     view.rerender(grid({ onSubmit, renderActions: undefined, data: saved("Alien") }));
     expect(screen.getByText(/1 unsaved change could not be restored/)).toBeTruthy();
-    fireEvent.click(screen.getByText("Discard changes"));
+    fireEvent.click(screen.getByText("Discard"));
     expect(screen.getByText("No changes")).toBeTruthy();
   });
 
@@ -180,11 +180,11 @@ describe("discarding during a submit", () => {
     const { onSubmit, end } = slowServer();
     render(grid({ onSubmit, renderActions: undefined }));
     await edit(0, 0, "Apricot");
-    const discard = screen.getByText<HTMLButtonElement>("Discard changes");
-    await act(async () => void fireEvent.click(screen.getByText("Save changes")));
-    expect(discard.disabled).toBe(true);
+    const discard = screen.getByText("Discard");
+    await act(async () => void fireEvent.click(screen.getByText("Save")));
+    expect(discard.getAttribute("aria-disabled")).toBe("true");
     await end({ errors: [taken] });
-    expect(discard.disabled).toBe(false);
+    expect(discard.getAttribute("aria-disabled")).toBeNull();
   });
 
   it("makes what was saved the original, and drops what was refused", async () => {

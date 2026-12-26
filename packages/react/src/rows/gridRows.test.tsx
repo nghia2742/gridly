@@ -43,7 +43,19 @@ const names = () =>
   );
 const focused = () => document.activeElement;
 const menu = () => screen.queryByRole("menu", { name: "Row actions" });
-const items = () => screen.getAllByRole("menuitem").map((item) => item.textContent);
+const items = () =>
+  screen
+    .getAllByRole("menuitem")
+    .map((item) => item.querySelector(".gridly-menu-label")?.textContent);
+/** The items for the cells, which stand above those for the rows. */
+const cellItems = (value: string) => [
+  "Cut",
+  "Copy",
+  "Paste",
+  "Copy with headers",
+  "Clear contents",
+  `Filter by “${value}”`,
+];
 const choose = (name: string) => fireEvent.click(screen.getByRole("menuitem", { name }));
 /** A right-click as a browser sends it: press, menu event, release. */
 const rightClick = (cell: HTMLElement, at = { clientX: 10, clientY: 20 }) => {
@@ -140,10 +152,10 @@ describe("new rows in a sorted or filtered grid", () => {
 });
 
 describe("row menu", () => {
-  it("only exists with createRow, and can be turned off", () => {
+  it("has row items only with createRow, and can be turned off", () => {
     const view = showForm();
-    expect(rightClick(cellAt(0, 0))).toBe(true);
-    expect(menu()).toBeNull();
+    expect(rightClick(cellAt(0, 0))).toBe(false);
+    expect(items()).toEqual([...cellItems("Apple"), "Delete row"]);
     view.unmount();
     show({}, { rowMenu: false });
     expect(rightClick(cellAt(0, 0))).toBe(true);
@@ -159,6 +171,8 @@ describe("row menu", () => {
     expect(cellAt(2, 1).getAttribute("aria-selected")).toBe("true");
     expect(document.querySelectorAll('td[aria-selected="true"]')).toHaveLength(1);
     expect(items()).toEqual([
+      // The qty column has no filter.
+      ...cellItems("").slice(0, -1),
       "Insert row above",
       "Insert row below",
       "Duplicate row",
@@ -182,6 +196,7 @@ describe("row menu", () => {
     rightClick(cellAt(1, 0));
     expect(document.querySelectorAll('td[aria-selected="true"]')).toHaveLength(4);
     expect(items()).toEqual([
+      ...cellItems("Banana"),
       "Insert 2 rows above",
       "Insert 2 rows below",
       "Duplicate 2 rows",
@@ -213,11 +228,11 @@ describe("row menu", () => {
     const press = (name: string) => fireEvent.keyDown(focused()!, { key: name });
     expect(focused()).toBe(all[0]);
     press("ArrowUp");
-    expect(focused()).toBe(all[3]);
+    expect(focused()).toBe(all.at(-1));
     press("ArrowDown");
     expect(focused()).toBe(all[0]);
     press("End");
-    expect(focused()).toBe(all[3]);
+    expect(focused()).toBe(all.at(-1));
     press("Home");
     press("ArrowDown");
     expect(focused()).toBe(all[1]);
@@ -483,6 +498,7 @@ describe("ticked rows", () => {
     show({}, { defaultRowSelection: ["p1", "p3"], defaultSorting: [{ id: "name", desc: true }] });
     rightClick(cell(0));
     expect(items()).toEqual([
+      ...cellItems("Cherry"),
       "Insert row above",
       "Insert row below",
       "Duplicate 2 rows",

@@ -70,6 +70,16 @@ import { isImeKey, isTextKey } from "../editing/ime.js";
 import { prepareCellValue, type EditPolicy } from "../editing/cellValue.js";
 import { HISTORY_LIMIT, readFormBinding, type GridFormBinding } from "../form/binding.js";
 import type { GridHistoryOutcome } from "../form/useGridForm.js";
+import { exportCsv } from "../csv/csv.js";
+import { Icon } from "../columns/icons.js";
+import { resolveItems } from "../toolbar/items.js";
+import { Toolbar } from "../toolbar/Toolbar.js";
+import type {
+  GridRowMenuContext,
+  GridToolbarAction,
+  GridToolbarButton,
+  GridToolbarItem,
+} from "../toolbar/types.js";
 import {
   clearEdits,
   copySelection,
@@ -115,7 +125,7 @@ import {
 } from "../data/writeCells.js";
 import { createHeldRowModel, sameValue, useHeldRows, type HeldRowsMeta } from "../rows/heldRows.js";
 import type { GridRowsOutcome } from "../rows/newRows.js";
-import { RowMenu } from "../rows/RowMenu.js";
+import { keyHint, RowMenu } from "../rows/RowMenu.js";
 import {
   hasOwnMenu,
   isMenuKey,
@@ -132,6 +142,8 @@ import { filterChoices } from "../filter/choices.js";
 import { withFilter } from "../filter/condition.js";
 import { columnFilterFn } from "../filter/filterFn.js";
 import { filterKind } from "../filter/filterKind.js";
+import { isEmptyCell } from "../filter/isEmptyCell.js";
+import type { GridFilterCondition } from "../filter/types.js";
 import { isFindShortcut } from "../find/FindBar.js";
 import { useFind } from "../find/useFind.js";
 import { fillCells } from "../fill/fillCells.js";
@@ -347,7 +359,8 @@ export function GridCore<TData extends RowData>({
   manualFiltering = false,
   server: serverBinding,
   form,
-  rowMenu = true,
+  rowMenu,
+  toolbar = false,
   labels: labelOverrides,
   "aria-label": ariaLabel,
   "aria-labelledby": ariaLabelledBy,
@@ -466,10 +479,17 @@ export function GridCore<TData extends RowData>({
   /** Set by `useGridForm` through `gridProps`: invalid edits are kept and reported as errors. */
   form?: GridFormBinding;
   /**
-   * The menu a right-click, Shift+F10 or the menu key opens on a cell, to insert, duplicate and
-   * delete rows. Default true; it only exists when the form has a `createRow`.
+   * The menu a right-click, Shift+F10 or the menu key opens on a cell. On by default in an
+   * editable grid; a read-only grid has it with `true`, to copy and filter. A function adds
+   * your own items to it.
    */
-  rowMenu?: boolean;
+  rowMenu?: boolean | ((context: GridRowMenuContext) => readonly GridToolbarButton[]);
+  /**
+   * The bar above the grid. `true` is `["default"]`: undo, redo, add row, find, columns,
+   * discard and save, without those that do not apply. On by default when `Grid` runs the
+   * form itself; `false` leaves it out.
+   */
+  toolbar?: boolean | readonly GridToolbarItem[];
   /** Texts to use instead of the English ones, by group. */
   labels?: GridLabelOverrides;
   /** Accessible name of the grid. Use it, or `aria-labelledby`, so a screen reader can tell grids apart. */
@@ -759,6 +779,9 @@ export function GridCore<TData extends RowData>({
   /** Height of the cell before its editor opened; undefined where there is no layout. */
   const [editingHeight, setEditingHeight] = useState<number | undefined>(undefined);
   const [menuColumnId, setMenuColumnId] = useState<string | null>(null);
+  /** The list of all columns that the toolbar opens. */
+  const [columnsOpen, setColumnsOpen] = useState(false);
+  const frameRef = useRef<HTMLDivElement>(null);
   const [editingCell, setEditingCell] = useState<{ rowId: string; columnId: string } | null>(null);
   /** The editor was opened by typing, so what is typed replaces the old value. */
   const [editorReplaces, setEditorReplaces] = useState(false);
@@ -1599,7 +1622,10 @@ export function GridCore<TData extends RowData>({
     x: number;
     y: number;
   } | null>(null);
-  const hasRowMenu = rowMenu && onDataChange !== undefined && formState?.rows.create !== undefined;
+  // On in every editable grid; a read-only one has it when asked for.
+  const hasRowMenu =
+    rowMenu !== false &&
+    (onDataChange !== undefined || (rowMenu !== undefined && rowMenu !== null));
 
   /**
    * Opens the row menu. On a ticked row it is for all ticked rows that are shown, and on another
@@ -1648,6 +1674,106 @@ export function GridCore<TData extends RowData>({
     closeRowMenu(outcome?.status !== "applied");
     keepFocus.current = true;
     if (outcome?.status === "rejected") reportError(rejectMessage(outcome.reason, labels));
+  };
+
+  /** "Filter by" the clicked value, or "Clear filter"; nothing for a column without a filter. */
+  const menuFilter = ({ rowId, columnId }: CellAddress) => {
+    const column = columns.find((entry) => entry.id === columnId);
+    const row = displayedRows.find((entry) => entry.id === rowId);
+    if (column?.filterable !== true || row === undefined) return undefined;
+    const set = (value: GridFilterCondition | undefined) =>
+      setColumnFilters((filters) => withFilter(filters, columnId, value));
+    if (columnFilters.some(({ id }) => id === columnId)) {
+      return { value: null, onSelect: () => set(undefined) };
+    }
+    const value = row.getValue(columnId);
+    if (isEmptyCell(value)) {
+      return { value: labels.filter.emptyChoice, onSelect: () => set({ operator: "empty" }) };
+    }
+    const kind = filterKind(column, value);
+    const text = cellTypeOf(column, value).toText(value, column);
+    if (kind === "choice") {
+      const values = (Array.isArray(value) ? value : [value]) as (string | number | boolean)[];
+      const choices = filterChoices(column, data, labels, manualFiltering);
+      const shown = values
+        .map((item) => choices.find((choice) => choice.value === item)?.label ?? String(item))
+        .join(", ");
+      return { value: shown, onSelect: () => set({ operator: "anyOf", values }) };
+    }
+    // A number stays one, and a date matches its day.
+    const wanted =
+      kind === "number" && typeof value === "number"
+        ? value
+        : kind === "date"
+          ? String(value).slice(0, 10)
+          : String(value);
+    return { value: text, onSelect: () => set({ operator: "equals", value: wanted }) };
+  };
+
+  const rowMenuFor = (menu: NonNullable<typeof rowMenuAt>): ReactNode => {
+    const editable = onDataChange !== undefined;
+    const rows = editable ? formState?.rows : undefined;
+    /** Closes the menu first, so that the focus is back in the cell. */
+    const then = (action: () => void) => () => {
+      closeRowMenu(true);
+      action();
+    };
+    const filter = menuFilter(menu.cell);
+    return (
+      <RowMenu
+        at={menu}
+        cells={{
+          onCopy: then(() => copyCells()),
+          onCopyHeaders: then(() => copyCells(true)),
+          ...(editable && {
+            edit: {
+              disabled: clearEdits(table as unknown as ClipboardTable<TData>, columns).length === 0,
+              onCut: then(cutCells),
+              onPaste: then(() => void pasteFromClipboard()),
+              onClear: then(clearCells),
+            },
+          }),
+        }}
+        filter={filter && { value: filter.value, onSelect: then(filter.onSelect) }}
+        insert={
+          rows?.create && {
+            count: menu.rowIds.length,
+            insertCount: menu.ticked ? 1 : menu.rowIds.length,
+            addsAtEnd: rowWindow !== null,
+            onInsert: (side) => {
+              // Next to the clicked row: ticked rows say which rows, and not where.
+              const rowIds = menu.ticked ? [menu.cell.rowId] : menu.rowIds;
+              const first = rowIds[0];
+              const last = rowIds.at(-1);
+              if (first === undefined || last === undefined) return;
+              const at =
+                rowWindow !== null
+                  ? undefined
+                  : side === "above"
+                    ? { before: first }
+                    : { after: last };
+              runRowAction(rows.insert(at, rowIds.length));
+            },
+            onDuplicate: () => runRowAction(rows.duplicate(menu.rowIds)),
+          }
+        }
+        remove={
+          rows && {
+            count: menu.rowIds.length,
+            onSelect: () => runRowAction(rows.remove(menu.rowIds)),
+          }
+        }
+        extra={
+          typeof rowMenu === "function"
+            ? rowMenu({ rowIds: menu.rowIds, columnId: menu.cell.columnId }).map((item) => ({
+                ...item,
+                onSelect: then(item.onSelect),
+              }))
+            : []
+        }
+        onClose={closeRowMenu}
+      />
+    );
   };
 
   /** Undo or redo one step, then go to the top-left visible cell it changed. */
@@ -1744,6 +1870,11 @@ export function GridCore<TData extends RowData>({
       reportError(labels.grid.pasteFailed);
       return;
     }
+    pasteText(text);
+  };
+
+  /** Pastes TSV text at the selection, however it was read from the clipboard. */
+  const pasteText = (text: string) => {
     if (refuseGaps()) return;
     const anchor = selectionOrigin() ?? activeCell ?? firstCell;
     if (anchor === null) return;
@@ -1788,6 +1919,60 @@ export function GridCore<TData extends RowData>({
     }
     finishClipboardEdit(anchor);
     if (elsewhere > 0) reportError(labels.pagination.pastedElsewhere(elsewhere));
+  };
+
+  /** For a paste that reads the clipboard itself, and so ends renders later. */
+  const latestPaste = useRef(pasteText);
+  latestPaste.current = pasteText;
+  const pasteFromClipboard = async () => {
+    let text: string;
+    try {
+      text = await navigator.clipboard.readText();
+    } catch {
+      reportError(labels.rows.pasteBlocked(keyHint("V")));
+      return;
+    }
+    if (text === "") reportError(labels.grid.pasteFailed);
+    else latestPaste.current(text);
+  };
+
+  /** Copy, cut and clear of the selected cells: for the shortcuts and the right-click menu. */
+  const copyCells = (headers = false) => {
+    if (table.getSelectedCellCount() === 0 || refuseGaps()) return;
+    copySelection(table as unknown as ClipboardTable, columns, headers)
+      .then((ok) => {
+        if (!ok) reportError(labels.grid.copyFailed);
+      })
+      .catch(() => reportError(labels.grid.copyFailed));
+  };
+
+  const cutCells = () => {
+    if (table.getSelectedCellCount() === 0 || refuseGaps()) return;
+    const origin = selectionOrigin();
+    cutSelection(table as unknown as ClipboardTable<TData>, columns, writeEdits, labels)
+      .then((result) => {
+        if (!result.ok) {
+          reportError(result.error ?? labels.grid.cutFailed);
+          return;
+        }
+        finishClipboardEdit(origin);
+      })
+      .catch(() => reportError(labels.grid.cutFailed));
+  };
+
+  const clearCells = () => {
+    if (table.getSelectedCellCount() === 0 || refuseGaps()) return;
+    const edits = clearEdits(table as unknown as ClipboardTable<TData>, columns);
+    if (edits.length === 0) {
+      reportError(labels.grid.clearReadOnly);
+      return;
+    }
+    // The same cells stay selected, unless clearing them can move their rows.
+    const cleared = new Set(edits.map((edit) => edit.columnId));
+    const rowsMayMove = movingState.some(({ id }) => cleared.has(id));
+    const origin = selectionOrigin();
+    writeEdits(edits, !rowsMayMove);
+    if (rowsMayMove) finishClipboardEdit(origin);
   };
 
   const activeRow = (): unknown =>
@@ -1879,25 +2064,8 @@ export function GridCore<TData extends RowData>({
     }
     if (shortcut === "c" || shortcut === "x") {
       event.preventDefault();
-      if (table.getSelectedCellCount() === 0 || refuseGaps()) return;
-      if (shortcut === "c") {
-        copySelection(table as unknown as ClipboardTable, columns)
-          .then((ok) => {
-            if (!ok) reportError(labels.grid.copyFailed);
-          })
-          .catch(() => reportError(labels.grid.copyFailed));
-        return;
-      }
-      const origin = selectionOrigin();
-      cutSelection(table as unknown as ClipboardTable<TData>, columns, writeEdits, labels)
-        .then((result) => {
-          if (!result.ok) {
-            reportError(result.error ?? labels.grid.cutFailed);
-            return;
-          }
-          finishClipboardEdit(origin);
-        })
-        .catch(() => reportError(labels.grid.cutFailed));
+      if (shortcut === "c") copyCells();
+      else cutCells();
       return;
     }
     const lastRowId = focusOrders.rowIds.at(-1);
@@ -1937,18 +2105,7 @@ export function GridCore<TData extends RowData>({
       if (event.target instanceof Element && isInteractiveTarget(event.target)) return;
       if (table.getSelectedCellCount() === 0) return;
       event.preventDefault();
-      if (refuseGaps()) return;
-      const edits = clearEdits(table as unknown as ClipboardTable<TData>, columns);
-      if (edits.length === 0) {
-        reportError(labels.grid.clearReadOnly);
-        return;
-      }
-      // The same cells stay selected, unless clearing them can move their rows.
-      const cleared = new Set(edits.map((edit) => edit.columnId));
-      const rowsMayMove = movingState.some(({ id }) => cleared.has(id));
-      const origin = selectionOrigin();
-      writeEdits(edits, !rowsMayMove);
-      if (rowsMayMove) finishClipboardEdit(origin);
+      clearCells();
       return;
     }
     const jump = focusJump(event);
@@ -2424,6 +2581,32 @@ export function GridCore<TData extends RowData>({
   /** The last value seen per field: a server's filter can leave no row to tell the kind by. */
   const samples = useRef(new Map<unknown, unknown>());
 
+  /** Every column with its checkbox; `menuColumn` is the one whose menu shows the list. */
+  const columnList = (menuColumn?: string) => ({
+    items: columns.map((entry) => ({
+      id: entry.id,
+      name: columnName(entry.header, entry.id),
+      visible: columnIds.includes(entry.id),
+      // Only hiding is refused: a column that is already hidden can always come back.
+      disabled:
+        columnIds.includes(entry.id) && (entry.hideable === false || columnIds.length === 1),
+    })),
+    onToggle: (id: string, visible: boolean) => {
+      if (!visible && id === menuColumn) {
+        focusMenuButton.current = neighbor(id);
+        setMenuColumnId(null);
+      }
+      setColumnVisibility((hidden) => ({ ...hidden, [id]: visible }));
+    },
+    onShowAll: () =>
+      setColumnVisibility((hidden) => ({
+        ...hidden,
+        ...Object.fromEntries(
+          columns.filter(({ id }) => hidden[id] === false).map(({ id }) => [id, true]),
+        ),
+      })),
+  });
+
   const columnMenu = (columnId: string): ReactNode => {
     const column = columns.find((entry) => entry.id === columnId);
     const tableColumn = table.getColumn(columnId);
@@ -2521,30 +2704,7 @@ export function GridCore<TData extends RowData>({
             },
           },
         })}
-        columns={{
-          items: columns.map((entry) => ({
-            id: entry.id,
-            name: columnName(entry.header, entry.id),
-            visible: columnIds.includes(entry.id),
-            // Only hiding is refused: a column that is already hidden can always come back.
-            disabled:
-              columnIds.includes(entry.id) && (entry.hideable === false || columnIds.length === 1),
-          })),
-          onToggle: (id, visible) => {
-            if (!visible && id === columnId) {
-              focusMenuButton.current = neighbor(id);
-              setMenuColumnId(null);
-            }
-            setColumnVisibility((hidden) => ({ ...hidden, [id]: visible }));
-          },
-          onShowAll: () =>
-            setColumnVisibility((hidden) => ({
-              ...hidden,
-              ...Object.fromEntries(
-                columns.filter(({ id }) => hidden[id] === false).map(({ id }) => [id, true]),
-              ),
-            })),
-        }}
+        columns={columnList(columnId)}
         {...(column.resizable !== false && {
           width: {
             value: menuLayout.width,
@@ -2651,21 +2811,84 @@ export function GridCore<TData extends RowData>({
       />
     );
 
-  const rootClasses = ["gridly-grid", className].filter(Boolean).join(" ");
+  const framed = toolbar !== false;
+  const rootClasses = ["gridly-grid", framed ? undefined : className].filter(Boolean).join(" ");
+  /** With a toolbar, a height such as "100%" is that of the toolbar and the grid together. */
+  const fills = framed && typeof height === "string";
 
-  return (
-    <LabelsContext.Provider value={labels}>
-      {selectableRows && renderSelectionActions !== undefined ? (
-        <SelectionBar
-          selection={{ rowIds: rowSelection.selectedIds, clear: rowSelection.clear }}
-          render={renderSelectionActions}
-          onFocusLost={() => {
-            // Without rows there is nothing to select, and the checkbox is disabled.
-            if (displayedRows.length === 0) focusTabStop();
-            else selectAllRef.current?.focus({ preventScroll: true });
-          }}
-        />
-      ) : null}
+  const toolbarRows = onDataChange === undefined ? undefined : formState?.rows;
+  const formBar = onDataChange === undefined ? undefined : formState?.bar;
+  const builtInTool = (name: GridToolbarAction) => {
+    const text = labels.toolbar;
+    switch (name) {
+      case "undo":
+      case "redo":
+        return (
+          formBar && {
+            label: text[name],
+            icon: <Icon name={name} />,
+            disabled: name === "undo" ? !formBar.canUndo : !formBar.canRedo,
+            run: () => {
+              stepHistory(name);
+            },
+          }
+        );
+      case "addRow":
+        return (
+          toolbarRows?.create && {
+            label: text.addRow,
+            icon: <Icon name="plus" />,
+            run: () => {
+              const outcome = toolbarRows.insert(undefined, 1);
+              if (outcome.status === "rejected") {
+                reportError(rejectMessage(outcome.reason, labels));
+              }
+            },
+          }
+        );
+      case "find":
+        return findEnabled
+          ? { label: text.find, icon: <Icon name="search" />, run: () => find.open() }
+          : undefined;
+      case "columns":
+        return columns.some((column) => column.hideable !== false)
+          ? {
+              label: text.columns,
+              icon: <Icon name="columns" />,
+              run: () => setColumnsOpen((open) => !open),
+            }
+          : undefined;
+      case "exportCsv":
+        return {
+          label: text.exportCsv,
+          icon: <Icon name="download" />,
+          run: () => downloadCsv(exportCsv(data, columns, { columnVisibility: shownVisibility })),
+        };
+      case "discard":
+      case "save":
+        return formBar && { label: labels.form[name], run: () => {} };
+    }
+  };
+  const ticked = selectableRows ? rowSelection.selectedIds : [];
+  const focusAfterTicked = () => {
+    // Without rows there is nothing to select, and the checkbox is disabled.
+    if (displayedRows.length === 0) focusTabStop();
+    else selectAllRef.current?.focus({ preventScroll: true });
+  };
+  /** Runs a row action of the ticked rows, which are no longer ticked after it. */
+  const onTicked = (action: (rowIds: readonly string[]) => GridRowsOutcome) => () => {
+    const outcome = action(rowSelection.selectedIds);
+    if (outcome.status === "rejected") reportError(rejectMessage(outcome.reason, labels));
+    else rowSelection.clear();
+  };
+  /** The button the list of all columns belongs to. */
+  const columnsButton = (): HTMLElement | null =>
+    frameRef.current?.querySelector<HTMLElement>(
+      '[data-gridly-tool="columns"], [data-gridly-tool="more"]',
+    ) ?? null;
+
+  const content = (
+    <>
       {server !== undefined && server.view.failure !== null ? (
         <LoadFailure
           onRetry={() => {
@@ -2696,7 +2919,9 @@ export function GridCore<TData extends RowData>({
             }
           : {})}
         style={{
-          height: typeof height === "number" ? `${height}px` : height,
+          ...(fills
+            ? { flex: "1 1 0", minHeight: 0 }
+            : { height: typeof height === "number" ? `${height}px` : height }),
           overflow: "auto",
           // The container has the pointer during a column drag, and so sets the cursor.
           ...(columnDrag.drag ? { cursor: "grabbing" } : {}),
@@ -3234,31 +3459,7 @@ export function GridCore<TData extends RowData>({
           ) : null}
         </table>
         {menuColumnId !== null ? columnMenu(menuColumnId) : null}
-        {rowMenuAt !== null && hasRowMenu ? (
-          <RowMenu
-            at={rowMenuAt}
-            count={rowMenuAt.rowIds.length}
-            insertCount={rowMenuAt.ticked ? 1 : rowMenuAt.rowIds.length}
-            addsAtEnd={rowWindow !== null}
-            onInsert={(side) => {
-              // Next to the clicked row: ticked rows say which rows, and not where.
-              const rowIds = rowMenuAt.ticked ? [rowMenuAt.cell.rowId] : rowMenuAt.rowIds;
-              const first = rowIds[0];
-              const last = rowIds.at(-1);
-              if (first === undefined || last === undefined) return;
-              const at =
-                rowWindow !== null
-                  ? undefined
-                  : side === "above"
-                    ? { before: first }
-                    : { after: last };
-              runRowAction(formState?.rows.insert(at, rowIds.length));
-            }}
-            onDuplicate={() => runRowAction(formState?.rows.duplicate(rowMenuAt.rowIds))}
-            onDelete={() => runRowAction(formState?.rows.remove(rowMenuAt.rowIds))}
-            onClose={closeRowMenu}
-          />
-        ) : null}
+        {rowMenuAt !== null && hasRowMenu ? rowMenuFor(rowMenuAt) : null}
         {clipboardError !== null ? (
           <span
             role="alert"
@@ -3271,6 +3472,83 @@ export function GridCore<TData extends RowData>({
         ) : null}
       </div>
       {pager}
+    </>
+  );
+
+  return (
+    <LabelsContext.Provider value={labels}>
+      {framed ? (
+        <div
+          ref={frameRef}
+          className={["gridly-frame", className].filter(Boolean).join(" ")}
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            minWidth: 0,
+            ...(fills ? { height } : {}),
+          }}
+        >
+          <Toolbar
+            {...resolveItems(toolbar === true ? ["default"] : toolbar, builtInTool)}
+            form={formBar}
+            ticked={
+              selectableRows
+                ? {
+                    rowIds: ticked,
+                    clear: rowSelection.clear,
+                    onFocusLost: focusAfterTicked,
+                    custom:
+                      renderSelectionActions !== undefined && ticked.length > 0
+                        ? renderSelectionActions({ rowIds: ticked, clear: rowSelection.clear })
+                        : null,
+                    duplicate:
+                      renderSelectionActions === undefined && toolbarRows?.create
+                        ? onTicked(toolbarRows.duplicate)
+                        : undefined,
+                    remove:
+                      renderSelectionActions === undefined && toolbarRows
+                        ? onTicked(toolbarRows.remove)
+                        : undefined,
+                  }
+                : undefined
+            }
+          />
+          {content}
+          {columnsOpen ? (
+            <ColumnMenu
+              only="columns"
+              name={labels.menu.allColumns}
+              getAnchor={columnsButton}
+              onClose={(returnFocus) => {
+                if (returnFocus) columnsButton()?.focus();
+                setColumnsOpen(false);
+              }}
+              position={{ place: 0, count: 0 }}
+              columns={columnList()}
+            />
+          ) : null}
+        </div>
+      ) : (
+        <>
+          {selectableRows && renderSelectionActions !== undefined ? (
+            <SelectionBar
+              selection={{ rowIds: rowSelection.selectedIds, clear: rowSelection.clear }}
+              render={renderSelectionActions}
+              onFocusLost={focusAfterTicked}
+            />
+          ) : null}
+          {content}
+        </>
+      )}
     </LabelsContext.Provider>
   );
+}
+
+function downloadCsv(text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "export.csv";
+  link.click();
+  URL.revokeObjectURL(url);
 }

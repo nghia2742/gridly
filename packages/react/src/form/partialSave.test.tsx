@@ -269,7 +269,7 @@ describe("the actions bar", () => {
     await edit(0, 0, "Apricot");
     await edit(1, 0, "Blueberry");
     await act(async () => {
-      fireEvent.click(screen.getByText("Save changes"));
+      fireEvent.click(screen.getByText("Save"));
     });
     // React 18 shows the message one task later than the counts.
     expect(await screen.findByText("1 changed cell · 1 row saved, 1 not saved")).toBeTruthy();
