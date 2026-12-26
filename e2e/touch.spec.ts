@@ -126,7 +126,7 @@ test("the fill handle can be dragged by touch", async ({ page }) => {
 });
 
 test("a column can be resized by touch", async ({ page }) => {
-  const header = page.locator("thead th").nth(COL.role);
+  const header = page.locator('th[data-column-id="role"]');
   const handle = header.locator(".gridly-resize-handle");
   await header.scrollIntoViewIfNeeded();
   const before = (await header.boundingBox())?.width ?? 0;

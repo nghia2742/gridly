@@ -44,7 +44,7 @@ test("labels and buttons come back when the window grows again", async ({ page }
 });
 
 test("ticked rows have the bar to themselves", async ({ page }) => {
-  await page.goto("/playground?selectRows=1&rows=100");
+  await page.goto("/playground?rows=100");
   await page
     .getByRole("checkbox", { name: /^Select row / })
     .first()

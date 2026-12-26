@@ -36,6 +36,7 @@ import {
 } from "@/components/demos/people";
 import { wait } from "@/components/demos/form-demo";
 import { CodeActions } from "@/components/playground/code-actions";
+import { MenuHint } from "@/components/playground/menu-hint";
 import { SetupCode } from "@/components/playground/setup-code";
 import { SettingsPanel } from "@/components/playground/settings-panel";
 import {
@@ -496,6 +497,8 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
             {...viewProps}
           />
         </div>
+
+        <MenuHint settings={settings} />
 
         <div
           onClickCapture={(event) => {

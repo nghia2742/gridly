@@ -24,7 +24,9 @@ beforeAll(() => {
 });
 
 const firstRow = () =>
-  Array.from(document.querySelectorAll("tr.gridly-row:has(td)")[0]?.querySelectorAll("td") ?? []);
+  Array.from(
+    document.querySelectorAll("tr.gridly-row:has(td)")[0]?.querySelectorAll("td.gridly-cell") ?? [],
+  );
 const cellAt = (index: number) => firstRow()[index] as HTMLElement;
 const grid = () => screen.getByRole("grid");
 const status = () =>
@@ -194,7 +196,8 @@ describe("playground settings", () => {
 
   it("turns hiding columns off and forces column virtualization on", () => {
     open("?hideable=0&columnVirtualization=on&columnOverscan=1");
-    expect(grid().getAttribute("aria-colcount")).toBe("12");
+    // The 12 people columns and the one of the row checkboxes.
+    expect(grid().getAttribute("aria-colcount")).toBe("13");
     fireEvent.click(screen.getByRole("button", { name: "Email column options" }));
     expect(screen.queryByRole("button", { name: "Hide column" })).toBeNull();
 
@@ -312,7 +315,7 @@ describe("playground as a form", () => {
   });
 
   it("adds and deletes rows, and counts them", async () => {
-    open("?rows=100&selectRows=1");
+    open("?rows=100");
     await waitFor(() => expect(grid().getAttribute("aria-rowcount")).toBe("101"));
     fireEvent.click(screen.getByRole("button", { name: "Add row" }));
     expect(grid().getAttribute("aria-rowcount")).toBe("102");
@@ -357,6 +360,43 @@ describe("playground as a form", () => {
     await waitFor(() => expect(status()).toContain("Saving failed"), slow);
     expect(cellAt(0).textContent).toBe("Maya Draft");
     expect(status()).toContain("1 changed cell");
+  });
+});
+
+describe("the hint under the table", () => {
+  afterEach(() => {
+    cleanup();
+    window.history.replaceState(null, "", "/playground");
+  });
+
+  // jsdom applies no CSS, so the text for a mouse and the one for touch are both here.
+  const hint = () => screen.queryByText("Right-click a cell")?.closest("p")?.textContent ?? null;
+  const toggle = (name: string) =>
+    fireEvent.click(screen.getByRole("switch", { name, hidden: true }));
+
+  it("says what the menu and a ticked row can do, following the settings", () => {
+    open();
+    expect(screen.getByRole("checkbox", { name: "Select row 1" })).toBeTruthy();
+    expect(hint()).toContain("Right-click a cell to insert, duplicate or delete rows.");
+    expect(hint()).toContain("or press Shift + F10");
+    expect(hint()).toContain("Tick a row to duplicate or delete it.");
+    toggle("Add rows");
+    expect(hint()).toContain("Right-click a cell to copy, filter or delete rows.");
+    expect(hint()).toContain("Tick a row to delete it.");
+    toggle("Select rows");
+    expect(hint()).not.toContain("Tick a row");
+    expect(screen.queryByRole("checkbox", { name: "Select row 1" })).toBeNull();
+    expect(window.location.search).toBe("?rowActions=0&selectRows=0");
+  });
+
+  it("is not there for a read-only table, and hides with the table", () => {
+    open();
+    press("Show code");
+    expect(screen.getByText("Right-click a cell").closest("[hidden]")).not.toBeNull();
+    press("Show table");
+    fireEvent.click(screen.getByLabelText("Edit and paste"));
+    expect(hint()).toBeNull();
+    expect(screen.queryByText("Tick a row")).toBeNull();
   });
 });
 

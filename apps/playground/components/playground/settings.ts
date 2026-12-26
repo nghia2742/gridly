@@ -52,7 +52,7 @@ export const defaultSettings: PlaygroundSettings = {
   hideable: true,
   rowActions: true,
   find: true,
-  selectRows: false,
+  selectRows: true,
   totals: false,
   pages: false,
   rowHeight: 35,
@@ -103,7 +103,7 @@ export const columnFeatures: Array<[BooleanSetting, string]> = [
 export const gridFeatures: Array<[BooleanSetting, string, string]> = [
   ["rowActions", "Add rows", "or right-click a cell"],
   ["find", "Find", "Ctrl/Cmd+F"],
-  ["selectRows", "Select rows", "with checkboxes"],
+  ["selectRows", "Select rows", "tick to delete"],
   ["totals", "Totals", "score and salary"],
   ["pages", "Pages", "50 rows each"],
   ["csv", "CSV", "import and export"],
