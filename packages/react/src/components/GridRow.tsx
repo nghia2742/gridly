@@ -31,7 +31,7 @@ function Row<TData>({
       className={ticked ? "gridly-row gridly-row-selected" : "gridly-row"}
       aria-selected={ticked}
       // Cells without text have no line of their own to hold the row open.
-      style={{ height: shape.rowHeight }}
+      style={{ height: shape.cells.rowHeight }}
     >
       {ticked !== undefined ? (
         <SelectRowCell
@@ -51,12 +51,12 @@ function Row<TData>({
             />
           );
         }
-        const columnId = shape.columnIds[slot.index];
+        const columnId = shape.cells.columnIds[slot.index];
         if (columnId === undefined) return null;
         return (
           <GridCell
             key={`cell-${columnId}`}
-            shape={shape}
+            shape={shape.cells}
             api={api}
             row={row}
             rowId={rowId}

@@ -6,15 +6,14 @@ import type { GridLabels } from "../labels.js";
 import type { pinProps } from "./GridCell.js";
 import type { GridColumnDef } from "./types.js";
 
-/** What all rows share. A new object renders every row again. */
-export interface RowShape<TData> {
+/** What all cells share. A new object renders every one again. */
+export interface CellShape<TData> {
   /** The consumer's array: a new one can bring new renderers. */
   columns: GridColumnDef<TData>[];
   /** Everything about the shown columns and where they stand. */
   signature: string;
   /** Counts `data` arrays that Gridly's own edits did not make. */
   dataVersion: number;
-  slots: readonly ColumnSlot[];
   columnIds: readonly string[];
   byId: ReadonlyMap<string, GridColumnDef<TData>>;
   layout: readonly ColumnLayout[];
@@ -25,6 +24,12 @@ export interface RowShape<TData> {
   rowHeight: number;
   labels: GridLabels;
   errorIdPrefix: string;
+}
+
+/** What rows share: a new column window renders the rows, and only the cells it adds. */
+export interface RowShape<TData> {
+  cells: CellShape<TData>;
+  slots: readonly ColumnSlot[];
 }
 
 /** What rows and cells call. Read through a ref, so that it is always that of the last render. */
@@ -63,7 +68,7 @@ export interface EditingCell<TData> {
 }
 
 export interface CellProps<TData> {
-  shape: RowShape<TData>;
+  shape: CellShape<TData>;
   api: ApiRef<TData>;
   row: TData;
   rowId: string;

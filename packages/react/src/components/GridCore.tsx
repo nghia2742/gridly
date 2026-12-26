@@ -46,7 +46,7 @@ import {
   CELL_SELECTED,
 } from "./GridCell.js";
 import { GridRow } from "./GridRow.js";
-import type { EditingCell, RowApi, RowShape } from "./rowTypes.js";
+import type { CellShape, EditingCell, RowApi, RowShape } from "./rowTypes.js";
 import { EmptyStateRow, SkeletonRows } from "./PlaceholderRows.js";
 import { CellEditor } from "./CellEditor.js";
 import { EDITOR_STYLE, EditorError, MessageInset } from "./EditorError.js";
@@ -3076,18 +3076,16 @@ export function GridCore<TData>({
   }
   const signature = JSON.stringify([
     columnIds,
-    slots.map((slot) => (slot.kind === "gap" ? [slot.key, slot.width] : slot.index)),
     layout.columns.map((entry) => [entry.pinned, entry.pinEdge, pinStyle(entry)]),
     layout.pinnedWidth,
     indexed,
     leadingColumns,
   ]);
-  const rowShape = useMemo(
-    (): RowShape<TData> => ({
+  const cellShape = useMemo(
+    (): CellShape<TData> => ({
       columns,
       signature,
       dataVersion: version.count,
-      slots,
       columnIds,
       byId: new Map(columns.map((column) => [column.id, column])),
       layout: layout.columns,
@@ -3098,8 +3096,15 @@ export function GridCore<TData>({
       labels,
       errorIdPrefix,
     }),
-    // The signature stands for the columns, slots and layout.
+    // The signature stands for the columns and their layout.
     [columns, signature, version.count, rowHeight, labels, errorIdPrefix],
+  );
+  const slotKey = slots
+    .map((slot) => (slot.kind === "gap" ? `${slot.key}:${slot.width}` : slot.index))
+    .join();
+  const rowShape = useMemo(
+    (): RowShape<TData> => ({ cells: cellShape, slots }),
+    [cellShape, slotKey],
   );
   const rowApi = useRef<RowApi<TData>>(null as unknown as RowApi<TData>);
   rowApi.current = {

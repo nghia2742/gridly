@@ -345,6 +345,22 @@ interface StoredError {
   source: GridCellError["source"];
 }
 
+type CellMap<T> = Map<string, Map<string, T>>;
+
+/** What each cell has, by row and then column. */
+function cellMap<C extends { rowId: string; columnId: string }, T>(
+  cells: readonly C[],
+  value: (cell: C) => T,
+): CellMap<T> {
+  const map: CellMap<T> = new Map();
+  for (const cell of cells) {
+    let row = map.get(cell.rowId);
+    if (row === undefined) map.set(cell.rowId, (row = new Map()));
+    row.set(cell.columnId, value(cell));
+  }
+  return map;
+}
+
 /**
  * Holds the draft of a bulk-edit table and reports which cells differ from
  * the original rows. `Grid` stays controlled: the hook owns `data` in place
@@ -732,9 +748,10 @@ export function useFormEngine<TData>({
   const bindingState = useMemo((): Omit<FormBindingState, "bar"> => {
     const fields = new Map(columns.map((column) => [column.id, column.accessorKey ?? column.id]));
     // Each made when the grid first asks: a form used without a grid needs none of them.
-    let changed: Set<string> | undefined;
-    let messages: Map<string, string> | undefined;
-    let pending: Set<string> | undefined;
+    // By row and column: the grid asks about every mounted cell on every render.
+    let changed: CellMap<true> | undefined;
+    let messages: CellMap<string> | undefined;
+    let pending: CellMap<true> | undefined;
     return {
       originalValue: (rowId, columnId) => {
         const field = fields.get(columnId);
@@ -746,19 +763,17 @@ export function useFormEngine<TData>({
       },
       hasOriginal,
       isChanged: (rowId, columnId) => {
-        changed ??= new Set(changes.map((change) => cellKey(change.rowId, change.columnId)));
-        return changed.size > 0 && changed.has(cellKey(rowId, columnId));
+        changed ??= cellMap(changes, () => true);
+        return changed.get(rowId)?.has(columnId) === true;
       },
       errorOf: (rowId, columnId) => {
-        messages ??= new Map(
-          errors.map((error) => [cellKey(error.rowId, error.columnId), error.message]),
-        );
-        return messages.size === 0 ? undefined : messages.get(cellKey(rowId, columnId));
+        messages ??= cellMap(errors, (error) => error.message);
+        return messages.get(rowId)?.get(columnId);
       },
       errorCells: errors,
       isPending: (rowId, columnId) => {
-        pending ??= new Set(pendingCells.map((cell) => cellKey(cell.rowId, cell.columnId)));
-        return pending.size > 0 && pending.has(cellKey(rowId, columnId));
+        pending ??= cellMap(pendingCells, () => true);
+        return pending.get(rowId)?.has(columnId) === true;
       },
       register,
       history: () => history,
