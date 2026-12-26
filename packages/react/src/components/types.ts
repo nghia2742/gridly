@@ -85,6 +85,25 @@ export interface GridRowSelectionContext {
   clear: () => void;
 }
 
+/** The page the grid shows. */
+export interface GridPaginationState {
+  /** 0 is the first page. */
+  pageIndex: number;
+  /** Rows per page. */
+  pageSize: number;
+}
+
+/** What `renderPagination` receives. */
+export interface GridPaginationContext extends GridPaginationState {
+  pageCount: number;
+  /** Rows on all pages: those the filters leave. */
+  rowCount: number;
+  /** Cells with an error on other pages. */
+  errorCount: number;
+  /** Goes to another page. With another `pageSize` alone, the first row shown stays in the page. */
+  setPagination: (next: Partial<GridPaginationState>) => void;
+}
+
 /** Built-in totals. `count` counts filled cells; the others only use numbers. */
 export type GridSummaryKind = "sum" | "average" | "min" | "max" | "count";
 

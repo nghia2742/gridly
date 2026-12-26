@@ -45,6 +45,7 @@ Requested by the owner. All of it is in `docs/API.md`.
 - Cell types (done; section 42), locks per row and `validate` with the row (done; sections 18 and 19).
 - Filters by type, sorting by several columns, find and replace (done; sections 43 and 44).
 - Row selection, totals, header groups, fit to content, loading and empty states (done; sections 29 and 45 to 47).
+- Pages for rows in the browser (done; section 51). Not with `useGridServerData`.
 - Texts in any language through `labels` (done; section 48).
 - Partial saves, drafts that survive a reload, and a warning before leaving (done; sections 34 and 49).
 - Rows that load, sort and filter on a server (done; section 50). Not measured: how many rows a browser can show at most.

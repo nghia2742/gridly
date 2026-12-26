@@ -125,13 +125,14 @@ describe("the StackBlitz project", () => {
   });
 
   it("uses rows, find, row selection, totals and the newer cell types from 0.3.0", () => {
-    const change = { selectRows: true, totals: true, find: false };
+    const change = { selectRows: true, totals: true, pages: true, find: false };
     const code = (version: string) => app(change, version) + columns(change, version);
     const added = [
       "createRow: createPerson",
       "form.addRows()",
       "form.deleteRows(rowIds)",
       "find={false}",
+      "defaultPagination={{ pageIndex: 0, pageSize: 50 }}",
       'editor: "date"',
       'editor: "email"',
       'summary: "average"',
@@ -142,7 +143,7 @@ describe("the StackBlitz project", () => {
       expect(code("0.2.0")).not.toContain(text);
     }
     expect(stackblitzNote({ ...defaultSettings, ...change }, "0.2.0")).toBe(
-      "Row selection and totals need Gridly 0.3.0.",
+      "Row selection, totals, and pages need Gridly 0.3.0.",
     );
     expect(stackblitzNote({ ...defaultSettings, ...change }, "0.3.0")).toBeNull();
   });
@@ -186,6 +187,7 @@ const others: Omit<PlaygroundSettings, "inspector" | "code"> = {
   find: false,
   selectRows: true,
   totals: true,
+  pages: true,
   rowHeight: 44,
   overscan: 20,
   columnVirtualization: "on",

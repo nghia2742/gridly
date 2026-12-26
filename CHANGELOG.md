@@ -34,6 +34,7 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 - **Find and replace.** Ctrl/Cmd+F opens a bar in the grid. "Replace all" is one undo step. `find={false}` turns it off.
 - **Select rows.** A checkbox per row, `rowSelection` state, and `renderSelectionActions` for your own bulk actions.
 - **Totals.** `summary` on a column shows a sum, average, minimum, maximum or count at the bottom.
+- **Pages.** `defaultPagination` or `pagination` splits the rows into pages, with a bar to change them. The draft, undo, find and totals cover all pages, and a paste longer than the page continues on the next ones. Not for rows from `useGridServerData`.
 - **Header groups.** Columns next to each other with the same `group` share a header above them.
 - **Fit to content.** Double-click the edge of a header, or use the column menu, to make a column as wide as its content.
 - **Loading and empty states.** `loading` shows placeholder rows, and `emptyState` is what an empty grid shows.

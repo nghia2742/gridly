@@ -68,6 +68,7 @@ export function MembersGrid() {
 - **Rows from a server.** `useGridServerData` loads rows as the user scrolls, while your server sorts and filters.
 - **Columns.** Sort, filter by type, resize, pin, reorder, group and hide, with totals at the bottom.
 - **Row selection.** A checkbox per row and a bar for your own bulk actions.
+- **Pages.** Optional, with one draft and one save for all pages.
 - **Cell types.** Text, long text, number, currency, percent, date, date and time, select, multi-select, checkbox, link and email, or your own.
 - **Your language.** Replace any text with `labels`.
 - **CSV.** `importCsv` and `exportCsv`.

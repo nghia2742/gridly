@@ -11,7 +11,7 @@ export type ProjectFiles = Record<string, string>;
 /**
  * The published API the code is for, by its minor version. The project installs Gridly
  * from npm. 0.1.x has no `height`, `hideable`, `select` or `checkbox` editors and no column
- * virtualization. 0.2.x has no rows to add, find, row selection, totals or the newer cell
+ * virtualization. 0.2.x has no rows to add, find, row selection, totals, pages or the newer cell
  * types. `version` is this repository's, raised at release.
  */
 type Api = 1 | 2 | 3;
@@ -27,8 +27,10 @@ export function stackblitzNote(settings: PlaygroundSettings, version: string): s
   const newer = [
     ...(settings.selectRows ? ["row selection"] : []),
     ...(settings.totals ? ["totals"] : []),
+    ...(settings.pages ? ["pages"] : []),
   ];
-  if (newer.length > 0) return `${sentence(newer.join(" and "))} need Gridly 0.3.0.`;
+  if (newer.length > 0)
+    return `${sentence(new Intl.ListFormat("en").format(newer))} need Gridly 0.3.0.`;
   if (api === 2) return null;
   const lost = [
     ...(settings.height !== defaultSettings.height ? ["height"] : []),
@@ -457,6 +459,7 @@ function gridProps(settings: PlaygroundSettings, api: Api): string[] {
     if (hasRows(settings, api)) props.push("renderSelectionActions={selectionActions}");
     else props.push("selectableRows");
   }
+  if (settings.pages) props.push("defaultPagination={{ pageIndex: 0, pageSize: 50 }}");
   return props;
 }
 

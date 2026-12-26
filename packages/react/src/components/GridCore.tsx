@@ -8,6 +8,7 @@ import {
   columnVisibilityFeature,
   createFilteredRowModel,
   filterFns,
+  rowPaginationFeature,
   rowSortingFeature,
   sortFns,
   tableFeatures,
@@ -52,6 +53,8 @@ import type {
   GridColumnPinningState,
   GridColumnSizingState,
   GridColumnVisibilityState,
+  GridPaginationContext,
+  GridPaginationState,
   GridRowSelectionContext,
   GridRowSelectionState,
   GridSortingState,
@@ -98,6 +101,8 @@ import { SelectAllCell, SelectRowCell, SELECT_COLUMN_WIDTH } from "../rowSelecti
 import { SelectionBar } from "../rowSelection/SelectionBar.js";
 import { useRowSelection } from "../rowSelection/useRowSelection.js";
 import { SummaryRow } from "../summary/SummaryRow.js";
+import { Pager } from "../pagination/Pager.js";
+import { createPageRowModel, pageBounds, type PageMeta } from "../pagination/pageRows.js";
 import { useColumnDrag } from "../columns/useColumnDrag.js";
 import { useColumnResize } from "../columns/useColumnResize.js";
 import {
@@ -108,7 +113,7 @@ import {
   type NewRow,
   type SourceRow,
 } from "../data/writeCells.js";
-import { createHeldRowModel, useHeldRows, type HeldRowsMeta } from "../rows/heldRows.js";
+import { createHeldRowModel, sameValue, useHeldRows, type HeldRowsMeta } from "../rows/heldRows.js";
 import type { GridRowsOutcome } from "../rows/newRows.js";
 import { RowMenu } from "../rows/RowMenu.js";
 import {
@@ -159,7 +164,9 @@ const features = tableFeatures({
   columnOrderingFeature,
   columnPinningFeature,
   columnVisibilityFeature,
+  rowPaginationFeature,
   sortedRowModel: createHeldRowModel(),
+  paginatedRowModel: createPageRowModel(),
   filteredRowModel: createFilteredRowModel(),
   sortFns,
   filterFns,
@@ -203,9 +210,13 @@ const FILL_HANDLE_STYLE: CSSProperties = {
 
 const NO_PINNING: GridColumnPinningState = { left: [], right: [] };
 
+const DEFAULT_PAGE_SIZES: readonly number[] = [20, 50, 100];
+
 const NO_ORDER: GridColumnOrderState = [];
 
 const NO_HIDDEN: GridColumnVisibilityState = {};
+
+const NO_PAGES: GridPaginationState = { pageIndex: 0, pageSize: 50 };
 
 const NO_SIZES: GridColumnSizingState = {};
 
@@ -316,6 +327,11 @@ export function GridCore<TData extends RowData>({
   columnVisibility: columnVisibilityProp,
   defaultColumnVisibility,
   onColumnVisibilityChange,
+  pagination: paginationProp,
+  defaultPagination,
+  onPaginationChange,
+  pageSizeOptions = DEFAULT_PAGE_SIZES,
+  renderPagination,
   find: findEnabled = true,
   rowSelection: rowSelectionProp,
   defaultRowSelection,
@@ -403,6 +419,19 @@ export function GridCore<TData extends RowData>({
   defaultColumnVisibility?: GridColumnVisibilityState;
   /** Called with the proposed next visibility (also reports uncontrolled changes). */
   onColumnVisibilityChange?: (next: GridColumnVisibilityState) => void;
+  /**
+   * Controlled page; when provided, the consumer's value is authoritative. The grid has pages when
+   * this or `defaultPagination` is given, except with rows from `useGridServerData`.
+   */
+  pagination?: GridPaginationState;
+  /** Initial page when uncontrolled, such as `{ pageIndex: 0, pageSize: 50 }`. Turns pages on. */
+  defaultPagination?: GridPaginationState;
+  /** Called with the proposed next page (also reports uncontrolled changes). */
+  onPaginationChange?: (next: GridPaginationState) => void;
+  /** Choices for the rows per page. Default 20, 50 and 100. */
+  pageSizeOptions?: readonly number[];
+  /** Replaces the bar under the grid. Return null to leave it out. */
+  renderPagination?: (pagination: GridPaginationContext) => ReactNode;
   /**
    * Ctrl/Cmd+F with focus in the grid opens its find bar, which also searches rows that are not
    * in the page. Default true; `false` leaves the shortcut to the browser.
@@ -509,6 +538,16 @@ export function GridCore<TData extends RowData>({
     defaultValue: defaultColumnVisibility ?? NO_HIDDEN,
     onChange: onColumnVisibilityChange,
   });
+  const [pagination, setPaginationState] = useControllableState<GridPaginationState>({
+    value: paginationProp,
+    defaultValue: defaultPagination ?? NO_PAGES,
+    onChange: onPaginationChange,
+  });
+  /** The wanted page, or null in a grid without pages. Rows from a server load as one list. */
+  const page =
+    server === undefined && (paginationProp !== undefined || defaultPagination !== undefined)
+      ? pagination
+      : null;
   const heldRows = useHeldRows(sorting, columnFilters);
   // At least one column stays visible: when the state hides them all, the first one shows anyway.
   const shownVisibility = useMemo((): GridColumnVisibilityState => {
@@ -595,7 +634,10 @@ export function GridCore<TData extends RowData>({
       heldRowIds: heldRows.ids,
       manualSorting,
       rowOrder: rowWindow?.rowIds,
-    } satisfies HeldRowsMeta,
+      page,
+    } satisfies HeldRowsMeta & PageMeta,
+    // An edit must not go back to the first page; a new sort or filter does, further down.
+    autoResetPageIndex: false,
     manualFiltering,
     // Rows from a server only arrive; what is selected stays where it is.
     autoResetCellSelection: rowWindow === null && !filledData.has(data),
@@ -615,7 +657,14 @@ export function GridCore<TData extends RowData>({
     },
   });
 
+  /** The rows shown: those of the page, in a grid with pages. */
   const displayedRows = table.getRowModel().rows;
+  /** The rows the filters leave, on all pages. */
+  const allRows = table.getPrePaginatedRowModel().rows;
+  const bounds = page === null ? null : pageBounds(page, allRows.length);
+  const pageStart = bounds?.start ?? 0;
+  /** Place of every row among `allRows`. */
+  const rowPlaces = useMemo(() => new Map(allRows.map((row, index) => [row.id, index])), [allRows]);
   const columnIds = table
     .getHeaderGroups()
     .flatMap((group) => group.headers.map((header) => header.column.id));
@@ -765,6 +814,11 @@ export function GridCore<TData extends RowData>({
       heldRows.hold(newRows.map((row) => row.id));
     }
     if (keepSelection) filledData.add(result.nextData);
+    // In a sorted or filtered grid the edit can move the focused row to another page.
+    editPending.current = true;
+    if (page !== null && scrollRef.current !== null && focusWithin(scrollRef.current)) {
+      keepFocus.current = true;
+    }
     proposeData(rows, result.nextData);
     return true;
   };
@@ -891,6 +945,50 @@ export function GridCore<TData extends RowData>({
       );
     }
   };
+
+  /** Opens the page a row is on, when it is another one. */
+  const openPageOf = (rowId: string) => {
+    const place = rowPlaces.get(rowId);
+    if (bounds === null || place === undefined) return;
+    if (place >= bounds.start && place < bounds.end) return;
+    const { pageSize } = bounds;
+    setPaginationState({ pageIndex: Math.floor(place / pageSize), pageSize });
+  };
+  /** An edit is not rendered yet, and can still move rows to other pages. */
+  const editPending = useRef(false);
+
+  // Another sort or filter is another list, which starts at its first page, unless the consumer
+  // chose a page together with it, or it was cleared to go to a cell.
+  const listed = useRef({ sorting, columnFilters, pageIndex: page?.pageIndex });
+  useLayoutEffect(() => {
+    const before = listed.current;
+    listed.current = { sorting, columnFilters, pageIndex: page?.pageIndex };
+    if (sameValue(before.sorting, sorting) && sameValue(before.columnFilters, columnFilters)) {
+      return;
+    }
+    if (page === null || page.pageIndex === 0 || before.pageIndex !== page.pageIndex) return;
+    if (pendingGoTo.current === null) setPaginationState((now) => ({ ...now, pageIndex: 0 }));
+  }, [sorting, columnFilters, page?.pageIndex]);
+
+  // A page starts at its top. Selected cells and an open editor do not stay behind on another
+  // page, where nobody would see what a key does to them.
+  const shownPage = bounds === null ? null : `${bounds.pageIndex}:${bounds.pageSize}`;
+  const lastPage = useRef(shownPage);
+  useLayoutEffect(() => {
+    if (lastPage.current === shownPage) return;
+    lastPage.current = shownPage;
+    if (scrollRef.current !== null) scrollRef.current.scrollTop = 0;
+    const shown = new Set(focusOrders.rowIds);
+    if (editingCell !== null && !shown.has(editingCell.rowId)) closeEditor();
+    setDismissedCell(null);
+    const kept = cellSelection.filter(
+      (range) => shown.has(range.anchorRowId) && shown.has(range.focusRowId),
+    );
+    if (kept.length < cellSelection.length) setCellSelection(kept);
+  }, [shownPage]);
+  useLayoutEffect(() => {
+    editPending.current = false;
+  });
 
   // Keep DOM focus and scroll position on the active cell. Focus moves only
   // when the user acted in the grid or a cell already had focus, so a consumer
@@ -1224,7 +1322,7 @@ export function GridCore<TData extends RowData>({
   /** A cut or paste resets the selection; the next paste must start at the same cell. */
   const finishClipboardEdit = (origin: CellAddress | null) => {
     table.resetCellSelection(true);
-    if (origin === null || sameCell(origin, activeCell)) return;
+    if (origin === null || sameCell(origin, visibleActiveCell)) return;
     // The focused cell can unmount as soon as it is no longer the tab stop, so
     // whether focus should follow has to be decided now.
     if (bodyRef.current !== null && focusWithin(bodyRef.current)) pendingFocus.current = origin;
@@ -1232,12 +1330,19 @@ export function GridCore<TData extends RowData>({
   };
 
   /**
-   * Selects a visible cell, makes it active and focuses it, scrolling it into view.
+   * Selects a cell, makes it active and focuses it, opening its page and scrolling it into view.
+   * The filters must leave its row.
    * `moveFocus: false` leaves DOM focus where it is, such as in the find bar.
    */
   const goToVisibleCell = (address: CellAddress, { moveFocus = true } = {}) => {
     setDismissedCell(null);
     skipScrollFor.current = null;
+    if (page !== null && editPending.current) {
+      const { rowId, columnId } = address;
+      pendingRestore.current = { rowIds: new Set([rowId]), column: columnId, focus: moveFocus };
+      return;
+    }
+    openPageOf(address.rowId);
     selectOnly(address);
     if (sameCell(address, visibleActiveCell)) {
       const cell = cellElement(address);
@@ -1253,7 +1358,7 @@ export function GridCore<TData extends RowData>({
   /** Cell `form.goToCell` asked for while clearing the filters that hid its row. */
   const pendingGoTo = useRef<CellAddress | null>(null);
   const isVisible = (address: CellAddress) =>
-    focusOrders.rowIds.includes(address.rowId) && focusOrders.columnIds.includes(address.columnId);
+    rowPlaces.has(address.rowId) && focusOrders.columnIds.includes(address.columnId);
   const goToCell = (address: CellAddress): boolean => {
     if (isVisible(address)) {
       goToVisibleCell(address);
@@ -1285,7 +1390,7 @@ export function GridCore<TData extends RowData>({
       columns.some((column) => column.id === address.columnId);
     if (!known) return false;
     const columnHidden = !focusOrders.columnIds.includes(address.columnId);
-    const rowHidden = !focusOrders.rowIds.includes(address.rowId);
+    const rowHidden = !rowPlaces.has(address.rowId);
     const clearFilters = rowHidden && columnFilters.length > 0;
     // A row hidden without filters cannot be shown from here.
     if (rowHidden && !clearFilters) return false;
@@ -1405,7 +1510,9 @@ export function GridCore<TData extends RowData>({
     const gone = new Set(removed);
     if (editingCell !== null && gone.has(editingCell.rowId)) closeEditor();
     awaitedCell.current = null;
-    if (restored && shown.length > 0) {
+    // With pages, the page a new row is on is only known once it is rendered, too.
+    if ((restored || page !== null) && shown.length > 0) {
+      if (!restored) heldRows.hold(shown);
       filledData.add(nextData);
       pendingRestore.current = { rowIds: new Set(shown), column, focus };
       return;
@@ -1428,7 +1535,7 @@ export function GridCore<TData extends RowData>({
     goToVisibleCell(target, { moveFocus: focus });
   };
 
-  /** Deleted rows an undo brought back. Where they stand is known once they are rendered. */
+  /** Rows an undo brought back or, with pages, that it changed or that are new. Where they stand is known once they are rendered. */
   const pendingRestore = useRef<{
     rowIds: ReadonlySet<string>;
     column: string | undefined;
@@ -1438,7 +1545,9 @@ export function GridCore<TData extends RowData>({
     const pending = pendingRestore.current;
     if (pending === null) return;
     pendingRestore.current = null;
-    const rowId = focusOrders.rowIds.find((id) => pending.rowIds.has(id));
+    const rowId =
+      focusOrders.rowIds.find((id) => pending.rowIds.has(id)) ??
+      (page === null ? undefined : allRows.find(({ id }) => pending.rowIds.has(id))?.id);
     if (rowId === undefined) {
       // A filter hides them, or the server did not send them.
       reportError(labels.server.changedElsewhere);
@@ -1499,10 +1608,11 @@ export function GridCore<TData extends RowData>({
   const openRowMenu = (address: CellAddress, at: { x: number; y: number }) => {
     if (selectableRows && rowSelection.isSelected(address.rowId)) {
       goToVisibleCell(address, { moveFocus: false });
-      // Ticked rows a filter hides are left alone: nobody sees that they would change, too.
+      // Ticked rows a filter hides are left alone: nobody sees that they would change, too. Those
+      // on other pages count: the menu says how many rows it is for.
       setRowMenuAt({
         cell: address,
-        rowIds: focusOrders.rowIds.filter(rowSelection.isSelected),
+        rowIds: allRows.map(({ id }) => id).filter(rowSelection.isSelected),
         ticked: true,
         ...at,
       });
@@ -1575,6 +1685,16 @@ export function GridCore<TData extends RowData>({
     }
     const changedRows = new Set(step.transaction.changes.map(({ address }) => address.rowId));
     const changedColumns = new Set(step.transaction.changes.map(({ address }) => address.columnId));
+    if (page !== null) {
+      // The undone values can sort the rows onto other pages, so go there once they are rendered.
+      filledData.add(nextData);
+      pendingRestore.current = {
+        rowIds: changedRows,
+        column: focusOrders.columnIds.find((id) => changedColumns.has(id)),
+        focus: bodyRef.current !== null && focusWithin(bodyRef.current),
+      };
+      return { status: "applied" };
+    }
     const rowId = focusOrders.rowIds.find((id) => changedRows.has(id));
     const columnId = focusOrders.columnIds.find((id) => changedColumns.has(id));
     const origin = rowId !== undefined && columnId !== undefined ? { rowId, columnId } : null;
@@ -1630,18 +1750,30 @@ export function GridCore<TData extends RowData>({
     const anchorIndex = focusOrders.rowIds.indexOf(anchor.rowId);
     const lastLoaded =
       rowWindow === null || anchorIndex === -1 ? undefined : rowWindow.runOf(anchorIndex).last;
+    /** Rows the paste reached on the pages after this one. */
+    let elsewhere = 0;
     const result = pasteTsv({
       tsv: text,
       anchor,
       area: selectedArea(anchor),
       labels,
-      orders: focusOrders,
+      // A block longer than the page goes on over the next pages.
+      orders: { rowIds: allRows.map((row) => row.id), columnIds },
       columns,
-      displayedRows: displayedRows.map((row) => ({
+      displayedRows: allRows.map((row) => ({
         id: row.id,
         original: row.original as TData,
       })),
-      write: (edits, newRows) => writeEdits(edits, false, newRows),
+      write: (edits, newRows = []) => {
+        if (bounds !== null) {
+          const shown = new Set(focusOrders.rowIds);
+          const pageEnd = bounds.start + bounds.pageSize;
+          elsewhere =
+            new Set(edits.map((edit) => edit.rowId).filter((id) => !shown.has(id))).size +
+            newRows.filter((_, index) => allRows.length + index >= pageEnd).length;
+        }
+        return writeEdits(edits, false, newRows);
+      },
       policy,
       newRows: pasteNewRows(),
       // Past the very last row a paste clips or adds rows, as in any grid.
@@ -1655,6 +1787,7 @@ export function GridCore<TData extends RowData>({
       return;
     }
     finishClipboardEdit(anchor);
+    if (elsewhere > 0) reportError(labels.pagination.pastedElsewhere(elsewhere));
   };
 
   const activeRow = (): unknown =>
@@ -2006,7 +2139,7 @@ export function GridCore<TData extends RowData>({
     const rowIndexAt = (position: number) => lastRowTowards.current(position);
     return elements && { ...elements, rowIndexAt };
   };
-  const dragCancelledBy = [data, sorting, columnFilters, columnPinning, columnKey];
+  const dragCancelledBy = [data, sorting, columnFilters, columnPinning, columnKey, shownPage];
   const fillDrag = useFillDrag(dragElements, dragCancelledBy);
   // Rows that load on the way do not end a selection, and do not matter to a column.
   const dragOverLoading = [rowWindow === null ? data : null, ...dragCancelledBy.slice(1)];
@@ -2090,7 +2223,7 @@ export function GridCore<TData extends RowData>({
   extendDrag.current = extendSelectionTo;
 
   const find = useFind({
-    rows: displayedRows,
+    rows: allRows,
     columnIds,
     columns,
     activeCell: visibleActiveCell,
@@ -2213,8 +2346,8 @@ export function GridCore<TData extends RowData>({
       return cell === null || cell.classList.contains("gridly-cell-editing") ? [] : [cell];
     });
     const total = footerRef.current?.querySelector<HTMLElement>(`[data-column-index="${index}"]`);
-    const texts = longestTexts(displayedRows.length, (rowIndex) => {
-      const row = displayedRows[rowIndex];
+    const texts = longestTexts(allRows.length, (rowIndex) => {
+      const row = allRows[rowIndex];
       if (row === undefined) return null;
       const value = (row.original as Record<string, unknown>)[field];
       if (column.cell === undefined) return builtInContent(column, value, labels);
@@ -2438,8 +2571,7 @@ export function GridCore<TData extends RowData>({
   const slots = mountedColumns ?? allColumnSlots;
   /** Whether cells say which column they are in, because their position in the row does not. */
   const indexed = mountedColumns !== null || leadingColumns > 0;
-  const bodyRowCount =
-    showEmptyRow || showEmptyState ? 1 : (rowWindow?.count ?? displayedRows.length);
+  const bodyRowCount = showEmptyRow || showEmptyState ? 1 : (rowWindow?.count ?? allRows.length);
   /** Placeholder rows that fill the grid without making it scroll. */
   const skeletonCount = Math.max(
     1,
@@ -2456,9 +2588,68 @@ export function GridCore<TData extends RowData>({
       rowSpan={headerRowCount}
       disabled={displayedRows.length === 0}
       inputRef={selectAllRef}
+      label={page === null ? labels.rowSelection.selectAll : labels.pagination.selectPage}
       onToggle={rowSelection.toggleShown}
     />
   ) : null;
+
+  const changePage = (next: Partial<GridPaginationState>) => {
+    if (bounds === null) return;
+    const pageSize = next.pageSize ?? bounds.pageSize;
+    const wanted = pageBounds(
+      { pageIndex: next.pageIndex ?? Math.floor(bounds.start / pageSize), pageSize },
+      allRows.length,
+    );
+    if (wanted.pageIndex === bounds.pageIndex && wanted.pageSize === bounds.pageSize) return;
+    setPaginationState({ pageIndex: wanted.pageIndex, pageSize: wanted.pageSize });
+  };
+  /** Cells with an error on other pages, in the order of the rows. */
+  const errorsElsewhere =
+    bounds === null
+      ? []
+      : (formState?.errorCells ?? [])
+          .flatMap((cell) => {
+            const place = rowPlaces.get(cell.rowId);
+            return place === undefined || (place >= bounds.start && place < bounds.end)
+              ? []
+              : [{ rowId: cell.rowId, columnId: cell.columnId, place }];
+          })
+          .sort((a, b) => a.place - b.place);
+  const pageContext: GridPaginationContext | null = bounds && {
+    pageIndex: bounds.pageIndex,
+    pageSize: bounds.pageSize,
+    pageCount: bounds.pageCount,
+    rowCount: allRows.length,
+    errorCount: errorsElsewhere.length,
+    setPagination: changePage,
+  };
+  const pager =
+    pageContext === null || bounds === null ? null : renderPagination !== undefined ? (
+      renderPagination(pageContext)
+    ) : (
+      <Pager
+        pagination={pageContext}
+        pageSizeOptions={pageSizeOptions}
+        start={bounds.start}
+        end={bounds.end}
+        onNextError={() => {
+          const next =
+            errorsElsewhere.find(({ place }) => place >= bounds.end) ?? errorsElsewhere[0];
+          if (next !== undefined) goToCell({ rowId: next.rowId, columnId: next.columnId });
+        }}
+        selectAll={
+          selectableRows &&
+          rowSelection.shown === "all" &&
+          allRows.some(({ id }) => !rowSelection.isSelected(id))
+            ? () => {
+                rowSelection.add(allRows.map(({ id }) => id));
+                // The button goes away.
+                selectAllRef.current?.focus({ preventScroll: true });
+              }
+            : undefined
+        }
+      />
+    );
 
   const rootClasses = ["gridly-grid", className].filter(Boolean).join(" ");
 
@@ -2747,7 +2938,7 @@ export function GridCore<TData extends RowData>({
                   data-index={rowIndex}
                   data-position={rowWindow === null ? undefined : virtualItem.index}
                   role="row"
-                  aria-rowindex={headerRowCount + virtualItem.index + 1}
+                  aria-rowindex={headerRowCount + pageStart + virtualItem.index + 1}
                   className={
                     selectableRows && rowSelection.isSelected(row.id)
                       ? "gridly-row gridly-row-selected"
@@ -2759,7 +2950,7 @@ export function GridCore<TData extends RowData>({
                 >
                   {selectableRows ? (
                     <SelectRowCell
-                      place={virtualItem.index + 1}
+                      place={pageStart + virtualItem.index + 1}
                       selected={rowSelection.isSelected(row.id)}
                       onToggle={(extend) => rowSelection.toggle(row.id, extend)}
                     />
@@ -2898,7 +3089,9 @@ export function GridCore<TData extends RowData>({
                       changed ? "gridly-cell-changed" : undefined,
                       cellError !== undefined ? "gridly-cell-invalid" : undefined,
                       pending ? "gridly-cell-pending" : undefined,
-                      find.isMatch(rowIndex, columnIndex) ? "gridly-cell-match" : undefined,
+                      find.isMatch(pageStart + rowIndex, columnIndex)
+                        ? "gridly-cell-match"
+                        : undefined,
                       isActive ? "gridly-cell-active" : undefined,
                       isSelected ? "gridly-cell-selected" : undefined,
                       inBounds(fillDrag.target, rowIndex, columnIndex)
@@ -3027,7 +3220,7 @@ export function GridCore<TData extends RowData>({
           </tbody>
           {hasSummary ? (
             <SummaryRow
-              rows={displayedRows}
+              rows={allRows}
               columns={columns}
               slots={slots}
               layout={layout}
@@ -3077,6 +3270,7 @@ export function GridCore<TData extends RowData>({
           </span>
         ) : null}
       </div>
+      {pager}
     </LabelsContext.Provider>
   );
 }

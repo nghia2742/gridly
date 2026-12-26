@@ -58,6 +58,7 @@ const groups: Array<[string, string]> = [
   ["errors", "The list of errors"],
   ["cells", "Error messages of the cell types, such as “Invalid number”"],
   ["rowSelection", "The checkboxes and the bar over them"],
+  ["pagination", "The bar with the pages"],
   ["summary", "Names of the totals"],
   ["server", "Messages about rows that are not loaded, and “Try again”"],
   ["view", "Loading and fit to content"],

@@ -19,6 +19,8 @@ export interface FormBindingState {
   isChanged: (rowId: string, columnId: string) => boolean;
   /** The cell's error message, or undefined when it has none. */
   errorOf: (rowId: string, columnId: string) => string | undefined;
+  /** Every cell with an error, in the order of the data. */
+  errorCells: readonly { rowId: string; columnId: string }[];
   /** Whether the cell's value is being checked by `validateAsync`. */
   isPending: (rowId: string, columnId: string) => boolean;
   /** The grid hands over how to go to a cell, or null when it unmounts. */
