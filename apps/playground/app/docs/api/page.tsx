@@ -344,6 +344,8 @@ const csvCode = `exportCsv(rows, columns, {
 
 importCsv(text, columns, {
   hasHeaderRow?: boolean;
+  // with a header row; default "header"
+  matchBy?: "header" | "position";
   // throw to reject a cell
   parsers?: Record<columnId, (text: string) => unknown>;
 }) : {
@@ -355,6 +357,8 @@ importCsv(text, columns, {
   }>;
   rows: Array<Record<string, unknown>> | null;
   header: string[] | null;
+  unmatched: string[]; // file headers left out
+  missing: string[]; // column ids not in the file
 }
 
 csvParsers.number | csvParsers.boolean | csvParsers.isoDate`;

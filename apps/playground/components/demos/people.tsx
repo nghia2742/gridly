@@ -273,14 +273,13 @@ export function addExtraValues(rows: Person[], count: number): Person[] {
   return rows;
 }
 
-/** How many columns a CSV file has, going by its header: the extra ones have to follow in order. */
+/** How many columns a CSV file asks for: up to the last "Column N" its header names. */
 export function csvColumnCount(text: string): number {
-  const header = text.slice(0, text.indexOf("\n") >>> 0).trim();
-  const extra = header.split(",").slice(peopleColumns.length);
-  const inOrder = extra.every(
-    (name, index) => name === `Column ${peopleColumns.length + 1 + index}`,
+  const header = text.slice(0, text.indexOf("\n") >>> 0);
+  const numbers = Array.from(header.matchAll(/(?:^|,)\s*Column (\d+)\s*(?=,|$)/g), (match) =>
+    Number(match[1]),
   );
-  return inOrder ? peopleColumns.length + extra.length : peopleColumns.length;
+  return Math.max(peopleColumns.length, ...numbers.filter((number) => number <= 1000));
 }
 
 /** Turns CSV text into rows; any problem rejects the whole file. */
@@ -290,6 +289,14 @@ export function parsePeople(text: string): { rows: Person[]; errors: string[] } 
   if (!result.ok || result.rows === null) {
     return { rows: [], errors: result.errors.map((error) => error.message) };
   }
+  // The playground wants whole people: no column left out, none it does not know.
+  const wrong = [
+    ...result.missing.map(
+      (id) => `Missing column: ${String(columns.find((column) => column.id === id)?.header ?? id)}`,
+    ),
+    ...result.unmatched.map((name) => `Unknown column: ${name}`),
+  ];
+  if (wrong.length > 0) return { rows: [], errors: wrong };
   const errors: string[] = [];
   const rows = result.rows.map((record, index) => {
     const row: Record<string, unknown> = { ...record, id: `csv${index + 1}` };

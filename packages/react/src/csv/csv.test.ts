@@ -101,7 +101,10 @@ describe("importCsv", () => {
   });
 
   it("rejects a header row with the wrong field count with an actionable error", () => {
-    const result = importCsv("Name,Age,Extra\nAlpha,30", columns, { hasHeaderRow: true });
+    const result = importCsv("Name,Age,Extra\nAlpha,30", columns, {
+      hasHeaderRow: true,
+      matchBy: "position",
+    });
     expect(result.ok).toBe(false);
     expect(result.rows).toBeNull();
     expect(result.errors[0]?.row).toBe(1);
@@ -331,5 +334,100 @@ describe("typed round trip", () => {
 
   it("exports an invalid Date as empty", () => {
     expect(exportCsv([{ d: new Date("x") }], [{ id: "d" }], { includeHeader: false })).toBe("");
+  });
+});
+
+describe("importCsv by header name", () => {
+  const load = (text: string, cols: GridColumnDef[] = columns) =>
+    importCsv(text, cols, { hasHeaderRow: true });
+
+  it("puts reordered file columns into their own fields", () => {
+    const result = load("Age,Name\n30,Alpha");
+    expect(result.ok).toBe(true);
+    expect(result.rows).toEqual([{ name: "Alpha", age: "30" }]);
+    expect(result.unmatched).toEqual([]);
+    expect(result.missing).toEqual([]);
+  });
+
+  it("matches the header text, then the id, ignoring case and spaces", () => {
+    const cols: GridColumnDef[] = [
+      { id: "sku", header: "Article number" },
+      { id: "qty", header: { not: "text" } as unknown as string },
+    ];
+    const result = load(" QTY , article NUMBER\n1,A", cols);
+    expect(result.rows).toEqual([{ sku: "A", qty: "1" }]);
+    expect(load("SKU,qty\nA,1", cols).rows).toEqual([{ sku: "A", qty: "1" }]);
+  });
+
+  it("lists file columns that match nothing and columns the file lacks", () => {
+    const result = load("Note,Age\nhello,30");
+    expect(result.ok).toBe(true);
+    expect(result.unmatched).toEqual(["Note"]);
+    expect(result.missing).toEqual(["name"]);
+    expect(result.rows).toEqual([{ age: "30" }]);
+  });
+
+  it("is not ok when nothing matches", () => {
+    const result = load("a,b\n1,2");
+    expect(result.ok).toBe(false);
+    expect(result.rows).toBeNull();
+    expect(result.unmatched).toEqual(["a", "b"]);
+    expect(result.errors[0]).toMatchObject({ row: 1 });
+  });
+
+  it("rejects two file columns for one column", () => {
+    for (const header of ["Name,Name", "Name, name "]) {
+      const result = load(`${header}\nA,B`);
+      expect(result.ok, header).toBe(false);
+      expect(result.errors[0]?.column).toBe("name");
+    }
+  });
+
+  it("rejects a header two columns share, and exports their ids instead", () => {
+    const cols: GridColumnDef[] = [
+      { id: "from", header: "Date" },
+      { id: "to", header: "Date" },
+    ];
+    expect(load("Date,Date\n1,2", cols).ok).toBe(false);
+    const csv = exportCsv([{ from: "1", to: "2" }], cols);
+    expect(csv).toBe("from,to\n1,2");
+    expect(load(csv, cols).rows).toEqual([{ from: "1", to: "2" }]);
+  });
+
+  it("counts fields against the file, not the columns", () => {
+    const result = load("Name,Age,Extra\nAlpha,30");
+    expect(result.ok).toBe(false);
+    expect(result.errors[0]?.message).toBe("Row 2: expected 3 fields, found 2");
+  });
+
+  it("keeps position when asked, and without a header row", () => {
+    const options = { hasHeaderRow: true, matchBy: "position" } as const;
+    expect(importCsv("Age,Name\n30,Alpha", columns, options).rows).toEqual([
+      { name: "30", age: "Alpha" },
+    ]);
+    expect(importCsv("Age,Name", columns).rows).toEqual([{ name: "Age", age: "Name" }]);
+  });
+
+  it("round trips reordered, hidden and confusingly named columns", () => {
+    const cols: GridColumnDef[] = [
+      { id: "x", header: "y" },
+      { id: "y", header: "x" },
+      { id: "n", header: " Name " },
+      { id: "name", header: "Name" },
+      { id: "Name", header: "" },
+      { id: "amount", header: "Amount, net", editor: "number" },
+    ];
+    const row = { x: "1", y: "2", n: "3", name: "4", Name: "5", amount: 6.5 };
+    for (const order of [cols, [...cols].reverse()]) {
+      const csv = exportCsv([row], order);
+      const result = load(csv, cols);
+      expect(result.errors).toEqual([]);
+      expect(result.rows?.[0]).toEqual(
+        Object.fromEntries(order.map(({ id }) => [id, row[id as keyof typeof row]])),
+      );
+    }
+    const hidden = exportCsv([row], cols, { columnVisibility: { y: false, name: false } });
+    expect(load(hidden, cols).missing).toEqual(["y", "name"]);
+    expect(load(hidden, cols).rows?.[0]).toEqual({ x: "1", n: "3", Name: "5", amount: 6.5 });
   });
 });

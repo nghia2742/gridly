@@ -168,6 +168,20 @@ const importPictures = [
   },
 ];
 
+const matchPictures = [
+  {
+    title: "Any column order",
+    caption: "Header text, then column ID. Case and spaces are ignored.",
+    wide: true,
+    art: (
+      <BeforeAfter
+        before={<FileSketch lines={["score,NAME,Note", "92,Ada,hi"]} />}
+        after={<GridSketch columns={nameScore} rows={[["Ada", "92"]]} />}
+      />
+    ),
+  },
+];
+
 const conversions = [
   ['"92"', 'editor: "number"', "92"],
   ['"true"', "csvParsers.boolean", "true"],
@@ -232,9 +246,10 @@ export default function CsvDocsPage() {
         <PictureList items={exportPictures} />
         <CodeBlock title="export.ts" code={exportCode} />
         <p>
-          Import matches fields to columns <strong>by position</strong>. A row with the wrong field
-          count rejects the file; a bad cell keeps its text.
+          With a header row, import matches file columns to yours <strong>by name</strong>. A row
+          with the wrong field count rejects the file; a bad cell keeps its text.
         </p>
+        <PictureList items={matchPictures} />
         <PictureList columns={2} items={importPictures} />
         <CodeBlock title="import.ts" code={importCode} />
       </DocsSection>
@@ -255,7 +270,8 @@ export default function CsvDocsPage() {
           ["includeHeader", "Export: write the header row.", "On"],
           ["columnVisibility", "Export: leave hidden columns out.", "All columns"],
           ["includeHiddenColumns", "Export: keep them anyway.", "Off"],
-          ["hasHeaderRow", "Import: the first row is a header, checked for its field count.", "Off"],
+          ["hasHeaderRow", "Import: the first row is a header that names the columns.", "Off"],
+          ["matchBy", 'Import: "position" takes the columns in order, whatever the names.', "header"],
           ["parsers", "Import: (text) => value, by column ID.", "None"],
         ]}
       />
@@ -278,6 +294,8 @@ export default function CsvDocsPage() {
                   ],
                   [<code key="rows">rows</code>, <>Objects by column field, or <code>null</code> if rejected.</>],
                   [<code key="header">header</code>, <>The header cells with <code>hasHeaderRow</code>, else <code>null</code>.</>],
+                  [<code key="unmatched">unmatched</code>, "Header texts of file columns that were left out."],
+                  [<code key="missing">missing</code>, "IDs of your columns that the file lacks."],
                 ]}
               />
             ),

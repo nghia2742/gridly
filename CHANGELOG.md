@@ -4,8 +4,17 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Upgrading
+
+- **`importCsv` with `hasHeaderRow` matches columns by name,** not by place. A file with other header texts than your columns' `header` or `id` is no longer loaded by place: pass `matchBy: "position"` to keep that. A file with more or fewer columns is no longer rejected; check `unmatched` and `missing`.
+
+### Added
+
+- **`importCsv` options and results:** `matchBy`, `unmatched` and `missing`.
+
 ### Fixed
 
+- **A CSV file with reordered columns no longer imports values into the wrong fields.**
 - **Tables taller than the browser allows,** about 500,000 rows of 35px in Firefox and 950,000 in Chrome, can be scrolled to the last row.
 
 ### Changed
