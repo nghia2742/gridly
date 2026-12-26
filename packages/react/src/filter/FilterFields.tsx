@@ -87,7 +87,10 @@ export function FilterFields({
           value={text}
           onChange={(event) => change({ ...draft, [part]: event.target.value })}
           onKeyDown={(event) => {
-            if (event.key === "Enter" && !isImeKey(event.nativeEvent)) onEnter();
+            if (event.key !== "Enter" || isImeKey(event.nativeEvent)) return;
+            // Closing moves the focus to the menu button, which this Enter would then press.
+            event.preventDefault();
+            onEnter();
           }}
         />
       </div>

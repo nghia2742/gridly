@@ -35,9 +35,9 @@ const nothingSelected = () =>
   waitFor(() => expect(document.querySelector('td[aria-selected="true"]')).toBeNull());
 
 describe("with nothing selected, the active cell", () => {
-  it("is copied, cut and cleared after an edit committed with Enter", async () => {
+  it("is copied, cut and cleared after a change of data", async () => {
     showForm();
-    await edit(0, 0, "Apricot");
+    await paste([0, 0], "Apricot");
     await nothingSelected();
     expect(document.activeElement).toBe(cellAt(0, 0));
     await copy();
@@ -72,7 +72,7 @@ describe("with nothing selected, the active cell", () => {
 
   it("is what the right-click menu acts on, with headers too", async () => {
     showForm();
-    await edit(0, 0, "Apricot");
+    await paste([0, 0], "Apricot");
     await nothingSelected();
     // Shift+F10 opens the menu on the active cell.
     await key("F10", { shiftKey: true });
@@ -87,7 +87,7 @@ describe("with nothing selected, the active cell", () => {
 
   it("has the fill handle", async () => {
     showForm();
-    await edit(0, 1, "7");
+    await paste([0, 1], "7");
     await nothingSelected();
     fillTo(2, 1);
     await waitFor(() => expect(latest.form.data.map((row) => row.qty)).toEqual([7, 7, 7]));

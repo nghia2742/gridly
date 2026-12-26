@@ -163,6 +163,12 @@ export function HeaderCell({
             type="button"
             className="gridly-header-sort"
             onClick={(event) => onSort(event.shiftKey)}
+            // Firefox leaves Shift out of the click that Enter makes, so read it from the key.
+            onKeyDown={(event) => {
+              if (event.key !== "Enter" || !event.shiftKey) return;
+              event.preventDefault();
+              onSort(true);
+            }}
           >
             {label}
             <span className="gridly-sort-indicator" data-sort={sorted || "none"} aria-hidden="true">
