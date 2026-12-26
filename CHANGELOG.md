@@ -4,7 +4,7 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
-## [0.3.0] - 2026-12-26
+## [0.3.0] - 2026-12-27
 
 ### Upgrading from 0.2.0
 
