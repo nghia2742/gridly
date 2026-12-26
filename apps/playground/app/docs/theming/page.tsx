@@ -1,22 +1,19 @@
 import type { Metadata } from "next";
+import { type CSSProperties } from "react";
 import Link from "next/link";
-import type { CSSProperties } from "react";
 import { CodeBlock } from "@/components/docs/code-block";
-import { Details } from "@/components/docs/details";
-import { DemoCaption, DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
+import { DemoTabs } from "@/components/docs/demo-tabs";
+import { DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
+import { GoodToKnow, HowToUse, Options, TopDemo } from "@/components/docs/frame";
 import { PictureList } from "@/components/docs/picture-list";
 import { ThemeGrid } from "@/components/docs/theme-drawing";
 import { DirectoryGridDemo } from "@/components/demos/directory-grid";
-import { DemoTabs } from "@/components/docs/demo-tabs";
-import {
-  colorModeGridCode,
-  themeCssCode,
-  themedGridCode,
-} from "@/components/demos/demo-code";
+import { colorModeGridCode, themeCssCode, themedGridCode } from "@/components/demos/demo-code";
 
 export const metadata: Metadata = {
   title: "Theming",
-  description: "Optional Gridly stylesheet, semantic classes and CSS custom properties.",
+  description:
+    "Optional Gridly stylesheet, semantic classes and CSS custom properties.",
 };
 
 const shadcnCode = `import "./globals.css"; // your shadcn/ui tokens
@@ -119,33 +116,46 @@ const tokenPicture = [
 
 export default function ThemingDocsPage() {
   return (
-    <DocsPage
-      title="Theming"
-      lead="The stylesheet is optional and needs neither Tailwind nor shadcn/ui. Override its CSS variables."
-    >
-      <DocsSection title="Try it">
-        <DemoCaption>Switch the theme. Only class names and CSS properties change.</DemoCaption>
+    <DocsPage title="Theming" lead="The stylesheet is optional and needs neither Tailwind nor shadcn/ui.">
+      <TopDemo hint="Switch the theme, or make this grid light or dark. Only class names and CSS properties change.">
         <DemoTabs
           label="Custom theme"
           files={[
             { title: "themed-grid.tsx", code: themedGridCode },
             { title: "my-grid.css", code: themeCssCode },
+            { title: "mode-grid.tsx", code: colorModeGridCode },
           ]}
         >
-          <DirectoryGridDemo showThemeToggle />
+          <DirectoryGridDemo showThemeToggle showModeToggle />
         </DemoTabs>
-      </DocsSection>
+      </TopDemo>
+
+      <HowToUse
+        steps={[
+          {
+            text: (
+              <>
+                Import <code>@niano/gridly-themes/styles.css</code> once.
+              </>
+            ),
+          },
+          {
+            text: (
+              <>
+                Override <code>--gridly-*</code> tokens on <code>:root</code>, a wrapper or your{" "}
+                <code>className</code>.
+              </>
+            ),
+          },
+        ]}
+      />
 
       <DocsSection title="Import and override">
-        <PictureList items={themePictures} />
         <p>
-          Import <code>@niano/gridly-themes/styles.css</code>. Set tokens on <code>:root</code>, a
-          wrapper or your <code>className</code>. Styles stay under Gridly class names. The Code tab above has a theme of its own.
-        </p>
-        <p>
-          You can also style classes such as <code>gridly-cell-selected</code>:{" "}
+          Styles stay under Gridly class names, such as <code>gridly-cell-selected</code>. See{" "}
           <Link href="/docs/api#styling">all classes</Link>.
         </p>
+        <PictureList items={themePictures} />
       </DocsSection>
 
       <DocsSection title="Light and dark mode">
@@ -175,17 +185,7 @@ export default function ThemingDocsPage() {
             ],
           ]}
         />
-        <DemoCaption>
-          Choose a palette for this grid only. &quot;Follow page&quot; uses the header toggle.
-        </DemoCaption>
-        <DemoTabs
-          label="Light and dark mode"
-          title="mode-grid.tsx"
-          code={colorModeGridCode}
-        >
-          <DirectoryGridDemo showModeToggle />
-        </DemoTabs>
-        <p>For your own switch, put the choice on the root:</p>
+        <p>Your own switch puts the choice on the root:</p>
         <CodeBlock title="theme-switch.ts" code={colorModeToggleCode} />
         <p>
           <strong>Your own colors must cover both modes:</strong> override the tokens for light, and
@@ -197,41 +197,6 @@ export default function ThemingDocsPage() {
       <DocsSection title="Use with shadcn/ui" id="shadcn-ui">
         <p>One more stylesheet, and the grid takes your app&apos;s colors and corners.</p>
         <CodeBlock title="layout.tsx" code={shadcnCode} />
-        <ul>
-          <li>
-            Dark mode follows your app&apos;s <code>dark</code> class, not the system.
-          </li>
-          <li>
-            Variables must hold complete colors, as in Tailwind CSS v4. For bare HSL channels, set
-            tokens yourself, such as <code>--gridly-color-bg: hsl(var(--background))</code>.
-          </li>
-          <li>
-            Any <code>--gridly-*</code> token can still be overridden. With a dark primary color in
-            dark mode, set a lighter <code>--gridly-color-active-ring</code>.
-          </li>
-        </ul>
-        <Details summary="Which of your tokens it uses">
-          <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Your token</th>
-                  <th>Where the grid uses it</th>
-                </tr>
-              </thead>
-              <tbody>
-                {shadcnTokens.map(([names, use]) => (
-                  <tr key={names}>
-                    <td>
-                      <code>{names}</code>
-                    </td>
-                    <td>{use}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Details>
       </DocsSection>
 
       <DocsSection title="Selected tokens">
@@ -243,14 +208,60 @@ export default function ThemingDocsPage() {
             </li>
           ))}
         </ol>
-        <p>
-          Rows are measured, so spacing tokens are safe to change. Grid height is the{" "}
-          <Link href="/docs/sizing#height">
-            <code>height</code> prop
-          </Link>
-          , not a token.
-        </p>
       </DocsSection>
+
+      <Options
+        head="What you set"
+        rows={[
+          ["className", "Your class on the grid root, to scope tokens.", "None"],
+          [<code key="n">--gridly-*</code>, "Colors, spacing and corners.", "Built-in palette"],
+          [<code key="n">data-gridly-theme</code>, '"light" or "dark" on the root or a wrapper.', "Follows the system"],
+        ]}
+      />
+
+      <GoodToKnow
+        items={[
+          {
+            question: "Which of my shadcn tokens does the grid use?",
+            answer: (
+              <DocsTable
+                head={["Your token", "Where the grid uses it"]}
+                rows={shadcnTokens.map(([names, use]) => [<code key={names}>{names}</code>, use])}
+              />
+            ),
+          },
+          {
+            question: "What differs with shadcn.css?",
+            answer: (
+              <ul className="list-disc pl-5">
+                <li>
+                  Dark mode follows your app&apos;s <code>dark</code> class, not the system.
+                </li>
+                <li>
+                  Variables must hold complete colors, as in Tailwind CSS v4. For bare HSL channels,
+                  set tokens yourself, such as <code>--gridly-color-bg: hsl(var(--background))</code>.
+                </li>
+                <li>
+                  Any token can still be overridden. With a dark primary color in dark mode, set a
+                  lighter <code>--gridly-color-active-ring</code>.
+                </li>
+              </ul>
+            ),
+          },
+          {
+            question: "Can I change the spacing safely?",
+            answer: (
+              <>
+                Yes, rows are measured. Grid height is the{" "}
+                <Link href="/docs/sizing#height">
+                  <code>height</code> prop
+                </Link>
+                , not a token.
+              </>
+            ),
+          },
+        ]}
+      />
     </DocsPage>
   );
 }

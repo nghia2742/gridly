@@ -1,20 +1,21 @@
-import type { ReactNode } from "react";
 import type { Metadata } from "next";
+import { type ReactNode } from "react";
 import Link from "next/link";
 import { CodeBlock } from "@/components/docs/code-block";
-import { DemoCaption, DocsPage, DocsSection } from "@/components/docs/docs-page";
-import { Keys } from "@/components/keys";
-import { Kbd } from "@/components/ui/kbd";
-import { Details } from "@/components/docs/details";
+import { DemoTabs } from "@/components/docs/demo-tabs";
+import { DocsPage, DocsSection } from "@/components/docs/docs-page";
+import { GoodToKnow, HowToUse, Options, TopDemo } from "@/components/docs/frame";
 import { FillTour } from "@/components/docs/fill-tour";
 import { GridSketch, type GridSketchProps, type SketchCell } from "@/components/docs/grid-sketch";
 import { BeforeAfter, PictureList } from "@/components/docs/picture-list";
-import { DemoTabs } from "@/components/docs/demo-tabs";
 import { fillCode } from "@/components/demos/demo-code";
+import { Kbd } from "@/components/ui/kbd";
+import { Keys } from "@/components/keys";
 
 export const metadata: Metadata = {
   title: "Fill and undo",
-  description: "Drag to fill a range in Gridly, and undo or redo edits, pastes, cuts and fills.",
+  description:
+    "Drag to fill a range in Gridly, and undo or redo edits, pastes, cuts and fills.",
 };
 
 const keyCode = `const [rows, setRows] = useState(initialRows);
@@ -37,15 +38,20 @@ return (
 );`;
 
 const nameTeam: GridSketchProps["columns"] = [{ label: "Name" }, { label: "Team" }];
+
 const nameScore: GridSketchProps["columns"] = [
   { label: "Name", width: 48 },
   { label: "Score", width: 52, align: "right" },
 ];
 
 const selected = (text: string): SketchCell => ({ text, mark: "selected" });
+
 const target = (text: string): SketchCell => ({ text, mark: "target" });
+
 const changed = (text: string): SketchCell => ({ text, mark: "changed" });
+
 const readonly = (text: string): SketchCell => ({ text, mark: "readonly" });
+
 const filled = (step: number): SketchCell => ({
   text: "Data",
   mark: ["selected", "changed"],
@@ -283,77 +289,102 @@ const conflictPicture = [
 export default function FillUndoDocsPage() {
   return (
     <DocsPage title="Fill and undo" lead="Drag to copy a value or continue a series. Undo with a key.">
-      <DocsSection title="Try it">
-        <DemoCaption>Start from the selected Team cell.</DemoCaption>
-        <DemoTabs
-          label="Fill and undo"
-          title="members.tsx"
-          code={fillCode}
-        >
+      <TopDemo hint="Drag the handle of the selected Team cell down, then press Ctrl/Cmd + Z.">
+        <DemoTabs label="Fill and undo" title="members.tsx" code={fillCode}>
           <FillTour />
         </DemoTabs>
-      </DocsSection>
+      </TopDemo>
+
+      <HowToUse
+        steps={[
+          {
+            text: (
+              <>
+                Make a column <code>editable</code>. The fill handle and undo keys work at once.
+              </>
+            ),
+          },
+          {
+            text: (
+              <>
+                For buttons, call <code>form.undo()</code> and <code>form.redo()</code> from{" "}
+                <Link href="/docs/forms">your own form</Link>.
+              </>
+            ),
+          },
+        ]}
+      />
 
       <DocsSection title="Drag to fill">
+        <p>
+          The handle sits at the bottom right of the selection. Hold <Keys>Ctrl/Cmd</Keys> when you
+          let go to swap copy and series.
+        </p>
         <PictureList columns={2} items={fillPictures} />
-        <p>
-          Hold <Keys>Ctrl/Cmd</Keys> when you let go to turn it around: one number or date counts up,
-          and a series repeats instead.
-        </p>
-        <p>
-          Keyboard: copy a value, select a range and paste. One value fills the whole selection.
-        </p>
-        <Details summary="No handle?">
-          The handle sits bottom-right and needs a mouse, pen or finger. It shows only when one
-          range is selected, it has an editable column, and no editor is open. The grid scrolls at
-          its edge, and a release is one change to the draft.
-        </Details>
       </DocsSection>
 
       <DocsSection title="Undo and redo">
-        <PictureList ordered items={historySteps} />
-        <div className="flex flex-col gap-1 rounded-lg bg-secondary/60 px-3 py-2.5 leading-relaxed">
-          <p>
-            <span aria-hidden="true">← </span>Undo: <Keys>Ctrl/Cmd + Z</Keys>
-          </p>
-          <p>
-            <span aria-hidden="true">→ </span>Redo: <Keys>Ctrl/Cmd + Shift + Z</Keys> or{" "}
-            <Keys>Ctrl/Cmd + Y</Keys>
-          </p>
-        </div>
         <p>
-          <strong>Not undone:</strong> sorting, filtering, selection and column changes. The last
-          100 steps are kept; a new edit clears redo.
+          <Keys>Ctrl/Cmd + Z</Keys> undoes. <Keys>Ctrl/Cmd + Shift + Z</Keys> or{" "}
+          <Keys>Ctrl/Cmd + Y</Keys> redoes. Each edit, paste or fill is one step.
         </p>
-        <Details summary="More on undo">
-          Steps also reach filtered-out rows; the first visible changed cell becomes active. An open
-          editor keeps these keys for its input. For buttons, use <code>form.undo()</code> and{" "}
-          <code>form.redo()</code>; see{" "}
-          <Link href="/docs/bulk-edit#undo-and-redo-buttons">Undo and redo buttons</Link>. The
-          history belongs to the form, <code>Grid</code>&apos;s own or your <code>useGridForm</code>
-          , so change the <code>key</code> of the component that holds it: undo cannot reach the
-          previous dataset. What a paste or cut may change is in{" "}
-          <Link href="/docs/selection-clipboard">Selection &amp; clipboard</Link>.
-        </Details>
+        <PictureList ordered items={historySteps} />
       </DocsSection>
 
       <DocsSection title="When your app changes the data">
+        <p>Your value wins. An undo or redo of that step writes nothing, and the step is dropped.</p>
         <PictureList items={conflictPicture} />
-        <p>Same for redo, or a removed row or column. The step is dropped.</p>
-        <Details summary="Rejected edits">
-          Older steps stay available. The grid shows an error for the dropped one. An edit your app
-          did not write back to <code>data</code> is skipped. Replacing <code>data</code> with equal
-          values keeps the history. Objects such as <code>Date</code> match only while they are the
-          same object.
-        </Details>
       </DocsSection>
 
       <DocsSection title="Start with an empty history">
         <p>
-          New dataset? Change the <code>key</code> to drop the history.
+          New dataset? Change the <code>key</code> of the component that holds the form.
         </p>
         <CodeBlock title="dataset.tsx" code={keyCode} />
       </DocsSection>
+
+      <Options
+        head="On the form"
+        rows={[
+          [<code key="n">form.undo(), form.redo()</code>, "Do what the keys do.", "—"],
+          [<code key="n">form.canUndo, form.canRedo</code>, "Say if a button can act.", "—"],
+        ]}
+      />
+
+      <GoodToKnow
+        items={[
+          {
+            question: "Why is there no handle?",
+            answer:
+              "It needs a mouse, pen or finger. It shows only when one range is selected, the range has an editable column and no editor is open.",
+          },
+          {
+            question: "How do I fill by keyboard?",
+            answer: "Copy a value, select a range and paste. One value fills the whole selection.",
+          },
+          {
+            question: "What is not undone?",
+            answer:
+              "Sorting, filtering, selection and column changes. The last 100 steps are kept, and a new edit clears redo.",
+          },
+          {
+            question: "Does undo reach filtered-out rows?",
+            answer:
+              "Yes. The first visible changed cell becomes active. An open editor keeps the undo keys for its input.",
+          },
+          {
+            question: "When is a step dropped?",
+            answer: (
+              <>
+                When your app changed a cell, or removed its row or column. The grid shows an error
+                and older steps stay. An edit your app did not write back to <code>data</code> is
+                skipped. Replacing <code>data</code> with equal values keeps the history. Objects such
+                as <code>Date</code> match only while they are the same object.
+              </>
+            ),
+          },
+        ]}
+      />
     </DocsPage>
   );
 }

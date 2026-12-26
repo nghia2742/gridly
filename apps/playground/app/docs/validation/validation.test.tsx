@@ -32,8 +32,22 @@ beforeAll(() => {
 
 const slow = { timeout: 3_000 };
 
-/** One example on the page, by its accessible name. */
+/** The button that shows each example, by the accessible name of the example. */
+const CHOICES: Record<string, string> = {
+  "Validate function example": "validate",
+  "Zod schema example": "Zod schema",
+  "Built-in defaults example": "Built-in",
+  "Precedence example": "Which wins",
+  "Custom editor example": "Custom editor",
+  "Paste, cut and fill example": "Paste",
+  "Async check example": "Server check",
+  "Server errors example": "Save errors",
+};
+
+/** Chooses one example of the page, and reads it by its accessible name. */
 function example(name: string) {
+  const choices = screen.getByRole("group", { name: "Rule" });
+  fireEvent.click(within(choices).getByRole("button", { name: CHOICES[name]! }));
   const root = screen.getByRole("group", { name });
   const scope = within(root);
   const cell = (row: number, column: number) =>

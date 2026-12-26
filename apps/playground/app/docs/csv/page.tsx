@@ -2,17 +2,18 @@ import type { Metadata } from "next";
 import { Fragment } from "react";
 import Link from "next/link";
 import { CodeBlock } from "@/components/docs/code-block";
-import { Details } from "@/components/docs/details";
-import { DemoCaption, DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
+import { DemoTabs } from "@/components/docs/demo-tabs";
+import { DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
+import { GoodToKnow, HowToUse, Options, TopDemo } from "@/components/docs/frame";
 import { GridSketch } from "@/components/docs/grid-sketch";
 import { BeforeAfter, PictureList } from "@/components/docs/picture-list";
 import { CsvDemo } from "@/components/demos/csv-demo";
-import { DemoTabs } from "@/components/docs/demo-tabs";
 import { csvDemoCode } from "@/components/demos/demo-code";
 
 export const metadata: Metadata = {
-  title: "CSV import and export",
-  description: "Export rows to CSV and import CSV previews with Gridly helpers.",
+  title: "CSV",
+  description:
+    "Export rows to CSV and import CSV previews with Gridly helpers.",
 };
 
 const exportCode = `import { exportCsv } from "@niano/gridly";
@@ -196,95 +197,118 @@ const conversionPicture = [
 
 export default function CsvDocsPage() {
   return (
-    <DocsPage
-      title="CSV import and export"
-      lead="Export rows to a CSV file, or check CSV text before you load it."
-    >
-      <DocsSection title="Try it">
-        <DemoCaption>
-          Export the sample rows, or import a file with the header row Name, Role, Score and Active.
-        </DemoCaption>
-        <DemoTabs
-          label="CSV import and export"
-          title="csv-tools.tsx"
-          code={csvDemoCode}
-        >
+    <DocsPage title="CSV" lead="Export rows to a CSV file, or check CSV text before you load it.">
+      <TopDemo hint="Export the sample rows, or import a file with the header row Name, Role, Score and Active.">
+        <DemoTabs label="CSV import and export" title="csv-tools.tsx" code={csvDemoCode}>
           <CsvDemo />
         </DemoTabs>
-      </DocsSection>
+      </TopDemo>
+
+      <HowToUse
+        steps={[
+          {
+            text: (
+              <>
+                <code>exportCsv(rows, columns)</code> returns CSV text.
+              </>
+            ),
+          },
+          {
+            text: (
+              <>
+                <code>importCsv(text, columns)</code> returns a preview. Check <code>ok</code> and{" "}
+                <code>errors</code> before you load it.
+              </>
+            ),
+          },
+        ]}
+      />
 
       <DocsSection title="Export and import helpers">
-        <h3 className="mt-2 text-lg font-semibold">Export</h3>
-        <PictureList items={exportPictures} />
         <p>
-          Pass your <code>data</code>, or a snapshot of the rows shown. Add{" "}
-          <code>columnVisibility</code> to leave{" "}
-          <Link href="/docs/columns#hiding">hidden columns</Link> out.
+          Export writes exactly the rows you pass, in their order. Add <code>columnVisibility</code>{" "}
+          to leave <Link href="/docs/columns#hiding">hidden columns</Link> out.
         </p>
+        <PictureList items={exportPictures} />
         <CodeBlock title="export.ts" code={exportCode} />
-
-        <h3 className="mt-4 text-lg font-semibold">Import</h3>
         <p>
-          <code>importCsv</code> returns a preview instead of throwing. You decide what to load.
+          Import matches fields to columns <strong>by position</strong>. A row with the wrong field
+          count rejects the file; a bad cell keeps its text.
         </p>
         <PictureList columns={2} items={importPictures} />
-        <p>
-          Fields match columns <strong>by position</strong>. The header row is checked for its field
-          count, not imported.
-        </p>
         <CodeBlock title="import.ts" code={importCode} />
-        <Details summary="Result fields">
-          <DocsTable
-            head={["Result field", "What it holds"]}
-            rows={[
-              [
-                <code key="ok">ok</code>,
-                <>
-                  <code>false</code> when the file is rejected.
-                </>,
-              ],
-              [
-                <code key="errors">errors</code>,
-                <>
-                  A list of <code>{"{ row, column?, message }"}</code>. <code>row</code> counts from
-                  1, header included; it is <code>null</code> for the whole file.
-                </>,
-              ],
-              [
-                <code key="rows">rows</code>,
-                <>
-                  Objects keyed by column field, or <code>null</code> if rejected.
-                </>,
-              ],
-              [
-                <code key="header">header</code>,
-                <>
-                  The header cells with <code>hasHeaderRow</code>, else <code>null</code>.
-                </>,
-              ],
-            ]}
-          />
-        </Details>
-        <p>
-          This is basic CSV without formulas, and Gridly never runs cell text. To copy cells, see{" "}
-          <Link href="/docs/selection-clipboard">Selection &amp; clipboard</Link>.
-        </p>
       </DocsSection>
 
       <DocsSection title="Typed import">
+        <p>
+          Number, select and checkbox columns convert text as pasting does. For others, pass{" "}
+          <code>parsers</code> by column ID: <code>csvParsers.number</code>, <code>boolean</code>,{" "}
+          <code>isoDate</code>, or a function that throws an <code>Error</code>.
+        </p>
         <PictureList items={conversionPicture} />
-        <p>
-          <code>parsers</code> are keyed by column ID. Use <code>csvParsers.number</code>,{" "}
-          <code>boolean</code>, <code>isoDate</code>, or a function that throws an{" "}
-          <code>Error</code>. Other cells stay strings.
-        </p>
-        <p>
-          Failed cells do not make <code>ok</code> false: check <code>errors.length</code>. Exported
-          dates (ISO 8601) and booleans read back with <code>isoDate</code> and <code>boolean</code>
-          .
-        </p>
         <CodeBlock title="typed-import.ts" code={typedCode} />
       </DocsSection>
+
+      <Options
+        head="Option"
+        rows={[
+          ["includeHeader", "Export: write the header row.", "On"],
+          ["columnVisibility", "Export: leave hidden columns out.", "All columns"],
+          ["includeHiddenColumns", "Export: keep them anyway.", "Off"],
+          ["hasHeaderRow", "Import: the first row is a header, checked for its field count.", "Off"],
+          ["parsers", "Import: (text) => value, by column ID.", "None"],
+        ]}
+      />
+
+      <GoodToKnow
+        items={[
+          {
+            question: "What does the result hold?",
+            answer: (
+              <DocsTable
+                head={["Field", "What it holds"]}
+                rows={[
+                  [<code key="ok">ok</code>, <><code>false</code> when the file is rejected.</>],
+                  [
+                    <code key="errors">errors</code>,
+                    <>
+                      A list of <code>{"{ row, column?, message }"}</code>. <code>row</code> counts
+                      from 1, header included; <code>null</code> for the whole file.
+                    </>,
+                  ],
+                  [<code key="rows">rows</code>, <>Objects by column field, or <code>null</code> if rejected.</>],
+                  [<code key="header">header</code>, <>The header cells with <code>hasHeaderRow</code>, else <code>null</code>.</>],
+                ]}
+              />
+            ),
+          },
+          {
+            question: "Is ok false when a cell is bad?",
+            answer: (
+              <>
+                No. Check <code>errors.length</code>. Other cells stay strings.
+              </>
+            ),
+          },
+          {
+            question: "Can exported dates and booleans be read back?",
+            answer: (
+              <>
+                Yes: dates are ISO 8601. Use <code>isoDate</code> and <code>boolean</code>.
+              </>
+            ),
+          },
+          {
+            question: "Is it safe with formulas?",
+            answer: (
+              <>
+                This is basic CSV and Gridly never runs cell text. To copy cells, see{" "}
+                <Link href="/docs/selection-clipboard">Copy, paste and selection</Link>.
+              </>
+            ),
+          },
+        ]}
+      />
     </DocsPage>
   );
 }

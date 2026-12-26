@@ -215,7 +215,7 @@ export default function CompareDocsPage() {
               <>
                 A table that behaves as a form: edits stay a draft, invalid cells are listed, and
                 one submit sends every change, under an MIT licence. See{" "}
-                <Link href="/docs/forms">Bulk-edit forms</Link>.
+                <Link href="/docs/forms">Forms and errors</Link>.
               </>,
             ],
           ]}

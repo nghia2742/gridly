@@ -1,70 +1,144 @@
 import type { Metadata } from "next";
+import { type ReactNode } from "react";
 import Link from "next/link";
 import { AnnotatedSample } from "@/components/docs/annotated-sample";
 import { CodeBlock } from "@/components/docs/code-block";
-import { Details } from "@/components/docs/details";
-import { DemoCaption, DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
-import { Keys } from "@/components/keys";
-import { GridSketch, type GridSketchProps } from "@/components/docs/grid-sketch";
-import { BeforeAfter, PictureList } from "@/components/docs/picture-list";
-import { ActionBar, CellMessage, ErrorLines, Stack } from "@/components/docs/sketch-parts";
-import { FormDemo } from "@/components/demos/form-demo";
 import { DemoTabs } from "@/components/docs/demo-tabs";
-import { skuFormCode } from "@/components/demos/demo-code";
+import { DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
+import { GoodToKnow, HowToUse, Options, TopDemo } from "@/components/docs/frame";
+import { GridSketch, type GridSketchProps, type SketchMark } from "@/components/docs/grid-sketch";
+import { BeforeAfter, PictureList } from "@/components/docs/picture-list";
+import { ActionBar, ErrorLines, ServerBox, Stack } from "@/components/docs/sketch-parts";
+import { FormDemo } from "@/components/demos/form-demo";
+import { errorFormCode } from "@/components/demos/demo-code";
+import { Keys } from "@/components/keys";
 
 export const metadata: Metadata = {
-  title: "Bulk-edit forms",
+  title: "Forms and errors",
   description:
-    "Edit a whole table as a form with useGridForm: track changed cells, keep invalid values as errors and reset the draft.",
+    "Edit a whole table as a form: track changes, list errors, and submit all changes once with server errors.",
 };
 
-const setupCode = `"use client";
+const errorListCode = `import { Grid, GridErrorList, useGridForm } from "@niano/gridly";
 
-import {
-  Grid,
-  useGridForm,
-  type GridColumnDef,
-} from "@niano/gridly";
+const form = useGridForm({ initialData, columns, getRowId });
 
-type Product = { id: string; sku: string; stock: number };
+<Grid {...form.gridProps} />
+<GridErrorList form={form} limit={50} />`;
 
-const columns: GridColumnDef<Product>[] = [
-  { id: "sku", header: "SKU", editable: true },
-  {
-    id: "stock",
-    header: "Stock",
-    editable: true,
-    editor: "number",
+const goToCode = `// Selects, focuses and scrolls to the cell.
+const found = form.goToCell({ rowId: "r4", columnId: "stock" });`;
+
+const submitCode = `const form = useGridForm({
+  initialData,
+  columns,
+  getRowId,
+  onSubmit: async ({ data, changes, changedRows }) => {
+    const response = await fetch("/api/products", {
+      method: "PATCH",
+      body: JSON.stringify(changedRows),
+    });
+    if (response.status === 422) {
+      // [{ rowId, columnId, message }]
+      return { errors: await response.json() };
+    }
+    if (!response.ok) throw new Error("Save failed");
   },
-];
-const getRowId = (row: Product) => row.id;
+});
 
-type Props = { products: Product[] };
+<button
+  disabled={form.isSubmitting}
+  onClick={() => form.submit()}
+>
+  Save
+</button>`;
 
-export function ProductForm({ products }: Props) {
-  const form = useGridForm({
-    initialData: products,
-    columns,
-    getRowId,
-  });
+const outcomeCode = `const outcome = await form.submit();
 
-  return (
-    <>
-      <p>{form.changes.length} changed cells</p>
-      <Grid {...form.gridProps} />
-      <button onClick={() => form.reset()}>
-        Discard changes
-      </button>
-    </>
-  );
+if (outcome.status === "blocked") {
+  const [first] = outcome.errors;
+  if (first) form.goToCell(first);
 }`;
 
-const shortCode = `<Grid
-  data={products}
-  columns={columns}
-  getRowId={(row) => row.id}
-  onSubmit={({ changedRows }) => saveProducts(changedRows)}
-/>`;
+const skuStock: GridSketchProps["columns"] = [
+  { label: "SKU", width: 84 },
+  { label: "Stock", width: 64, align: "right" },
+];
+
+const skuPrice: GridSketchProps["columns"] = [
+  { label: "SKU", width: 84 },
+  { label: "Price", width: 64, align: "right" },
+];
+
+const listPicture = [
+  {
+    title: "Counted and listed",
+    caption: "GridErrorList has a button for each error, even in rows a filter hides.",
+    wide: true,
+    art: (
+      <Stack>
+        <GridSketch
+          columns={[skuStock[0]!, skuStock[1]!, skuPrice[1]!]}
+          rows={[
+            ["TEA-001", "120", "5"],
+            ["TEA-002", { text: "abc", mark: ["invalid", "changed"] }, "4"],
+            ["CUP-010", "35", { text: "-1", mark: ["invalid", "changed"] }],
+            ["CUP-011", { text: "x", mark: ["invalid", "changed"] }, "9"],
+          ]}
+        />
+        <ErrorLines
+          count="3 errors"
+          items={["Row 2, Stock: Invalid number", "Row 3, Price: Price must be more than 0"]}
+          more="1 more not listed"
+        />
+      </Stack>
+    ),
+  },
+];
+
+const outcome = (stock: string, mark: SketchMark[], box?: ReactNode) => (
+  <Stack>
+    <GridSketch
+      columns={skuStock}
+      rows={[
+        ["TEA-001", "120"],
+        ["TEA-002", { text: stock, mark }],
+      ]}
+    />
+    {box}
+  </Stack>
+);
+
+const outcomePictures = [
+  {
+    title: "submitted",
+    caption: "Saved. These rows are now the original, so isDirty is false.",
+    art: outcome("95", [], <ServerBox lines={["onSubmit", "saved"]} />),
+  },
+  {
+    title: "blocked",
+    caption: "Cells have errors, listed in errors. Nothing is sent.",
+    art: outcome(
+      "abc",
+      ["invalid", "changed"],
+      <ServerBox lines={["onSubmit", "not called"]} tone="off" />,
+    ),
+  },
+  {
+    title: "rejected",
+    caption: "onSubmit returned errors and nothing is saved. The draft is kept.",
+    art: outcome(
+      "95",
+      ["invalid", "changed"],
+      <ServerBox lines={["onSubmit", "returns errors"]} tone="error" />,
+    ),
+  },
+  {
+    title: "failed",
+    caption: "onSubmit threw; see error. The draft is kept.",
+    art: outcome("95", ["changed"], <ServerBox lines={["onSubmit", "throws"]} tone="error" />),
+  },
+];
 
 const actionsCode = `import { Grid, GridErrorList } from "@niano/gridly";
 
@@ -92,18 +166,6 @@ const changesCode = `form.changes;
 
 form.isDirty; // true while anything changed, rows included
 form.data;    // the draft rows, edited or not`;
-
-const resetCode = `// Drop the draft and go back to the original rows.
-form.reset();
-
-// After saving elsewhere: make the saved rows the new original.
-form.reset(savedRows);`;
-
-const skuStock: GridSketchProps["columns"] = [
-  { label: "SKU", width: 84 },
-  { label: "Stock", width: 64, align: "right" },
-];
-const STOCK_ERROR = "Invalid number";
 
 const formPicture = [
   {
@@ -215,167 +277,241 @@ const invalidPictures = [
   },
 ];
 
-const markerPicture = [
-  {
-    title: "Changed and invalid",
-    caption: "A corner marks a change, a wavy line an error. The active cell shows its message.",
-    wide: true,
-    art: (
-      <GridSketch
-        columns={[
-          { label: "SKU", width: 96 },
-          { label: "Price", width: 80, align: "right" },
-          { label: "Stock", width: 120, align: "right" },
-        ]}
-        rows={[
-          ["TEA-001", { text: "5", mark: "changed" }, "120"],
-          ["CUP-010", "12", "35"],
-          ["TEA-002", "4", { text: "abc", mark: ["invalid", "changed", "active"] }],
-        ]}
-        overlay={{
-          height: 126,
-          draw: (cell) => <CellMessage box={cell(2, 2)} text={STOCK_ERROR} />,
-        }}
-      />
-    ),
-  },
-];
+const shortCode = `<Grid
+  data={products}
+  columns={columns}
+  getRowId={(row) => row.id}
+  onSubmit={({ changedRows }) => saveProducts(changedRows)}
+/>`;
+
+const resetCode = `// Drop the draft and go back to the original rows.
+form.reset();
+
+// After saving elsewhere: make the saved rows the new original.
+form.reset(savedRows);`;
 
 export default function FormsDocsPage() {
   return (
-    <DocsPage title="Bulk-edit forms" lead="The whole table is one form: edit freely, save once.">
-      <DocsSection title="Try it">
-        <DemoCaption>
-          Type <code>abc</code> into Stock or paste a few rows.
-        </DemoCaption>
-        <DemoTabs
-          label="Bulk-edit form"
-          title="product-form.tsx"
-          code={skuFormCode}
-        >
-          <FormDemo />
+    <DocsPage
+      title="Forms and errors"
+      lead="The whole table is one form: edit freely, fix errors, save once."
+    >
+      <TopDemo
+        hint={
+          <>
+            Type <code>abc</code> into Stock, click its entry in the list, fix it and Save. The
+            pretend server refuses prices over $100.
+          </>
+        }
+      >
+        <DemoTabs label="Errors and submit" title="product-form.tsx" code={errorFormCode}>
+          <FormDemo errorList submit />
         </DemoTabs>
-      </DocsSection>
+      </TopDemo>
+
+      <HowToUse
+        steps={[
+          {
+            text: (
+              <>
+                Make a column <code>editable</code> and pass <code>onSubmit</code>. The grid shows
+                the change count, Discard, Save and the errors.
+              </>
+            ),
+            code: <CodeBlock title="product-form.tsx" code={shortCode} />,
+          },
+          {
+            text: (
+              <>
+                For your own toolbar, run the form with <code>useGridForm</code> and spread{" "}
+                <code>gridProps</code> onto <code>Grid</code>, as the Code tab does.
+              </>
+            ),
+          },
+        ]}
+      />
 
       <DocsSection title="The short way">
-        <PictureList items={formPicture} />
-        <CodeBlock title="product-form.tsx" code={shortCode} />
-        <Details summary="Which option to use">
-          <DocsTable
-            head={["Use", "When"]}
-            rows={[
-              [
-                "The built-in bar",
-                "The default. A changed count, Discard, Save and the error list are enough.",
-              ],
-              [<code key="r">renderActions</code>, "You want your own bar above the grid."],
-              [
-                <code key="u">useGridForm</code>,
-                "You need something below the grid, or the form elsewhere on the page.",
-              ],
-              [<code key="a">actions={"{false}"}</code>, "You want no bar and no error list."],
-            ]}
-          />
-        </Details>
-      </DocsSection>
-
-      <DocsSection title="Replace the bar">
         <p>
-          <code>renderActions</code> replaces both the bar and the error list. Add{" "}
+          One editable column makes a form. Without one, the table is read-only.{" "}
+          <code>renderActions</code> replaces the bar and the error list, so add{" "}
           <code>GridErrorList</code> yourself.
         </p>
+        <PictureList items={formPicture} />
         <CodeBlock title="product-form.tsx" code={actionsCode} />
       </DocsSection>
 
-      <DocsSection title="Set up a form">
-        <p>Run the form yourself when you build your own toolbar.</p>
-        <AnnotatedSample
-          title="product-form.tsx"
-          code={setupCode}
-          notes={[
-            {
-              title: "Keep columns stable",
-              body: "Define them outside, or changes are recomputed on every render.",
-              at: ["const columns", "const getRowId"],
-            },
-            {
-              title: "Hold the draft",
-              body: (
-                <>
-                  <code>getRowId</code> is required: changes follow rows by ID.
-                </>
-              ),
-              at: ["useGridForm({", "});"],
-            },
-            {
-              title: "Connect the grid",
-              body: (
-                <>
-                  <code>gridProps</code> carries the data, columns and edits.
-                </>
-              ),
-              at: "form.gridProps",
-            },
-          ]}
-        />
+      <DocsSection title="Changed cells" anchors={["set-up-a-form", "cell-markers"]}>
         <p>
-          <code>initialData</code> is read once, so a refetch keeps what the user typed. Call{" "}
-          <code>reset</code> to load new rows.
+          The form keeps the original and the draft. A corner marks a change, a wavy line an error.
         </p>
-      </DocsSection>
-
-      <DocsSection title="Changed cells">
         <PictureList items={changePicture} />
-        <p>Sorting and filtering do not count as changes.</p>
         <CodeBlock title="changes" code={changesCode} />
       </DocsSection>
 
       <DocsSection title="Invalid values stay">
-        <p>Paste, fill and cut write every value. Invalid ones stay as errors to fix in place.</p>
+        <p>
+          Paste, fill and cut write every value. Invalid ones stay as errors to fix in place. The
+          rules are on <Link href="/docs/validation">Validation</Link>.
+        </p>
         <PictureList items={invalidPictures} />
-        <p>
-          Read <code>form.errors</code>:{" "}
-          <Link href="/docs/form-errors-submit">Errors &amp; submit</Link>. Rules run in the{" "}
-          <Link href="/docs/editing#validation-order">validation order</Link>.
-        </p>
       </DocsSection>
 
-      <DocsSection title="Cell markers">
-        <PictureList items={markerPicture} />
-        <Details summary="Class names and colors">
-          <DocsTable
-            head={["Class", "Shown on"]}
-            rows={[
-              [<code key="c">gridly-cell-changed</code>, "A changed cell"],
-              [
-                <code key="i">gridly-cell-invalid</code>,
-                <>
-                  A cell with an error, also <code>aria-invalid=&quot;true&quot;</code>
-                </>,
-              ],
-              [
-                <code key="e">gridly-cell-error</code>,
-                <>
-                  The message of the active invalid cell, read through <code>aria-describedby</code>
-                </>,
-              ],
-            ]}
-          />
-          <p className="mt-2">
-            Colors come from <code>--gridly-color-changed-marker</code> and{" "}
-            <code>--gridly-color-invalid-bg</code> (<Link href="/docs/theming">Theming</Link>).
-          </p>
-        </Details>
+      <DocsSection title="The error list" anchors={["go-to-a-cell"]}>
+        <p>
+          <code>GridErrorList</code> counts the errors and has a button for each. A click goes to the
+          cell, also in a hidden column or a filtered-out row.
+        </p>
+        <PictureList items={listPicture} />
+        <CodeBlock title="error-list.tsx" code={errorListCode} />
+        <CodeBlock title="goToCell" code={goToCode} />
       </DocsSection>
 
-      <DocsSection title="Reset the draft">
-        <CodeBlock title="reset" code={resetCode} />
-        <p>Undo history stays; steps that no longer fit the data are skipped.</p>
+      <DocsSection title="Submit all changes" anchors={["server-errors"]}>
         <p>
-          A reload also drops the draft, unless you turn on{" "}
-          <Link href="/docs/saving#keep-a-draft-over-a-reload">persistDraft</Link>.
+          <code>form.submit()</code> calls <code>onSubmit</code> only when no cell has an error,
+          hidden rows included.
         </p>
+        <AnnotatedSample
+          title="save.tsx"
+          code={submitCode}
+          notes={[
+            {
+              title: "One call",
+              body: "The whole draft, changed cells and changed rows.",
+              at: "onSubmit: async",
+            },
+            {
+              title: "Refuse cells",
+              body: (
+                <>
+                  Return <code>errors</code>. They stay until the value changes.
+                </>
+              ),
+              at: ["status === 422", "}"],
+            },
+            {
+              title: "No double saves",
+              body: (
+                <>
+                  While it runs, <code>isSubmitting</code> is true and another submit does nothing.
+                </>
+              ),
+              at: ["<button", "</button>"],
+            },
+          ]}
+        />
       </DocsSection>
+
+      <DocsSection title="Submit outcomes">
+        <p>
+          <code>submit()</code> never throws. Its <code>status</code> says how it ended.
+        </p>
+        <PictureList columns={2} items={outcomePictures} />
+        <CodeBlock title="outcome" code={outcomeCode} />
+      </DocsSection>
+
+      <Options
+        head="Prop or option"
+        rows={[
+          ["onSubmit", "Gets every change, once no cell has an error.", "None"],
+          ["actions", "The bar with the count, Discard, Save and the error list.", "On"],
+          ["renderActions", "(form) => your own bar above the grid.", "Built-in bar"],
+          ["initialData", "The rows of useGridForm. Read once; reset() loads new ones.", "Required"],
+          [<code key="n">limit</code>, "On GridErrorList: how many errors are listed.", "100"],
+        ]}
+      />
+
+      <GoodToKnow
+        items={[
+          {
+            question: "Which should I use: the bar, renderActions or useGridForm?",
+            answer: (
+              <DocsTable
+                head={["Use", "When"]}
+                rows={[
+                  ["The built-in bar", "A changed count, Discard, Save and the error list are enough."],
+                  [<code key="r">renderActions</code>, "You want your own bar above the grid."],
+                  [
+                    <code key="u">useGridForm</code>,
+                    "You need something below the grid, or the form elsewhere on the page.",
+                  ],
+                  [<code key="a">actions={"{false}"}</code>, "You want no bar and no error list."],
+                ]}
+              />
+            ),
+          },
+          {
+            question: "Why are my changes computed again on every render?",
+            answer: (
+              <>
+                Define <code>columns</code> and <code>getRowId</code> outside the component.{" "}
+                <code>getRowId</code> is required: changes follow rows by ID. Sorting and filtering
+                do not count as changes.
+              </>
+            ),
+          },
+          {
+            question: "How do I drop the draft or load new rows?",
+            id: "reset-the-draft",
+            answer: (
+              <>
+                <CodeBlock title="reset" code={resetCode} />
+                <p>
+                  Undo history stays; steps that no longer fit are skipped. A reload also drops the
+                  draft, unless you <Link href="/docs/saving#keep-a-draft-over-a-reload">keep it</Link>.
+                </p>
+              </>
+            ),
+          },
+          {
+            question: "Are rows that were loaded already wrong marked?",
+            answer: "No. Only changed cells are checked, so a bad loaded value shows no error.",
+          },
+          {
+            question: "What happens to cells edited while saving?",
+            answer: (
+              <>
+                They stay changes. Added and deleted rows come as <code>addedRows</code> and{" "}
+                <code>deletedRows</code>; see <Link href="/docs/rows#save-the-rows">Save the rows</Link>.
+              </>
+            ),
+          },
+          {
+            question: "What do the other outcomes mean?",
+            answer: (
+              <>
+                <code>partial</code>: some rows are saved, see{" "}
+                <Link href="/docs/saving">Saving and drafts</Link>. <code>unchanged</code>: no
+                changes, or no <code>onSubmit</code>, so nothing is sent. <code>busy</code>: another
+                submit is running.
+              </>
+            ),
+          },
+          {
+            question: "Which classes mark the cells and the list?",
+            answer: (
+              <>
+                <code>gridly-cell-changed</code>, <code>gridly-cell-invalid</code> (with{" "}
+                <code>aria-invalid</code>), <code>gridly-cell-error</code> and{" "}
+                <code>gridly-error-list</code>. Colors come from{" "}
+                <code>--gridly-color-changed-marker</code> and{" "}
+                <code>--gridly-color-invalid-bg</code>. <Link href="/docs/api#styling">All classes</Link>
+              </>
+            ),
+          },
+          {
+            question: "When can goToCell not reach a cell?",
+            answer: (
+              <>
+                It returns <code>false</code> when no grid shows the form, the cell is not in the
+                data, or a controlled <code>columnFilters</code> keeps the row hidden. Filters it
+                clears are not put back.
+              </>
+            ),
+          },
+        ]}
+      />
     </DocsPage>
   );
 }

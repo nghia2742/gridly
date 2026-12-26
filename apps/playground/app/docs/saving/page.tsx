@@ -1,19 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SavingDemo } from "@/components/demos/saving-demo";
 import { CodeBlock } from "@/components/docs/code-block";
-import { Details } from "@/components/docs/details";
-import { DemoCaption, DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
+import { DemoTabs } from "@/components/docs/demo-tabs";
+import { DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
+import { GoodToKnow, HowToUse, Options, TopDemo } from "@/components/docs/frame";
 import { GridSketch, type GridSketchProps } from "@/components/docs/grid-sketch";
 import { BeforeAfter, PictureList } from "@/components/docs/picture-list";
 import { ErrorLines, ServerBox, Stack } from "@/components/docs/sketch-parts";
-import { DemoTabs } from "@/components/docs/demo-tabs";
+import { SavingDemo } from "@/components/demos/saving-demo";
 import { savingCode } from "@/components/demos/demo-code";
 
 export const metadata: Metadata = {
-  title: "Saving",
+  title: "Saving and drafts",
   description:
-    "Save the good rows of a Gridly form when others are refused, keep a draft over a page reload, and ask before the page is left.",
+    "Save the good rows when others are refused, keep a draft over a page reload, and ask before the page is left.",
 };
 
 const outcomeCode = `const outcome = await form.submit();
@@ -93,32 +93,43 @@ const partialPicture = [
 export default function SavingDocsPage() {
   return (
     <DocsPage
-      title="Saving"
-      lead="Save the rows your server accepts, and do not lose the others: not to an error, and not to a page reload."
+      title="Saving and drafts"
+      lead="Save the rows your server accepts, and lose nothing to an error or a reload."
     >
-      <DocsSection title="Try it">
-        <DemoCaption>
-          Change the price of Green tea to 5, of Black tea to 150, and the name of Glass cup. Save:
-          one row is saved and two are refused. Then reload the page. The two edits are still there.
-        </DemoCaption>
-        <DemoTabs
-          label="Saving"
-          title="products.tsx"
-          code={savingCode}
-        >
+      <TopDemo hint="Change the price of Green tea to 5 and of Black tea to 150, then Save. Reload: the refused edit is still there.">
+        <DemoTabs label="Saving" title="products.tsx" code={savingCode}>
           <SavingDemo />
         </DemoTabs>
         <p className="text-sm text-muted-foreground">
-          The pretend server forgets what it saved when you reload. The draft is kept in this
-          browser until you save or discard it.
+          The pretend server forgets what it saved when you reload.
         </p>
-      </DocsSection>
+      </TopDemo>
+
+      <HowToUse
+        steps={[
+          {
+            text: (
+              <>
+                From <code>onSubmit</code>, return <code>{'{ errors, saved: "others" }'}</code> when
+                your server saved the other rows.
+              </>
+            ),
+          },
+          {
+            text: (
+              <>
+                Keep the draft over a reload with <code>persistDraft</code>.
+              </>
+            ),
+            code: <CodeBlock title="products.tsx" code={draftCode} />,
+          },
+        ]}
+      />
 
       <DocsSection title="Save only some rows">
         <p>
-          Without <code>saved</code>, one error leaves the whole draft unsaved. Return{" "}
-          <code>saved: &quot;others&quot;</code> when your server did save the rows without an
-          error.
+          Without <code>saved</code>, one error leaves the whole draft unsaved. A row is saved whole
+          or not at all, also when you list it.
         </p>
         <PictureList items={partialPicture} />
         <DocsTable
@@ -135,147 +146,138 @@ export default function SavingDocsPage() {
             ],
           ]}
         />
-        <p>
-          A row is saved whole or not at all. When it has an error it is not saved, even if you list
-          it in <code>saved</code>. Added and deleted rows follow the same rule.
-        </p>
-        <p>
-          Use the row IDs you were sent in <code>errors</code>. If one names a row that was not
-          sent, <code>saved: &quot;others&quot;</code> counts no row as saved, and the console says
-          so.
-        </p>
-        <p>
-          You can load the rows again after a partial save and pass them to <code>Grid</code> as new{" "}
-          <code>data</code>. The refused edits stay, with their errors.
-        </p>
-        <p>
-          In <code>Grid</code>, unsaved changes stay when new <code>data</code> comes while a save
-          runs, or later while something of that save is still unsaved. With{" "}
-          <code>persistDraft</code> they always stay. Otherwise a new <code>data</code> array starts
-          the form again and drops them, so keep <code>data</code> in state.
-        </p>
         <CodeBlock title="outcome" code={outcomeCode} />
-        <p>
-          When every row is saved, the outcome is <code>submitted</code>. When none is, it is{" "}
-          <code>rejected</code>. All of them are listed in{" "}
-          <Link href="/docs/form-errors-submit#submit-outcomes">Submit outcomes</Link>.
-        </p>
       </DocsSection>
 
       <DocsSection title="Refuse a whole row">
         <p>
-          Leave out <code>columnId</code> when no single cell is wrong, for example when a row cannot
-          be deleted. The error is in <code>form.rowErrors</code> and at the top of the error list.
-        </p>
-        <p>
-          It goes away when the row is edited, when its deletion is undone, and at the next save. It
-          does not block that save, because only your server knows if it accepts the row now. An
-          error on a cell does block, until the cell changes.
+          Leave out <code>columnId</code> when no single cell is wrong. The error is in{" "}
+          <code>form.rowErrors</code> and at the top of the error list.
         </p>
       </DocsSection>
 
       <DocsSection title="Keep a draft over a reload">
         <p>
-          <code>persistDraft</code> stores unsaved changes in the browser. After a reload they are
-          back in the grid, with the text &quot;Unsaved changes restored&quot;.
+          Unsaved changes are stored in the browser and come back with &quot;Unsaved changes
+          restored&quot;.
         </p>
-        <CodeBlock title="products.tsx" code={draftCode} />
         <p>
           <strong>Do not use it for secret data.</strong> The draft is plain text in{" "}
-          <code>localStorage</code>. Every script on your site and everyone who uses this browser
-          profile can read it, and it stays until it is saved or discarded. Remove it when the user
-          signs out:
+          <code>localStorage</code>, readable by every script on your site and by anyone using this
+          browser profile, until it is saved or discarded. Remove it on sign out:
         </p>
         <CodeBlock title="sign-out.ts" code={signOutCode} />
-        <ul>
-          <li>
-            <strong>Two tabs share one draft.</strong> The tab that writes last wins.
-          </li>
-          <li>
-            <strong>
-              A new <code>data</code> array on <code>Grid</code> keeps it.
-            </strong>{" "}
-            So a library may load the rows again by itself. While the table is empty, the draft waits
-            for its rows. <code>form.reset(rows)</code> does drop the draft.
-          </li>
-          <li>
-            <strong>Another table needs another key.</strong> Change <code>key</code> and the rows in
-            the same render. The draft of the first table stays in the browser until you come back.
-          </li>
-          <li>
-            <strong>It does not work with rows from a server.</strong>{" "}
-            <code>persistDraft</code> is ignored with{" "}
-            <Link href="/docs/server-data">useGridServerData</Link>. Use <code>warnOnLeave</code>{" "}
-            there.
-          </li>
-        </ul>
-        <DocsTable
-          head={["Option", "What it does"]}
-          rows={[
-            [<code key="o">key</code>, "Names the draft. A new key counts from the next new rows on."],
-            [
-              <code key="o">version</code>,
-              "Change it when your rows or columns change shape. Older drafts are thrown away.",
-            ],
-            [
-              <code key="o">storage</code>,
-              <>
-                Where to keep it. Default <code>localStorage</code>. <code>sessionStorage</code>{" "}
-                forgets it when the tab is closed.
-              </>,
-            ],
-            [
-              <code key="o">onError</code>,
-              "Called when the draft could not be stored, for example because the storage is full.",
-            ],
-          ]}
-        />
+        <p>
+          <strong>Two tabs share one draft</strong>, and the tab that writes last wins. It does not
+          work with rows from <Link href="/docs/server-data">useGridServerData</Link>.
+        </p>
       </DocsSection>
 
       <DocsSection title="When the data has changed">
         <p>
-          Someone may save the same row while your user is away. Gridly restores a cell only when
-          its original value is still the same. Any other change is dropped and counted, so a draft
-          never writes over newer data without notice. The same happens when new <code>data</code>{" "}
-          comes while your user is editing.
+          A cell is restored only if its original value is still the same. Other changes are dropped
+          and counted, so a draft never overwrites newer data unseen.
         </p>
         <CodeBlock title="restored-draft.ts" code={restoredCode} />
-        <DocsTable
-          head={["Reason", "Why it did not come back"]}
-          rows={[
-            [
-              <code key="r">conflict</code>,
-              "The original value changed, or the ID of an added row is in use.",
-            ],
-            [<code key="r">missing</code>, "The row or the column is gone."],
-            [
-              <code key="r">not-stored</code>,
-              "The value cannot be written as text, for example an object of your own class.",
-            ],
-            [
-              <code key="r">unreadable</code>,
-              "The browser holds an object or a list, and the column cannot show it.",
-            ],
-          ]}
-        />
-        <Details summary="When the draft is written and restored">
-          It is written within half a second of an edit, and when the page is closed. It is restored
-          after the first render, because a server has no browser storage. Only the changes are
-          stored, not the table. The undo history and the errors from your server do not come back.
-        </Details>
       </DocsSection>
 
       <DocsSection title="Ask before leaving">
         <p>
           With <code>warnOnLeave</code> the browser asks before the page is closed or reloaded with
-          unsaved changes. You do not need it together with <code>persistDraft</code>.
+          unsaved changes. Not needed with <code>persistDraft</code>.
         </p>
         <CodeBlock title="products.tsx" code={warnCode} />
-        <p>
-          The text is the browser&apos;s own and cannot be changed. It does not ask when a link in
-          your app opens another route. For that, check <code>form.isDirty</code> in your router.
-        </p>
       </DocsSection>
+
+      <Options
+        rows={[
+          ["persistDraft", "{ key, version?, storage?, onError? }: stores the draft.", "Off"],
+          ["key", "Names the draft. One per table and user.", "Required"],
+          ["version", "Change it when rows or columns change shape. Older drafts are thrown away.", "None"],
+          ["storage", "Where to keep it. sessionStorage forgets it when the tab closes.", "localStorage"],
+          ["onError", "Called when the draft could not be stored, such as when storage is full.", "None"],
+          ["warnOnLeave", "Ask before the page is left with unsaved changes.", "Off"],
+        ]}
+      />
+
+      <GoodToKnow
+        items={[
+          {
+            question: "What if errors name rows that were not sent?",
+            answer: (
+              <>
+                Use the row IDs you were sent. With one that was not, <code>saved: &quot;others&quot;</code>{" "}
+                counts no row as saved, and the console says so.
+              </>
+            ),
+          },
+          {
+            question: "What is the outcome of a partial save?",
+            answer: (
+              <>
+                <code>partial</code>. <code>submitted</code> when every row is saved,{" "}
+                <code>rejected</code> when none is.{" "}
+                <Link href="/docs/forms#submit-outcomes">All outcomes</Link>
+              </>
+            ),
+          },
+          {
+            question: "Can I load the rows again after a partial save?",
+            answer: (
+              <>
+                Yes: pass them to <code>Grid</code> as new <code>data</code>. Unsaved edits stay when
+                new data comes while a save runs, or while something of that save is unsaved. With{" "}
+                <code>persistDraft</code> they always stay. Otherwise a new <code>data</code> array
+                starts the form again, so keep <code>data</code> in state.
+              </>
+            ),
+          },
+          {
+            question: "When does a row error go away?",
+            answer:
+              "When the row is edited, its deletion is undone, or at the next save. It does not block that save, because only your server knows if it accepts the row now.",
+          },
+          {
+            question: "Does a new data array or another table drop the draft?",
+            answer: (
+              <>
+                A new <code>data</code> array keeps it, so a library may load again by itself. While
+                the table is empty the draft waits for its rows. <code>form.reset(rows)</code> drops
+                it. Another table needs another <code>key</code>, changed in the same render as the
+                rows.
+              </>
+            ),
+          },
+          {
+            question: "Why did a cell not come back?",
+            answer: (
+              <DocsTable
+                head={["Reason", "Meaning"]}
+                rows={[
+                  [<code key="r">conflict</code>, "The original value changed, or the ID of an added row is in use."],
+                  [<code key="r">missing</code>, "The row or the column is gone."],
+                  [<code key="r">not-stored</code>, "The value cannot be written as text, such as an object of your own class."],
+                  [<code key="r">unreadable</code>, "The browser holds an object or a list, and the column cannot show it."],
+                ]}
+              />
+            ),
+          },
+          {
+            question: "When is the draft written and restored?",
+            answer:
+              "Within half a second of an edit, and when the page closes. It comes back after the first render, because a server has no browser storage. Only changes are stored. The undo history and server errors do not come back.",
+          },
+          {
+            question: "Can I change the text the browser asks with?",
+            answer: (
+              <>
+                No. It also does not ask when a link in your app opens another route: check{" "}
+                <code>form.isDirty</code> in your router.
+              </>
+            ),
+          },
+        ]}
+      />
     </DocsPage>
   );
 }

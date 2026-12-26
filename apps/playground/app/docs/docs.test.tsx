@@ -27,16 +27,15 @@ import RowSelectionDocsPage from "./row-selection/page.js";
 import PaginationDocsPage from "./pagination/page.js";
 import TranslationDocsPage from "./translation/page.js";
 import CsvDocsPage from "./csv/page.js";
+import FindDocsPage from "./find/page.js";
+import TotalsDocsPage from "./totals/page.js";
 import ThemingDocsPage from "./theming/page.js";
 import ApiReferencePage from "./api/page.js";
 import BulkEditDocsPage from "./bulk-edit/page.js";
 import FormsDocsPage from "./forms/page.js";
-import FormErrorsSubmitDocsPage from "./form-errors-submit/page.js";
 import SavingDocsPage from "./saving/page.js";
 import ServerDataDocsPage from "./server-data/page.js";
-import AsyncValidationDocsPage from "./async-validation/page.js";
 import ValidationDocsPage from "./validation/page.js";
-import ChoiceEditorsDocsPage from "./choice-editors/page.js";
 import CompareDocsPage from "./compare/page.js";
 import SizingDocsPage from "./sizing/page.js";
 import AccessibilityDocsPage from "./accessibility/page.js";
@@ -66,34 +65,33 @@ beforeAll(() => {
 
 const docsPages: Array<[string, string, ComponentType]> = [
   ["/docs", "Your first grid, in one file", DocsGettingStartedPage],
-  ["/docs/cell-types", "Cell types", CellTypesDocsPage],
-  ["/docs/editing", "Editing and validation", EditingDocsPage],
-  ["/docs/validation", "Validation examples", ValidationDocsPage],
-  ["/docs/choice-editors", "Select and checkbox editors", ChoiceEditorsDocsPage],
-  ["/docs/selection-clipboard", "Selection and clipboard", SelectionClipboardDocsPage],
-  ["/docs/fill-undo", "Fill and undo", FillUndoDocsPage],
-  ["/docs/custom-cells", "Custom cells and editors", CustomCellsDocsPage],
-  ["/docs/columns", "Columns", ColumnsDocsPage],
-  ["/docs/rows", "Add and delete rows", RowsDocsPage],
-  ["/docs/sorting-filtering", "Sorting, filtering and find", SortingFilteringDocsPage],
-  ["/docs/row-selection", "Row selection and totals", RowSelectionDocsPage],
-  ["/docs/pagination", "Pages", PaginationDocsPage],
-  ["/docs/csv", "CSV import and export", CsvDocsPage],
-  ["/docs/bulk-edit", "Build a bulk-edit table", BulkEditDocsPage],
-  ["/docs/forms", "Bulk-edit forms", FormsDocsPage],
-  ["/docs/form-errors-submit", "Errors and submit", FormErrorsSubmitDocsPage],
-  ["/docs/saving", "Saving", SavingDocsPage],
-  ["/docs/async-validation", "Async validation", AsyncValidationDocsPage],
-  ["/docs/server-data", "Server data", ServerDataDocsPage],
-  ["/docs/sizing", "Size and scrolling", SizingDocsPage],
-  ["/docs/accessibility", "Touch and accessibility", AccessibilityDocsPage],
-  ["/docs/translation", "Texts and translation", TranslationDocsPage],
-  ["/docs/controlled-state", "Controlled and uncontrolled state", ControlledStateDocsPage],
-  ["/docs/theming", "Theming", ThemingDocsPage],
-  ["/docs/compare", "Compare with other grids", CompareDocsPage],
-  ["/docs/performance", "Performance", PerformanceDocsPage],
+  ["/docs/bulk-edit", "Build your first table", BulkEditDocsPage],
   ["/docs/keyboard", "Keyboard shortcuts", KeyboardDocsPage],
+  ["/docs/columns", "Columns", ColumnsDocsPage],
+  ["/docs/cell-types", "Cell types", CellTypesDocsPage],
+  ["/docs/custom-cells", "Custom cells", CustomCellsDocsPage],
+  ["/docs/editing", "Editing", EditingDocsPage],
+  ["/docs/selection-clipboard", "Copy, paste and selection", SelectionClipboardDocsPage],
+  ["/docs/fill-undo", "Fill and undo", FillUndoDocsPage],
+  ["/docs/rows", "Add and delete rows", RowsDocsPage],
+  ["/docs/sorting-filtering", "Sort and filter", SortingFilteringDocsPage],
+  ["/docs/find", "Find and replace", FindDocsPage],
+  ["/docs/row-selection", "Select rows", RowSelectionDocsPage],
+  ["/docs/totals", "Totals", TotalsDocsPage],
+  ["/docs/validation", "Validation", ValidationDocsPage],
+  ["/docs/forms", "Forms and errors", FormsDocsPage],
+  ["/docs/saving", "Saving and drafts", SavingDocsPage],
+  ["/docs/server-data", "Server data", ServerDataDocsPage],
+  ["/docs/pagination", "Pages", PaginationDocsPage],
+  ["/docs/csv", "CSV", CsvDocsPage],
+  ["/docs/sizing", "Size and scrolling", SizingDocsPage],
+  ["/docs/theming", "Theming", ThemingDocsPage],
+  ["/docs/translation", "Translation", TranslationDocsPage],
+  ["/docs/accessibility", "Accessibility", AccessibilityDocsPage],
   ["/docs/api", "API reference", ApiReferencePage],
+  ["/docs/controlled-state", "Controlled state", ControlledStateDocsPage],
+  ["/docs/performance", "Performance", PerformanceDocsPage],
+  ["/docs/compare", "Compare with other grids", CompareDocsPage],
 ];
 
 const knownRoutes = new Set([
@@ -145,7 +143,7 @@ describe("documentation site", () => {
   it("finds pages and sections by name, keyword and several words", () => {
     expect(searchDocs("  ")).toEqual([]);
     expect(searchDocs("nothing like this")).toEqual([]);
-    expect(searchDocs("UNDO")[0]).toEqual({ href: "/docs/fill-undo", title: "Fill & undo" });
+    expect(searchDocs("UNDO")[0]).toEqual({ href: "/docs/fill-undo", title: "Fill and undo" });
     expect(searchDocs("columnPinning").map(({ href }) => href)).toContain("/docs/columns#pinning");
     // One word from the page, one from the section.
     expect(searchDocs("columns order").map(({ href }) => href)).toContain("/docs/columns#order");
@@ -202,24 +200,24 @@ describe("documentation site", () => {
     render(createElement(DocsToc));
     const outline = screen.getByRole("navigation", { name: "On this page" });
     expect(Array.from(outline.querySelectorAll("a"), (link) => link.getAttribute("href"))).toEqual([
-      "#try-it",
+      "#how-to-use-it",
       "#column-editors",
-      "#lock-some-rows",
-      "#compare-two-cells",
-      "#validation-order",
       "#commit-and-cancel",
+      "#lock-some-rows",
+      "#options",
+      "#good-to-know",
     ]);
-    expect(outline.querySelector("[aria-current='location']")?.textContent).toBe("Try it");
+    expect(outline.querySelector("[aria-current='location']")?.textContent).toBe("How to use it");
     cleanup();
 
     const pagerLinks = () =>
       Array.from(render(createElement(DocsPager)).container.querySelectorAll("a"), (link) =>
         link.getAttribute("href"),
       );
-    expect(pagerLinks()).toEqual(["/docs/cell-types", "/docs/validation"]);
+    expect(pagerLinks()).toEqual(["/docs/custom-cells", "/docs/selection-clipboard"]);
     cleanup();
-    route.pathname = "/docs/api";
-    expect(pagerLinks()).toEqual(["/docs/keyboard"]);
+    route.pathname = "/docs/compare";
+    expect(pagerLinks()).toEqual(["/docs/performance"]);
   });
 
   it("copies a code sample and reports a refused clipboard", async () => {
@@ -291,7 +289,7 @@ describe("documentation site", () => {
     expect(docsNav.container.textContent).toContain("Controlled state");
     const menu = docsNav.container.querySelector("details");
     expect(menu?.open).toBe(false);
-    expect(menu?.querySelector("summary")?.textContent).toContain("Editing & validation");
+    expect(menu?.querySelector("summary")?.textContent).toContain("Editing");
     cleanup();
 
     const footer = render(createElement(SiteFooter));
@@ -308,14 +306,22 @@ describe("documentation site", () => {
 
   it("opens the group of the current page and counts the pages of a closed one", () => {
     const { container } = render(createElement(DocsNav, { version: "1.2.3" }));
-    expect(isOpen("Cells")).toBe(true);
-    expect(listOf("Cells").hasAttribute("inert")).toBe(false);
-    expect(isOpen("Forms")).toBe(false);
-    expect(listOf("Forms").hasAttribute("inert")).toBe(true);
-    const forms = docsGroups.find((group) => group.title === "Forms")!;
-    expect(groupButton("Forms").textContent).toContain(`${forms.pages.length} pages`);
-    // A group of one page is a plain link.
-    expect(screen.queryByRole("button", { name: /^Start/ })).toBeNull();
+    expect(isOpen("Edit")).toBe(true);
+    expect(listOf("Edit").hasAttribute("inert")).toBe(false);
+    expect(isOpen("Find")).toBe(false);
+    expect(listOf("Find").hasAttribute("inert")).toBe(true);
+    const find = docsGroups.find((group) => group.title === "Find")!;
+    expect(groupButton("Find").textContent).toContain(`${find.pages.length} pages`);
+    expect(docsGroups.map((group) => group.title)).toEqual([
+      "Start",
+      "Columns and cells",
+      "Edit",
+      "Find",
+      "Validate and save",
+      "Data",
+      "Look",
+      "Reference",
+    ]);
     const card = container.querySelector("a[href='/changelog']")!;
     expect(card.textContent).toContain("Gridly 1.2.3");
   });
@@ -323,23 +329,23 @@ describe("documentation site", () => {
   it("remembers the groups the reader opens, and opens the current one on each arrival", () => {
     const nav = () => createElement(DocsNav, { version: "1.2.3" });
     const view = render(nav());
-    fireEvent.click(groupButton("Forms"));
-    fireEvent.click(groupButton("Cells"));
-    expect(isOpen("Forms")).toBe(true);
-    expect(isOpen("Cells")).toBe(false);
+    fireEvent.click(groupButton("Find"));
+    fireEvent.click(groupButton("Edit"));
+    expect(isOpen("Find")).toBe(true);
+    expect(isOpen("Edit")).toBe(false);
 
     route.pathname = "/docs/api";
     view.rerender(nav());
     expect(isOpen("Reference")).toBe(true);
     route.pathname = "/docs/editing";
     view.rerender(nav());
-    expect(isOpen("Cells")).toBe(true);
+    expect(isOpen("Edit")).toBe(true);
     cleanup();
 
     route.pathname = "/docs/api";
     render(nav());
-    expect(isOpen("Forms")).toBe(true);
-    expect(isOpen("Columns and rows")).toBe(false);
+    expect(isOpen("Find")).toBe(true);
+    expect(isOpen("Data")).toBe(false);
   });
 
   it("expands and collapses every group, also without storage", () => {
@@ -351,8 +357,8 @@ describe("documentation site", () => {
     const toggleAll = (name: string) =>
       fireEvent.click(screen.getAllByRole("button", { name }).at(-1)!);
     toggleAll("Expand all");
-    expect(["Cells", "Forms", "Your app", "Reference"].every(isOpen)).toBe(true);
+    expect(["Edit", "Find", "Data", "Reference"].every(isOpen)).toBe(true);
     toggleAll("Collapse all");
-    expect(["Cells", "Forms", "Your app", "Reference"].some(isOpen)).toBe(false);
+    expect(["Edit", "Find", "Data", "Reference"].some(isOpen)).toBe(false);
   });
 });

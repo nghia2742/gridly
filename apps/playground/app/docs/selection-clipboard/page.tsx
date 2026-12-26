@@ -1,18 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CodeBlock } from "@/components/docs/code-block";
-import { Details } from "@/components/docs/details";
-import { DemoCaption, DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
-import { Keys } from "@/components/keys";
+import { DemoTabs } from "@/components/docs/demo-tabs";
+import { DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
+import { GoodToKnow, HowToUse, Options, TopDemo } from "@/components/docs/frame";
 import { GridSketch, type GridSketchProps, type SketchCell } from "@/components/docs/grid-sketch";
 import { BeforeAfter, PictureList } from "@/components/docs/picture-list";
 import { SelectionTour } from "@/components/docs/selection-tour";
-import { DemoTabs } from "@/components/docs/demo-tabs";
 import { selectionDemoCode } from "@/components/demos/demo-code";
+import { Keys } from "@/components/keys";
 
 export const metadata: Metadata = {
-  title: "Selection and clipboard",
-  description: "Select cells in Gridly, and copy, cut and paste to and from a spreadsheet.",
+  title: "Copy, paste and selection",
+  description:
+    "Select cells in Gridly, and copy, cut and paste to and from a spreadsheet.",
 };
 
 const stateCode = `import { useState } from "react";
@@ -46,6 +47,7 @@ export function MembersGrid({ rows }: { rows: Member[] }) {
 }`;
 
 const nameTeam: GridSketchProps["columns"] = [{ label: "Name" }, { label: "Team" }];
+
 const nameTeamScore: GridSketchProps["columns"] = [
   { label: "Name", width: 60 },
   { label: "Team", width: 60 },
@@ -53,7 +55,9 @@ const nameTeamScore: GridSketchProps["columns"] = [
 ];
 
 const selected = (text: string): SketchCell => ({ text, mark: "selected" });
+
 const active = (text: string): SketchCell => ({ text, mark: ["active", "selected"] });
+
 const changed = (text: string): SketchCell => ({ text, mark: "changed" });
 
 /** A drawing with a word under it. */
@@ -329,100 +333,130 @@ const pastePictures = [
 export default function SelectionClipboardDocsPage() {
   return (
     <DocsPage
-      title="Selection and clipboard"
-      lead="Select, then copy, cut and paste. Spreadsheets included."
+      title="Copy, paste and selection"
+      lead="Select cells, then copy, cut and paste, to and from a spreadsheet."
     >
-      <DocsSection title="Try it">
-        <DemoCaption>
-          Then cut a Score: the empty cell is marked as an error, because it needs a number.
-        </DemoCaption>
-        <DemoTabs
-          label="Selection and clipboard"
-          title="members.tsx"
-          code={selectionDemoCode}
-        >
+      <TopDemo hint="Drag a range and copy it. Cut a Score: the empty cell is an error, because it needs a number.">
+        <DemoTabs label="Selection and clipboard" title="members.tsx" code={selectionDemoCode}>
           <SelectionTour />
         </DemoTabs>
-      </DocsSection>
+      </TopDemo>
+
+      <HowToUse
+        steps={[
+          { text: "Selecting and copying need no code." },
+          {
+            text: (
+              <>
+                Make columns <code>editable</code> to allow cut and paste.
+              </>
+            ),
+          },
+        ]}
+      />
 
       <DocsSection title="Active cell and selection">
-        <PictureList columns={2} items={selectionPictures} />
         <p>
-          Clicks and arrows move both; extending a range keeps the active cell.{" "}
-          <Keys>Ctrl/Cmd + A</Keys> selects every cell, <Keys>Escape</Keys> clears the selection.
-          For whole rows with a checkbox, see{" "}
-          <Link href="/docs/row-selection">Row selection &amp; totals</Link>.
+          The ring is the active cell. The tint is what copy, cut, paste and fill use.{" "}
+          <Keys>Ctrl/Cmd + A</Keys> selects all, <Keys>Escape</Keys> clears it.
         </p>
-        <Details summary="Ranges after sorting and filtering">
-          Ranges are stored by row and column ID, so they survive sorting and moved columns. A
-          filtered-out corner returns with its row. All keys:{" "}
-          <Link href="/docs/keyboard">Keyboard shortcuts</Link>.
-        </Details>
+        <PictureList columns={2} items={selectionPictures} />
       </DocsSection>
 
       <DocsSection title="Copy, cut and paste">
+        <p>Text goes in and out as spreadsheets write it.</p>
         <PictureList items={pastePictures} />
-        <p>
-          Copy and cut need HTTPS or localhost; elsewhere they may fail. Paste works on plain HTTP
-          too.
-        </p>
-        <Details summary="Exact clipboard rules">
-          <DocsTable
-            head={["Action", "What happens"]}
-            rows={[
-              ["Format", "Tab-separated text (TSV), as spreadsheets use."],
-              ["Copy", "Takes the selected cells, read-only ones too."],
-              [
-                "Cut",
-                "Empties the cells and unticks checkboxes. A column that rejects empty marks an error.",
-              ],
-              [
-                "Paste",
-                <>
-                  Starts at the selection&apos;s top-left cell. If the selection is an exact
-                  multiple of the block, the block repeats. Data past the last column is left out.
-                  Past the last row it is left out too, or{" "}
-                  <Link href="/docs/rows#paste-past-the-last-row">adds rows</Link>.
-                </>,
-              ],
-              [
-                "Paste checks",
-                <>
-                  Text is read by the <Link href="/docs/cell-types">type</Link> of each column. An
-                  invalid value is pasted anyway, marked with its reason.
-                </>,
-              ],
-              [
-                "Delete, Backspace",
-                "Empty the selected cells, like a cut without the copy.",
-              ],
-              [
-                "Locked cells",
-                "Never changed. If no target cell can change, the grid says so.",
-              ],
-              ["Undo", "A cut or a paste is one change to the draft and one undo step."],
-              ["Errors", "Shown in the grid for three seconds and announced to screen readers."],
-              [
-                "Permission",
-                "Paste needs none. Without HTTPS or localhost, copy and cut try an older browser command, which may fail.",
-              ],
-            ]}
-          />
-        </Details>
       </DocsSection>
 
       <DocsSection title="Read the state in your app">
         <p>
           Pass <code>activeCell</code> and <code>cellSelection</code> to own them, or only the
-          callbacks to listen. A new <code>activeCell</code> scrolls into view, without taking
-          focus.
+          callbacks to listen.
         </p>
         <CodeBlock title="members-grid.tsx" code={stateCode} />
-        <p>
-          More: <Link href="/docs/controlled-state">Controlled state</Link> and{" "}
-          <Link href="/docs/fill-undo">Fill &amp; undo</Link>.
-        </p>
       </DocsSection>
+
+      <Options
+        rows={[
+          [
+            <code key="n">activeCell, defaultActiveCell</code>,
+            "The active cell. A new value scrolls into view, without taking focus.",
+            "None",
+          ],
+          [<code key="n">cellSelection, defaultCellSelection</code>, "The selected ranges.", "[]"],
+          [
+            <code key="n">onActiveCellChange, onCellSelectionChange</code>,
+            <>
+              Get the next value. <Link href="/docs/controlled-state">Controlled state</Link>
+            </>,
+            "None",
+          ],
+        ]}
+      />
+
+      <GoodToKnow
+        items={[
+          {
+            question: "Do copy and cut work on plain HTTP?",
+            answer:
+              "They need HTTPS or localhost; elsewhere they try an older browser command, which may fail. Paste works on any page and needs no permission.",
+          },
+          {
+            question: "What are the exact clipboard rules?",
+            answer: (
+              <DocsTable
+                head={["Action", "What happens"]}
+                rows={[
+                  ["Format", "Tab-separated text (TSV)."],
+                  ["Copy", "Takes the selected cells, read-only ones too."],
+                  [
+                    "Cut",
+                    "Empties the cells and unticks checkboxes. A column that rejects empty marks an error.",
+                  ],
+                  [
+                    "Paste",
+                    <>
+                      Starts at the selection&apos;s top-left cell. If the selection is an exact
+                      multiple of the block, the block repeats. Data past the last column is left
+                      out. Past the last row it is left out too, or{" "}
+                      <Link href="/docs/rows#paste-past-the-last-row">adds rows</Link>.
+                    </>,
+                  ],
+                  [
+                    "Paste checks",
+                    <>
+                      Text is read by the <Link href="/docs/cell-types">type</Link> of each column.
+                      An invalid value is pasted anyway, with its reason.
+                    </>,
+                  ],
+                  ["Delete, Backspace", "Empty the selected cells."],
+                  ["Locked cells", "Never changed. If no target can change, the grid says so."],
+                  ["Undo", "A cut or a paste is one undo step."],
+                  ["Messages", "Shown for three seconds and read by screen readers."],
+                ]}
+              />
+            ),
+          },
+          {
+            question: "What happens to a range after sorting or filtering?",
+            answer: (
+              <>
+                Ranges are stored by row and column ID, so they survive sorting and moved columns. A
+                filtered-out corner returns with its row. All keys:{" "}
+                <Link href="/docs/keyboard">Keyboard shortcuts</Link>.
+              </>
+            ),
+          },
+          {
+            question: "How do I select whole rows?",
+            answer: (
+              <>
+                Use checkboxes: <Link href="/docs/row-selection">Select rows</Link>.
+              </>
+            ),
+          },
+        ]}
+      />
     </DocsPage>
   );
 }
