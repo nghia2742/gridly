@@ -912,6 +912,14 @@ export function GridCore<TData>(props: {
   };
 
   const revealCell = (cell: HTMLTableCellElement) => {
+    scrollToCell(cell);
+    // Rows that mount on the way can be higher than estimated and push the cell out again.
+    rowScroller.follow(() => {
+      if (cell.isConnected) scrollToCell(cell);
+    });
+  };
+
+  const scrollToCell = (cell: HTMLTableCellElement) => {
     const container = scrollRef.current;
     if (container === null) return;
     if (revealFarRow(cell)) {
@@ -1859,12 +1867,20 @@ export function GridCore<TData>(props: {
     if (rowWindow !== null && rowId === undefined) reportError(labels.server.changedElsewhere);
     setDismissedCell(null);
     finishClipboardEdit(origin);
-    if (sameCell(origin, visibleActiveCell)) {
-      const cell = origin === null ? null : cellElement(origin);
-      if (cell !== null) revealCell(cell);
-    }
+    // The row may move with its old value: scroll once it stands where it now belongs.
+    if (sameCell(origin, visibleActiveCell)) revealRendered.current = origin;
     return { status: "applied" };
   };
+
+  /** A cell to scroll to after the next render. */
+  const revealRendered = useRef<CellAddress | null>(null);
+  useLayoutEffect(() => {
+    const address = revealRendered.current;
+    if (address === null) return;
+    revealRendered.current = null;
+    const cell = cellElement(address);
+    if (cell !== null) revealCell(cell);
+  });
 
   /** Set only when the form asked for rows to be added by a paste. */
   const pasteNewRows = () => {
@@ -2294,6 +2310,15 @@ export function GridCore<TData>(props: {
       event.preventDefault();
       field.blur();
     }
+  };
+
+  /**
+   * Brings a scrolled-away editor back before its key has an effect. Left to the browser, the
+   * input ends up under the header, or, above the height cap, the grid goes to other rows.
+   */
+  const revealEditor = (event: React.KeyboardEvent<HTMLTableCellElement>) => {
+    if (/^(Shift|Control|Alt|Meta)$/.test(event.key)) return;
+    revealCell(event.currentTarget);
   };
 
   const openEditor = (
@@ -3184,7 +3209,7 @@ export function GridCore<TData>(props: {
       };
       if (column?.renderEditor) {
         return (
-          <td {...editingProps} data-gridly-editor="">
+          <td {...editingProps} data-gridly-editor="" onKeyDownCapture={revealEditor}>
             <MessageInset.Provider value={messageInset}>
               <div
                 className="gridly-editor-form"
@@ -3211,7 +3236,10 @@ export function GridCore<TData>(props: {
       return (
         <td
           {...editingProps}
-          onKeyDownCapture={moveFromEditor}
+          onKeyDownCapture={(event) => {
+            revealEditor(event);
+            moveFromEditor(event);
+          }}
           // A Tab that stayed in the field, between parts of a date.
           onKeyUpCapture={(event) => {
             if (event.key === "Tab") pendingMove.current = null;

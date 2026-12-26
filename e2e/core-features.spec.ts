@@ -203,7 +203,6 @@ test("a second error in a row is marked in its cell too", async ({ page }) => {
 test("typing in an editor that was scrolled away shows its row, in 1,000,000 rows", async ({
   page,
 }) => {
-  test.fail(true, "BUG-020 in docs/qa/findings.md");
   test.setTimeout(180_000);
   await page.goto("/playground?rows=1000000&inspector=0");
   await expect(page.getByRole("grid")).toHaveAttribute("aria-rowcount", "1000001", {
