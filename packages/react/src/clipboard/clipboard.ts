@@ -20,6 +20,8 @@ export interface ClipboardTable<TData = unknown> {
   getSelectedCellRangesData: () => unknown[][][];
   /** Where the ranges above are, counting shown columns from the left. */
   getCellSelectionBounds: () => { minColumnIndex: number }[];
+  /** The rows with a selected cell. */
+  getCellSelectionRowIds: () => readonly string[];
   getHeaderGroups: () => { headers: { column: { id: string } }[] }[];
   getRowModel: () => {
     rows: Array<{
@@ -28,6 +30,7 @@ export interface ClipboardTable<TData = unknown> {
         column: { id: string };
         row: { id: string; original: TData };
       }>;
+      id: string;
     }>;
   };
 }
@@ -46,9 +49,11 @@ export function blockOfCells<TData>(
     getSelectedCellCount: () => rows.length * columnIds.length,
     getSelectedCellRangesData: () => [rows.map((row) => columnIds.map((id) => row.getValue(id)))],
     getCellSelectionBounds: () => [{ minColumnIndex: firstColumn }],
+    getCellSelectionRowIds: () => rows.map(({ id }) => id),
     getHeaderGroups: () => table.getHeaderGroups(),
     getRowModel: () => ({
       rows: rows.map((row) => ({
+        id: row.id,
         getAllCells: () =>
           columnIds.map((id) => ({ getIsSelected: () => true, column: { id }, row })),
       })),
@@ -157,25 +162,47 @@ export async function cutSelection<TData>(
   return write(edits) ? { ok: true } : { ok: false, error: labels.grid.cutConflict };
 }
 
+/**
+ * The selected cells that can change. Only the selected rows are looked into: asking every cell
+ * of a large table whether it is selected takes long enough to be noticed.
+ */
+function* editableSelection<TData>(
+  table: ClipboardTable<TData>,
+  columns: readonly GridColumnMeta[],
+) {
+  const selectedRows = new Set(table.getCellSelectionRowIds());
+  if (selectedRows.size === 0) return;
+  const byId = new Map(columns.map((column) => [column.id, column]));
+  for (const row of table.getRowModel().rows) {
+    if (!selectedRows.has(row.id)) continue;
+    for (const cell of row.getAllCells()) {
+      const column = byId.get(cell.column.id);
+      if (column === undefined || !isCellEditable(column, cell.row.original)) continue;
+      if (cell.getIsSelected()) yield { row: cell.row, column };
+    }
+  }
+}
+
+/** Whether cut and the Delete key have a cell to empty. Stops at the first one. */
+export function canClear<TData>(
+  table: ClipboardTable<TData>,
+  columns: readonly GridColumnMeta[],
+): boolean {
+  return editableSelection(table, columns).next().done !== true;
+}
+
 /** The edits that empty the selected editable cells, for cut and the Delete key. */
 export function clearEdits<TData>(
   table: ClipboardTable<TData>,
   columns: readonly GridColumnMeta[],
 ): BatchCellEdit[] {
   const edits: BatchCellEdit[] = [];
-  for (const row of table.getRowModel().rows) {
-    for (const cell of row.getAllCells()) {
-      if (!cell.getIsSelected()) continue;
-      const column = columns.find((entry) => entry.id === cell.column.id);
-      if (column === undefined || !isCellEditable(column, cell.row.original)) continue;
-      const { empty, equals = Object.is } = cellTypeOf(column);
-      const current = (cell.row.original as Record<string, unknown>)[
-        column.accessorKey ?? column.id
-      ];
-      // A cell that is empty in another way, such as `null` for `[]`, stays as it is.
-      const value = equals(current, empty()) ? current : empty();
-      edits.push({ rowId: cell.row.id, columnId: column.id, value });
-    }
+  for (const { row, column } of editableSelection(table, columns)) {
+    const { empty, equals = Object.is } = cellTypeOf(column);
+    const current = (row.original as Record<string, unknown>)[column.accessorKey ?? column.id];
+    // A cell that is empty in another way, such as `null` for `[]`, stays as it is.
+    const value = equals(current, empty()) ? current : empty();
+    edits.push({ rowId: row.id, columnId: column.id, value });
   }
   return edits;
 }

@@ -112,7 +112,7 @@ test("wide grid benchmark", async ({ page, browser }) => {
         await page.evaluate(() => {
           (document.querySelector(".gridly-grid") as HTMLElement).scrollLeft = 0;
         });
-        await page.locator('tbody tr[data-index="0"] td').first().click();
+        await page.locator('tbody tr[data-index="0"] td.gridly-cell').first().click();
         moves.push(
           await timed(
             page,

@@ -19,9 +19,9 @@ export async function openPlayground(page: Page): Promise<void> {
   await expect(page.locator("tbody tr[data-index]").first()).toBeVisible();
 }
 
-/** A data cell by displayed row and column position. */
+/** A data cell by displayed row and column position, not counting a row's checkbox. */
 export const cell = (page: Page, row: number, column: number): Locator =>
-  page.locator(`tbody tr[data-index="${row}"] td`).nth(column);
+  page.locator(`tbody tr[data-index="${row}"] td.gridly-cell`).nth(column);
 
 export const activeCell = (page: Page): Locator => page.locator("td.gridly-cell-active");
 

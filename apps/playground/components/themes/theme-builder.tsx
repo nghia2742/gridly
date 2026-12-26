@@ -4,7 +4,6 @@ import Link from "next/link";
 import { type CSSProperties, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { LiveCodeBlock } from "@/components/docs/live-code-block";
 import { LineIcon } from "@/components/line-icon";
-import { Choice } from "@/components/playground/settings-panel";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -34,6 +33,7 @@ import {
   type Mode,
   type ThemeConfig,
 } from "./theme";
+import { Choice } from "./choice";
 import { luminance } from "./color";
 import { ThemePreview } from "./theme-preview";
 import { PresetRow, TileChoice } from "./theme-tiles";

@@ -52,7 +52,7 @@ export const defaultSettings: PlaygroundSettings = {
   hideable: true,
   rowActions: true,
   find: true,
-  selectRows: false,
+  selectRows: true,
   totals: false,
   pages: false,
   rowHeight: 35,
@@ -90,22 +90,24 @@ export type BooleanSetting = {
 }[keyof PlaygroundSettings];
 
 export const columnFeatures: Array<[BooleanSetting, string]> = [
-  ["editable", "Edit, paste and fill"],
+  ["editable", "Edit and paste"],
   ["sortable", "Sort"],
   ["filterable", "Filter"],
   ["pinnable", "Pin"],
   ["resizable", "Resize"],
-  ["reorderable", "Move columns"],
-  ["hideable", "Hide columns"],
+  ["reorderable", "Move"],
+  ["hideable", "Hide"],
 ];
 
 /** The switches of the whole grid, above those of the columns. */
 export const gridFeatures: Array<[BooleanSetting, string, string]> = [
-  ["rowActions", "Add rows", "Also right-click a cell"],
-  ["find", "Find and replace", "Ctrl/Cmd+F in the table"],
-  ["selectRows", "Select rows", "A checkbox before each row"],
-  ["totals", "Totals", "Average score and salary"],
-  ["pages", "Pages", "50 rows at a time"],
+  ["rowActions", "Add rows", "or right-click a cell"],
+  ["find", "Find", "Ctrl/Cmd+F"],
+  ["selectRows", "Select rows", "tick to delete"],
+  ["totals", "Totals", "score and salary"],
+  ["pages", "Pages", "50 rows each"],
+  ["csv", "CSV", "import and export"],
+  ["inspector", "State", "shown under the table"],
 ];
 
 const choices: Partial<Record<keyof PlaygroundSettings, readonly (number | string)[]>> = {
