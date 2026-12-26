@@ -29,6 +29,7 @@ import {
   addExtraValues,
   columnsFor,
   createPeople,
+  createPeopleInChunks,
   createPerson,
   csvColumnCount,
   parsePeople,
@@ -56,6 +57,9 @@ type Notice = { ok: boolean; title: string; details: string[] };
 
 /** Import problems listed at once; a broken file can have one per row. */
 const MAX_LISTED_ERRORS = 5;
+
+/** Tables from this size are made in pieces, so that the page stays responsive. */
+const LARGE_TABLE = 100_000;
 
 /** Salaries above this are refused by the pretend server. */
 const SALARY_LIMIT = 500_000;
@@ -254,6 +258,10 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
   const formRef = useRef<GridForm<Person>>(null);
   /** The original rows are still the sample ones: nothing was imported or saved. */
   const isSample = useRef(true);
+  /** Rows of a large table that is being made. */
+  const [making, setMaking] = useState<number | null>(null);
+  /** The table asked for last; one that takes longer is dropped. */
+  const wanted = useRef(0);
 
   const resetView = () => {
     setSorting([]);
@@ -264,6 +272,8 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
   };
 
   const loadRows = (next: Person[], columnCount = settings.columns) => {
+    wanted.current += 1;
+    setMaking(null);
     setRows(addExtraValues(next, columnCount));
     setDataset((current) => current + 1);
     resetView();
@@ -274,7 +284,7 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
     const initial = readSettings(window.location.search);
     setSettings(initial);
     if (initial.rows !== defaultSettings.rows) {
-      loadRows(createPeople(initial.rows), initial.columns);
+      loadSample(initial.rows, initial.columns);
     } else {
       addExtraValues(rows, initial.columns);
     }
@@ -315,8 +325,19 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
   };
 
   const loadSample = (count: number, columnCount = settings.columns) => {
-    loadRows(createPeople(count), columnCount);
-    isSample.current = true;
+    const show = (next: Person[]) => {
+      loadRows(next, columnCount);
+      isSample.current = true;
+    };
+    if (count < LARGE_TABLE) {
+      show(createPeople(count));
+      return;
+    }
+    const run = (wanted.current += 1);
+    setMaking(count);
+    void createPeopleInChunks(count, () => wanted.current === run).then((next) => {
+      if (next !== null) show(next);
+    });
   };
 
   const createRow =
@@ -453,6 +474,7 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
     columnSizing,
     onColumnSizingChange: setColumnSizing,
     find: settings.find,
+    ...(making === null ? {} : { loading: true }),
     selectableRows: settings.selectRows,
     rowSelection,
     onRowSelectionChange: setRowSelection,
@@ -484,6 +506,11 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
               </ul>
             ) : null}
           </div>
+        ) : null}
+        {making !== null ? (
+          <p role="status" className="rounded-lg bg-secondary p-4 text-sm">
+            Making {making.toLocaleString("en-US")} rows…
+          </p>
         ) : null}
 
         <div data-ui className="site-ui-fragment min-w-0 bg-background p-2" {...play.gridEvents}>

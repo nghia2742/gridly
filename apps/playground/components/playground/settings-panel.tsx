@@ -152,6 +152,13 @@ function Choice<Value extends number | string>({
 }
 
 const count = (value: number) => value.toLocaleString("en-US");
+/** Fits five choices side by side. */
+const shortCount = (value: number) =>
+  value >= 1_000_000
+    ? `${value / 1_000_000}M`
+    : value >= 100_000
+      ? `${value / 1000}k`
+      : count(value);
 
 /** Lines as close together as the rows will be. */
 function RowLines({ gap }: { gap: number }) {
@@ -215,7 +222,8 @@ export function SettingsPanel({
           label="Rows"
           value={settings.rows}
           options={rowCounts}
-          format={count}
+          format={shortCount}
+          describe={count}
           onChange={(rows) => onChange({ rows })}
         />
         <Choice
