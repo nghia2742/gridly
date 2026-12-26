@@ -7,7 +7,7 @@ test.use({ permissions: ["clipboard-read", "clipboard-write"] });
 const ROWS = 1000;
 const COLUMNS = 5;
 
-test(`pasting ${ROWS * COLUMNS} cells into 10,000 rows`, async ({ page }, testInfo) => {
+test("pasting 5,000 cells into 10,000 rows", async ({ page }, testInfo) => {
   await openPlayground(page);
   const block = Array.from({ length: ROWS }, (_, row) =>
     Array.from({ length: COLUMNS }, (_, column) => `r${row}c${column}`).join("\t"),

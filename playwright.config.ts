@@ -17,6 +17,7 @@ const clipboardSpecs = [
   "**/perf/**",
   "**/demo/**",
   "**/clipboard.spec.ts",
+  "**/core-features.spec.ts",
   "**/choice-editors.spec.ts",
   "**/form.spec.ts",
   "**/bulk-edit.spec.ts",
@@ -29,7 +30,13 @@ const clipboardSpecs = [
 
 // Touch and IME journeys drive Chromium through the DevTools protocol, which
 // the other engines do not offer. Phone emulation (`isMobile`) is not in Firefox.
-const chromiumOnlySpecs = ["**/touch.spec.ts", "**/ime.spec.ts", "**/phone.spec.ts"];
+// The link check reads HTML and opens no page, so one project is enough.
+const chromiumOnlySpecs = [
+  "**/touch.spec.ts",
+  "**/ime.spec.ts",
+  "**/phone.spec.ts",
+  "**/site-links.spec.ts",
+];
 
 /**
  * Real-browser journeys against the playground, built and served like a
