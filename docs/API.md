@@ -323,6 +323,18 @@ Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exp
 | `gridly-column-menu-columns` | Scrollable list of columns in the column menu |
 | `gridly-column-menu-check` | One column's row in that list: a checkbox drawn as an eye |
 | `gridly-row-menu` | The menu with the actions for rows, opened by a right-click on a cell |
+| `gridly-column-filter` | The filter of a column in its menu |
+| `gridly-column-filter-condition` | The condition of the filter, with its clear button |
+| `gridly-column-filter-values` | The filter's value, or the two ends of "between" |
+| `gridly-column-filter-choices` | The checklist of values of a filter |
+| `gridly-sort-place` | Place of a header's column in a sort of several columns |
+| `gridly-find-bar` | Find and replace bar at the top of the grid |
+| `gridly-find-row` | One row of the find bar |
+| `gridly-find-field` | A text field of the find bar |
+| `gridly-find-status` | Match count or result in the find bar |
+| `gridly-find-tools` | The buttons at the end of a find bar row |
+| `gridly-find-button` | A button of the find bar |
+| `gridly-cell-match` | Cell that matches the search |
 | `gridly-resize-handle` | Drag handle on the edge of a header cell; `data-edge` is `left` or `right`, `data-resizing` is set during a drag |
 | `gridly-header-icon` | Icon before the header text (`icon` on the column) |
 | `gridly-pin-shadow` | Shadow strip where columns scroll under a pinned one; `data-edge` is `left` or `right` |
@@ -389,6 +401,7 @@ Defaults live in `@niano/gridly-themes/styles.css` and can be overridden on `:ro
 | Colors | `--gridly-color-error` | `#b71824` |
 | Colors | `--gridly-color-pin-shadow` | `rgb(31 42 56 / 18%)` |
 | Colors | `--gridly-color-changed-marker` | `#c8800d` |
+| Colors | `--gridly-color-match-bg` | a yellow tint of `--gridly-color-bg` |
 | Colors | `--gridly-color-invalid-bg` | `color-mix(in oklab, var(--gridly-color-error) 8%, var(--gridly-color-bg))` |
 | Spacing | `--gridly-spacing-cell-x` | `0.625rem` |
 | Spacing | `--gridly-spacing-cell-y` | `0.375rem` |

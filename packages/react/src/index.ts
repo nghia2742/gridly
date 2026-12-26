@@ -22,6 +22,12 @@ export type {
   GridSort,
   GridSortingState,
 } from "./components/types.js";
+export type {
+  GridFilterChoiceValue,
+  GridFilterCondition,
+  GridFilterKind,
+  GridFilterOperator,
+} from "./filter/types.js";
 export { defaultLabels } from "./labels.js";
 export type { GridLabelOverrides, GridLabels } from "./labels.js";
 export type { CellAddress } from "@niano/gridly-core";

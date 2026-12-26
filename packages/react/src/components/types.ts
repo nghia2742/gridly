@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { GridFilterKind } from "../filter/types.js";
 import type { GridAsyncValidate } from "../form/asyncChecks.js";
 
 /**
@@ -27,7 +28,10 @@ export type GridSortingState = GridSort[];
 export interface GridColumnFilter {
   /** Stable column ID. */
   id: string;
-  /** Filter value passed to the column filter function. */
+  /**
+   * A string keeps the rows whose value contains it, ignoring case. A `GridFilterCondition`
+   * compares in another way: `{ operator: "greaterThan", value: 10 }`.
+   */
   value: unknown;
 }
 
@@ -127,6 +131,11 @@ export interface GridColumnMeta {
   editable?: boolean | ((row: never) => boolean);
   /** Column can be filtered from its header menu. Default false. */
   filterable?: boolean;
+  /**
+   * What the filter in the header menu offers. Default: by `editor` (a checklist of values for
+   * `select` and `checkbox`), else by the first value in the column.
+   */
+  filterKind?: GridFilterKind;
   /** Column can be sorted from its header. Default true. */
   sortable?: boolean;
   /** Column can be pinned from its header menu. Default true. */
