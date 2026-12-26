@@ -151,6 +151,11 @@ export default function SavingDocsPage() {
           it in <code>saved</code>. Added and deleted rows follow the same rule.
         </p>
         <p>
+          Use the row IDs you were sent in <code>errors</code>. If one names a row that was not
+          sent, <code>saved: &quot;others&quot;</code> counts no row as saved, and the console says
+          so.
+        </p>
+        <p>
           With <code>Grid</code>, do not pass a new <code>data</code> array after a partial save. It
           starts the form again, and the refused edits are gone.
         </p>

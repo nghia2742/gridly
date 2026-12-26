@@ -33,10 +33,21 @@ export function readVerdict(
 ): SubmitVerdict {
   const refused = new Set(errors.map((error) => error.rowId));
   const listed = Array.isArray(savedRows) ? new Set<string>(savedRows) : undefined;
+  // An error for a row nobody sent belongs to one that was, under another ID. "The others" would
+  // count that row as saved, so then none is.
+  const sentIds = new Set(sent);
+  const unknown = errors.find((error) => !sentIds.has(error.rowId))?.rowId;
+  const others = savedRows === "others" && unknown === undefined;
+  if (savedRows === "others" && !others) {
+    console.error(
+      `Gridly: onSubmit returned saved: "others" with an error for the row ${JSON.stringify(unknown)}, ` +
+        "which was not submitted. No row counts as saved. Return errors with the submitted row IDs.",
+    );
+  }
   const isSaved = (id: string) => {
     if (refused.has(id)) return false;
     if (listed !== undefined) return listed.has(id);
-    return savedRows === "others" || errors.length === 0;
+    return others || errors.length === 0;
   };
   return {
     cellErrors: errors.filter(isCellError).map(({ rowId, columnId, message }) => ({

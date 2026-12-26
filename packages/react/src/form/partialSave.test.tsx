@@ -230,6 +230,17 @@ describe("a partial save", () => {
     error.mockRestore();
   });
 
+  it("counts no row as saved when an error names a row that was not sent", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    show({ onSubmit: server({ errors: [inUse("server-id-of-p1")], saved: "others" }) });
+    await edit(0, 0, "Apricot");
+    await edit(1, 0, "Blueberry");
+    expect(await submit()).toMatchObject({ status: "rejected" });
+    expect(latest.form.changes).toHaveLength(2);
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('"server-id-of-p1"'));
+    error.mockRestore();
+  });
+
   it("keeps rows that `reset` made original while it ran", async () => {
     const fresh = [{ id: "p1", name: "From the server", qty: 5 }];
     show({
