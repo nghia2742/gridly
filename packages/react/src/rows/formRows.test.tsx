@@ -109,7 +109,7 @@ describe("adding and deleting rows", () => {
     const onSubmit = vi.fn<Send>();
     show({ onSubmit, columns: required });
     run(() => latest.form.addRows());
-    expect(latest.form.errors).toHaveLength(1);
+    expect(latest.form.addedRows).toHaveLength(1);
     run(() => latest.form.deleteRows(["n1"]));
     expect(latest.form).toMatchObject({ isDirty: false, errors: [], addedRows: [] });
     expect(latest.form.deletedRows).toEqual([]);
@@ -214,13 +214,20 @@ describe("adding and deleting rows", () => {
 });
 
 describe("validation of added rows", () => {
-  it("checks every cell with a rule, but no default rule on cells nobody filled in", () => {
+  it("shows no error in a new row until a submit, and none by default rules", async () => {
     const columns: GridColumnDef<Product>[] = [...required, { id: "note", editor: "number" }];
-    show({ columns });
+    show({ columns, onSubmit: vi.fn<Send>() });
     run(() => latest.form.addRows());
-    expect(latest.form.errors).toEqual([
-      { rowId: "n1", columnId: "name", message: "Required", source: "validation" },
-    ]);
+    expect(latest.form.errors).toEqual([]);
+    const missing = { rowId: "n1", columnId: "name", message: "Required", source: "validation" };
+    expect(await submit()).toEqual({ status: "blocked", errors: [missing] });
+    expect(latest.form.errors).toEqual([missing]);
+    // A row added after that submit starts without errors again.
+    run(() => latest.form.addRows());
+    expect(latest.form.errors).toEqual([missing]);
+    run(() => latest.form.reset());
+    run(() => latest.form.addRows());
+    expect(latest.form.errors).toEqual([]);
   });
 
   it("knows the kind of a cell from the created row, also in a copy", async () => {

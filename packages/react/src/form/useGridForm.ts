@@ -248,6 +248,8 @@ export interface GridForm<TData> {
   /**
    * Cells whose value fails validation, and cells `onSubmit` rejected while
    * they keep the rejected value. In data order, then column order.
+   * A cell of an added row that still has its value from `createRow` is only
+   * listed after a `submit`; it does block that submit.
    */
   errors: GridCellError[];
   /**
@@ -329,7 +331,11 @@ interface FormState<TData> {
    * which kind a cell is. Entries outlive their row, because a redo returns it.
    */
   created: ReadonlyMap<string, TData>;
+  /** Added rows a submit has looked at: from then on their untouched cells show errors too. */
+  submittedNew: ReadonlySet<string>;
 }
+
+const NO_ROWS: ReadonlySet<string> = new Set();
 
 interface StoredError {
   rowId: string;
@@ -370,8 +376,9 @@ export function useFormEngine<TData>({
     stored: [],
     rowErrors: [],
     created: new Map(),
+    submittedNew: NO_ROWS,
   }));
-  const { base, data, stored, created } = state;
+  const { base, data, stored, created, submittedNew } = state;
   // The state after every update so far, also those not rendered yet: two calls
   // of `addRows` in one event have to build on each other.
   const store = useRef(state);
@@ -442,7 +449,14 @@ export function useFormEngine<TData>({
   const waitingRows = useRef<TData[] | null>(null);
 
   const startFrom = useCallback(
-    (rows: TData[]) => update(() => ({ base: rows, data: rows, stored: [], rowErrors: [] })),
+    (rows: TData[]) =>
+      update(() => ({
+        base: rows,
+        data: rows,
+        stored: [],
+        rowErrors: [],
+        submittedNew: NO_ROWS,
+      })),
     [update],
   );
 
@@ -490,9 +504,23 @@ export function useFormEngine<TData>({
   useEffect(() => () => checks.abortAll(), [checks]);
 
   const errors = useMemo(
-    () => collectErrors(checked, syncErrors, checks, stored, lookup),
+    () => {
+      const all = collectErrors(checked, syncErrors, checks, stored, lookup);
+      const waiting = new Set(
+        checked
+          .filter((cell) => cell.untouched === true && !submittedNew.has(cell.rowId))
+          .map((cell) => cellKey(cell.rowId, cell.columnId)),
+      );
+      // Nobody had the chance to fill in a new row yet, so its empty cells are no mistakes.
+      return waiting.size === 0
+        ? all
+        : all.filter(
+            (error) =>
+              error.source === "server" || !waiting.has(cellKey(error.rowId, error.columnId)),
+          );
+    },
     // A settled check changes `checks` in place.
-    [checked, syncErrors, checks, stored, lookup, checkVersion],
+    [checked, syncErrors, checks, stored, lookup, submittedNew, checkVersion],
   );
 
   const rowErrors = useMemo(
@@ -738,7 +766,14 @@ export function useFormEngine<TData>({
         stored,
         current.lookup,
       );
-      if (blocking.length > 0) return { status: "blocked", errors: blocking };
+      if (blocking.length > 0) {
+        if (current.addedIds.length > 0) {
+          update((state) => ({
+            submittedNew: new Set([...state.submittedNew, ...current.addedIds]),
+          }));
+        }
+        return { status: "blocked", errors: blocking };
+      }
       const { changes: submitted, addedRows, addedIds, deletedRows, deletedIds } = current;
       const send = latest.current.onSubmit;
       const total = submitted.length + addedRows.length + deletedRows.length;
