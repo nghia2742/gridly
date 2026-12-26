@@ -69,6 +69,8 @@ describe("package manifests", () => {
           "package.json",
         ]);
         expect(paths.some((path) => /\.test\.|\/testing\//.test(path))).toBe(false);
+        // A map would point at sources that are not packed.
+        expect(paths.filter((path) => path.endsWith(".map"))).toEqual([]);
         expect(paths).toContain("dist/index.js");
         expect(paths).toContain("dist/index.d.ts");
       }
