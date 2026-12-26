@@ -5,6 +5,7 @@ import { createElement, type ComponentProps } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { Grid } from "../components/Grid.js";
 import type { GridCore } from "../components/GridCore.js";
+import type { GridColumnDef } from "../components/types.js";
 import {
   cellAt,
   latest,
@@ -163,5 +164,31 @@ describe("right-click menu: read-only grid", () => {
         .getAllByRole("menuitem")
         .map((entry) => entry.querySelector(".gridly-menu-label")?.textContent),
     ).toEqual(["Copy", "Copy with headers", "Filter by “Apple”"]);
+  });
+});
+
+describe("right-click menu: link cells", () => {
+  const links: GridColumnDef<Product>[] = [
+    { id: "name", header: "Name", editable: true, editor: "link" },
+    { id: "qty", header: "Qty", cell: () => createElement("a", { href: "#mine" }, "mine") },
+  ];
+  const data = [{ id: "p1", name: "example.com", qty: 1 }];
+  const anchor = (selector: string) => document.querySelector(selector) as HTMLElement;
+
+  it.each([".gridly-link", ".gridly-link-open"])("opens on %s, and opens the link", async (on) => {
+    showForm({ columns: links, initialData: data });
+    fireEvent.contextMenu(anchor(on));
+    // First of the second group.
+    expect(screen.getAllByRole("menuitem").map((entry) => entry.textContent)[3]).toBe("Open link");
+    const follow = vi.spyOn(anchor(".gridly-link-open"), "click").mockImplementation(() => {});
+    await choose("Open link");
+    expect(follow).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("leaves a link of your own to the browser", () => {
+    showForm({ columns: links, initialData: data });
+    expect(fireEvent.contextMenu(anchor('a[href="#mine"]'))).toBe(true);
+    expect(screen.queryByRole("menu")).toBeNull();
   });
 });

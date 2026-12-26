@@ -9,7 +9,9 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 - **A new toolbar replaces the bar above an editable grid.** It has undo, redo, add row, find, columns, discard and save in one frame with the grid and the pager. `toolbar={false}` leaves it out, `toolbar={[...]}` picks the buttons, and `renderActions` still replaces it. The classes `gridly-form-actions` and `gridly-form-summary` are gone.
 - **The default texts are "Save" and "Discard"**, not "Save changes" and "Discard changes". Discard only shows while there is something to discard, and Save is disabled without changes. Tests that look for the old texts need the new ones; `labels` can bring the old ones back.
 - **With a toolbar, `className` is on the frame** around toolbar, grid and pager, no longer on the scrolling element, which keeps `gridly-grid`. A string `height` sizes the whole frame.
-- **A right-click on a cell opens the grid's menu in every editable grid,** also without `createRow`, in place of the browser's. `rowMenu={false}` gives the browser's back. The menu uses `gridly-menu` classes now.
+- **A right-click on a cell opens the grid's menu in every editable grid,** also without `createRow`, in place of the browser's. `rowMenu={false}` gives the browser's back. The menu uses `gridly-menu` classes now. It also opens on the address of a `link` or `email` cell, with "Open link".
+- **Ctrl/Cmd+C, Ctrl/Cmd+X, Delete and Backspace act on the active cell while nothing is selected,** and the fill handle is on it. Before, they did nothing after an edit, a paste or an undo, and a copy left the old text in the clipboard.
+- **With pages, the bar under the grid counts the ticked rows** and can clear them, when no bar above the grid does.
 - **A number column filters by "Equals" first.** Its filter used to look for the typed digits anywhere, so `5` also found `15`. It now starts at "Equals", with greater, less and between beside it. Date and choice columns have their own conditions too. A filter you pass as a plain string still means "contains" everywhere.
 - **Filling two or more numbers counts on.** Select `1` and `2` and drag: the next cells are `3` and `4`, not `1` and `2` again. Dates count on as well. Hold Ctrl/Cmd when you let go to repeat the values instead. One number is still copied; with Ctrl/Cmd it counts up.
 - **Paste repeats over a larger selection.** Pasting one value into a selection fills all of it, and a block repeats when it fits the selection a whole number of times. Before, a paste wrote the copied cells once.
@@ -27,7 +29,7 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 
 ### Added
 
-- **A toolbar** that fits itself to the width of the grid, with your own buttons and controls, a CSV export button, and actions for ticked rows (`toolbar`, `GridToolbarItem`).
+- **A toolbar** that fits itself to the width of the grid, with your own buttons and controls, a CSV export button, and Duplicate, Copy and Delete for ticked rows (`toolbar`, `GridToolbarItem`).
 - **A fuller right-click menu:** cut, copy, paste, copy with headers, clear, filter by the clicked value, the row actions, and your own items (`rowMenu`).
 - **React 18.** Gridly works with React 18 and 19, and is tested with both.
 - **Add and delete rows.** Give the grid a `createRow` and call `addRows`, `insertRow`, `duplicateRow` or `deleteRows` on the form, or use the toolbar and the right-click menu. With `pasteOverflow: "addRows"`, a paste past the last row adds the missing rows. Each is one undo step. A new row starts without errors: required cells nobody filled in are marked when the user saves. `onSubmit` also gets `addedRows` and `deletedRows`, and can return the real `ids` from your server.
@@ -49,6 +51,10 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 - **More keys.** Delete and Backspace clear the selected cells. Ctrl/Cmd+A selects all. Home, End, Page Up, Page Down and Ctrl/Cmd+arrow keys jump, and extend the selection with Shift. Shift+Space selects a row when rows can be selected.
 - **New docs pages** for rows, find, row selection and totals, saving, server data, and translation. The playground has the new features too.
 - **A new Compare page in the docs.** Pick one of five grids and see it next to Gridly, feature by feature.
+
+### Fixed
+
+- **Copy, cut, Delete and Backspace after an edit, a paste or an undo** no longer do nothing on the cell that has the frame.
 
 ### Changed
 

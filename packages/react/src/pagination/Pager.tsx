@@ -17,6 +17,7 @@ export function Pager({
   end,
   onNextError,
   selectAll,
+  ticked,
 }: {
   pagination: GridPaginationContext;
   pageSizeOptions: readonly number[];
@@ -25,8 +26,10 @@ export function Pager({
   onNextError: () => void;
   /** Given while every row of the page is selected, and rows on other pages are not. */
   selectAll: (() => void) | undefined;
+  /** Given when nothing else says how many rows are ticked, also those on other pages. */
+  ticked: { count: number; onClear: () => void } | undefined;
 }): ReactNode {
-  const labels = useLabels().pagination;
+  const { pagination: labels, rowSelection } = useLabels();
   const sizeId = useId();
   const { pageIndex, pageSize, pageCount, rowCount, errorCount, setPagination } = pagination;
   const sizes = [...new Set([...pageSizeOptions, pageSize])].sort((a, b) => a - b);
@@ -74,9 +77,20 @@ export function Pager({
       <span role="status" className="gridly-pagination-range">
         {labels.range(rowCount === 0 ? 0 : start + 1, end, rowCount)}
       </span>
+      {ticked !== undefined ? (
+        // Always there, so that the count is read out.
+        <span role="status" className="gridly-selection-count">
+          {ticked.count > 0 ? rowSelection.count(ticked.count) : ""}
+        </span>
+      ) : null}
       {selectAll !== undefined ? (
         <button type="button" className="gridly-pagination-link" onClick={selectAll}>
           {labels.selectAll(rowCount)}
+        </button>
+      ) : null}
+      {ticked !== undefined && ticked.count > 0 ? (
+        <button type="button" className="gridly-pagination-link" onClick={ticked.onClear}>
+          {labels.clearSelection}
         </button>
       ) : null}
       {errorCount > 0 ? (

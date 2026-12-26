@@ -279,3 +279,34 @@ describe("selection with pages", () => {
     expect(document.querySelector(".gridly-summary-value")?.textContent).toBe("36");
   });
 });
+
+describe("ticked rows without a toolbar", () => {
+  const counted = () => document.querySelector(".gridly-pagination .gridly-selection-count");
+
+  it("are counted under the grid, over all pages, and can be unticked", () => {
+    show({ selectableRows: true });
+    expect(counted()?.textContent).toBe("");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select all rows on this page" }));
+    expect(counted()?.textContent).toBe("3 rows selected");
+    press("Select all 8 rows");
+    expect(counted()?.textContent).toBe("8 rows selected");
+    press("Clear selection");
+    expect(counted()?.textContent).toBe("");
+    expect(screen.queryByRole("button", { name: "Clear selection" })).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole("checkbox", { name: "Select all rows on this page" }),
+    );
+  });
+
+  it.each([
+    ["a toolbar", { toolbar: true }],
+    ["renderSelectionActions", { renderSelectionActions: () => null }],
+  ])("are not counted twice with %s", (_, props) => {
+    show({ selectableRows: true, ...props });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select all rows on this page" }));
+    press("Select all 8 rows");
+    expect(counted()).toBeNull();
+    expect(document.querySelectorAll(".gridly-selection-count")).toHaveLength(1);
+    expect(document.querySelector(".gridly-selection-count")?.textContent).toBe("8 rows selected");
+  });
+});

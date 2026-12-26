@@ -41,6 +41,9 @@ const BAR: CSSProperties = {
 
 export interface ToolbarTicked {
   rowIds: readonly string[];
+  /** How many of them the buttons act on: those the filters leave. */
+  actionCount: number;
+  copy: () => void;
   clear: () => void;
   duplicate: (() => void) | undefined;
   remove: (() => void) | undefined;
@@ -89,7 +92,9 @@ export function Toolbar({ entries, discard, save, form, ticked }: ToolbarProps):
   /** Everything but the level that changes how wide the buttons are. */
   const signature = JSON.stringify([
     entries.map((entry) => (entry === "|" ? entry : [entry.id, entry.label])),
-    selecting ? [count, ticked?.duplicate !== undefined, ticked?.remove !== undefined] : null,
+    selecting
+      ? [count, ticked?.actionCount, ticked?.duplicate !== undefined, ticked?.remove !== undefined]
+      : null,
     [save && status.isSaving, save && status.changes, discard && status.hasDraft],
   ]);
   const fitted = useRef("");
@@ -136,7 +141,12 @@ export function Toolbar({ entries, discard, save, form, ticked }: ToolbarProps):
 
   /** The buttons of the bar in order; one of them is what Tab reaches. */
   const ids: string[] = selecting
-    ? ["clear", ...(ticked?.duplicate ? ["duplicate"] : []), ...(ticked?.remove ? ["delete"] : [])]
+    ? [
+        "clear",
+        ...(ticked?.duplicate ? ["duplicate"] : []),
+        "copy",
+        ...(ticked?.remove ? ["delete"] : []),
+      ]
     : [
         ...shown.flatMap((entry) => (entry === "|" || entry.render ? [] : [entry.id])),
         ...(hasMore ? ["more"] : []),
@@ -173,12 +183,14 @@ export function Toolbar({ entries, discard, save, form, ticked }: ToolbarProps):
       className = "",
       expanded,
       buttonRef,
+      badge: number,
     }: {
       iconOnly?: boolean;
       disabled?: boolean | undefined;
       className?: string;
       expanded?: boolean;
       buttonRef?: typeof saveRef;
+      badge?: number | undefined;
     } = {},
   ) => (
     <button
@@ -203,6 +215,12 @@ export function Toolbar({ entries, discard, save, form, ticked }: ToolbarProps):
         </span>
       ) : null}
       {iconOnly ? null : label}
+      {number !== undefined ? (
+        // The label says the same in words.
+        <span className="gridly-toolbar-badge" aria-hidden="true">
+          {number.toLocaleString("en-US")}
+        </span>
+      ) : null}
     </button>
   );
 
@@ -214,6 +232,24 @@ export function Toolbar({ entries, discard, save, form, ticked }: ToolbarProps):
       className="gridly-toolbar-separator"
     />
   );
+
+  /** A button for the ticked rows. It names their number when a filter hides some of them. */
+  const rowTool = (
+    id: "duplicate" | "copy" | "delete",
+    icon: ReactNode,
+    run: () => void,
+    className = "",
+  ) => {
+    const acted = ticked?.actionCount ?? 0;
+    const partial = acted < count;
+    const iconOnly = level >= 2;
+    return tool(id, partial ? text.someOf(text[id], acted, count) : text[id], icon, run, {
+      iconOnly,
+      className,
+      disabled: acted === 0,
+      badge: iconOnly && partial ? acted : undefined,
+    });
+  };
 
   const getMore = () => barRef.current?.querySelector('[data-gridly-tool="more"]') ?? null;
   const closeMenu = (returnFocus: boolean) => {
@@ -266,7 +302,14 @@ export function Toolbar({ entries, discard, save, form, ticked }: ToolbarProps):
           <span
             role="status"
             className="gridly-selection-count"
-            style={selecting ? { flex: "none" } : HIDDEN}
+            // At the last level it gives way, so that no button is cut off.
+            style={
+              !selecting
+                ? HIDDEN
+                : level < LAST_LEVEL
+                  ? { flex: "none" }
+                  : { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }
+            }
           >
             {selecting ? labels.rowSelection.count(count) : ""}
           </span>
@@ -284,15 +327,11 @@ export function Toolbar({ entries, discard, save, form, ticked }: ToolbarProps):
               </span>
             ) : null}
             {ticked?.duplicate
-              ? tool("duplicate", text.duplicate, <Icon name="duplicate" />, ticked.duplicate, {
-                  iconOnly: level >= 2,
-                })
+              ? rowTool("duplicate", <Icon name="duplicate" />, ticked.duplicate)
               : null}
+            {ticked ? rowTool("copy", <Icon name="copy" />, ticked.copy) : null}
             {ticked?.remove
-              ? tool("delete", text.delete, <Icon name="trash" />, ticked.remove, {
-                  iconOnly: level >= 2,
-                  className: "gridly-toolbar-danger",
-                })
+              ? rowTool("delete", <Icon name="trash" />, ticked.remove, "gridly-toolbar-danger")
               : null}
           </>
         ) : (
