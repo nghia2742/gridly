@@ -1,6 +1,7 @@
 import { parseCsv, serializeCsv } from "@niano/gridly-core";
 import type { GridColumnMeta } from "../components/types.js";
 import { normalizeOptions, optionLabel, parseOption, sameChoices } from "../editing/options.js";
+import { isEmptyCell } from "../filter/isEmptyCell.js";
 import { MultiSelectCellEditor } from "./editors.js";
 import { describeValue } from "./messages.js";
 import { plainText, type CellType } from "./types.js";
@@ -41,7 +42,8 @@ export const multiSelectType: CellType = {
     return unknown === undefined ? null : labels.unknownOption(plainText(unknown));
   },
   empty: () => [],
-  equals: sameChoices,
+  // Every way to hold no choice is the same, so clearing an empty cell changes nothing.
+  equals: (a, b) => sameChoices(a, b) || (isEmptyCell(a) && isEmptyCell(b)),
   compare: (a, b, column) => {
     const [left, right] = [labelsOf(a, column), labelsOf(b, column)];
     return left === right ? 0 : left < right ? -1 : 1;

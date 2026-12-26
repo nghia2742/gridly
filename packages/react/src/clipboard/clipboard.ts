@@ -111,7 +111,12 @@ export function clearEdits<TData>(
       if (!cell.getIsSelected()) continue;
       const column = columns.find((entry) => entry.id === cell.column.id);
       if (column === undefined || !isCellEditable(column, cell.row.original)) continue;
-      const value = cellTypeOf(column).empty();
+      const { empty, equals = Object.is } = cellTypeOf(column);
+      const current = (cell.row.original as Record<string, unknown>)[
+        column.accessorKey ?? column.id
+      ];
+      // A cell that is empty in another way, such as `null` for `[]`, stays as it is.
+      const value = equals(current, empty()) ? current : empty();
       edits.push({ rowId: cell.row.id, columnId: column.id, value });
     }
   }

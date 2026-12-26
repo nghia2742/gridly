@@ -11,6 +11,10 @@ describe("summarize", () => {
     expect(summarize("count", values)).toBe(6);
   });
 
+  it("does not count a multi-select without a choice", () => {
+    expect(summarize("count", [[], ["x"], 0])).toBe(2);
+  });
+
   it("has a sum and a count of nothing, but no average, min or max", () => {
     expect(summarize("sum", ["a"])).toBe(0);
     expect(summarize("count", [])).toBe(0);

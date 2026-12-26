@@ -640,6 +640,16 @@ describe("multi-select editor", () => {
     expect(cell(0).textContent).toContain("green, blue");
   });
 
+  it("is not changed by clearing a cell that is empty in another way", () => {
+    show({ editor: "multiselect", options }, [null, "", undefined, [], ["red"]]);
+    select(0, 4);
+    fireEvent.keyDown(document.activeElement!, { key: "Delete" });
+    expect(form.changes.map((change) => change.rowId)).toEqual(["r4"]);
+    expect(values().slice(0, 4)).toEqual([null, "", undefined, []]);
+    act(() => void form.undo());
+    expect(form.isDirty).toBe(false);
+  });
+
   it("is no change when the same options end up checked", async () => {
     show({ editor: "multiselect", options }, [["red", "green"], null]);
     open(0);

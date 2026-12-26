@@ -1,6 +1,7 @@
 import type { GridColumnFiltersState, GridColumnMeta } from "../components/types.js";
 import { normalizeOptions, optionLabel } from "../editing/options.js";
 import { filterKind } from "./filterKind.js";
+import { isEmptyCell } from "./isEmptyCell.js";
 import type { GridFilterChoiceValue, GridFilterCondition, GridFilterOperator } from "./types.js";
 
 const OPERATORS: Record<GridFilterOperator, true> = {
@@ -25,10 +26,6 @@ const OPERATORS: Record<GridFilterOperator, true> = {
 export function isFilterCondition(value: unknown): value is GridFilterCondition {
   if (typeof value !== "object" || value === null || !("operator" in value)) return false;
   return typeof value.operator === "string" && Object.hasOwn(OPERATORS, value.operator);
-}
-
-export function isEmptyCell(cell: unknown): boolean {
-  return cell == null || cell === "" || (Array.isArray(cell) && cell.length === 0);
 }
 
 const toText = (cell: unknown): string => (cell == null ? "" : String(cell).toLowerCase());

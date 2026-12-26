@@ -1,7 +1,8 @@
 import type { GridColumnMeta } from "../components/types.js";
 import { normalizeOptions } from "../editing/options.js";
 import type { GridLabels } from "../labels.js";
-import { isEmptyCell, isFilterCondition } from "./condition.js";
+import { isFilterCondition } from "./condition.js";
+import { isEmptyCell } from "./isEmptyCell.js";
 import type { GridFilterChoiceValue } from "./types.js";
 
 export interface FilterChoice {
