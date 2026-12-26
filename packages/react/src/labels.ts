@@ -135,7 +135,17 @@ export const defaultLabels = {
     busy: "Already saving",
     blocked: "Fix the errors first",
     rejected: "Some cells were rejected",
+    rejectedRows: "Some rows were rejected",
+    /** Some rows were saved; `left` still have unsaved changes. */
+    partial: (saved: number, left: number) =>
+      `${saved.toLocaleString("en-US")} ${saved === 1 ? "row" : "rows"} saved, ${left.toLocaleString("en-US")} not saved`,
     failed: "Saving failed",
+  },
+  draft: {
+    restored: "Unsaved changes restored",
+    /** `dropped` is the number of changes that did not come back. */
+    dropped: (dropped: number) =>
+      `${dropped.toLocaleString("en-US")} unsaved ${dropped === 1 ? "change" : "changes"} could not be restored`,
   },
   rows: {
     menu: "Row actions",
@@ -161,6 +171,8 @@ export const defaultLabels = {
       count === 0 ? "No errors" : count === 1 ? "1 error" : `${count} errors`,
     item: (row: number | "?", column: string, message: string) =>
       `Row ${row}, ${column}: ${message}`,
+    rowItem: (row: number | "?", message: string) => `Row ${row}: ${message}`,
+    deletedRowItem: (rowId: string, message: string) => `Deleted row ${rowId}: ${message}`,
     more: (count: number) => `${count} more not listed`,
   },
   cells: defaultCellLabels,

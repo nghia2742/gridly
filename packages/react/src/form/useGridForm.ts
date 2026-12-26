@@ -28,6 +28,16 @@ import {
   type GridRowsOutcome,
   type GridRowsRejectReason,
 } from "../rows/newRows.js";
+import type { GridRestoredDraft } from "../draft/draftData.js";
+import type { GridDraftOptions } from "../draft/draftStore.js";
+import { useLeaveWarning } from "../draft/useLeaveWarning.js";
+import { useStoredDraft, type DraftOwner } from "../draft/useStoredDraft.js";
+import {
+  partlySavedRows,
+  readVerdict,
+  type GridRowError,
+  type StoredRowError,
+} from "./partialSave.js";
 
 /** One cell whose draft value differs from the original data. */
 export interface GridCellChange {
@@ -69,12 +79,24 @@ export interface UseGridFormOptions<TData> {
   setRowId?: ((row: TData, rowId: string) => TData) | undefined;
   /**
    * Called by `submit` with every change, once no cell has an error. Return or
-   * resolve `{ errors }` to reject cells, or `{ ids }` with the real IDs of
-   * added rows; throw or reject to report a failure.
+   * resolve `{ errors }` to reject cells or rows, with `saved` when the other
+   * rows were saved anyway, or `{ ids }` with the real IDs of added rows; throw
+   * or reject to report a failure.
    */
   onSubmit?: (
     submission: GridSubmission<TData>,
   ) => void | GridSubmitResult | Promise<void | GridSubmitResult>;
+  /**
+   * Keeps the draft in browser storage, so that it is still there after a
+   * reload; see `restoredDraft` of the form. It is stored as plain text that
+   * other users of the browser can read, so leave it off for secret data.
+   */
+  persistDraft?: GridDraftOptions | undefined;
+  /**
+   * Lets the browser ask before the page is closed or reloaded with unsaved
+   * changes. Default false. Not needed with `persistDraft`.
+   */
+  warnOnLeave?: boolean | undefined;
   /** Texts for the errors of the built-in cell types: the `cells` group. As `labels` of `Grid`. */
   labels?: GridLabelOverrides;
 }
@@ -91,10 +113,11 @@ export interface GridCellError {
   source: "validation" | "async" | "server";
 }
 
-/** A cell `onSubmit` rejects, with the reason to show. */
+/** A cell or row `onSubmit` rejects, with the reason to show. */
 export interface GridServerError {
   rowId: string;
-  columnId: string;
+  /** Leave it out when the whole row is refused, for example a row that cannot be deleted. */
+  columnId?: string | undefined;
   message: string;
 }
 
@@ -114,11 +137,18 @@ export interface GridSubmission<TData> {
 
 /** What `onSubmit` can return. */
 export interface GridSubmitResult {
-  /** Cells to report as errors; any entry leaves the whole draft unsaved. */
+  /** Cells and rows to report as errors. Without `saved`, any entry leaves the whole draft unsaved. */
   errors?: GridServerError[];
   /**
+   * The rows that were saved although others were not: `"others"` for every
+   * submitted row without an entry in `errors`, or their IDs as submitted.
+   * They become original data; the rest stays as changes. A row is saved whole
+   * or not at all: one with an entry in `errors` never counts as saved.
+   */
+  saved?: "others" | readonly string[];
+  /**
    * The real ID of each added row, by the ID it was created with. After a
-   * successful submit the rows get these IDs.
+   * successful submit the rows get these IDs; after a partial one, the saved rows.
    */
   ids?: Record<string, string>;
 }
@@ -133,8 +163,19 @@ export type GridSubmitOutcome =
   | { status: "busy" }
   /** Cells have errors, so `onSubmit` was not called. */
   | { status: "blocked"; errors: GridCellError[] }
-  /** `onSubmit` returned cell errors; the draft is kept. */
-  | { status: "rejected"; errors: GridCellError[] }
+  /** `onSubmit` returned errors; the draft is kept. `rowErrors` is only there when whole rows were refused. */
+  | { status: "rejected"; errors: GridCellError[]; rowErrors?: GridRowError[] }
+  /**
+   * Some rows are saved and now original data; the others are still changes.
+   * `savedRowIds` has the IDs the rows have now, also of deleted rows.
+   */
+  | {
+      status: "partial";
+      savedRowIds: string[];
+      unsavedRowIds: string[];
+      errors: GridCellError[];
+      rowErrors: GridRowError[];
+    }
   /** `onSubmit` threw or rejected; the draft is kept. */
   | { status: "failed"; error: unknown };
 
@@ -180,6 +221,12 @@ export interface GridForm<TData> {
    */
   errors: GridCellError[];
   /**
+   * Rows `onSubmit` rejected as a whole, until the row is edited, a deletion is
+   * undone, or the next answer. They do not block `submit`: only the server
+   * knows whether it would take the row now.
+   */
+  rowErrors: GridRowError[];
+  /**
    * Sends every change to `onSubmit` once no cell has an error, including
    * cells in rows a filter hides. A second call while one runs does nothing.
    */
@@ -224,8 +271,17 @@ export interface GridForm<TData> {
   canUndo: boolean;
   /** Whether there is an undone edit to redo. */
   canRedo: boolean;
-  /** Drops the draft. With `nextData`, also makes those rows the new original data. */
+  /**
+   * Drops the draft, also a stored one. With `nextData`, also makes those rows
+   * the new original data.
+   */
   reset: (nextData?: TData[]) => void;
+  /**
+   * With `persistDraft`: what was restored after a reload, and what could not
+   * be because the original data changed. Null before that happens (it is after
+   * the first render), and again after `reset` or once something is saved.
+   */
+  restoredDraft: GridRestoredDraft | null;
 }
 
 interface FormState<TData> {
@@ -233,6 +289,7 @@ interface FormState<TData> {
   data: TData[];
   /** Errors that hold while the cell keeps `value`. */
   stored: StoredError[];
+  rowErrors: StoredRowError[];
   /**
    * Rows that are not in `base` as they started out, by ID: created, or
    * deleted by a submit that an undo can still take back. Their values say
@@ -263,6 +320,8 @@ export function useGridForm<TData>({
   pasteOverflow = "clip",
   setRowId,
   onSubmit,
+  persistDraft,
+  warnOnLeave = false,
   labels: labelOverrides,
 }: UseGridFormOptions<TData>): GridForm<TData> {
   const cellLabels = useMemo(() => mergeLabels(labelOverrides).cells, [labelOverrides]);
@@ -270,6 +329,7 @@ export function useGridForm<TData>({
     base: initialData,
     data: initialData,
     stored: [],
+    rowErrors: [],
     created: new Map(),
   }));
   const { base, data, stored, created } = state;
@@ -291,15 +351,6 @@ export function useGridForm<TData>({
   const [history] = useState(() => new TransactionHistory<unknown>({ limit: HISTORY_LIMIT }));
   const [, historyChanged] = useReducer((version: number) => version + 1, 0);
 
-  const reset = useCallback(
-    (nextData?: TData[]) =>
-      update((current) => {
-        const nextBase = nextData ?? current.base;
-        return { base: nextBase, data: nextBase, stored: [] };
-      }),
-    [update],
-  );
-
   // Submit, the checks and the row actions read the latest options, not those they were created with.
   const latest = useRef({ columns, getRowId, createRow, setRowId, onSubmit, cellLabels });
   latest.current = { columns, getRowId, createRow, setRowId, onSubmit, cellLabels };
@@ -320,6 +371,25 @@ export function useGridForm<TData>({
       : readDraft(store.current, columns, getRowId, cellLabels);
   }, []);
 
+  const [draftOwner] = useState((): DraftOwner<TData> => ({
+    rows: () => store.current,
+    source: () => ({ ...store.current, ...currentDraft() }),
+    view: () => latest.current,
+    restore: (data, created) => update(() => ({ data, created })),
+  }));
+  const storedDraft = useStoredDraft(persistDraft, state, draftOwner);
+  const { settle: settleStoredDraft, isWaiting } = storedDraft;
+
+  const reset = useCallback(
+    (nextData?: TData[]) => {
+      const nextBase = nextData ?? store.current.base;
+      const keepsStored = nextData !== undefined && isWaiting();
+      update(() => ({ base: nextBase, data: nextBase, stored: [], rowErrors: [] }));
+      if (!keepsStored) settleStoredDraft();
+    },
+    [update, isWaiting, settleStoredDraft],
+  );
+
   const [checkVersion, checksSettled] = useReducer((version: number) => version + 1, 0);
   const [checks] = useState(() => new AsyncChecks<TData>(checksSettled));
   useEffect(() => () => checks.abortAll(), [checks]);
@@ -328,6 +398,14 @@ export function useGridForm<TData>({
     () => collectErrors(checked, syncErrors, checks, stored, lookup),
     // A settled check changes `checks` in place.
     [checked, syncErrors, checks, stored, lookup, checkVersion],
+  );
+
+  const rowErrors = useMemo(
+    () =>
+      state.rowErrors
+        .filter((error) => lookup.rowOf(error.rowId) === error.row)
+        .map(({ rowId, message }) => ({ rowId, message })),
+    [state.rowErrors, lookup],
   );
 
   const needs = useCallback(() => {
@@ -551,62 +629,76 @@ export function useGridForm<TData>({
         current.lookup,
       );
       if (blocking.length > 0) return { status: "blocked", errors: blocking };
-      const { changes: submitted, addedRows, deletedRows } = current;
+      const { changes: submitted, addedRows, addedIds, deletedRows, deletedIds } = current;
       const send = latest.current.onSubmit;
       const total = submitted.length + addedRows.length + deletedRows.length;
       if (total === 0 || send === undefined) return { status: "unchanged" };
       const changedIds = new Set(submitted.map((change) => change.rowId));
       const changedRows = snapshot.filter((row, index) => changedIds.has(getRowId(row, index)));
-      const result = await send({
-        data: snapshot,
-        changes: submitted,
-        changedRows,
-        addedRows,
-        deletedRows,
+      const sentBase = store.current.base;
+      const result =
+        (await send({ data: snapshot, changes: submitted, changedRows, addedRows, deletedRows })) ??
+        {};
+      const { cellErrors, rowErrors, saved, unsaved } = readVerdict(result, [
+        ...changedIds,
+        ...addedIds,
+        ...deletedIds,
+      ]);
+      const complete = unsaved.size === 0 && cellErrors.length + rowErrors.length === 0;
+      const { valueOf, rowOf } = current.lookup;
+      const report = (stored: StoredError[]) => ({
+        stored: [
+          ...withoutServer(stored),
+          ...cellErrors.map((error) => ({ ...error, value: valueOf(error.rowId, error.columnId) })),
+        ],
+        rowErrors: rowErrors.map((error) => ({ ...error, row: rowOf(error.rowId) })),
       });
-      const refused = result?.errors ?? [];
-      if (refused.length > 0) {
-        const values = current.lookup.valueOf;
-        const entries = refused.map(({ rowId, columnId, message }) => ({
-          rowId,
-          columnId,
-          message,
-          value: values(rowId, columnId),
-          source: "server" as const,
-        }));
-        update((current) => ({
-          stored: [...withoutServer(current.stored), ...entries],
-        }));
+      if (saved.size === 0 && !complete) {
+        update((state) => report(state.stored));
         return {
           status: "rejected",
-          errors: entries.map(({ rowId, columnId, message, source }) => ({
-            rowId,
-            columnId,
-            message,
-            source,
-          })),
+          errors: cellErrors,
+          ...(rowErrors.length > 0 ? { rowErrors } : {}),
         };
       }
+      const nextBase = complete
+        ? snapshot
+        : partlySavedRows(sentBase, snapshot, saved, latest.current.getRowId);
       const { ids, rename } = realIds(
-        result?.ids ?? {},
+        result.ids ?? {},
         snapshot,
-        store.current.data,
+        unsaved,
+        [nextBase, store.current.data],
         latest.current,
       );
       // Edits made while waiting stay changes against the submitted rows.
       update((state) => ({
-        base: rename(snapshot),
+        // `reset` gave other original rows meanwhile: they are newer than what was sent.
+        ...(state.base === sentBase ? { base: rename(nextBase) } : {}),
         data: rename(state.data),
-        stored: withoutServer(state.stored),
+        ...report(state.stored),
         // A deleted row leaves the original data, but an undo can still bring it back.
         created: withCreated(
           state.created,
-          deletedRows.map((row, index) => ({ id: current.deletedIds[index]!, created: row })),
+          deletedRows
+            .map((row, index) => ({ id: deletedIds[index]!, created: row }))
+            .filter((row) => saved.has(row.id)),
         ),
       }));
       if (ids.size > 0) {
         history.renameRows(ids, (row) => rename([row as TData])[0]!);
         navigator.current?.rowsRenamed(ids, store.current.data);
+      }
+      // Not left to an effect: the form may have left the page while it was saving.
+      settleStoredDraft();
+      if (!complete) {
+        return {
+          status: "partial",
+          savedRowIds: [...saved].map((id) => ids.get(id) ?? id),
+          unsavedRowIds: [...unsaved],
+          errors: cellErrors,
+          rowErrors,
+        };
       }
       return { status: "submitted" };
     } catch (error) {
@@ -615,7 +707,10 @@ export function useGridForm<TData>({
       submitting.current = false;
       setIsSubmitting(false);
     }
-  }, [getRowId, checks, needs, currentDraft, update, history]);
+  }, [getRowId, checks, needs, currentDraft, update, history, settleStoredDraft]);
+
+  const isDirty = changes.length + addedRows.length + deletedRows.length > 0;
+  useLeaveWarning(warnOnLeave && isDirty);
 
   return {
     data,
@@ -623,8 +718,9 @@ export function useGridForm<TData>({
     changes,
     addedRows,
     deletedRows,
-    isDirty: changes.length + addedRows.length + deletedRows.length > 0,
+    isDirty,
     errors,
+    rowErrors,
     submit,
     isSubmitting,
     pendingCells,
@@ -639,6 +735,7 @@ export function useGridForm<TData>({
     canUndo: history.canUndo(),
     canRedo: history.canRedo(),
     reset,
+    restoredDraft: storedDraft.restored,
   };
 }
 
@@ -665,23 +762,31 @@ function withCreated<TData>(
 function realIds<TData>(
   ids: Record<string, string>,
   submitted: TData[],
-  data: TData[],
+  unsaved: ReadonlySet<string>,
+  known: TData[][],
   { getRowId, setRowId }: Pick<UseGridFormOptions<TData>, "getRowId" | "setRowId">,
 ) {
   const accepted = new Map<string, string>();
   const byId = new Map(submitted.map((row, index) => [getRowId(row, index), row]));
-  const used = new Set([...byId.keys(), ...data.map(getRowId)]);
+  const used = new Set([...byId.keys(), ...known.flatMap((rows) => rows.map(getRowId))]);
   for (const [from, to] of Object.entries(ids)) {
     const row = byId.get(from);
     if (from === to) continue;
-    if (row === undefined || used.has(to) || withRowId(row, to, getRowId, setRowId) === null) {
+    if (
+      row === undefined ||
+      unsaved.has(from) ||
+      used.has(to) ||
+      withRowId(row, to, getRowId, setRowId) === null
+    ) {
       console.error(
         `Gridly: onSubmit returned the ID ${JSON.stringify(to)} for the row ${JSON.stringify(from)}, but ` +
           (row === undefined
             ? "that row was not submitted."
-            : used.has(to)
-              ? "another row has that ID."
-              : "it could not be written to the row. Pass setRowId to useGridForm."),
+            : unsaved.has(from)
+              ? "that row was not saved."
+              : used.has(to)
+                ? "another row has that ID."
+                : "it could not be written to the row. Pass setRowId to useGridForm."),
       );
       continue;
     }
@@ -711,6 +816,7 @@ interface CheckedCell extends GridCellChange {
 interface Draft<TData> {
   changes: GridCellChange[];
   addedRows: TData[];
+  addedIds: string[];
   deletedRows: TData[];
   deletedIds: string[];
   /** The changed cells, and the cells of added rows that need a look. */
@@ -745,6 +851,7 @@ function readDraft<TData>(
   return {
     changes,
     addedRows: added.map((row) => row.data),
+    addedIds: added.map((row) => row.id),
     deletedRows: deleted.map((row) => row.data),
     deletedIds: deleted.map((row) => row.id),
     checked,

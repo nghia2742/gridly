@@ -58,5 +58,8 @@ export type {
   GridFormGridProps,
   UseGridFormOptions,
 } from "./form/useGridForm.js";
+export type { GridRowError } from "./form/partialSave.js";
+export type { GridDraftOptions, GridDraftStorage } from "./draft/draftStore.js";
+export type { GridDroppedDraftChange, GridRestoredDraft } from "./draft/draftData.js";
 export type { GridRowsOutcome, GridRowsRejectReason } from "./rows/newRows.js";
 export type { GridAsyncCell, GridAsyncValidate } from "./form/asyncChecks.js";
