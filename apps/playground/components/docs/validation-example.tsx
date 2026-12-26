@@ -26,6 +26,7 @@ const OUTCOME_TEXT: Record<GridSubmitOutcome["status"], string> = {
   busy: "Still saving.",
   blocked: "Save blocked: fix the errors first.",
   rejected: "The server rejected some cells.",
+  partial: "Some rows were saved.",
   failed: "Saving failed. Try again.",
 };
 

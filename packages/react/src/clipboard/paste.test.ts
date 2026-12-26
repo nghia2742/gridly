@@ -84,7 +84,7 @@ describe("pasteTsv", () => {
 
   it("fails when the anchor is not visible", () => {
     const { result, written } = run("x", { rowId: "gone", columnId: "name" });
-    expect(result).toEqual({ ok: false, error: "Paste anchor is not visible" });
+    expect(result).toEqual({ ok: false, error: "Paste rejected: the target cell is not visible" });
     expect(written).toEqual([]);
   });
 

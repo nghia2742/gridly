@@ -22,12 +22,18 @@ import KeyboardDocsPage from "./keyboard/page.js";
 import SortingFilteringDocsPage from "./sorting-filtering/page.js";
 import CustomCellsDocsPage from "./custom-cells/page.js";
 import ControlledStateDocsPage from "./controlled-state/page.js";
+import RowsDocsPage from "./rows/page.js";
+import RowSelectionDocsPage from "./row-selection/page.js";
+import PaginationDocsPage from "./pagination/page.js";
+import TranslationDocsPage from "./translation/page.js";
 import CsvDocsPage from "./csv/page.js";
 import ThemingDocsPage from "./theming/page.js";
 import ApiReferencePage from "./api/page.js";
 import BulkEditDocsPage from "./bulk-edit/page.js";
 import FormsDocsPage from "./forms/page.js";
 import FormErrorsSubmitDocsPage from "./form-errors-submit/page.js";
+import SavingDocsPage from "./saving/page.js";
+import ServerDataDocsPage from "./server-data/page.js";
 import AsyncValidationDocsPage from "./async-validation/page.js";
 import ValidationDocsPage from "./validation/page.js";
 import ChoiceEditorsDocsPage from "./choice-editors/page.js";
@@ -68,14 +74,20 @@ const docsPages: Array<[string, string, ComponentType]> = [
   ["/docs/fill-undo", "Fill and undo", FillUndoDocsPage],
   ["/docs/custom-cells", "Custom cells and editors", CustomCellsDocsPage],
   ["/docs/columns", "Columns", ColumnsDocsPage],
-  ["/docs/sorting-filtering", "Sorting and filtering", SortingFilteringDocsPage],
+  ["/docs/rows", "Add and delete rows", RowsDocsPage],
+  ["/docs/sorting-filtering", "Sorting, filtering and find", SortingFilteringDocsPage],
+  ["/docs/row-selection", "Row selection and totals", RowSelectionDocsPage],
+  ["/docs/pagination", "Pages", PaginationDocsPage],
   ["/docs/csv", "CSV import and export", CsvDocsPage],
   ["/docs/bulk-edit", "Build a bulk-edit table", BulkEditDocsPage],
   ["/docs/forms", "Bulk-edit forms", FormsDocsPage],
   ["/docs/form-errors-submit", "Errors and submit", FormErrorsSubmitDocsPage],
+  ["/docs/saving", "Saving", SavingDocsPage],
   ["/docs/async-validation", "Async validation", AsyncValidationDocsPage],
+  ["/docs/server-data", "Server data", ServerDataDocsPage],
   ["/docs/sizing", "Size and scrolling", SizingDocsPage],
   ["/docs/accessibility", "Touch and accessibility", AccessibilityDocsPage],
+  ["/docs/translation", "Texts and translation", TranslationDocsPage],
   ["/docs/controlled-state", "Controlled and uncontrolled state", ControlledStateDocsPage],
   ["/docs/theming", "Theming", ThemingDocsPage],
   ["/docs/compare", "Compare with other grids", CompareDocsPage],
@@ -193,6 +205,8 @@ describe("documentation site", () => {
     expect(Array.from(outline.querySelectorAll("a"), (link) => link.getAttribute("href"))).toEqual([
       "#try-it",
       "#column-editors",
+      "#lock-some-rows",
+      "#compare-two-cells",
       "#validation-order",
       "#commit-and-cancel",
     ]);

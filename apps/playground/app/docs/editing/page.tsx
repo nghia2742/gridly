@@ -12,7 +12,7 @@ import { DirectoryGridDemo } from "@/components/demos/directory-grid";
 export const metadata: Metadata = {
   title: "Editing and validation",
   description:
-    "Gridly text, number, select and checkbox editors, validation order, and commit/cancel behavior.",
+    "Open, save and cancel Gridly cell editors, check values with rules, and lock cells per row.",
 };
 
 const editorCode = `import { z } from "zod";
@@ -40,6 +40,22 @@ const columns: GridColumnDef<Member>[] = [
   },
   { id: "note", header: "Note", editable: true },
 ];`;
+
+const lockCode = `{
+  id: "price",
+  header: "Price",
+  editor: "number",
+  editable: (row) => row.status !== "closed",
+}`;
+
+const rowRuleCode = `{
+  id: "end",
+  header: "End",
+  editable: true,
+  editor: "date",
+  validate: (value, row) =>
+    String(value) < row.start ? "End must be after start" : null,
+}`;
 
 const commitCode = `<Grid
   data={rows}
@@ -193,7 +209,7 @@ export default function EditingDocsPage() {
   return (
     <DocsPage
       title="Editing and validation"
-      lead="Text, number, select and checkbox editors. An invalid value stays in its cell and blocks Save."
+      lead="Ten built-in editors. An invalid value stays in its cell and blocks Save."
     >
       <DocsSection title="Try it">
         <DemoCaption>
@@ -204,7 +220,8 @@ export default function EditingDocsPage() {
 
       <DocsSection title="Column editors">
         <p>
-          <code>editable: true</code> lets a column change, also by cut, paste and fill.
+          <code>editable: true</code> lets a column change, also by cut, paste, Delete, fill and
+          replace.
         </p>
         <PictureList columns={2} items={openPictures} />
         <CodeBlock title="columns.tsx" code={editorCode} />
@@ -215,6 +232,26 @@ export default function EditingDocsPage() {
           <Link href="/docs/cell-types">Cell types</Link> and{" "}
           <Link href="/docs/choice-editors">Select &amp; checkbox</Link>.
         </p>
+      </DocsSection>
+
+      <DocsSection title="Lock some rows">
+        <p>
+          <code>editable</code> can be a function of the row. A cell it returns <code>false</code>{" "}
+          for is locked everywhere: no editor opens, and paste, cut, Delete, fill and replace skip
+          it.
+        </p>
+        <CodeBlock title="columns.tsx" code={lockCode} />
+        <p>
+          A locked cell looks like any other. Use <code>cell</code> to show the state.
+        </p>
+      </DocsSection>
+
+      <DocsSection title="Compare two cells">
+        <p>
+          <code>validate</code> also gets the row, with the new value already in it. The rule runs
+          again when another cell of the row changes.
+        </p>
+        <CodeBlock title="columns.tsx" code={rowRuleCode} />
       </DocsSection>
 
       <DocsSection title="Validation order">

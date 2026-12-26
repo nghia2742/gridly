@@ -18,6 +18,40 @@ export const shortcuts = {
       hint: "The grid scrolls along.",
     },
     {
+      id: "jump",
+      action: "Go to the edge",
+      keys: ["Ctrl/Cmd + Arrow keys"],
+      hint: "The last cell that way. It does not stop at empty cells.",
+    },
+    {
+      id: "ends",
+      action: "First or last column",
+      keys: ["Home", "End"],
+      hint: "With Shift, these keys select up to there.",
+    },
+    {
+      id: "corners",
+      action: "First or last cell",
+      keys: ["Ctrl/Cmd + Home", "Ctrl/Cmd + End"],
+    },
+    {
+      id: "page",
+      action: "Move one screen",
+      keys: ["Page Up", "Page Down"],
+    },
+    {
+      id: "all",
+      action: "Select all cells",
+      keys: ["Ctrl/Cmd + A"],
+      hint: "Of the rows and columns that are shown.",
+    },
+    {
+      id: "row",
+      action: "Select the row",
+      keys: ["Shift + Space"],
+      hint: "If the grid has row checkboxes.",
+    },
+    {
       id: "down",
       action: "Move down a row",
       keys: ["Enter"],
@@ -45,6 +79,24 @@ export const shortcuts = {
       keys: ["Space"],
       hint: "In checkbox cells. Elsewhere it types a space.",
     },
+    {
+      id: "empty",
+      action: "Empty the cells",
+      keys: ["Delete", "Backspace"],
+      hint: "All selected cells. Locked ones stay.",
+    },
+    {
+      id: "rowMenu",
+      action: "Open the row menu",
+      keys: ["Shift + F10"],
+      hint: "If rows can be added. The menu key works too.",
+    },
+    {
+      id: "link",
+      action: "Open the address",
+      keys: ["Ctrl/Cmd + Enter"],
+      hint: "On a link or email cell.",
+    },
   ],
   editor: [
     { id: "save", action: "Save", keys: ["Enter"], hint: "An invalid value keeps it open." },
@@ -55,6 +107,12 @@ export const shortcuts = {
       hint: "Like a click outside. An invalid value stays, marked.",
     },
     { id: "cancel", action: "Close without saving", keys: ["Escape"] },
+    {
+      id: "newline",
+      action: "Start a new line",
+      keys: ["Alt + Enter", "Shift + Enter"],
+      hint: "In a long text cell.",
+    },
   ],
   clipboard: [
     { id: "copy", action: "Copy", keys: ["Ctrl/Cmd + C"], hint: "The selected cells." },
@@ -63,10 +121,16 @@ export const shortcuts = {
       id: "paste",
       action: "Paste",
       keys: ["Ctrl/Cmd + V"],
-      hint: "From the top-left cell of the selection.",
+      hint: "From the top-left cell. One value fills the whole selection.",
     },
-    { id: "undo", action: "Undo", keys: ["Ctrl/Cmd + Z"], hint: "An edit, cut, paste or fill." },
+    { id: "undo", action: "Undo", keys: ["Ctrl/Cmd + Z"], hint: "Any change to cells or rows." },
     { id: "redo", action: "Redo", keys: ["Ctrl/Cmd + Shift + Z", "Ctrl/Cmd + Y"] },
+  ],
+  find: [
+    { id: "find", action: "Find and replace", keys: ["Ctrl/Cmd + F"] },
+    { id: "next", action: "Next match", keys: ["Enter"], hint: "In the Find field." },
+    { id: "previous", action: "Previous match", keys: ["Shift + Enter"] },
+    { id: "closeFind", action: "Close find", keys: ["Escape"], hint: "Back to the cell." },
   ],
   header: [
     {
@@ -76,6 +140,12 @@ export const shortcuts = {
       hint: "Every sort and menu button, before the cells.",
     },
     { id: "sort", action: "Change sorting", keys: ["Enter", "Space"], hint: "On the header text." },
+    {
+      id: "sortMore",
+      action: "Sort by one more column",
+      keys: ["Shift + Enter"],
+      hint: "On the header text. Or Shift and a click.",
+    },
     {
       id: "menu",
       action: "Open the column menu",

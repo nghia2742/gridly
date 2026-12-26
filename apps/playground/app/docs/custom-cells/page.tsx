@@ -346,8 +346,8 @@ export default function CustomCellsDocsPage() {
 
       <DocsSection title="Example: a date editor">
         <p>
-          There is no built-in date editor yet. The <Link href="/playground">playground</Link> uses
-          this one for Start date.
+          Gridly has a built-in <Link href="/docs/cell-types">date type</Link>. This example shows
+          how to write such an editor yourself.
         </p>
         <AnnotatedSample title="date-editor.tsx" code={dateCode} notes={dateNotes} />
       </DocsSection>

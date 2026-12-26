@@ -59,6 +59,8 @@ const uncontrolledCode = `<Grid
 const domains = [
   ["Active cell", "activeCell", "defaultActiveCell", "onActiveCellChange", "null"],
   ["Cell selection", "cellSelection", "defaultCellSelection", "onCellSelectionChange", "[]"],
+  ["Selected rows", "rowSelection", "defaultRowSelection", "onRowSelectionChange", "[]"],
+  ["Page", "pagination", "defaultPagination", "onPaginationChange", "No pages"],
   ["Sorting", "sorting", "defaultSorting", "onSortingChange", "[]"],
   ["Column filters", "columnFilters", "defaultColumnFilters", "onColumnFiltersChange", "[]"],
   ["Column widths", "columnSizing", "defaultColumnSizing", "onColumnSizingChange", "{}"],
@@ -123,7 +125,7 @@ export default function ControlledStateDocsPage() {
   return (
     <DocsPage
       title="Controlled and uncontrolled state"
-      lead="Eight kinds of grid state can live in your app or in the grid."
+      lead="Nine kinds of grid state can live in your app or in the grid."
     >
       <DocsSection title="Try it">
         <DemoCaption>

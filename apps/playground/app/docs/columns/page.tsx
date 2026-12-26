@@ -21,6 +21,12 @@ const columnCode = `const columns: GridColumnDef<Member>[] = [
   { id: "id", header: "ID", reorderable: false, resizable: false },
 ];`;
 
+const groupCode = `const columns: GridColumnDef<Order>[] = [
+  { id: "customer", header: "Customer" },
+  { id: "price", header: "Price", group: "Amount" },
+  { id: "tax", header: "Tax", group: "Amount" },
+];`;
+
 const layoutCode = `import { useState } from "react";
 import {
   Grid,
@@ -68,7 +74,7 @@ export function MembersGrid({ rows }: { rows: Member[] }) {
 const settings = [
   {
     name: "Width",
-    how: "Drag the edge of a header, or set a width in the menu. Double-click the edge to reset.",
+    how: "Drag the edge of a header, or set a width in the menu. Double-click the edge to fit the content.",
     fields: ["resizable", "width", "minWidth", "maxWidth"],
     fallback: "On. 160 px wide, at least 60 px.",
   },
@@ -120,7 +126,7 @@ const menuPicture = [
 const widthPictures = [
   {
     title: "Drag the edge",
-    caption: "Or set it in the menu. Double-click resets.",
+    caption: "Or set it in the menu. Double-click fits the content.",
     art: (
       <GridSketch
         columns={[{ ...name, width: 100 }, team]}
@@ -305,7 +311,11 @@ export default function ColumnsDocsPage() {
 
       <DocsSection title="Widths">
         <PictureList columns={2} items={widthPictures} />
-        <p>Widths are fixed; they do not follow content.</p>
+        <p>
+          Widths do not follow the content by themselves. &quot;Fit to content&quot; in the menu, or
+          a double-click on the edge, sets the width once. If the width was changed before, the
+          first double-click goes back to it as you set it, and the next one fits.
+        </p>
         <CodeBlock title="columns.tsx" code={columnCode} />
       </DocsSection>
 
@@ -323,6 +333,16 @@ export default function ColumnsDocsPage() {
           Arrow keys, selection, copy, paste and fill follow the screen order. Undo does not cover
           column changes, and <code>exportCsv</code> follows the columns you pass to it.
         </p>
+      </DocsSection>
+
+      <DocsSection title="Header groups">
+        <p>
+          Give columns next to each other the same <code>group</code>, and they share a name above
+          their headers. See it live on{" "}
+          <Link href="/docs/row-selection">Row selection &amp; totals</Link>.
+        </p>
+        <CodeBlock title="columns.tsx" code={groupCode} />
+        <p>A group is only a label. It has no menu and cannot be closed.</p>
       </DocsSection>
 
       <DocsSection title="Hiding">

@@ -162,7 +162,7 @@ const outcomePictures = [
   },
   {
     title: "rejected",
-    caption: "onSubmit returned cell errors. The draft is kept.",
+    caption: "onSubmit returned errors and nothing is saved. The draft is kept.",
     art: outcome(
       "95",
       ["invalid", "changed"],
@@ -178,8 +178,8 @@ const outcomePictures = [
 
 const serverPicture = [
   {
-    title: "All or nothing",
-    caption: "One refused cell leaves the whole draft unsaved.",
+    title: "All or nothing, unless you say so",
+    caption: "By default one refused cell leaves the whole draft unsaved.",
     wide: true,
     art: (
       <BeforeAfter
@@ -266,7 +266,11 @@ export default function FormErrorsSubmitDocsPage() {
             },
           ]}
         />
-        <p>Cells edited while saving stay changes.</p>
+        <p>
+          Cells edited while saving stay changes. If users can add or delete rows, those come as{" "}
+          <code>addedRows</code> and <code>deletedRows</code>; see{" "}
+          <Link href="/docs/rows#save-the-rows">Save the rows</Link>.
+        </p>
       </DocsSection>
 
       <DocsSection title="Submit outcomes">
@@ -275,8 +279,9 @@ export default function FormErrorsSubmitDocsPage() {
         </p>
         <PictureList columns={2} items={outcomePictures} />
         <p>
-          Also <code>unchanged</code> (no changes, or no <code>onSubmit</code>: nothing sent) and{" "}
-          <code>busy</code> (another submit is running).
+          Also <code>partial</code> (some rows are saved, see{" "}
+          <Link href="/docs/saving">Saving</Link>), <code>unchanged</code> (no changes, or no{" "}
+          <code>onSubmit</code>: nothing sent) and <code>busy</code> (another submit is running).
         </p>
         <CodeBlock title="outcome" code={outcomeCode} />
       </DocsSection>
@@ -287,6 +292,10 @@ export default function FormErrorsSubmitDocsPage() {
           To refuse cells, return <code>{"{ errors: [{ rowId, columnId, message }] }"}</code>. Each
           error has <code>source: &quot;server&quot;</code> and stays until its value changes. To
           check earlier, use <Link href="/docs/async-validation">Async validation</Link>.
+        </p>
+        <p>
+          To save the other rows anyway, or to refuse a whole row, see{" "}
+          <Link href="/docs/saving#save-only-some-rows">Save only some rows</Link>.
         </p>
       </DocsSection>
     </DocsPage>

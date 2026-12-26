@@ -177,8 +177,10 @@ export default function ValidationDocsPage() {
           ]}
         />
         <p>
-          Rules see one value at a time. Comparing fields of a row is not supported yet: check it in{" "}
-          <code>onSubmit</code> and return a server error.
+          <code>validate</code> gets the value and its row, so it can{" "}
+          <Link href="/docs/editing#compare-two-cells">compare two cells</Link>. A{" "}
+          <code>schema</code> sees one value. Rules over several rows, such as a unique code, belong
+          in <code>onSubmit</code>.
         </p>
       </DocsSection>
     </DocsPage>

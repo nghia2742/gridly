@@ -4,6 +4,7 @@ import { useForm } from "react-hook-form";
 import { useState, useRef, type KeyboardEvent } from "react";
 import { EDITOR_STYLE, EditorError } from "./EditorError.js";
 import type { PreparedValue } from "../editing/cellValue.js";
+import { useLabels } from "../labels.js";
 import { isImeKey } from "../editing/ime.js";
 
 export type EditorKind = "text" | "number";
@@ -23,6 +24,11 @@ export interface EditorCellProps {
    * nothing even with `commitOnBlur`.
    */
   replace?: boolean;
+  /** The text to start with, when it is not simply the value as text. */
+  initialText?: string;
+  /** The browser's own date field. It reports half a date as an empty text. */
+  dateInput?: "date" | "datetime-local" | undefined;
+  inputMode?: "decimal" | "url" | "email";
 }
 
 /**
@@ -41,11 +47,15 @@ export function EditorCell({
   onCancel,
   commitOnBlur = false,
   replace = false,
+  initialText = initial == null ? "" : String(initial),
+  dateInput,
+  inputMode = kind === "number" ? "decimal" : undefined,
 }: EditorCellProps) {
   const { register, handleSubmit, getValues } = useForm<{ value: string }>({
-    defaultValues: { value: replace || initial == null ? "" : String(initial) },
+    defaultValues: { value: replace ? "" : initialText },
   });
 
+  const labels = useLabels();
   const committed = useRef(false);
   const touched = useRef(false);
   const [error, setError] = useState<string | null>(null);
@@ -56,8 +66,23 @@ export function EditorCell({
     },
   });
 
+  const input = useRef<HTMLInputElement | null>(null);
+  const { ref: fieldRef, ...inputProps } = field;
+  /** Half a date was typed, which the browser hides from the value. */
+  const isHalfDate = () => dateInput !== undefined && input.current?.validity.badInput === true;
+
   const commit = handleSubmit((data) => {
     if (committed.current) return;
+    if (isHalfDate()) {
+      setError(dateInput === "date" ? labels.cells.invalidDate : labels.cells.invalidDateTime);
+      return;
+    }
+    // A letter opens a date field too, but leaves it empty.
+    if (dateInput !== undefined && replace && !touched.current) {
+      committed.current = true;
+      onCancel();
+      return;
+    }
     const prepared = prepare(data.value);
     if (!prepared.ok) {
       setError(prepared.message);
@@ -92,11 +117,11 @@ export function EditorCell({
       return;
     }
     const raw = getValues("value");
-    if (replace && !touched.current) {
+    if ((replace && !touched.current) || isHalfDate()) {
       onCancel();
       return;
     }
-    if (raw === (initial == null ? "" : String(initial))) {
+    if (raw === initialText) {
       onCancel();
       return;
     }
@@ -113,20 +138,27 @@ export function EditorCell({
       onSubmit={(event) => event.preventDefault()}
     >
       <input
-        {...field}
+        {...inputProps}
+        ref={(element) => {
+          fieldRef(element);
+          input.current = element;
+        }}
         className="gridly-editor-input"
         // In a form a number cell can hold invalid text, which type="number" would
         // hide; it would also drop invalid text the user is typing.
         type={
-          kind === "number" && !commitOnBlur && (initial == null || typeof initial === "number")
+          dateInput ??
+          (kind === "number" && !commitOnBlur && (initial == null || typeof initial === "number")
             ? "number"
-            : "text"
+            : "text")
         }
-        inputMode={kind === "number" ? "decimal" : undefined}
+        // Keeps the year at the four digits a stored date has.
+        max={dateInput && (dateInput === "date" ? "9999-12-31" : "9999-12-31T23:59")}
+        inputMode={inputMode}
         autoFocus
         onKeyDown={handleKeyDown}
         onBlur={handleBlur}
-        aria-label="Cell editor"
+        aria-label={labels.editor.cellEditor}
         aria-invalid={error !== null}
       />
       {error !== null ? <EditorError message={error} /> : null}

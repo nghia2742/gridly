@@ -11,6 +11,7 @@ import {
   columnsAreVirtual,
   columnVirtualizations,
   failRates,
+  gridFeatures,
   heights,
   latencies,
   overscans,
@@ -213,9 +214,22 @@ export function SettingsPanel({
         onChange={(overscan) => onChange({ overscan })}
       />
     </>,
-    columnFeatures.map(([name, label]) => (
-      <Toggle key={name} name={name} label={label} settings={settings} onChange={onChange} />
-    )),
+    <>
+      {gridFeatures.map(([name, label, hint]) => (
+        <Toggle
+          key={name}
+          name={name}
+          label={label}
+          hint={hint}
+          settings={settings}
+          onChange={onChange}
+          disabled={name === "rowActions" && offForm}
+        />
+      ))}
+      {columnFeatures.map(([name, label]) => (
+        <Toggle key={name} name={name} label={label} settings={settings} onChange={onChange} />
+      ))}
+    </>,
     <>
       <Toggle
         name="asyncEmail"

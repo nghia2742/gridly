@@ -216,8 +216,22 @@ const pastePictures = [
     ),
   },
   {
+    title: "One value fills all",
+    caption: "Select a range, then paste. A block repeats if it fits exactly.",
+    art: (
+      <GridSketch
+        columns={nameTeam}
+        rows={[
+          ["Ada", { text: "QA", mark: ["active", "selected", "changed"] }],
+          ["Bo", { text: "QA", mark: ["selected", "changed"] }],
+          ["Cy", { text: "QA", mark: ["selected", "changed"] }],
+        ]}
+      />
+    ),
+  },
+  {
     title: "Extra is dropped",
-    caption: "Data past the last row or column. No rows added.",
+    caption: "Past the last row or column, unless the grid may add rows.",
     art: (
       <GridSketch
         columns={[{ label: "Name" }, { label: "Team" }]}
@@ -326,8 +340,10 @@ export default function SelectionClipboardDocsPage() {
       <DocsSection title="Active cell and selection">
         <PictureList columns={2} items={selectionPictures} />
         <p>
-          Clicks and arrows move both; extending a range keeps the active cell. <Keys>Escape</Keys>{" "}
-          clears the selection.
+          Clicks and arrows move both; extending a range keeps the active cell.{" "}
+          <Keys>Ctrl/Cmd + A</Keys> selects every cell, <Keys>Escape</Keys> clears the selection.
+          For whole rows with a checkbox, see{" "}
+          <Link href="/docs/row-selection">Row selection &amp; totals</Link>.
         </p>
         <Details summary="Ranges after sorting and filtering">
           Ranges are stored by row and column ID, so they survive sorting and moved columns. A
@@ -354,14 +370,26 @@ export default function SelectionClipboardDocsPage() {
               ],
               [
                 "Paste",
-                "Starts at the selection's top-left cell. Data past the last row or column is left out; no rows are added.",
+                <>
+                  Starts at the selection&apos;s top-left cell. If the selection is an exact
+                  multiple of the block, the block repeats. Data past the last column is left out.
+                  Past the last row it is left out too, or{" "}
+                  <Link href="/docs/rows#paste-past-the-last-row">adds rows</Link>.
+                </>,
               ],
               [
                 "Paste checks",
-                "Text becomes a number, or a select or checkbox value. An invalid value is pasted anyway, marked with its reason.",
+                <>
+                  Text is read by the <Link href="/docs/cell-types">type</Link> of each column. An
+                  invalid value is pasted anyway, marked with its reason.
+                </>,
               ],
               [
-                "Read-only columns",
+                "Delete, Backspace",
+                "Empty the selected cells, like a cut without the copy.",
+              ],
+              [
+                "Locked cells",
                 "Never changed. If no target cell can change, the grid says so.",
               ],
               ["Undo", "A cut or a paste is one change to the draft and one undo step."],

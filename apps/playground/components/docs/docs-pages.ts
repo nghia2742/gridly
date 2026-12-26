@@ -36,7 +36,7 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
           {
             id: "current-limits",
             title: "Current limits",
-            keywords: "height virtual clipboard touch date editor formula grouping version",
+            keywords: "height virtual clipboard touch search formula grouping version",
           },
         ],
       },
@@ -50,9 +50,23 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         label: "Cell types",
         icon: "types",
         sections: [
-          { id: "the-types", title: "The types", keywords: "text number select checkbox gallery" },
+          {
+            id: "the-types",
+            title: "The types",
+            keywords:
+              "text number select checkbox date datetime time currency money percent link url email multi-select tags long text gallery",
+          },
           { id: "try-it", title: "Try it", keywords: "demo example stored value" },
-          { id: "choose-a-type", title: "Choose a type", keywords: "editor column infer" },
+          {
+            id: "choose-a-type",
+            title: "Choose a type",
+            keywords: "editor column infer format searchable options locale",
+          },
+          {
+            id: "pasted-dates-and-amounts",
+            title: "Pasted dates and amounts",
+            keywords: "dateOrder dmy mdy ambiguous currency symbol locale separator percent",
+          },
           { id: "compare", title: "Compare", keywords: "paste cut csv import stored value" },
           {
             id: "need-another-cell-type",
@@ -71,6 +85,16 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
             id: "column-editors",
             title: "Column editors",
             keywords: "editable text number select checkbox F2 double-click typing touch",
+          },
+          {
+            id: "lock-some-rows",
+            title: "Lock some rows",
+            keywords: "editable function row read-only closed permission",
+          },
+          {
+            id: "compare-two-cells",
+            title: "Compare two cells",
+            keywords: "validate row cross-field start end date",
           },
           {
             id: "validation-order",
@@ -165,7 +189,7 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         icon: "fill",
         sections: [
           { id: "try-it", title: "Try it", keywords: "demo example" },
-          { id: "drag-to-fill", title: "Drag to fill", keywords: "handle repeat pattern autofill" },
+          { id: "drag-to-fill", title: "Drag to fill", keywords: "handle repeat pattern autofill series count" },
           { id: "undo-and-redo", title: "Undo and redo", keywords: "history ctrl z y" },
           {
             id: "when-your-app-changes-the-data",
@@ -213,10 +237,11 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
           {
             id: "widths",
             title: "Widths",
-            keywords: "resize width minWidth maxWidth columnSizing",
+            keywords: "resize width minWidth maxWidth columnSizing fit to content autosize",
           },
           { id: "pinning", title: "Pinning", keywords: "freeze sticky columnPinning left right" },
           { id: "order", title: "Order", keywords: "reorder move drag columnOrder" },
+          { id: "header-groups", title: "Header groups", keywords: "group name above headers" },
           {
             id: "hiding",
             title: "Hiding",
@@ -235,19 +260,108 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         ],
       },
       {
+        href: "/docs/rows",
+        label: "Add & delete rows",
+        icon: "plus",
+        sections: [
+          { id: "try-it", title: "Try it", keywords: "demo example add delete duplicate" },
+          {
+            id: "let-users-add-rows",
+            title: "Let users add rows",
+            keywords: "createRow new id addRows insertRow duplicateRow deleteRows",
+          },
+          {
+            id: "the-row-menu",
+            title: "The row menu",
+            keywords: "right-click context menu insert above below duplicate rowMenu",
+          },
+          {
+            id: "paste-past-the-last-row",
+            title: "Paste past the last row",
+            keywords: "pasteOverflow addRows clip excel",
+          },
+          {
+            id: "save-the-rows",
+            title: "Save the rows",
+            keywords: "onSubmit addedRows deletedRows ids server temporary setRowId",
+          },
+          {
+            id: "good-to-know",
+            title: "Good to know",
+            keywords: "sort filter errors undo limits drag",
+          },
+        ],
+      },
+      {
         href: "/docs/sorting-filtering",
-        label: "Sorting & filtering",
+        label: "Sorting, filtering & find",
         icon: "sort",
         sections: [
           { id: "try-it", title: "Try it", keywords: "demo example" },
-          { id: "sorting", title: "Sorting", keywords: "sortable ascending descending" },
-          { id: "filtering", title: "Filtering", keywords: "filterable search contains" },
+          {
+            id: "sorting",
+            title: "Sorting",
+            keywords: "sortable ascending descending several columns multi shift",
+          },
+          {
+            id: "filtering",
+            title: "Filtering",
+            keywords:
+              "filterable contains equals greater between before after empty checklist filterKind condition",
+          },
+          {
+            id: "find-and-replace",
+            title: "Find and replace",
+            keywords: "search ctrl f match case whole cell replace all",
+          },
           { id: "row-identity", title: "Row identity", keywords: "getRowId stable id" },
           {
             id: "controlled-and-uncontrolled",
             title: "Controlled and uncontrolled",
             keywords: "defaultSorting defaultColumnFilters",
           },
+        ],
+      },
+      {
+        href: "/docs/row-selection",
+        label: "Row selection & totals",
+        icon: "checkbox",
+        sections: [
+          { id: "try-it", title: "Try it", keywords: "demo example" },
+          {
+            id: "select-rows",
+            title: "Select rows",
+            keywords: "checkbox bulk action rowSelection selectableRows renderSelectionActions",
+          },
+          {
+            id: "totals",
+            title: "Totals",
+            keywords: "summary sum average min max count footer",
+          },
+        ],
+      },
+      {
+        href: "/docs/pagination",
+        label: "Pages",
+        icon: "book",
+        sections: [
+          { id: "try-it", title: "Try it", keywords: "demo example" },
+          {
+            id: "turn-pages-on",
+            title: "Turn pages on",
+            keywords: "pagination pager defaultPagination pageSize pageSizeOptions rows per page",
+          },
+          {
+            id: "what-covers-all-pages",
+            title: "What covers all pages",
+            keywords: "paste undo errors save draft select all",
+          },
+          {
+            id: "your-own-bar",
+            title: "Your own bar",
+            keywords: "renderPagination pagination onPaginationChange controlled url",
+          },
+          { id: "or-scroll", title: "Or scroll", keywords: "server useGridServerData virtual" },
         ],
       },
       {
@@ -363,9 +477,42 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
           {
             id: "submit-outcomes",
             title: "Submit outcomes",
-            keywords: "submitted blocked rejected failed busy unchanged status",
+            keywords: "submitted partial blocked rejected failed busy unchanged status",
           },
           { id: "server-errors", title: "Server errors", keywords: "reject api 422" },
+        ],
+      },
+      {
+        href: "/docs/saving",
+        label: "Saving",
+        icon: "upload",
+        sections: [
+          { id: "try-it", title: "Try it", keywords: "demo example" },
+          {
+            id: "save-only-some-rows",
+            title: "Save only some rows",
+            keywords: "partial save saved others errors savedRowIds unsavedRowIds",
+          },
+          {
+            id: "refuse-a-whole-row",
+            title: "Refuse a whole row",
+            keywords: "rowErrors row error columnId delete",
+          },
+          {
+            id: "keep-a-draft-over-a-reload",
+            title: "Keep a draft over a reload",
+            keywords: "persistDraft localStorage autosave restore refresh security sign out",
+          },
+          {
+            id: "when-the-data-has-changed",
+            title: "When the data has changed",
+            keywords: "restoredDraft dropped conflict missing",
+          },
+          {
+            id: "ask-before-leaving",
+            title: "Ask before leaving",
+            keywords: "warnOnLeave beforeunload unsaved close tab",
+          },
         ],
       },
       {
@@ -398,6 +545,39 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
     title: "Your app",
     pages: [
       {
+        href: "/docs/server-data",
+        label: "Server data",
+        icon: "download",
+        sections: [
+          { id: "try-it", title: "Try it", keywords: "demo example" },
+          {
+            id: "load-the-rows-in-view",
+            title: "Load the rows in view",
+            keywords: "useGridServerData getRows pageSize queryKey infinite scroll lazy retry refresh",
+          },
+          {
+            id: "what-your-server-answers",
+            title: "What your server answers",
+            keywords: "rowCount totals sorting filters offset limit unique sql",
+          },
+          {
+            id: "edit-and-save",
+            title: "Edit and save",
+            keywords: "formOptions conflicts draft submit",
+          },
+          {
+            id: "without-the-hook",
+            title: "Without the hook",
+            keywords: "manualSorting manualFiltering filterChoices pagination pages react query",
+          },
+          {
+            id: "limits",
+            title: "Limits",
+            keywords: "select all find export csv ssr rows maximum",
+          },
+        ],
+      },
+      {
         href: "/docs/sizing",
         label: "Size & scrolling",
         icon: "rows",
@@ -408,6 +588,11 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
             id: "rows",
             title: "Rows",
             keywords: "virtualization overscan rowHeight 10,000 performance",
+          },
+          {
+            id: "loading-and-empty",
+            title: "Loading and empty",
+            keywords: "loading skeleton placeholder emptyState no data",
           },
           { id: "server-rendering", title: "Server rendering", keywords: "ssr hydration next.js" },
         ],
@@ -435,6 +620,34 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
             keywords: "ime composition vietnamese telex japanese chinese",
           },
           { id: "what-is-not-tested", title: "What is not tested", keywords: "limits devices" },
+        ],
+      },
+      {
+        href: "/docs/translation",
+        label: "Texts & translation",
+        icon: "language",
+        sections: [
+          { id: "try-it", title: "Try it", keywords: "demo example vietnamese" },
+          {
+            id: "replace-the-texts",
+            title: "Replace the texts",
+            keywords: "labels i18n localization language vietnamese defaultLabels",
+          },
+          {
+            id: "the-groups",
+            title: "The groups",
+            keywords: "menu filter find form rows errors cells",
+          },
+          {
+            id: "dates-and-amounts",
+            title: "Dates and amounts",
+            keywords: "locale currency separator format",
+          },
+          {
+            id: "what-stays-as-it-is",
+            title: "What stays as it is",
+            keywords: "limits browser date field csv",
+          },
         ],
       },
       {
@@ -494,7 +707,8 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
           {
             id: "at-a-glance",
             title: "At a glance",
-            keywords: "tanstack table ag grid react-datasheet-grid alternatives licence license",
+            keywords:
+              "tanstack table ag grid react-datasheet-grid dice ui gridcn alternatives licence license",
           },
           {
             id: "where-gridly-is-weaker-today",
@@ -527,12 +741,17 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         label: "Keyboard shortcuts",
         icon: "keyboard",
         sections: [
-          { id: "move-and-select", title: "Move and select", keywords: "arrow tab enter shift" },
-          { id: "edit", title: "Edit", keywords: "F2 enter escape space checkbox typing" },
+          { id: "move-and-select", title: "Move and select", keywords: "arrow tab enter shift home end page select all" },
+          { id: "edit", title: "Edit", keywords: "F2 enter escape space checkbox typing delete backspace" },
           {
             id: "clipboard-and-history",
             title: "Clipboard and history",
             keywords: "ctrl cmd copy cut paste undo redo",
+          },
+          {
+            id: "find-and-replace",
+            title: "Find and replace",
+            keywords: "ctrl f next previous match",
           },
           { id: "column-headers", title: "Column headers", keywords: "sort menu" },
           { id: "cancel-a-drag", title: "Cancel a drag", keywords: "escape" },
@@ -568,7 +787,12 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
           {
             id: "forms",
             title: "Forms",
-            keywords: "useGridForm GridErrorList GridForm submit validateAsync",
+            keywords: "useGridForm GridErrorList GridForm submit validateAsync persistDraft",
+          },
+          {
+            id: "server-data",
+            title: "Server data",
+            keywords: "useGridServerData GridServerRequest GridServerResult getRows",
           },
           { id: "exports", title: "Exported types", keywords: "typescript" },
           {

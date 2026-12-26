@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { GridFilterKind } from "../filter/types.js";
 import type { GridAsyncValidate } from "../form/asyncChecks.js";
 
 /**
@@ -27,7 +28,10 @@ export type GridSortingState = GridSort[];
 export interface GridColumnFilter {
   /** Stable column ID. */
   id: string;
-  /** Filter value passed to the column filter function. */
+  /**
+   * A string keeps the rows whose value contains it, ignoring case. A `GridFilterCondition`
+   * compares in another way: `{ operator: "greaterThan", value: 10 }`.
+   */
   value: unknown;
 }
 
@@ -70,11 +74,70 @@ export interface GridColumnPinningState {
  */
 export type GridColumnVisibilityState = Record<string, boolean>;
 
+/** IDs of the selected rows. */
+export type GridRowSelectionState = string[];
+
+/** What `renderSelectionActions` receives. */
+export interface GridRowSelectionContext {
+  /** Selected rows that exist, also those a filter hides, in the order of `data`. */
+  rowIds: string[];
+  /** Deselects every row, for example after deleting them. */
+  clear: () => void;
+}
+
+/** The page the grid shows. */
+export interface GridPaginationState {
+  /** 0 is the first page. */
+  pageIndex: number;
+  /** Rows per page. */
+  pageSize: number;
+}
+
+/** What `renderPagination` receives. */
+export interface GridPaginationContext extends GridPaginationState {
+  pageCount: number;
+  /** Rows on all pages: those the filters leave. */
+  rowCount: number;
+  /** Cells with an error on other pages. */
+  errorCount: number;
+  /** Goes to another page. With another `pageSize` alone, the first row shown stays in the page. */
+  setPagination: (next: Partial<GridPaginationState>) => void;
+}
+
+/** Built-in totals. `count` counts filled cells; the others only use numbers. */
+export type GridSummaryKind = "sum" | "average" | "min" | "max" | "count";
+
 /** Ordered list of selection range operations. */
 export type GridCellSelectionState = GridCellSelectionRange[];
 
 /** Built-in cell editors. */
-export type GridEditorKind = "text" | "number" | "select" | "checkbox";
+export type GridEditorKind =
+  | "text"
+  | "longtext"
+  | "number"
+  | "date"
+  | "datetime"
+  | "select"
+  | "multiselect"
+  | "checkbox"
+  | "link"
+  | "email";
+
+/** How a `number` column shows and reads its numbers. The cell still holds a plain number. */
+export type GridNumberFormat =
+  | {
+      style: "currency";
+      /** ISO 4217 code, such as `"USD"`. */
+      currency: string;
+      /** Digits shown after the decimal separator. Default: as usual for the currency. */
+      decimals?: number;
+    }
+  | {
+      /** 0.45 is shown as 45%. */
+      style: "percent";
+      /** Digits shown after the decimal separator. Default: up to 2. */
+      decimals?: number;
+    };
 
 /** One choice of a `select` column: a value, or a value with the label shown for it. */
 export type GridSelectOption = string | number | { value: string | number; label?: string };
@@ -93,10 +156,34 @@ export interface GridColumnMeta {
   header?: ReactNode;
   /** Decorative icon before the header text; hidden from screen readers. */
   icon?: ReactNode;
-  /** Cells in this column can be edited (double-click opens the editor). Default false. */
-  editable?: boolean;
+  /** Name above the header. Adjacent columns with the same group share it. */
+  group?: string;
+  /**
+   * What the totals row shows for this column: a built-in total, or a function of the rows the
+   * filters leave, in display order. The row appears as soon as one shown column has a summary.
+   */
+  summary?: GridSummaryKind | ((rows: never) => ReactNode);
+  /**
+   * Cells in this column can be edited (double-click opens the editor). Default false.
+   * A function decides per row: cells it returns `false` for are locked, and paste, cut,
+   * clear and fill skip them.
+   */
+  // `any`, so that the function of a `GridColumnDef<Row>` fits and can still be called from here.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  editable?: boolean | ((row: any) => boolean);
   /** Column can be filtered from its header menu. Default false. */
   filterable?: boolean;
+  /**
+   * What the filter in the header menu offers. Default: by `editor` (a checklist of values for
+   * `select` and `checkbox`), else by the first value in the column.
+   */
+  filterKind?: GridFilterKind;
+  /**
+   * The values the checklist of a `choice` filter offers, instead of those found in the data;
+   * also makes that filter the default. Needed for a checklist when the server filters, because
+   * the loaded rows do not say which values there are. A `select` offers its `options` anyway.
+   */
+  filterChoices?: readonly GridSelectOption[];
   /** Column can be sorted from its header. Default true. */
   sortable?: boolean;
   /** Column can be pinned from its header menu. Default true. */
@@ -115,11 +202,33 @@ export interface GridColumnMeta {
   maxWidth?: number;
   /**
    * Built-in editor kind; defaults to number for numeric values, text otherwise.
-   * `select` edits a value from `options` in a drop-down; `checkbox` edits a boolean.
+   * `select` edits a value from `options` in a drop-down; `multiselect` an array of them;
+   * `checkbox` edits a boolean. `date` holds text as `YYYY-MM-DD` and `datetime` as
+   * `YYYY-MM-DDTHH:mm`, the local time without a time zone. `longtext` is text with line
+   * breaks; `link` and `email` are text that can be opened.
    */
   editor?: GridEditorKind;
+  /** Shows and reads the numbers of a `number` column as money or as a percentage. */
+  format?: GridNumberFormat;
   /**
-   * The choices of a `select` editor. A value is a string or a number; a plain string or
+   * BCP 47 language tag, such as `"de-DE"`, for how a `date`, `datetime` or formatted number
+   * is shown, and for the separators read in a formatted number. Default `"en-US"`: it does
+   * not follow the browser, so the server and the browser render the same text.
+   */
+  locale?: string;
+  /**
+   * How a `date` or `datetime` column reads pasted text such as `01/02/2026`: day first
+   * (`"dmy"`) or month first (`"mdy"`). Without it such text is an error, unless it can only
+   * be read one way. `locale` does not set it.
+   */
+  dateOrder?: "dmy" | "mdy";
+  /**
+   * Opens a `select` as a list with a search field, for long lists. Default false: the
+   * browser's own drop-down. A `multiselect` always has the search field.
+   */
+  searchable?: boolean;
+  /**
+   * The choices of a `select` or `multiselect` editor. A value is a string or a number; a plain string or
    * number is its own label. The cell holds the value, never the label. Ignored by the
    * other editors.
    *
@@ -133,8 +242,13 @@ export interface GridColumnMeta {
    * with a compatible `safeParse`. Gridly does not import Zod; install it only if you use it.
    */
   schema?: GridColumnSchema;
-  /** Optional plain validator (value) => error message or null; takes precedence over schema. */
-  validate?: (value: unknown) => string | null;
+  /**
+   * Optional plain validator: returns an error message or null; takes precedence over schema.
+   * `row` is the row with the new value in place, so a rule can compare cells. A validator that
+   * declares the `row` parameter also runs again when another cell of the row changes.
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  validate?: (value: unknown, row?: any) => string | null;
 }
 
 /**
@@ -193,6 +307,16 @@ export interface GridEditorContext<TData = unknown> {
 export type GridEditorRenderer<TData = unknown> = (context: GridEditorContext<TData>) => ReactNode;
 
 /**
+ * `(value, row) => string | null`, which can also be called with the value alone, as before it
+ * got a row. The first signature is for such calls; its `never[]` lets a function that takes the
+ * row fit it.
+ */
+export interface GridValidate<TData = unknown> {
+  (value: unknown, ...rest: never[]): string | null;
+  (value: unknown, row: TData): string | null;
+}
+
+/**
  * Typed column adapter for the Grid component.
  *
  * Aligned with the TanStack V9 plain object-key form (`accessorKey`); the
@@ -200,6 +324,9 @@ export type GridEditorRenderer<TData = unknown> = (context: GridEditorContext<TD
  * cell renderers and editors are provided with `cell` and `renderEditor`.
  */
 export interface GridColumnDef<TData = unknown> extends GridColumnMeta {
+  editable?: boolean | ((row: TData) => boolean);
+  validate?: GridValidate<TData>;
+  summary?: GridSummaryKind | ((rows: TData[]) => ReactNode);
   /** Optional custom cell content renderer; defaults to rendering the raw value. */
   cell?: GridCellRenderer<TData>;
   /** Optional custom editor renderer; takes precedence over the built-in editor. */

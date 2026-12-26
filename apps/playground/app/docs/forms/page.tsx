@@ -88,7 +88,7 @@ const actionsCode = `import { Grid, GridErrorList } from "@niano/gridly";
 const changesCode = `form.changes;
 // [{ rowId: "r2", columnId: "stock", previous: 80, next: 95 }]
 
-form.isDirty; // true while changes is not empty
+form.isDirty; // true while anything changed, rows included
 form.data;    // the draft rows, edited or not`;
 
 const resetCode = `// Drop the draft and go back to the original rows.
@@ -363,6 +363,10 @@ export default function FormsDocsPage() {
       <DocsSection title="Reset the draft">
         <CodeBlock title="reset" code={resetCode} />
         <p>Undo history stays; steps that no longer fit the data are skipped.</p>
+        <p>
+          A reload also drops the draft, unless you turn on{" "}
+          <Link href="/docs/saving#keep-a-draft-over-a-reload">persistDraft</Link>.
+        </p>
       </DocsSection>
     </DocsPage>
   );

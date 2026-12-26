@@ -1,29 +1,35 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CodeBlock } from "@/components/docs/code-block";
-import { DemoCaption, DocsPage, DocsSection } from "@/components/docs/docs-page";
+import { DemoCaption, DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
 import { GridSketch, type GridSketchProps, type SketchCell } from "@/components/docs/grid-sketch";
 import { BeforeAfter, PictureList } from "@/components/docs/picture-list";
-import { DirectoryGridDemo } from "@/components/demos/directory-grid";
+import { FilterDemo } from "@/components/demos/filter-demo";
+import { Details } from "@/components/docs/details";
+import { Keys } from "@/components/keys";
 
 export const metadata: Metadata = {
-  title: "Sorting and filtering",
-  description: "Sort from the header, filter from the column menu, and control both from your app.",
+  title: "Sorting, filtering and find",
+  description:
+    "Sort by one or more columns, filter by text, number, date or choice, and find and replace in the grid.",
 };
 
 const code = `const columns: GridColumnDef<Member>[] = [
   { id: "name", header: "Name", filterable: true },
   { id: "team", header: "Team", filterable: true, sortable: false },
-  { id: "score", header: "Score" },
+  { id: "score", header: "Score", filterable: true, editor: "number" },
 ];
 
-// Highest score first, showing only the Data team at the start.
+// Highest score first, only the Data team, only scores over 50.
 <Grid
   data={rows}
   columns={columns}
   getRowId={(row) => row.id}
   defaultSorting={[{ id: "score", desc: true }]}
-  defaultColumnFilters={[{ id: "team", value: "Data" }]}
+  defaultColumnFilters={[
+    { id: "team", value: "Data" }, // plain text means "contains"
+    { id: "score", value: { operator: "greaterThan", value: 50 } },
+  ]}
 />;`;
 
 const active = (text: string): SketchCell => ({ text, mark: ["active", "selected"] });
@@ -73,8 +79,8 @@ const filterPictures = [
     title: "Type to filter",
     caption: (
       <>
-        With <code>filterable: true</code>, rows that contain the text stay. Case does not matter,
-        and numbers work too.
+        With <code>filterable: true</code>, a text column keeps the rows that contain the text. Case
+        does not matter.
       </>
     ),
     wide: true,
@@ -180,30 +186,77 @@ const identityPictures = [
   },
 ];
 
+const conditionRows: Array<[string, string]> = [
+  ["Text, long text, link, email", "Contains, Does not contain, Equals, Starts with"],
+  ["Number", "Equals, Does not equal, Greater than, Less than, their “or equal” forms, Between"],
+  ["Date, date and time", "Is on, Before, After, Between"],
+  ["Select, multi-select, checkbox", "Is any of, with a checklist"],
+];
+
 export default function SortingFilteringDocsPage() {
   return (
     <DocsPage
-      title="Sorting and filtering"
-      lead="Sort from the header, filter from its menu. The order of your data never changes."
+      title="Sorting, filtering and find"
+      lead="Sort from the header, filter from its menu, find with a key. The order of your data never changes."
     >
       <DocsSection title="Try it">
         <DemoCaption>
-          Click Name or Score to sort, or open their dots to filter. The line below shows what your
-          app receives.
+          Click a header to sort, or open its dots to filter. The lines below show what your app
+          receives. Click a cell and press <Keys>Ctrl/Cmd + F</Keys> to find.
         </DemoCaption>
-        <DirectoryGridDemo showInspector />
+        <FilterDemo />
       </DocsSection>
 
       <DocsSection title="Sorting">
         <PictureList ordered items={clickSteps} />
         <p>
-          Every column sorts unless it has <code>sortable: false</code>. Sorting by one column
-          replaces the previous one. The menu sets a direction directly.
+          Every column sorts unless it has <code>sortable: false</code>. A click on another header
+          replaces the sort. The menu sets a direction directly.
+        </p>
+        <p>
+          <strong>Several columns:</strong> hold <Keys>Shift</Keys> and click a second header, or
+          use Add to sort in its menu. Small numbers in the headers show the order.
         </p>
       </DocsSection>
 
       <DocsSection title="Filtering">
         <PictureList columns={2} items={filterPictures} />
+        <p>
+          The menu offers conditions that fit the column. Every type also has Is empty and Is not
+          empty.
+        </p>
+        <DocsTable head={["Column", "Conditions, the first is the default"]} rows={conditionRows} />
+        <Details summary="More on filters">
+          A checklist shows your options and any other value found in the data. Between can stay
+          open on one end. The kind follows the <code>editor</code> of the column; set{" "}
+          <code>filterKind</code> to choose another. In a percent column, <code>45</code> and{" "}
+          <code>45%</code> both mean 45%. There is no filter over all columns; find searches them all.
+        </Details>
+      </DocsSection>
+
+      <DocsSection title="Find and replace">
+        <p>
+          Press <Keys>Ctrl/Cmd + F</Keys> in the grid. A bar opens at the top and marks every match
+          in the rows and columns that are shown.
+        </p>
+        <ul>
+          <li>
+            <Keys>Enter</Keys> goes to the next match, <Keys>Shift + Enter</Keys> to the previous
+            one, <Keys>Escape</Keys> closes the bar.
+          </li>
+          <li>
+            It finds what the cell shows and what a copy would give: both <code>1,200</code> and{" "}
+            <code>1200.5</code> find $1,200.50.
+          </li>
+          <li>
+            Replace is there when a column is editable. Replace all is one undo step. A new text
+            that does not fit the column stays in the cell as an error.
+          </li>
+          <li>Locked cells and rows a filter hides are not changed.</li>
+        </ul>
+        <p>
+          To leave the keys to the browser, set <code>{"find={false}"}</code>.
+        </p>
       </DocsSection>
 
       <DocsSection title="Row identity">

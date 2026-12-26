@@ -54,7 +54,8 @@ test("the menu fits a low, narrow window and swaps views without closing", async
     expect(box.y + box.height).toBeLessThanOrEqual(600);
     return box;
   };
-  expect((await inWindow()).height).toBeLessThan(400);
+  // Compact, with the filter condition and Fit to content.
+  expect((await inWindow()).height).toBeLessThan(440);
 
   await allColumns(page).click();
   await expect(page.getByRole("button", { name: "Back from all columns" })).toBeFocused();

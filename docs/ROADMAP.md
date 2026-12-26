@@ -32,12 +32,24 @@ GRID-031 to GRID-038 are done. The forms are documented in `docs/API.md` section
 - Default theme with its own palette and dark mode (GRID-039; done, see `docs/API.md` section 24).
 - Optional `shadcn.css` that maps shadcn/ui tokens to the grid's (done; see `docs/API.md` section 24). It does not replace the default theme.
 - Select and checkbox editors built into `@niano/gridly` (done; see `docs/API.md` section 39).
-- Date editor built into `@niano/gridly` (no issue yet). Until then, a custom `renderEditor` covers dates. How it and later cell types fit together: `docs/cell-types-design.md`.
+- Date editor built into `@niano/gridly` (done), with date and time, currency, percent, long text, link, email, searchable select and multi-select; see `docs/API.md` section 42. How the types fit together: `docs/cell-types-design.md`.
 - 10,000-row performance report (GRID-027; done, see `docs/performance.md`).
 - Package build, clean consumer fixture and documentation (GRID-028, GRID-029, GRID-030).
 - Publish the npm beta (Milestone 2).
 
 **Exit criteria:** a developer new to Gridly builds a bulk-edit table from the published docs in under 30 minutes.
+
+### 0.3.0: a whole table as a form
+Requested by the owner. All of it is in `docs/API.md`.
+- Rows: add, insert, duplicate and delete, a row menu, and paste past the last row (done; section 41).
+- Cell types (done; section 42), locks per row and `validate` with the row (done; sections 18 and 19).
+- Filters by type, sorting by several columns, find and replace (done; sections 43 and 44).
+- Row selection, totals, header groups, fit to content, loading and empty states (done; sections 29 and 45 to 47).
+- Pages for rows in the browser (done; section 51). Not with `useGridServerData`.
+- Texts in any language through `labels` (done; section 48).
+- Partial saves, drafts that survive a reload, and a warning before leaving (done; sections 34 and 49).
+- Rows that load, sort and filter on a server (done; section 50). Not measured: how many rows a browser can show at most.
+- React 18 (done), tested in CI beside React 19.
 
 ### After the beta
 Prioritize by user feedback; the product is first finished to the owner's own needs, and feedback from other users is collected afterward. Column pinning, resizing and reordering were moved forward on 2026-12-20 and are done; other additions remain.
@@ -60,21 +72,21 @@ Prioritize by user feedback; the product is first finished to the owner's own ne
 - Documentation and live playground.
 
 ### Should have
-- Select editor (done) and date editor.
-- CSV import/export.
+- Select editor (done) and date editor (done).
+- CSV import/export (done).
 - Column resizing and pinning (done).
 - Custom cell renderer/editor examples.
 
 ### Nice to have
 - Column reordering (done).
 - Dark theme (done).
-- Additional editor types.
+- Additional editor types (done; `docs/API.md` section 42).
 
 ### Not in MVP
 - Formula engine.
 - Multiple sheets.
 - Collaboration.
-- Backend persistence.
+- Backend persistence (since 0.3.0 a table can load its rows from the app's own server).
 - WebSocket synchronization.
 - Excel-compatible workbook import/export.
 

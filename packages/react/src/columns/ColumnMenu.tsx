@@ -1,14 +1,10 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ReactNode,
-  type RefObject,
-} from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type Ref } from "react";
 import { isFocusTarget } from "../focus/domFocus.js";
-import { Icon, type IconName } from "./icons.js";
+import { FilterFields, type ColumnFilter } from "../filter/FilterFields.js";
+import { useLabels } from "../labels.js";
+import { Icon } from "./icons.js";
 import type { PinSide } from "./layout.js";
+import { Item, Section } from "./menuParts.js";
 
 /** Space between the menu and its button or the edge of the window, in pixels. */
 const GAP = 4;
@@ -18,10 +14,10 @@ const WIDTH_STEP = 10;
 
 /** What the two directions are called, by what the column holds. */
 const SORT_LABELS = {
-  text: { asc: "Sort A to Z", desc: "Sort Z to A" },
-  number: { asc: "Sort low to high", desc: "Sort high to low" },
-  other: { asc: "Sort ascending", desc: "Sort descending" },
-};
+  text: { asc: "sortTextAsc", desc: "sortTextDesc" },
+  number: { asc: "sortNumberAsc", desc: "sortNumberDesc" },
+  other: { asc: "sortOtherAsc", desc: "sortOtherDesc" },
+} as const;
 
 export interface ColumnMenuProps {
   /** Column name used in accessible labels. */
@@ -34,13 +30,23 @@ export interface ColumnMenuProps {
   position: { place: number; count: number };
   /** Absent when the column cannot be sorted. */
   sort?: {
+    /** The direction when only this column sorts. */
     value: "asc" | "desc" | null;
     /** What the column holds; it names the directions. */
     kind: "text" | "number" | "other";
+    /** Sorts by this column alone; null clears the sort. */
     onChange: (value: "asc" | "desc" | null) => void;
+    /** Present while other columns sort: sets this column's part and leaves theirs. */
+    multi?: {
+      value: "asc" | "desc" | null;
+      /** Place of this column in the sort, counting from 1; null when it is not in it. */
+      place: number | null;
+      count: number;
+      onChange: (value: "asc" | "desc" | null) => void;
+    };
   };
   /** Absent when the column cannot be filtered. */
-  filter?: { value: string; onChange: (value: string) => void };
+  filter?: ColumnFilter;
   /** Absent when the column cannot be pinned. */
   pin?: { value: PinSide | null; onChange: (value: PinSide | null) => void };
   /** Absent when the column cannot be moved. `index` counts from 0 among the `count` columns of its side. */
@@ -60,61 +66,9 @@ export interface ColumnMenuProps {
     onChange: (value: number) => void;
     /** Absent while the column has its own width. */
     onReset?: (() => void) | undefined;
+    /** Makes the column as wide as its content. */
+    onFit?: () => void;
   };
-}
-
-/** One setting: its icon and name, and its controls at the right end. */
-function Section({
-  title,
-  icon,
-  children,
-}: {
-  title: string;
-  icon: IconName;
-  children: ReactNode;
-}) {
-  return (
-    <div role="group" aria-label={title} className="gridly-column-menu-section">
-      <Icon name={icon} />
-      <span aria-hidden="true">{title}</span>
-      <div className="gridly-column-menu-controls">{children}</div>
-    </div>
-  );
-}
-
-function Item({
-  label,
-  title,
-  pressed,
-  disabled = false,
-  buttonRef,
-  onClick,
-  children,
-}: {
-  /** Accessible name, when the visible text is shorter. */
-  label?: string;
-  title?: string | undefined;
-  pressed?: boolean;
-  disabled?: boolean;
-  buttonRef?: RefObject<HTMLButtonElement | null>;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      ref={buttonRef}
-      type="button"
-      className="gridly-column-menu-item"
-      aria-label={label}
-      title={title}
-      aria-pressed={pressed}
-      // Not `disabled`: that would drop the focus when the last step is taken.
-      aria-disabled={disabled || undefined}
-      onClick={disabled ? undefined : onClick}
-    >
-      {children}
-    </button>
-  );
 }
 
 /** Takes a typed width on Enter or when leaving the input, not on every digit. */
@@ -127,6 +81,7 @@ function WidthInput({
   value: number;
   onChange: (value: number) => void;
 }) {
+  const labels = useLabels().menu;
   const [draft, setDraft] = useState<string | null>(null);
   const apply = () => {
     const next = Number(draft);
@@ -137,7 +92,7 @@ function WidthInput({
     <label className="gridly-column-menu-value">
       <input
         type="number"
-        aria-label={`Width of ${name} in pixels`}
+        aria-label={labels.widthInput(name)}
         value={draft ?? value}
         onChange={(event) => setDraft(event.target.value)}
         onBlur={apply}
@@ -145,51 +100,39 @@ function WidthInput({
           if (event.key === "Enter") apply();
         }}
       />
-      <span aria-hidden="true">px</span>
+      <span aria-hidden="true">{labels.pixels}</span>
     </label>
   );
 }
 
-function FilterInput({
-  name,
-  value,
-  onChange,
-  onEnter,
+/** This column's part in a sort of several. Stays open, so the place in the sort can be read. */
+function MultiSort({
+  kind,
+  sort: { value, place, count, onChange },
 }: {
-  name: string;
-  value: string;
-  onChange: (value: string) => void;
-  onEnter: () => void;
+  kind: NonNullable<ColumnMenuProps["sort"]>["kind"];
+  sort: NonNullable<NonNullable<ColumnMenuProps["sort"]>["multi"]>;
 }) {
-  const inputRef = useRef<HTMLInputElement>(null);
+  const labels = useLabels().menu;
+  const title = place === null ? labels.addToSort : labels.sortPlace(place, count);
   return (
-    <div className="gridly-column-menu-field">
-      <Icon name="filter" />
-      <input
-        ref={inputRef}
-        className="gridly-filter-input"
-        placeholder="Filter: contains…"
-        aria-label={`Filter ${name}`}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" && !event.nativeEvent.isComposing) onEnter();
-        }}
-      />
-      {value !== "" ? (
-        <Item
-          label="Clear filter"
-          title="Clear filter"
-          onClick={() => {
-            // The button goes away, and its focus would go with it.
-            inputRef.current?.focus();
-            onChange("");
-          }}
-        >
-          <Icon name="clear" />
-        </Item>
-      ) : null}
-    </div>
+    <Section title={title} icon="sortMulti">
+      {(["asc", "desc"] as const).map((direction) => {
+        const pressed = value === direction;
+        const name = labels.sortAfterOthers(labels[SORT_LABELS[kind][direction]]);
+        return (
+          <Item
+            key={direction}
+            label={name}
+            title={pressed ? labels.removeFromSort : name}
+            pressed={pressed}
+            onClick={() => onChange(pressed ? null : direction)}
+          >
+            <Icon name={direction === "asc" ? "sortAsc" : "sortDesc"} />
+          </Item>
+        );
+      })}
+    </Section>
   );
 }
 
@@ -200,21 +143,22 @@ function ColumnList({
   onBack,
 }: {
   columns: NonNullable<ColumnMenuProps["columns"]>;
-  backRef: RefObject<HTMLButtonElement | null>;
+  backRef: Ref<HTMLButtonElement>;
   onBack: () => void;
 }) {
+  const labels = useLabels().menu;
   const [query, setQuery] = useState("");
   const wanted = query.trim().toLowerCase();
   const found = items.filter((item) => item.name.toLowerCase().includes(wanted));
   return (
     <>
       <div className="gridly-column-menu-header">
-        <Item label="Back from all columns" buttonRef={backRef} onClick={onBack}>
+        <Item label={labels.back} buttonRef={backRef} onClick={onBack}>
           <Icon name="chevronLeft" />
-          All columns
+          {labels.allColumns}
         </Item>
         <Item disabled={items.every((item) => item.visible)} onClick={onShowAll}>
-          Show all
+          {labels.showAll}
         </Item>
       </div>
       <div className="gridly-column-menu-field">
@@ -222,13 +166,13 @@ function ColumnList({
         <input
           type="search"
           className="gridly-filter-input"
-          placeholder="Find a column…"
-          aria-label="Find a column"
+          placeholder={labels.findColumnPlaceholder}
+          aria-label={labels.findColumn}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
       </div>
-      <div role="group" aria-label="Columns" className="gridly-column-menu-columns">
+      <div role="group" aria-label={labels.columns} className="gridly-column-menu-columns">
         {found.map((item) => (
           <label key={item.id} className="gridly-column-menu-check">
             <input
@@ -246,7 +190,7 @@ function ColumnList({
         ))}
       </div>
       <div role="status" className="gridly-column-menu-title">
-        {found.length === 0 ? "No column matches." : ""}
+        {found.length === 0 ? labels.noColumn : ""}
       </div>
     </>
   );
@@ -266,6 +210,8 @@ export function ColumnMenu({
   columns,
   width,
 }: ColumnMenuProps) {
+  const labels = useLabels().menu;
+  const { fitToContent } = useLabels().view;
   const panelRef = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<"settings" | "columns">("settings");
   const backRef = useRef<HTMLButtonElement>(null);
@@ -300,7 +246,7 @@ export function ColumnMenu({
     const controls = Array.from(panel?.querySelectorAll<HTMLElement>("*") ?? []);
     const targets = controls.filter(isFocusTarget);
     // Not the filter, although it comes first: a phone would open its keyboard.
-    const first = targets.find((control) => !control.matches("input")) ?? targets[0];
+    const first = targets.find((control) => !control.matches("input, select")) ?? targets[0];
     first?.focus({ preventScroll: true });
   }, []);
 
@@ -345,7 +291,7 @@ export function ColumnMenu({
     <div
       ref={panelRef}
       role="dialog"
-      aria-label={`${name} column options`}
+      aria-label={labels.title(name)}
       className="gridly-column-menu"
       style={{ position: "fixed", right: "auto", bottom: "auto", margin: 0, zIndex: 10 }}
       onKeyDown={(event) => {
@@ -371,47 +317,43 @@ export function ColumnMenu({
           <div className="gridly-column-menu-header">
             <strong>{name}</strong>
             <span className="gridly-column-menu-title">
-              {`Column ${position.place} of ${position.count}`}
+              {labels.position(position.place, position.count)}
             </span>
           </div>
           {filter ? (
-            <FilterInput
-              name={name}
-              value={filter.value}
-              onChange={filter.onChange}
-              onEnter={() => onClose(true)}
-            />
+            <FilterFields name={name} filter={filter} onEnter={() => onClose(true)} />
           ) : null}
           {sort ? (
-            <div role="group" aria-label="Sort" className="gridly-column-menu-group">
+            <div role="group" aria-label={labels.sort} className="gridly-column-menu-group">
               {(["asc", "desc"] as const).map((direction) => {
                 const pressed = sort.value === direction;
                 return (
                   <Item
                     key={direction}
-                    title={pressed ? "Clear sort" : undefined}
+                    title={pressed ? labels.clearSort : undefined}
                     pressed={pressed}
                     onClick={choose(() => sort.onChange(pressed ? null : direction))}
                   >
                     <Icon name={direction === "asc" ? "sortAsc" : "sortDesc"} />
-                    {SORT_LABELS[sort.kind][direction]}
+                    {labels[SORT_LABELS[sort.kind][direction]]}
                     {pressed ? <Icon name="check" /> : null}
                   </Item>
                 );
               })}
+              {sort.multi ? <MultiSort kind={sort.kind} sort={sort.multi} /> : null}
             </div>
           ) : null}
           {pin || move || width ? (
             <div className="gridly-column-menu-group">
               {pin ? (
-                <Section title="Pin" icon="pin">
+                <Section title={labels.pin} icon="pin">
                   {(["left", "right"] as const).map((side) => {
                     const pressed = pin.value === side;
                     return (
                       <Item
                         key={side}
-                        label={`Pin ${side}`}
-                        title={pressed ? "Unpin" : `Pin ${side}`}
+                        label={labels.pinTo(side)}
+                        title={pressed ? labels.unpin : labels.pinTo(side)}
                         pressed={pressed}
                         onClick={choose(() => pin.onChange(pressed ? null : side))}
                       >
@@ -423,21 +365,21 @@ export function ColumnMenu({
               ) : null}
               {move ? (
                 // Stays open, so a column can be moved several places.
-                <Section title="Move" icon="move">
+                <Section title={labels.move} icon="move">
                   <Item
-                    label="Move left"
-                    title="Move left"
+                    label={labels.moveLeft}
+                    title={labels.moveLeft}
                     disabled={move.index === 0}
                     onClick={() => move.onMove(-1)}
                   >
                     <Icon name="moveLeft" />
                   </Item>
                   <span role="status" className="gridly-column-menu-value">
-                    {`${position.place} of ${position.count}`}
+                    {labels.place(position.place, position.count)}
                   </span>
                   <Item
-                    label="Move right"
-                    title="Move right"
+                    label={labels.moveRight}
+                    title={labels.moveRight}
                     disabled={move.index === move.count - 1}
                     onClick={() => move.onMove(1)}
                   >
@@ -446,28 +388,38 @@ export function ColumnMenu({
                 </Section>
               ) : null}
               {width ? (
-                <Section title="Width" icon="width">
+                <Section title={labels.width} icon="width">
                   {width.onReset ? (
-                    <Item label="Reset width" title="Reset width" onClick={choose(width.onReset)}>
+                    <Item
+                      label={labels.resetWidth}
+                      title={labels.resetWidth}
+                      onClick={choose(width.onReset)}
+                    >
                       <Icon name="reset" />
                     </Item>
                   ) : null}
                   <Item
-                    label="Narrower"
-                    title="Narrower"
+                    label={labels.narrower}
+                    title={labels.narrower}
                     onClick={() => width.onChange(width.value - WIDTH_STEP)}
                   >
                     <Icon name="minus" />
                   </Item>
                   <WidthInput name={name} value={width.value} onChange={width.onChange} />
                   <Item
-                    label="Wider"
-                    title="Wider"
+                    label={labels.wider}
+                    title={labels.wider}
                     onClick={() => width.onChange(width.value + WIDTH_STEP)}
                   >
                     <Icon name="plus" />
                   </Item>
                 </Section>
+              ) : null}
+              {width?.onFit ? (
+                <Item onClick={choose(width.onFit)}>
+                  <Icon name="width" />
+                  {fitToContent}
+                </Item>
               ) : null}
             </div>
           ) : null}
@@ -476,15 +428,18 @@ export function ColumnMenu({
               {hide ? (
                 <Item disabled={hide.disabled} onClick={hide.onHide}>
                   <Icon name="eyeOff" />
-                  Hide column
+                  {labels.hide}
                 </Item>
               ) : null}
               {columns ? (
                 <Item buttonRef={allColumnsRef} onClick={() => setView("columns")}>
                   <Icon name="columns" />
-                  All columns{" "}
+                  {labels.allColumns}{" "}
                   <span className="gridly-column-menu-title">
-                    {`${columns.items.filter((item) => item.visible).length} of ${columns.items.length}`}
+                    {labels.visibleCount(
+                      columns.items.filter((item) => item.visible).length,
+                      columns.items.length,
+                    )}
                   </span>
                   <Icon name="chevronRight" />
                 </Item>

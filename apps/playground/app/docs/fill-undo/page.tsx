@@ -97,19 +97,36 @@ const fillPictures = [
     ),
   },
   {
-    title: "Patterns repeat",
-    caption: "1, 2, 1, 2. No counting up.",
+    title: "Series count on",
+    caption: "Two or more numbers with a steady step, or dates.",
     art: (
       <GridSketch
         columns={[{ label: "Name" }, { label: "Round", align: "right" }]}
         rows={[
           ["Ada", selected("1")],
           ["Bo", selected("2")],
-          ["Cy", target("1")],
-          ["Di", target("2")],
+          ["Cy", target("3")],
+          ["Di", target("4")],
         ]}
         handle={[1, 1]}
         arrow={{ from: [1, 1, 0.3, 1], to: [3, 1, 0.3, 0.7] }}
+      />
+    ),
+  },
+  {
+    title: "Text repeats",
+    caption: "Any other pattern starts again from its first cell.",
+    art: (
+      <GridSketch
+        columns={nameTeam}
+        rows={[
+          ["Ada", selected("Data")],
+          ["Bo", selected("Ops")],
+          ["Cy", target("Data")],
+          ["Di", target("Ops")],
+        ]}
+        handle={[1, 1]}
+        arrow={{ from: [1, 1, 0.82, 1], to: [3, 1, 0.82, 0.7] }}
       />
     ),
   },
@@ -131,7 +148,7 @@ const fillPictures = [
   },
   {
     title: "Protected cells stay",
-    caption: "Read-only columns and filtered-out rows are left alone.",
+    caption: "Locked cells and filtered-out rows are left alone.",
     art: (
       <GridSketch
         columns={[
@@ -263,7 +280,7 @@ const conflictPicture = [
 
 export default function FillUndoDocsPage() {
   return (
-    <DocsPage title="Fill and undo" lead="Drag to repeat values. Undo with a key.">
+    <DocsPage title="Fill and undo" lead="Drag to copy a value or continue a series. Undo with a key.">
       <DocsSection title="Try it">
         <DemoCaption>Start from the selected Team cell.</DemoCaption>
         <FillTour />
@@ -271,7 +288,13 @@ export default function FillUndoDocsPage() {
 
       <DocsSection title="Drag to fill">
         <PictureList columns={2} items={fillPictures} />
-        <p>Keyboard: copy and paste instead.</p>
+        <p>
+          Hold <Keys>Ctrl/Cmd</Keys> when you let go to turn it around: one number or date counts up,
+          and a series repeats instead.
+        </p>
+        <p>
+          Keyboard: copy a value, select a range and paste. One value fills the whole selection.
+        </p>
         <Details summary="No handle?">
           The handle sits bottom-right and needs a mouse, pen or finger. It shows only when one
           range is selected, it has an editable column, and no editor is open. The grid scrolls at

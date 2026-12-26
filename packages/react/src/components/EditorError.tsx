@@ -1,4 +1,4 @@
-import { createContext, use, useLayoutEffect, useRef, type CSSProperties } from "react";
+import { createContext, useContext, useLayoutEffect, useRef, type CSSProperties } from "react";
 
 /**
  * The editor covers its cell instead of taking part in the table layout, so
@@ -67,7 +67,7 @@ const ANCHOR_STYLE: CSSProperties = {
 function useFloatingMessage(message: string) {
   const anchorRef = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLSpanElement>(null);
-  const inset = use(MessageInset);
+  const inset = useContext(MessageInset);
   const insetRight = inset?.right ?? 0;
 
   useLayoutEffect(() => {

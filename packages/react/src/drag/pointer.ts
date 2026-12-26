@@ -1,4 +1,5 @@
 import type { CellPosition } from "@niano/gridly-core";
+import { stickyHeight } from "../focus/domFocus.js";
 
 /** Distance from the edge of the visible cells where a drag starts scrolling. */
 const EDGE = 24;
@@ -13,6 +14,15 @@ export interface GridElements {
   container: HTMLElement;
   header: HTMLElement | null;
   body: HTMLTableSectionElement;
+  /** The totals row. */
+  footer?: HTMLElement | null;
+  /** Height of the find bar, which stays in view above the header. */
+  barHeight?: number;
+  /**
+   * Index of the loaded row to take for a position whose row is not loaded. Without it, or when
+   * it returns undefined, there is no cell at such a place.
+   */
+  rowIndexAt?: (position: number) => number | undefined;
 }
 
 export interface Point {
@@ -27,17 +37,16 @@ interface Area {
   bottom: number;
 }
 
-/** The part of the container that shows data cells: below a sticky header, without scrollbars. */
-function visibleArea({ container, header }: GridElements): Area {
+/** The part of the container that shows data cells: between the find bar with a sticky header and the totals row, without scrollbars. */
+function visibleArea({ container, header, footer = null, barHeight = 0 }: GridElements): Area {
   const rect = container.getBoundingClientRect();
   const left = rect.left + container.clientLeft;
   const top = rect.top + container.clientTop;
-  const headerIsSticky = header !== null && getComputedStyle(header).position === "sticky";
   return {
     left,
     right: left + container.clientWidth,
-    top: top + (headerIsSticky ? header.getBoundingClientRect().height : 0),
-    bottom: top + container.clientHeight,
+    top: top + barHeight + stickyHeight(header),
+    bottom: top + container.clientHeight - stickyHeight(footer),
   };
 }
 
@@ -72,12 +81,23 @@ export function cellAtPoint(elements: GridElements, point: Point): CellPosition 
   const area = visibleArea(elements);
   const x = Math.min(Math.max(point.x, area.left), area.right - 1);
   const y = Math.min(Math.max(point.y, area.top), area.bottom - 1);
-  const rows = Array.from(elements.body.rows).filter((row) => row.dataset.index !== undefined);
-  const row = nearest(rows, (rect) => distance(y, rect.top, rect.bottom - 1));
-  if (row === null) return null;
+  // A row that is not loaded has only a position, and no cells to point at.
+  const rows = Array.from(elements.body.rows).filter(
+    ({ dataset }) => dataset.index !== undefined || dataset.position !== undefined,
+  );
+  const pointed = nearest(rows, (rect) => distance(y, rect.top, rect.bottom - 1));
+  const isLoaded = pointed?.dataset.index !== undefined;
+  const rowIndex = isLoaded
+    ? Number(pointed.dataset.index)
+    : pointed === null
+      ? undefined
+      : elements.rowIndexAt?.(Number(pointed.dataset.position));
+  // Every row has its cells at the same places, so any loaded one tells the column.
+  const row = isLoaded ? pointed : rows.find(({ dataset }) => dataset.index !== undefined);
+  if (row === undefined || rowIndex === undefined) return null;
   // Pinned cells come first: they cover the cells that scroll under them.
   const cells = Array.from(row.cells)
-    .filter((cell) => !cell.classList.contains("gridly-spacer"))
+    .filter((cell) => !cell.matches(".gridly-spacer, .gridly-select-cell"))
     .sort(
       (a, b) => Number(b.dataset.pinned !== undefined) - Number(a.dataset.pinned !== undefined),
     );
@@ -86,7 +106,7 @@ export function cellAtPoint(elements: GridElements, point: Point): CellPosition 
   // Columns left out of the DOM make the position in the row useless as an index.
   const columnIndex = cell.dataset.columnIndex;
   return {
-    rowIndex: Number(row.dataset.index),
+    rowIndex,
     columnIndex: columnIndex === undefined ? cell.cellIndex : Number(columnIndex),
   };
 }
@@ -150,8 +170,9 @@ export function startEdgeScroll(
   let lastTick = view.performance.now();
   const tick = (now: number) => {
     frame = view.requestAnimationFrame(tick);
-    // Same speed on every display; a long pause must not cause a jump.
-    const frames = Math.min(now - lastTick, MAX_PAUSE) / FRAME;
+    // Same speed on every display; a long pause must not cause a jump. A frame can be stamped
+    // with a time before the drag began, and that must not scroll the other way.
+    const frames = Math.max(0, Math.min(now - lastTick, MAX_PAUSE)) / FRAME;
     lastTick = now;
     const point = getPoint();
     if (point === null) return;

@@ -81,7 +81,8 @@ describe("playground settings", () => {
     expect(settings.queryByRole("switch")).toBeNull();
     fireEvent.keyDown(settings.getByRole("tab", { name: "Table" }), { key: "ArrowRight" });
     expect(document.activeElement).toBe(settings.getByRole("tab", { name: "Features" }));
-    expect(settings.getAllByRole("switch")).toHaveLength(7);
+    // Four of the whole grid, seven of the columns.
+    expect(settings.getAllByRole("switch")).toHaveLength(12);
     expect(settings.queryByRole("radiogroup")).toBeNull();
   });
 
@@ -219,6 +220,44 @@ describe("playground as a form", () => {
     expect(cellAt(1).className).toContain("gridly-cell-pending");
     await waitFor(() => expect(cellAt(1).className).toContain("gridly-cell-invalid"), slow);
     expect(screen.getByRole("button", { name: /This email is already in use/ })).toBeTruthy();
+  });
+
+  it("adds and deletes rows, and counts them", async () => {
+    open("?rows=100&selectRows=1");
+    await waitFor(() => expect(grid().getAttribute("aria-rowcount")).toBe("101"));
+    fireEvent.click(screen.getByRole("button", { name: "Add row" }));
+    expect(grid().getAttribute("aria-rowcount")).toBe("102");
+    expect(status()).toContain("1 added row");
+    // The new row still needs a name and an email, but nobody had the chance to type them.
+    expect(within(errorList()).getByText("No errors")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(status()).toContain("No changes");
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select row 1" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select row 2" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete rows" }));
+    expect(grid().getAttribute("aria-rowcount")).toBe("99");
+    expect(status()).toContain("2 deleted rows");
+  });
+
+  it("switches totals and find on and off", async () => {
+    open("?rows=100&totals=1&find=0");
+    await waitFor(() => expect(document.querySelector(".gridly-summary")).not.toBeNull());
+    fireEvent.mouseDown(cellAt(0));
+    fireEvent.keyDown(cellAt(0), { key: "f", ctrlKey: true });
+    expect(screen.queryByRole("search")).toBeNull();
+    fireEvent.click(screen.getByLabelText(/^Find and replace/));
+    fireEvent.keyDown(cellAt(0), { key: "f", ctrlKey: true });
+    expect(screen.getByRole("search", { name: "Find in grid" })).toBeTruthy();
+  });
+
+  it("splits the rows into pages", async () => {
+    open("?rows=100&pages=1");
+    await waitFor(() => expect(grid().getAttribute("aria-rowcount")).toBe("101"));
+    const pager = screen.getByRole("navigation", { name: "Pages" });
+    expect(pager.textContent).toContain("1–50 of 100");
+    fireEvent.click(within(pager).getByRole("button", { name: "Next page" }));
+    expect(pager.textContent).toContain("51–100 of 100");
   });
 
   it("keeps the draft when saving fails", async () => {
