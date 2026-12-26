@@ -189,6 +189,7 @@ const more: Array<[string, string]> = [
   ["Add and delete rows", "/docs/rows"],
   ["Find and replace", "/docs/sorting-filtering#find-and-replace"],
   ["Select rows", "/docs/row-selection"],
+  ["Pages", "/docs/pagination"],
   ["Dates, money and links", "/docs/cell-types"],
   ["Resize columns", "/docs/columns#widths"],
   ["Select and checkbox cells", "/docs/choice-editors"],

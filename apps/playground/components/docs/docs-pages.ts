@@ -341,6 +341,30 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         ],
       },
       {
+        href: "/docs/pagination",
+        label: "Pages",
+        icon: "book",
+        sections: [
+          { id: "try-it", title: "Try it", keywords: "demo example" },
+          {
+            id: "turn-pages-on",
+            title: "Turn pages on",
+            keywords: "pagination pager defaultPagination pageSize pageSizeOptions rows per page",
+          },
+          {
+            id: "what-covers-all-pages",
+            title: "What covers all pages",
+            keywords: "paste undo errors save draft select all",
+          },
+          {
+            id: "your-own-bar",
+            title: "Your own bar",
+            keywords: "renderPagination pagination onPaginationChange controlled url",
+          },
+          { id: "or-scroll", title: "Or scroll", keywords: "server useGridServerData virtual" },
+        ],
+      },
+      {
         href: "/docs/csv",
         label: "CSV import & export",
         icon: "download",

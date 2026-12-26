@@ -17,6 +17,7 @@ export interface PlaygroundSettings {
   find: boolean;
   selectRows: boolean;
   totals: boolean;
+  pages: boolean;
   // Grid.
   rowHeight: number;
   overscan: number;
@@ -53,6 +54,7 @@ export const defaultSettings: PlaygroundSettings = {
   find: true,
   selectRows: false,
   totals: false,
+  pages: false,
   rowHeight: 35,
   overscan: 5,
   columnVirtualization: "auto",
@@ -103,6 +105,7 @@ export const gridFeatures: Array<[BooleanSetting, string, string]> = [
   ["find", "Find and replace", "Ctrl/Cmd+F in the table"],
   ["selectRows", "Select rows", "A checkbox before each row"],
   ["totals", "Totals", "Average score and salary"],
+  ["pages", "Pages", "50 rows at a time"],
 ];
 
 const choices: Partial<Record<keyof PlaygroundSettings, readonly (number | string)[]>> = {

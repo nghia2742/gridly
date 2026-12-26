@@ -82,7 +82,7 @@ describe("playground settings", () => {
     fireEvent.keyDown(settings.getByRole("tab", { name: "Table" }), { key: "ArrowRight" });
     expect(document.activeElement).toBe(settings.getByRole("tab", { name: "Features" }));
     // Four of the whole grid, seven of the columns.
-    expect(settings.getAllByRole("switch")).toHaveLength(11);
+    expect(settings.getAllByRole("switch")).toHaveLength(12);
     expect(settings.queryByRole("radiogroup")).toBeNull();
   });
 
@@ -249,6 +249,15 @@ describe("playground as a form", () => {
     fireEvent.click(screen.getByLabelText(/^Find and replace/));
     fireEvent.keyDown(cellAt(0), { key: "f", ctrlKey: true });
     expect(screen.getByRole("search", { name: "Find in grid" })).toBeTruthy();
+  });
+
+  it("splits the rows into pages", async () => {
+    open("?rows=100&pages=1");
+    await waitFor(() => expect(grid().getAttribute("aria-rowcount")).toBe("101"));
+    const pager = screen.getByRole("navigation", { name: "Pages" });
+    expect(pager.textContent).toContain("1–50 of 100");
+    fireEvent.click(within(pager).getByRole("button", { name: "Next page" }));
+    expect(pager.textContent).toContain("51–100 of 100");
   });
 
   it("keeps the draft when saving fails", async () => {

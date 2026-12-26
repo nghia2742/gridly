@@ -113,6 +113,7 @@ Keep each state domain under one authoritative owner.
 | Sorting/filtering | Table state, controlled or uncontrolled |
 | Cell selection | TanStack feature; controlled or uncontrolled |
 | Row selection | Gridly React layer; controlled or uncontrolled |
+| Page | Gridly React layer (`pagination/`); controlled or uncontrolled |
 | Added and deleted rows | The form (`useGridForm`), as transactions in the same history |
 | Active cell / focus | Gridly React interaction layer; controlled or uncontrolled |
 | Column pinning / order | TanStack feature; controlled or uncontrolled |

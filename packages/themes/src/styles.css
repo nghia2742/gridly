@@ -1582,6 +1582,118 @@ button.gridly-header-pin:hover {
   border: 0;
 }
 
+.gridly-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding: 0.5rem 0;
+  color: var(--gridly-color-text);
+  font-family: var(--gridly-font-family);
+  font-size: var(--gridly-font-size);
+  line-height: var(--gridly-line-height);
+  font-variant-numeric: tabular-nums;
+}
+
+.gridly-pagination-size {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--gridly-color-muted);
+}
+
+.gridly-pagination-select {
+  height: 30px;
+  padding: 0 0.35rem;
+  color: var(--gridly-color-text);
+  font: inherit;
+  background-color: var(--gridly-color-bg);
+  border: 1px solid var(--gridly-color-control-border);
+  border-radius: var(--gridly-border-radius);
+}
+
+.gridly-pagination-range {
+  color: var(--gridly-color-muted);
+}
+
+.gridly-pagination-link {
+  min-height: 30px;
+  padding: 0 0.25rem;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: none;
+  border: 0;
+  border-radius: var(--gridly-border-radius);
+  cursor: pointer;
+}
+
+.gridly-pagination-errors {
+  color: var(--gridly-color-error);
+}
+
+.gridly-pagination-pages {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.gridly-pagination-page {
+  padding: 0 0.5rem;
+  white-space: nowrap;
+}
+
+.gridly-pagination-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: var(--gridly-border-radius);
+  cursor: pointer;
+}
+
+.gridly-pagination-button:hover {
+  background-color: color-mix(in oklab, var(--gridly-color-text) 6%, var(--gridly-color-bg));
+}
+
+.gridly-pagination-button[aria-disabled="true"] {
+  background: none;
+  opacity: 0.45;
+  cursor: default;
+}
+
+.gridly-pagination-button:focus-visible,
+.gridly-pagination-select:focus-visible,
+.gridly-pagination-link:focus-visible {
+  outline: var(--gridly-focus-ring-width) var(--gridly-focus-ring-style)
+    var(--gridly-focus-ring-color);
+  outline-offset: var(--gridly-focus-ring-offset);
+}
+
+@media (pointer: coarse) {
+  .gridly-pagination-button {
+    width: 44px;
+    height: 44px;
+  }
+
+  .gridly-pagination-link {
+    min-height: 44px;
+  }
+
+  .gridly-pagination-select {
+    height: 44px;
+    /* Safari on iPhone zooms the page into a focused field with smaller text. */
+    font-size: max(16px, 1em);
+  }
+}
+
 .gridly-form-actions {
   display: flex;
   flex-wrap: wrap;

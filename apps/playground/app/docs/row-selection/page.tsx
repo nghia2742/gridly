@@ -76,7 +76,10 @@ export default function RowSelectionDocsPage() {
             Click a box, or press <Keys>Shift + Space</Keys> on a cell. <Keys>Shift</Keys> and a
             click ticks every row in between.
           </li>
-          <li>The box in the header ticks every row the filters leave.</li>
+          <li>
+            The box in the header ticks every row the filters leave. With{" "}
+            <Link href="/docs/pagination">pages</Link>, it ticks the rows of the page.
+          </li>
           <li>
             Rows stay selected when you sort or filter. <code>rowIds</code> also has selected rows
             that a filter hides.

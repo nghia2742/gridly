@@ -372,6 +372,7 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
     selectableRows: settings.selectRows,
     rowSelection,
     onRowSelectionChange: setRowSelection,
+    ...(settings.pages ? { defaultPagination: { pageIndex: 0, pageSize: 50 } } : {}),
   };
 
   const body = (form: GridForm<Person>) => {

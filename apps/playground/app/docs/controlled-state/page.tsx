@@ -60,6 +60,7 @@ const domains = [
   ["Active cell", "activeCell", "defaultActiveCell", "onActiveCellChange", "null"],
   ["Cell selection", "cellSelection", "defaultCellSelection", "onCellSelectionChange", "[]"],
   ["Selected rows", "rowSelection", "defaultRowSelection", "onRowSelectionChange", "[]"],
+  ["Page", "pagination", "defaultPagination", "onPaginationChange", "No pages"],
   ["Sorting", "sorting", "defaultSorting", "onSortingChange", "[]"],
   ["Column filters", "columnFilters", "defaultColumnFilters", "onColumnFiltersChange", "[]"],
   ["Column widths", "columnSizing", "defaultColumnSizing", "onColumnSizingChange", "{}"],

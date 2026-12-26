@@ -687,6 +687,7 @@ export function useFormEngine<TData>({
       hasOriginal,
       isChanged: (rowId, columnId) => changed.has(cellKey(rowId, columnId)),
       errorOf: (rowId, columnId) => messages.get(cellKey(rowId, columnId)),
+      errorCells: errors,
       isPending: (rowId, columnId) => pending.has(cellKey(rowId, columnId)),
       register,
       history: () => history,

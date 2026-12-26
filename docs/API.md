@@ -63,7 +63,8 @@ Only `id` is required in a column definition. A column is read-only until it set
 | `server` | Only through `useGridServerData(...)` (section 50) |
 | `labels` | Section 48 |
 | `form`, `onDataChange` | Only through `useGridForm(...).gridProps` (section 30); section 36 says why you do not pass them yourself |
-| `activeCell`, `cellSelection`, `sorting`, `columnFilters`, `columnSizing`, `columnPinning`, `columnOrder`, `columnVisibility`, `rowSelection`, each with its `default*` and `on*Change` props | Section 26 |
+| `pageSizeOptions`, `renderPagination` | Section 51 |
+| `activeCell`, `cellSelection`, `sorting`, `columnFilters`, `columnSizing`, `columnPinning`, `columnOrder`, `columnVisibility`, `rowSelection`, `pagination`, each with its `default*` and `on*Change` props | Section 26 |
 
 There are no grid-wide switches for editing, sorting, filtering or the clipboard. `find={false}` turns off find and replace, and `rowMenu={false}` the row menu. Editing, sorting, filtering, pinning, hiding, resizing and reordering are set per column with `editable`, `sortable`, `filterable`, `pinnable`, `hideable`, `resizable` and `reorderable`.
 
@@ -73,7 +74,7 @@ Only add an option when its behavior, default, and controlled/uncontrolled seman
 
 ## 4. Controlled and uncontrolled behavior (GRID-023)
 
-Implemented in GRID-023 (full prop/type contract in section 26). The controllable state domains are `activeCell`, `cellSelection`, `sorting`, `columnFilters`, `columnSizing`, `columnPinning`, `columnOrder`, `columnVisibility` and `rowSelection`:
+Implemented in GRID-023 (full prop/type contract in section 26). The controllable state domains are `activeCell`, `cellSelection`, `sorting`, `columnFilters`, `columnSizing`, `columnPinning`, `columnOrder`, `columnVisibility`, `rowSelection` and `pagination`:
 - **Controlled:** pass the domain's prop (any defined value, including `null` or `[]`). The consumer's prop is authoritative; Gridly never writes an internal copy and only proposes the next complete value through the matching `on<Domain>Change` callback. If the consumer rejects or delays the update, the UI remains on the controlled prop value.
 - **Uncontrolled:** omit the controlled prop; Gridly owns internal state seeded from the matching `default<Domain>` prop. Interactions update the UI and still call the matching `on<Domain>Change` callback to report the new value.
 - **No dual ownership:** when a controlled prop is provided, its `default*` counterpart is ignored. Switching a domain from uncontrolled to controlled (or back) mid-session is not supported; remount the Grid when changing mode.
@@ -355,6 +356,15 @@ Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exp
 | `gridly-summary-content` | Name and value of a total |
 | `gridly-summary-kind` | Name of a total, such as "Sum" |
 | `gridly-summary-value` | Value of a total |
+| `gridly-pagination` | Bar under the grid with the pages (section 51) |
+| `gridly-pagination-size` | "Rows per page" and its choice |
+| `gridly-pagination-select` | The `<select>` with the page sizes |
+| `gridly-pagination-range` | The rows shown, such as "51–100 of 10,000" |
+| `gridly-pagination-link` | Text button in the bar: select all rows, or go to an error |
+| `gridly-pagination-errors` | Modifier of the button that goes to an error on another page |
+| `gridly-pagination-pages` | The page buttons and the number of the page |
+| `gridly-pagination-page` | "Page 2 of 200" |
+| `gridly-pagination-button` | First, previous, next and last page |
 | `gridly-skeleton-cell` | Placeholder cell while data loads |
 | `gridly-skeleton` | The bar in a placeholder cell |
 | `gridly-empty-state-content` | Wrapper of `emptyState` |
@@ -567,7 +577,7 @@ The `/playground` route uses shadcn `Badge` for the status cell and shadcn `Sele
 
 ## 26. Controlled and uncontrolled state contract (GRID-023)
 
-Gridly supports predictable single-owner control for nine state domains. Each domain follows the same rule: passing the controlled prop makes the consumer authoritative; omitting it lets Gridly own internal state seeded from the matching `default*` prop. When a controlled prop is provided, its `default*` prop is ignored.
+Gridly supports predictable single-owner control for ten state domains. Each domain follows the same rule: passing the controlled prop makes the consumer authoritative; omitting it lets Gridly own internal state seeded from the matching `default*` prop. When a controlled prop is provided, its `default*` prop is ignored.
 
 | Domain | Controlled prop | Uncontrolled initial prop | Change callback | Uncontrolled default |
 | --- | --- | --- | --- | --- |
@@ -580,6 +590,7 @@ Gridly supports predictable single-owner control for nine state domains. Each do
 | Column order | `columnOrder?: GridColumnOrderState` | `defaultColumnOrder?: GridColumnOrderState` | `onColumnOrderChange?: (next: GridColumnOrderState) => void` | `[]` |
 | Column visibility | `columnVisibility?: GridColumnVisibilityState` | `defaultColumnVisibility?: GridColumnVisibilityState` | `onColumnVisibilityChange?: (next: GridColumnVisibilityState) => void` | `{}` |
 | Row selection (section 45) | `rowSelection?: GridRowSelectionState` | `defaultRowSelection?: GridRowSelectionState` | `onRowSelectionChange?: (next: GridRowSelectionState) => void` | `[]` |
+| Page (section 51) | `pagination?: GridPaginationState` | `defaultPagination?: GridPaginationState` | `onPaginationChange?: (next: GridPaginationState) => void` | No pages |
 
 Public state types exported from `@niano/gridly`:
 
@@ -587,6 +598,7 @@ Public state types exported from `@niano/gridly`:
 - `GridSort = { id: string; desc: boolean }`; `GridSortingState = GridSort[]`.
 - `GridColumnFilter = { id: string; value: unknown }`; `GridColumnFiltersState = GridColumnFilter[]`. `value` is text or a `GridFilterCondition` (section 43).
 - `GridRowSelectionState = string[]`, the IDs of the selected rows.
+- `GridPaginationState = { pageIndex: number; pageSize: number }`; `pageIndex` 0 is the first page.
 - `GridColumnSizingState = Record<string, number>`; `GridColumnPinningState = { left: string[]; right: string[] }`; `GridColumnOrderState = string[]`; `GridColumnVisibilityState = Record<string, boolean>` (`false` hides).
 - `GridCellSelectionRange = { anchorRowId: string; anchorColumnId: string; focusRowId: string; focusColumnId: string; operation?: "include" | "exclude" }`; `GridCellSelectionState = GridCellSelectionRange[]`.
 
@@ -1059,7 +1071,7 @@ Ctrl/Cmd+F with the focus in the grid opens a bar at the top of the grid. It sea
 
 - **On:** any of `rowSelection`, `defaultRowSelection`, `onRowSelectionChange` and `renderSelectionActions` shows a checkbox before every row. `selectableRows` turns the column on or off by itself. It is off by default. It also works in a read-only grid.
 - **State:** `GridRowSelectionState`, an array of row IDs in the order of the data, controlled or uncontrolled as in section 26. It is separate from the selected cells. It survives sorting and filtering.
-- **Keys and mouse:** click a box; Shift+click gives every row in between the same state; Shift+Space selects the row of the active cell. The box in the header selects the rows the filters leave and does not touch the others.
+- **Keys and mouse:** click a box; Shift+click gives every row in between the same state; Shift+Space selects the row of the active cell. The box in the header selects the rows the filters leave and does not touch the others. With pages it selects the rows of the page (section 51).
 - **`renderSelectionActions(selection)`** fills a bar above the grid that shows the number of selected rows. It gets `{ rowIds, clear }` (`GridRowSelectionContext`) and is called while at least one row is selected. `rowIds` also has selected rows that a filter hides, but no IDs that left the data. To delete the selected rows call `form.deleteRows(rowIds)`.
 - **Not a data column:** the checkbox column stays at the left edge, 44 pixels wide, and copy, paste, fill, CSV and column settings skip it. With it on, `aria-colindex` counts it as column 1.
 
@@ -1095,7 +1107,7 @@ const vietnamese: GridLabelOverrides = {
 <Grid labels={vietnamese} data={rows} columns={columns} getRowId={(row) => row.id} />;
 ```
 
-- **Groups:** `grid`, `menu`, `filter`, `filterConditions`, `find`, `editor`, `form`, `draft`, `rows`, `errors`, `cells`, `rowSelection`, `summary`, `server` and `view`. A text with a value in it is a function. `defaultLabels` has them all in English, and `GridLabels` is its type.
+- **Groups:** `grid`, `menu`, `filter`, `filterConditions`, `find`, `editor`, `form`, `draft`, `rows`, `errors`, `cells`, `rowSelection`, `pagination`, `summary`, `server` and `view`. A text with a value in it is a function. `defaultLabels` has them all in English, and `GridLabels` is its type.
 - **`cells`** holds the messages of the built-in cell types, such as "Invalid number". With your own `useGridForm`, pass the same `labels` to it, because the form makes those messages, and to a `GridErrorList` outside the grid.
 - Keep the object outside the component or memoize it: a new one on every render works out the errors again.
 - **`labels` does not change formats.** Dates and amounts follow the `locale` of the column (section 42).
@@ -1183,3 +1195,42 @@ Limits:
 - **`exportCsv`** writes the rows you give it; `rows` and `form.data` are not the whole table.
 - **Number of rows:** browsers limit the height of an element, and rows past that limit cannot be reached. It has not been measured where that is.
 - **Server rendering:** the first request starts in the browser, so the HTML from the server has placeholder rows only.
+
+## 51. Pages
+
+```tsx
+<Grid
+  data={people}
+  columns={columns}
+  getRowId={(row) => row.id}
+  defaultPagination={{ pageIndex: 0, pageSize: 50 }}
+  onSubmit={save}
+/>
+```
+
+- **On:** either `pagination` or `defaultPagination` splits the rows into pages and shows a bar under the grid. Without them the grid is one scrolling list, as before. All rows are in the browser: pages do not make the first load smaller.
+- **State:** `GridPaginationState`, controlled or uncontrolled as in section 26. A `pageIndex` past the last page shows the last page; the grid does not write the corrected value back.
+- **`pageSizeOptions`** are the choices for the rows per page, by default 20, 50 and 100. The current size is always one of them. Another size keeps the first row shown in the page.
+- **`renderPagination(pagination)`** replaces the bar. It gets `GridPaginationContext`: `pageIndex`, `pageSize`, `pageCount`, `rowCount` (rows the filters leave), `errorCount` (cells with an error on other pages) and `setPagination(next)`, which takes a part of the state. Return `null` to have no bar and place your own with controlled `pagination`.
+- **Rows are still virtualized,** so a page can be large.
+
+What covers all pages, and what only the page:
+
+| All pages | The page |
+| --- | --- |
+| The draft: changes, errors, `isDirty` and one `onSubmit` for everything | Selected cells; they are cleared when the page changes |
+| Sorting, filters, find and replace, totals, "Fit to content" | Arrow keys, Page Up and Down, Ctrl/Cmd+Home and End, Ctrl/Cmd+A |
+| Paste: a longer block continues on the next pages | Copy, cut, Delete and drag to fill |
+| Undo and redo | The checkbox in the header |
+| Selected rows, and the row menu on one of them | |
+
+- **Paste** follows the current sort and filters. When it wrote on other pages, a message says how many rows. The whole paste is one undo step. Past the last row of the last page, `pasteOverflow` decides as without pages (section 41).
+- **Undo and redo, `form.goToCell`, `GridErrorList`, find, and new rows** open the page of their cell. An undo stays on the page when it changes something there. While other pages have errors, the bar shows their number as a button that goes to the next one.
+- **Sorting or filtering** goes to the first page, unless you change `pagination` in the same update. An edit never changes the page, also when it moves its row to another one.
+- **Row selection:** once every row of the page is selected, the bar offers to select the rows on all pages.
+- **An open editor** saves its value when the user goes to another page with the bar, as with any click outside it.
+- **Screen readers:** `aria-rowcount` and `aria-rowindex` count the rows of all pages. The bar is a `nav` element named "Pages".
+
+Limits:
+
+- **Not with `useGridServerData`.** Its rows load while the user scrolls, so the grid ignores `pagination` there. For a read-only table whose server sends pages, leave the pagination props out, pass one page as `data` with `manualSorting` and `manualFiltering` (section 50), and use your own page buttons.

@@ -87,6 +87,18 @@ const gridProps = [
     "({ rowIds, clear }) => ReactNode",
     "Your buttons in the bar shown while rows are selected.",
   ],
+  [
+    "pagination / defaultPagination",
+    "GridPaginationState",
+    "Controlled page or initial uncontrolled value. Either one splits the rows into pages.",
+  ],
+  ["onPaginationChange", "(next: GridPaginationState) => void", "Proposed next page."],
+  ["pageSizeOptions", "readonly number[]", "Choices for the rows per page. Default 20, 50, 100."],
+  [
+    "renderPagination",
+    "(pagination: GridPaginationContext) => ReactNode",
+    "Your own bar in place of the one under the grid.",
+  ],
   ["loading", "boolean", "Placeholder rows while there is no data, and aria-busy."],
   ["emptyState", "ReactNode", "Shown when data is empty and nothing loads."],
   [
