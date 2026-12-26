@@ -42,3 +42,6 @@ apps/playground/AGENTS.md
 
 # Vercel
 .vercel/
+
+# Benchmark results (pnpm bench)
+bench/results/
