@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Details } from "@/components/docs/details";
+import { CheckFlow } from "@/components/docs/check-flow";
+import { CodeBlock } from "@/components/docs/code-block";
+import { DemoSwitch } from "@/components/docs/demo-switch";
+import { highlightFiles } from "@/components/docs/demo-tabs";
 import { DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
-import { Keys } from "@/components/keys";
+import { GoodToKnow, HowToUse, Options, TopDemo } from "@/components/docs/frame";
+import { OrderFlow } from "@/components/docs/order-flow";
 import {
   AsyncExample,
   CustomEditorExample,
@@ -16,7 +20,7 @@ import {
 import {
   asyncCode,
   customEditorCode,
-  customEditorExcerpt,
+  dateEditorCode,
   defaultsCode,
   pasteCode,
   pasteSample,
@@ -24,163 +28,277 @@ import {
   schemaCode,
   schemaExcerpt,
   serverCode,
-  serverExcerpt,
   validateCode,
   validateExcerpt,
 } from "@/components/demos/validation-code";
-import { CodeBlock } from "@/components/docs/code-block";
 
 export const metadata: Metadata = {
-  title: "Validation examples",
+  title: "Validation",
   description:
-    "Live examples of every Gridly validation rule: editor defaults, validate, Zod schema, custom editors, paste, async checks and server errors.",
+    "Check values with validate, Zod or a server call, see what paste does, and find every rule in one place.",
 };
 
-/** The code under an example: all of it, or the part that matters with the rest one click away. */
-function SampleCode({
-  code,
-  excerpt,
-  title = "columns.tsx",
-}: {
-  code: string;
-  excerpt?: string;
-  title?: string;
-}) {
-  if (excerpt === undefined) return <CodeBlock title={title} code={code} />;
-  return (
-    <div className="min-w-0">
-      <CodeBlock title={title} code={excerpt} />
-      <Details summary="Full sample" className="max-w-none min-w-0">
-        <CodeBlock title={`${title}, full`} code={code} />
-      </Details>
-    </div>
-  );
-}
+const columnsFile = (code: string) => highlightFiles([{ title: "columns.tsx", code }]);
+
+/** The part that matters first, with every column one click away. */
+const excerptFiles = (excerpt: string, code: string) =>
+  highlightFiles([
+    { title: "grid.tsx", code: excerpt },
+    { title: "all-columns.tsx", code },
+  ]);
+
+const rowRuleCode = `{
+  id: "end",
+  header: "End",
+  editable: true,
+  editor: "date",
+  validate: (value, row) =>
+    String(value) < row.start ? "End must be after start" : null,
+}`;
+
+
+const requiredCode = `{
+  id: "name",
+  header: "Name",
+  editable: true,
+  validate: (value) => (value === "" ? "Name is required" : null),
+}`;
 
 export default function ValidationDocsPage() {
   return (
     <DocsPage
-      title="Validation examples"
-      lead="One live grid per rule, with its code. Invalid values stay as errors."
+      title="Validation"
+      lead="Check values with a function or a Zod schema. Invalid values stay, and block Save."
     >
-      <DocsSection title="Built-in defaults">
-        <p>
-          Without a rule, the editor kind decides. Without <code>editor</code>, the kind comes from
-          the cell&apos;s original value.
-        </p>
-        <DocsTable
-          head={["Editor", "Accepts"]}
-          rows={[
-            ["Text", "Any string."],
-            [
-              "Number",
-              <>
-                Numbers only. An empty cell is <code>undefined</code>, which is rejected.
-              </>,
-            ],
-            ["Select", "One of its options, or empty."],
-            ["Checkbox", "A boolean."],
+      <TopDemo hint="Choose a rule, then try the line above the grid.">
+        <DemoSwitch
+          label="Rule"
+          examples={[
+            {
+              name: "validate",
+              demo: <ValidateExample files={excerptFiles(validateExcerpt, validateCode)} />,
+            },
+            {
+              name: "Zod schema",
+              demo: <SchemaExample files={excerptFiles(schemaExcerpt, schemaCode)} />,
+            },
+            { name: "Built-in", demo: <DefaultsExample files={columnsFile(defaultsCode)} /> },
+            {
+              name: "Which wins",
+              demo: <PrecedenceExample files={columnsFile(precedenceCode)} />,
+            },
+            {
+              name: "Custom editor",
+              demo: (
+                <CustomEditorExample
+                  files={highlightFiles([
+                    { title: "grid.tsx", code: customEditorCode },
+                    { title: "date-editor.tsx", code: dateEditorCode },
+                  ])}
+                />
+              ),
+            },
+            {
+              name: "Paste",
+              demo: (
+                <PasteExample
+                  files={columnsFile(pasteCode)}
+                  sample={<CodeBlock title="Rows to paste (tab-separated)" code={pasteSample} />}
+                />
+              ),
+            },
+            { name: "Server check", demo: <AsyncExample files={columnsFile(asyncCode)} /> },
+            {
+              name: "Save errors",
+              demo: (
+                <ServerExample
+                  files={highlightFiles([{ title: "prices-grid.tsx", code: serverCode }])}
+                />
+              ),
+            },
           ]}
         />
-        <p>
-          For what <Keys>Enter</Keys> and leaving the cell do, see{" "}
-          <Link href="/docs/editing#commit-and-cancel">Commit and cancel</Link>.
-        </p>
-        <DefaultsExample code={<SampleCode code={defaultsCode} />} />
-      </DocsSection>
+      </TopDemo>
 
-      <DocsSection title="Validate function">
-        <p>
-          <code>validate</code> returns a message, or <code>null</code> to accept. It replaces the
-          default check, so test the type yourself.
-        </p>
-        <ValidateExample code={<SampleCode code={validateCode} excerpt={validateExcerpt} />} />
-      </DocsSection>
-
-      <DocsSection title="Zod schema">
-        <p>
-          The first failing check of <code>schema</code> gives the message. Add{" "}
-          <code>.optional()</code> to let a number cell be empty.
-        </p>
-        <p>
-          Install <code>zod</code> (3.25 or 4) only if you use <code>schema</code>.
-        </p>
-        <Details summary="Without Zod">
-          Gridly does not import Zod. Any object with a Zod-style <code>safeParse</code> works too.
-        </Details>
-        <SchemaExample code={<SampleCode code={schemaCode} excerpt={schemaExcerpt} />} />
-      </DocsSection>
-
-      <DocsSection title="Precedence">
-        <p>
-          Here <code>validate</code> wins, so the schema never runs. See{" "}
-          <Link href="/docs/editing#validation-order">Validation order</Link>.
-        </p>
-        <PrecedenceExample code={<SampleCode code={precedenceCode} />} />
-      </DocsSection>
-
-      <DocsSection title="Custom editors">
-        <p>
-          <code>commit(value)</code> runs the column&apos;s rules. An invalid value keeps the editor
-          open. See <Link href="/docs/custom-cells">Custom cells &amp; editors</Link>.
-        </p>
-        <CustomEditorExample code={<SampleCode code={customEditorCode} excerpt={customEditorExcerpt} />} />
-      </DocsSection>
-
-      <DocsSection title="Paste, cut and fill">
-        <p>
-          Invalid values are written and block Save. Read-only columns are skipped. See{" "}
-          <Link href="/docs/selection-clipboard#copy-cut-and-paste">Copy, cut and paste</Link>.
-        </p>
-        <PasteExample
-          code={<SampleCode code={pasteCode} />}
-          sample={<CodeBlock title="Rows to paste (tab-separated)" code={pasteSample} />}
-        />
-      </DocsSection>
-
-      <DocsSection title="Async checks">
-        <p>
-          <code>validateAsync</code> checks changed cells that pass the other rules, all at once. A
-          newer edit aborts it. See <Link href="/docs/async-validation">Async validation</Link>.
-        </p>
-        <AsyncExample code={<SampleCode code={asyncCode} />} />
-      </DocsSection>
-
-      <DocsSection title="Server errors">
-        <p>
-          <code>onSubmit</code> returns <code>{"{ errors }"}</code> to reject cells, until their
-          values change. See <Link href="/docs/form-errors-submit">Errors &amp; submit</Link>.
-        </p>
-        <ServerExample code={<SampleCode title="prices-grid.tsx" code={serverCode} excerpt={serverExcerpt} />} />
-      </DocsSection>
-
-      <DocsSection title="Error sources and limits">
-        <p>
-          Every error in <code>form.errors</code> has a <code>source</code>:
-        </p>
-        <DocsTable
-          head={["Source", "Comes from"]}
-          rows={[
-            [
-              <code key="validation">validation</code>,
+      <HowToUse
+        steps={[
+          {
+            text: (
               <>
-                <code>validate</code>, <code>schema</code> or the editor default
-              </>,
-            ],
-            [<code key="async">async</code>, <code key="from">validateAsync</code>],
-            [
-              <code key="server">server</code>,
+                Give a column <code>validate</code>: return a message to reject, or <code>null</code>{" "}
+                to accept.
+              </>
+            ),
+            code: <CodeBlock title="columns.tsx" code={requiredCode} />,
+          },
+          {
+            text: (
               <>
-                Cells returned by <code>onSubmit</code>
-              </>,
-            ],
-          ]}
-        />
+                Pass <code>onSubmit</code>. Errors show in the grid and it is not called while one is
+                left. <Link href="/docs/forms">Forms and errors</Link>
+              </>
+            ),
+          },
+        ]}
+      />
+
+      <DocsSection title="Validation order" anchors={["precedence", "zod-schema", "validate-function", "custom-editors"]}>
         <p>
-          Rules see one value at a time. Comparing fields of a row is not supported yet: check it in{" "}
-          <code>onSubmit</code> and return a server error.
+          The first rule a column has wins. A <code>validate</code> function replaces the default
+          check, so test the type yourself. Zod is optional: install it (3.25 or 4) only for{" "}
+          <code>schema</code>.
+        </p>
+        <OrderFlow />
+      </DocsSection>
+
+      <DocsSection title="Compare two cells">
+        <p>
+          <code>validate</code> also gets the row, with the new value in it. The rule runs again when
+          another cell of the row changes.
+        </p>
+        <CodeBlock title="columns.tsx" code={rowRuleCode} />
+      </DocsSection>
+
+      <DocsSection
+        title="Check on a server"
+        id="check-a-column"
+        anchors={["async-checks", "stale-results", "pending-cells", "failures-and-submit"]}
+      >
+        <p>
+          <code>validateAsync</code> checks the changed cells that pass the other rules, one call per
+          column. It runs in forms only. A cell stays italic until you answer, and Save waits. A call
+          that fails never counts a cell as valid.
+        </p>
+        <CheckFlow />
+        <p>
+          A newer edit aborts the old call, so pass <code>signal</code> to <code>fetch</code>.
         </p>
       </DocsSection>
+
+      <Options
+        head="Column field"
+        rows={[
+          [
+            "validate",
+            "(value, row) => a message, or null. Wins over schema.",
+            "None",
+          ],
+          ["schema", "A Zod schema, or anything with a safeParse like it.", "None"],
+          ["validateAsync", "(cells, { signal }) => one message or null per cell.", "None"],
+          ["editor", "Decides the check when there is no rule.", "Number for a number, else text"],
+        ]}
+      />
+
+      <GoodToKnow
+        items={[
+          {
+            question: "What is checked without a rule?",
+            id: "built-in-defaults",
+            answer: (
+              <DocsTable
+                head={["Editor", "Accepts"]}
+                rows={[
+                  ["Text", "Any string."],
+                  [
+                    "Number",
+                    <>
+                      Numbers only. An empty cell is <code>undefined</code>, which is rejected.
+                    </>,
+                  ],
+                  ["Select", "One of its options, or empty."],
+                  ["Checkbox", "A boolean."],
+                ]}
+              />
+            ),
+          },
+          {
+            question: "Can my code tell that a check is running?",
+            answer: (
+              <>
+                Read <code>form.isValidating</code> or <code>form.pendingCells</code>. A pending cell
+                has the class <code>gridly-cell-pending</code> and{" "}
+                <code>aria-busy=&quot;true&quot;</code>.
+              </>
+            ),
+          },
+          {
+            question: "What happens when a check fails?",
+            answer:
+              "If your function throws, or skips an answer for a cell, the cells say “Couldn't check this value”. Save checks them again.",
+          },
+          {
+            question: "Do paste, cut and fill check values?",
+            id: "paste-cut-and-fill",
+            answer: (
+              <>
+                Yes, the same way. They write invalid values and mark them. Read-only cells are
+                skipped. <Link href="/docs/selection-clipboard#copy-cut-and-paste">Copy, cut and paste</Link>
+              </>
+            ),
+          },
+          {
+            question: "Where does each error come from?",
+            id: "error-sources-and-limits",
+            answer: (
+              <>
+                <p>
+                  Each entry of <code>form.errors</code> has a <code>source</code>.
+                </p>
+                <DocsTable
+                  head={["Source", "Comes from"]}
+                  rows={[
+                    [
+                      <code key="validation">validation</code>,
+                      <>
+                        <code>validate</code>, <code>schema</code> or the editor default
+                      </>,
+                    ],
+                    [<code key="async">async</code>, <code key="from">validateAsync</code>],
+                    [
+                      <code key="server">server</code>,
+                      <>
+                        Cells returned by <code>onSubmit</code>
+                      </>,
+                    ],
+                  ]}
+                />
+              </>
+            ),
+          },
+          {
+            question: "How does the server reject a saved value?",
+            id: "server-errors",
+            answer: (
+              <>
+                Return <code>{"{ errors: [{ rowId, columnId, message }] }"}</code> from{" "}
+                <code>onSubmit</code>. The cells stay errors until they change.
+              </>
+            ),
+          },
+          {
+            question: "Where do rules over several rows go?",
+            answer: (
+              <>
+                A <code>schema</code> sees one value and <code>validate</code> one row. Check a unique
+                code across rows in <code>onSubmit</code>.
+              </>
+            ),
+          },
+          {
+            question: "Can I use a schema without Zod?",
+            answer: (
+              <>
+                Yes. Gridly does not import Zod. Any object with a Zod-style <code>safeParse</code>{" "}
+                works. Add <code>.optional()</code> in Zod to let a number cell be empty.
+              </>
+            ),
+          },
+          {
+            question: "Do cells with the same value share a server check?",
+            answer: "No. Each cell gets its own result. Leaving the page aborts every check.",
+          },
+        ]}
+      />
     </DocsPage>
   );
 }

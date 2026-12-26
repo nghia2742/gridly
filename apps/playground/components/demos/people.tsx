@@ -1,5 +1,5 @@
 import { importCsv, type GridColumnDef } from "@niano/gridly";
-import { DateEditor, SelectEditor } from "@/components/demos/cell-editors";
+import { SelectEditor } from "@/components/demos/cell-editors";
 import { LineIcon } from "@/components/line-icon";
 import { rowStatuses, StatusBadge, type RowStatus } from "@/components/demos/status-badge";
 
@@ -56,6 +56,31 @@ export function createPeople(count = ROW_COUNT): Person[] {
   });
 }
 
+let added = 0;
+
+/** A new row: only the name and the email are left to fill in. */
+export function createPerson(columnCount: number): Person {
+  added += 1;
+  const person: Person = {
+    id: `new${added}`,
+    name: "",
+    email: "",
+    role: "",
+    team: teams[0]!,
+    location: locations[0]!,
+    status: "pending",
+    score: 0,
+    salary: 42_000,
+    startDate: "2026-01-05",
+    remote: false,
+    phone: "",
+    notes: "",
+  };
+  const values = person as unknown as Record<string, number>;
+  for (let column = 13; column <= columnCount; column++) values[`c${column}`] = 0;
+  return person;
+}
+
 const oneOf = (options: readonly string[]) => (value: unknown) =>
   options.includes(value as string) ? null : `Choose ${options.join(", ")}`;
 
@@ -95,6 +120,7 @@ export const peopleColumns: GridColumnDef<Person>[] = [
     header: "Email",
     icon: <LineIcon name="mail" />,
     width: 235,
+    editor: "email",
     validate: (value) =>
       typeof value === "string" && /^\S+@\S+\.\S+$/.test(value) ? null : "Enter an email address",
   },
@@ -117,6 +143,7 @@ export const peopleColumns: GridColumnDef<Person>[] = [
     width: 155,
     validate: oneOf(locations),
     editor: "select",
+    searchable: true,
     options: locations,
   },
   {
@@ -139,6 +166,7 @@ export const peopleColumns: GridColumnDef<Person>[] = [
     icon: <LineIcon name="score" />,
     width: 140,
     editor: "number",
+    summary: "average",
     validate: between("Score", 0, 100),
     cell: ({ value }) => numberCell(String(value)),
   },
@@ -149,8 +177,9 @@ export const peopleColumns: GridColumnDef<Person>[] = [
     icon: <LineIcon name="money" />,
     width: 145,
     editor: "number",
+    format: { style: "currency", currency: "USD", decimals: 0 },
+    summary: "average",
     validate: between("Salary", 0, 1_000_000),
-    cell: ({ value }) => numberCell(`$${Number(value).toLocaleString("en-US")}`),
   },
   {
     ...shared,
@@ -158,8 +187,8 @@ export const peopleColumns: GridColumnDef<Person>[] = [
     header: "Start date",
     icon: <LineIcon name="date" />,
     width: 165,
+    editor: "date",
     validate: (value) => (isDate(value) ? null : "Enter a date as YYYY-MM-DD"),
-    renderEditor: (editor) => <DateEditor {...editor} label="Start date editor" />,
   },
   {
     ...shared,
@@ -171,7 +200,14 @@ export const peopleColumns: GridColumnDef<Person>[] = [
     validate: (value) => (typeof value === "boolean" ? null : "Remote must be true or false"),
   },
   { ...shared, id: "phone", header: "Phone", icon: <LineIcon name="phone" />, width: 140 },
-  { ...shared, id: "notes", header: "Notes", icon: <LineIcon name="notes" />, width: 220 },
+  {
+    ...shared,
+    id: "notes",
+    header: "Notes",
+    icon: <LineIcon name="notes" />,
+    width: 220,
+    editor: "longtext",
+  },
 ];
 
 /**

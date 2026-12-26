@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import {
-  exportCsv,
   Grid,
   GridErrorList,
   useGridForm,
@@ -16,23 +16,27 @@ import {
   type GridColumnVisibilityState,
   type GridColumnSizingState,
   type GridForm,
+  type GridRowSelectionState,
   type GridSortingState,
   type GridSubmission,
-  type GridSubmitOutcome,
   type GridSubmitResult,
+  type GridToolbarItem,
 } from "@niano/gridly";
 import { LineIcon } from "@/components/line-icon";
+import { Button } from "@/components/ui/button";
 import { GridInspector } from "@/components/demos/grid-inspector";
 import {
   addExtraValues,
   columnsFor,
   createPeople,
+  createPerson,
   csvColumnCount,
   parsePeople,
   type Person,
 } from "@/components/demos/people";
 import { wait } from "@/components/demos/form-demo";
 import { CodeActions } from "@/components/playground/code-actions";
+import { MenuHint } from "@/components/playground/menu-hint";
 import { SetupCode } from "@/components/playground/setup-code";
 import { SettingsPanel } from "@/components/playground/settings-panel";
 import {
@@ -43,7 +47,6 @@ import {
   type PlaygroundSettings,
 } from "@/components/playground/settings";
 import { useBadPaste, usePlayGestures } from "@/components/playground/use-play-gestures";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /** Keeps the person in view while the other columns scroll. */
@@ -57,20 +60,7 @@ const MAX_LISTED_ERRORS = 5;
 /** Salaries above this are refused by the pretend server. */
 const SALARY_LIMIT = 500_000;
 
-/** Buttons that belong together: a full row on phones, side by side above. */
-const buttonGroup =
-  "flex w-full flex-wrap gap-2 *:flex-auto max-[350px]:*:px-2 max-[350px]:[&_svg]:hidden sm:w-auto sm:*:flex-none";
-
 const getRowId = (row: Person) => row.id;
-
-function downloadCsv(text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "gridly-playground.csv";
-  link.click();
-  URL.revokeObjectURL(url);
-}
 
 /** Emails that contain "taken" are already in use on the pretend server. */
 function emailCheck(latency: number, failRate: number): GridAsyncValidate<Person> {
@@ -85,7 +75,7 @@ function emailCheck(latency: number, failRate: number): GridAsyncValidate<Person
 
 function useColumns(settings: PlaygroundSettings): GridColumnDef<Person>[] {
   const { editable, sortable, filterable, pinnable, resizable, reorderable, hideable } = settings;
-  const { asyncEmail, latency, failRate, columns } = settings;
+  const { asyncEmail, latency, failRate, columns, totals } = settings;
   return useMemo(() => {
     const check = editable && asyncEmail ? emailCheck(latency, failRate) : undefined;
     const off = { editable, sortable, filterable, pinnable, resizable, reorderable, hideable };
@@ -94,6 +84,7 @@ function useColumns(settings: PlaygroundSettings): GridColumnDef<Person>[] {
       for (const [key, on] of Object.entries(off) as Array<[keyof typeof off, boolean]>) {
         if (!on) next[key] = false;
       }
+      if (!totals) delete next.summary;
       if (check !== undefined && column.id === "email") next.validateAsync = check;
       return next;
     });
@@ -109,6 +100,7 @@ function useColumns(settings: PlaygroundSettings): GridColumnDef<Person>[] {
     latency,
     failRate,
     columns,
+    totals,
   ]);
 }
 
@@ -132,50 +124,112 @@ function FormHost({
   initialData,
   columns,
   onSubmit,
+  createRow,
   children,
 }: {
   initialData: Person[];
   columns: GridColumnDef<Person>[];
   onSubmit: (submission: GridSubmission<Person>) => Promise<void | GridSubmitResult>;
+  createRow: (() => Person) | undefined;
   children: (form: GridForm<Person>) => ReactNode;
 }) {
-  const form = useGridForm({ initialData, columns, getRowId, onSubmit });
+  const form = useGridForm({
+    initialData,
+    columns,
+    getRowId,
+    onSubmit,
+    createRow,
+    pasteOverflow: "addRows",
+  });
   return children(form);
 }
 
 /**
- * The settings, open from the tablet width up. On a phone they start closed, so the table
- * is on the first screen; until React knows the width, CSS hides them there.
+ * Settings beside what they change. From 1024px they start open, left of the table; below that
+ * they start closed, above it. Until someone opens or closes them, CSS alone decides.
  */
-function SettingsDetails({ children }: { children: ReactNode }) {
+function Workbench({
+  settings,
+  actions,
+  children,
+}: {
+  settings: (hide: ReactNode) => ReactNode;
+  actions: ReactNode;
+  children: ReactNode;
+}) {
   const [open, setOpen] = useState<boolean | null>(null);
-  useEffect(() => setOpen(window.matchMedia("(min-width: 40rem)").matches), []);
-  return (
-    <details
-      open={open ?? true}
-      onToggle={(event) => {
-        if (open !== null) setOpen(event.currentTarget.open);
-      }}
-      className="group rounded-lg bg-secondary px-4 py-3 sm:px-5"
+  const panelId = useId();
+  const showButton = useRef<HTMLButtonElement>(null);
+  const hideButton = useRef<HTMLButtonElement>(null);
+
+  /**
+   * Opens or closes, and moves the focus to the control that undoes it. From 1024px the
+   * pressed one is gone by then; below that the arrow is not shown and focus stays put.
+   */
+  const show = (next: boolean) => {
+    flushSync(() => setOpen(next));
+    (next ? hideButton : showButton).current?.focus();
+  };
+
+  const hide = (
+    <button
+      ref={hideButton}
+      type="button"
+      aria-label="Hide settings"
+      aria-controls={panelId}
+      title="Hide settings"
+      onClick={() => show(false)}
+      className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground hover:bg-background hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring max-lg:hidden"
     >
-      <summary className="flex cursor-pointer items-center gap-2 text-sm font-semibold select-none">
-        <LineIcon name="sliders" />
-        Settings
-        <LineIcon name="chevron" className="ml-auto transition-transform group-open:rotate-180" />
-      </summary>
-      <div className={cn("pt-4 pb-1", open === null && "max-sm:hidden")}>{children}</div>
-    </details>
+      <LineIcon name="chevron" className="rotate-90" />
+    </button>
+  );
+  return (
+    <div className="flex min-w-0 flex-col gap-2 lg:flex-row lg:flex-wrap">
+      <div
+        className={cn(
+          "flex flex-wrap gap-2 max-sm:gap-1.5 max-sm:[&>button]:flex-auto lg:w-full",
+          open !== false && "lg:hidden",
+        )}
+      >
+        <Button
+          ref={showButton}
+          type="button"
+          variant="secondary"
+          className="max-sm:gap-1.5 max-sm:px-2"
+          // Untouched, this button only shows below 1024px, where the settings are closed.
+          aria-expanded={open ?? false}
+          aria-controls={panelId}
+          // For the same reason a first press always opens.
+          onClick={() => show(open !== true)}
+        >
+          <LineIcon name="sliders" className="max-[380px]:hidden" />
+          Settings
+          <LineIcon
+            name="chevron"
+            className={open ? "rotate-180 lg:-rotate-90" : "lg:-rotate-90"}
+          />
+        </Button>
+        {actions}
+      </div>
+      <div
+        id={panelId}
+        className={cn(
+          "flex-col gap-4 rounded-lg bg-secondary p-3 lg:sticky lg:top-(--header-height) lg:min-h-[34.8rem] lg:w-[20rem] lg:shrink-0 lg:self-start",
+          open === null ? "hidden lg:flex" : open ? "flex" : "hidden",
+        )}
+      >
+        {settings(hide)}
+        <div className="mt-auto flex flex-wrap gap-2 max-lg:hidden [&>button]:flex-1 [&>button]:bg-background">
+          {actions}
+        </div>
+      </div>
+      <div className="flex min-w-0 flex-col gap-2 lg:flex-1 [&>section>*:first-child]:mt-0">
+        {children}
+      </div>
+    </div>
   );
 }
-
-const outcomeText: Record<GridSubmitOutcome["status"], string> = {
-  submitted: "Saved.",
-  unchanged: "Nothing to save.",
-  busy: "Still saving.",
-  blocked: "Fix the errors first.",
-  rejected: "The server rejected some cells.",
-  failed: "Saving failed. Try again.",
-};
 
 export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
   const [settings, setSettings] = useState<PlaygroundSettings>(defaultSettings);
@@ -183,7 +237,6 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
   // A new key starts the grid with an empty undo history for a new dataset.
   const [dataset, setDataset] = useState(0);
   const [notice, setNotice] = useState<Notice | null>(null);
-  const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [sorting, setSorting] = useState<GridSortingState>([]);
   const [columnFilters, setColumnFilters] = useState<GridColumnFiltersState>([]);
   const [columnPinning, setColumnPinning] = useState(initialPinning);
@@ -192,19 +245,28 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
   const [columnVisibility, setColumnVisibility] = useState<GridColumnVisibilityState>({});
   const [activeCell, setActiveCell] = useState<CellAddress | null>(null);
   const [cellSelection, setCellSelection] = useState<GridCellSelectionState>([]);
+  const [rowSelection, setRowSelection] = useState<GridRowSelectionState>([]);
   const columns = useColumns(settings);
   const play = usePlayGestures();
+  const fileInput = useRef<HTMLInputElement>(null);
   /** The form's draft: it gets the values of added columns, as `rows` does. */
   const draft = useRef(rows);
+  const formRef = useRef<GridForm<Person>>(null);
+  /** The original rows are still the sample ones: nothing was imported or saved. */
+  const isSample = useRef(true);
 
-  const loadRows = (next: Person[], columnCount = settings.columns) => {
-    setRows(addExtraValues(next, columnCount));
-    setDataset((current) => current + 1);
+  const resetView = () => {
     setSorting([]);
     setColumnFilters([]);
     setActiveCell(null);
     setCellSelection([]);
-    setSaveMessage(null);
+    setRowSelection([]);
+  };
+
+  const loadRows = (next: Person[], columnCount = settings.columns) => {
+    setRows(addExtraValues(next, columnCount));
+    setDataset((current) => current + 1);
+    resetView();
   };
 
   // Settings come from the address after the first render, so the server and the browser agree.
@@ -249,8 +311,16 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
       addExtraValues(draft.current, merged.columns);
       if (merged.columns < settings.columns) dropColumns(merged.columns);
     }
-    if (merged.rows !== settings.rows) loadRows(createPeople(merged.rows), merged.columns);
+    if (merged.rows !== settings.rows) loadSample(merged.rows, merged.columns);
   };
+
+  const loadSample = (count: number, columnCount = settings.columns) => {
+    loadRows(createPeople(count), columnCount);
+    isSample.current = true;
+  };
+
+  const createRow =
+    settings.rowActions && settings.editable ? () => createPerson(settings.columns) : undefined;
 
   const save = async ({ data, changedRows }: GridSubmission<Person>) => {
     await wait(400);
@@ -266,6 +336,8 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
       : [];
     if (errors.length > 0) return { errors };
     setRows(data);
+    isSample.current = false;
+    play.tick("save");
   };
 
   const handleImport = async (file: File | null) => {
@@ -292,6 +364,7 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
       dropColumns(shown);
     }
     loadRows(imported, shown);
+    isSample.current = false;
     setNotice({
       ok: true,
       title: `Imported ${imported.length} ${imported.length === 1 ? "row" : "rows"}.`,
@@ -300,7 +373,14 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
   };
 
   const resetTable = () => {
-    loadRows(createPeople(settings.rows));
+    const form = formRef.current;
+    // Over the sample rows only the edits have to go, so Undo can bring them back.
+    if (isSample.current && form !== null && !form.isSubmitting) {
+      form.reset();
+      resetView();
+    } else {
+      loadSample(settings.rows);
+    }
     setColumnPinning(initialPinning);
     setColumnOrder([]);
     setColumnSizing({});
@@ -308,7 +388,30 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
     setNotice(null);
   };
 
+  const toolbar: GridToolbarItem[] = [
+    "default",
+    "|",
+    ...(settings.csv
+      ? ([
+          {
+            id: "import",
+            label: "Import CSV",
+            icon: <LineIcon name="upload" />,
+            onSelect: () => fileInput.current?.click(),
+          },
+          "exportCsv",
+        ] satisfies GridToolbarItem[])
+      : []),
+    {
+      id: "reset",
+      label: "Reset table",
+      icon: <LineIcon name="restart" />,
+      onSelect: resetTable,
+    },
+  ];
+
   const viewProps = {
+    toolbar,
     className: settings.theme === "custom" ? "demo-grid demo-grid--custom" : "demo-grid",
     rowHeight: settings.rowHeight,
     overscan: settings.overscan,
@@ -349,106 +452,20 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
     },
     columnSizing,
     onColumnSizingChange: setColumnSizing,
+    find: settings.find,
+    selectableRows: settings.selectRows,
+    rowSelection,
+    onRowSelectionChange: setRowSelection,
+    ...(settings.pages ? { defaultPagination: { pageIndex: 0, pageSize: 50 } } : {}),
   };
 
   const body = (form: GridForm<Person>) => {
     const data = form.data;
     draft.current = data;
-    const changed = form.changes.length;
+    formRef.current = form;
     return (
       // Hidden, not removed, while the code shows: edits, scroll and selection stay.
       <div hidden={settings.code} className="flex min-w-0 flex-col gap-2">
-        {/* On phones each group is a row of its own, shared evenly by its buttons. */}
-        <div className="flex flex-wrap items-center gap-2 px-2 pb-1">
-          {settings.csv ? (
-            <div className={buttonGroup}>
-              <Button
-                type="button"
-                onClick={() => downloadCsv(exportCsv(data, columns, { columnVisibility }))}
-              >
-                <LineIcon name="download" />
-                Export CSV
-              </Button>
-              <label className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-secondary px-4 text-sm font-medium text-secondary-foreground transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring hover:bg-secondary/75 sm:h-10">
-                <LineIcon name="upload" />
-                <span>Import CSV</span>
-                <input
-                  type="file"
-                  accept=".csv,text/csv"
-                  aria-label="Import CSV file"
-                  className="sr-only"
-                  onClick={(event) => {
-                    // Lets the same file be chosen again.
-                    event.currentTarget.value = "";
-                  }}
-                  onChange={(event) => void handleImport(event.target.files?.item(0) ?? null)}
-                />
-              </label>
-            </div>
-          ) : null}
-          <div className={buttonGroup}>
-            <Button type="button" variant="secondary" onClick={resetTable}>
-              <LineIcon name="undo" />
-              Reset table
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={!form.canUndo}
-              onClick={() => {
-                play.gesture.current = "undo";
-                form.undo();
-              }}
-            >
-              Undo
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={!form.canRedo}
-              onClick={() => {
-                play.gesture.current = "other";
-                form.redo();
-              }}
-            >
-              Redo
-            </Button>
-          </div>
-          <div className={`${buttonGroup} items-center sm:ml-auto`}>
-            <p role="status" className="w-full px-0! text-sm text-muted-foreground sm:w-auto">
-              {changed === 0
-                ? "No changes"
-                : `${changed.toLocaleString("en-US")} changed ${changed === 1 ? "cell" : "cells"}`}
-              {form.isValidating ? " · checking emails…" : ""}
-              {saveMessage !== null ? ` · ${saveMessage}` : ""}
-            </p>
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={!form.isDirty}
-              onClick={() => {
-                form.reset();
-                setSaveMessage(null);
-              }}
-            >
-              Discard changes
-            </Button>
-            <Button
-              type="button"
-              disabled={form.isSubmitting}
-              onClick={async () => {
-                setSaveMessage(null);
-                const outcome = await form.submit();
-                setSaveMessage(outcomeText[outcome.status]);
-                if (outcome.status === "submitted") play.tick("save");
-              }}
-            >
-              <LineIcon name="send" />
-              {form.isSubmitting ? "Saving…" : "Save changes"}
-            </Button>
-          </div>
-        </div>
-
         {notice !== null ? (
           <div
             role={notice.ok ? "status" : "alert"}
@@ -481,6 +498,8 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
           />
         </div>
 
+        <MenuHint settings={settings} />
+
         <div
           onClickCapture={(event) => {
             const onItem = (event.target as Element).closest(".gridly-error-list-item") !== null;
@@ -506,20 +525,43 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-2">
-      <SettingsDetails>
-        <SettingsPanel settings={settings} onChange={changeSettings} />
-      </SettingsDetails>
-      <CodeActions
-        settings={settings}
-        version={gridlyVersion}
-        showCode={settings.code}
-        onShowCodeChange={(code) => changeSettings({ code })}
-      />
+    <Workbench
+      settings={(hide) => (
+        <SettingsPanel settings={settings} onChange={changeSettings} action={hide} />
+      )}
+      actions={
+        <CodeActions
+          settings={settings}
+          version={gridlyVersion}
+          showCode={settings.code}
+          onShowCodeChange={(code) => changeSettings({ code })}
+        />
+      }
+    >
       {settings.code ? <SetupCode settings={settings} /> : null}
-      <FormHost key={`form-${dataset}`} initialData={rows} columns={columns} onSubmit={save}>
+      {settings.csv ? (
+        <input
+          ref={fileInput}
+          type="file"
+          accept=".csv,text/csv"
+          aria-label="Import CSV file"
+          hidden
+          onClick={(event) => {
+            // Lets the same file be chosen again.
+            event.currentTarget.value = "";
+          }}
+          onChange={(event) => void handleImport(event.target.files?.item(0) ?? null)}
+        />
+      ) : null}
+      <FormHost
+        key={`form-${dataset}`}
+        initialData={rows}
+        columns={columns}
+        onSubmit={save}
+        createRow={createRow}
+      >
         {body}
       </FormHost>
-    </div>
+    </Workbench>
   );
 }

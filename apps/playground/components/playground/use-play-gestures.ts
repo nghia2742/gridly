@@ -49,10 +49,16 @@ export function usePlayGestures() {
       onCopyCapture: (event: ClipboardEvent) => copied(event.target),
       onCutCapture: (event: ClipboardEvent) => copied(event.target),
       onClickCapture: (event: MouseEvent) => {
-        if ((event.target as Element).closest("[data-column-menu]") !== null) tick("menu");
+        const target = event.target as Element;
+        if (target.closest("[data-column-menu]") !== null) tick("menu");
+        // Runs before the button does: a toolbar button is no edit of a cell.
+        const tool = target.closest("[data-gridly-tool]")?.getAttribute("data-gridly-tool");
+        if (tool) gesture.current = tool === "undo" ? "undo" : "other";
       },
     },
     dataChanged<Row extends object>(before: readonly Row[], after: readonly Row[]) {
+      // The row menu adds and deletes rows, which is no edit of a cell.
+      if (before.length !== after.length && gesture.current === "edit") return;
       const changed = after.some(
         (row, index) => row !== before[index] && rowsDiffer([before[index] as Row], [row]),
       );

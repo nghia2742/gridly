@@ -41,21 +41,21 @@ describe("form demo in the docs", () => {
     type(0, 1, "Jasmine tea");
     expect(cell(0, 1).className).toContain("gridly-cell-changed");
     expect(status()).toContain("1 changed cell");
-    fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
     expect(cell(0, 1).textContent).toBe("Green tea");
   });
 
   it("lists an error, blocks the save and lets the server reject a price", async () => {
-    render(<FormDemo errorList submit />);
+    render(<FormDemo errorList />);
     type(1, 2, "abc");
     expect(screen.getByText("1 error")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(status()).toContain("Fix the errors first."));
+    await waitFor(() => expect(status()).toContain("Fix the errors first"));
 
     type(1, 2, "10");
     type(1, 3, "150");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(status()).toContain("The server rejected some cells."), slow);
+    await waitFor(() => expect(status()).toContain("Some cells were rejected"), slow);
     expect(screen.getByRole("button", { name: /The server allows up to \$100/ })).toBeTruthy();
   });
 

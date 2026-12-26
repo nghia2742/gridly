@@ -1,6 +1,7 @@
 import type { GridColumn } from "../types/column.js";
+import type { RowId } from "../types/identity.js";
 import type { GridRow } from "../types/row.js";
-import type { Transaction } from "../data/transaction.js";
+import type { RowPlacement, Transaction } from "../data/transaction.js";
 import { applyTransaction, invertTransaction } from "../data/transaction.js";
 
 /** Outcome of a history step: new rows plus the transaction that moved. */
@@ -13,8 +14,9 @@ export interface HistoryStep<TData> {
  * Transaction-based undo/redo history.
  *
  * Committed changes are recorded as transactions carrying previous and next
- * values per cell. Undo applies the inverted transaction; redo reapplies the
- * original forward. One multi-cell transaction undoes as one action.
+ * values per cell, and the rows it inserted and deleted. Undo applies the
+ * inverted transaction; redo reapplies the original forward. One transaction
+ * undoes as one action, however many cells and rows it touches.
  */
 export class TransactionHistory<TData> {
   private undoStack: Transaction[] = [];
@@ -86,6 +88,39 @@ export class TransactionHistory<TData> {
   /** Drops the next undo or redo entry without applying it. */
   discard(direction: "undo" | "redo"): void {
     (direction === "undo" ? this.undoStack : this.redoStack).pop();
+  }
+
+  /**
+   * Gives rows new IDs in every entry, for example when a server replaced
+   * temporary ones, so the entries still find their rows. `rename` writes the
+   * new ID into the row data an entry holds.
+   */
+  renameRows(ids: ReadonlyMap<RowId, RowId>, rename: (data: TData, rowId: RowId) => TData): void {
+    if (ids.size === 0) return;
+    const idOf = <T extends RowId | null>(id: T) => (id === null ? id : (ids.get(id) ?? id)) as T;
+    const place = (row: RowPlacement): RowPlacement => {
+      const rowId = ids.get(row.rowId);
+      return {
+        ...row,
+        ...(rowId === undefined ? {} : { rowId, data: rename(row.data as TData, rowId) }),
+        previousId: idOf(row.previousId),
+        nextId: idOf(row.nextId),
+      };
+    };
+    const rewrite = (transaction: Transaction): Transaction => {
+      const { changes, insertedRows, deletedRows } = transaction;
+      return {
+        ...transaction,
+        changes: changes.map((change) => ({
+          ...change,
+          address: { ...change.address, rowId: idOf(change.address.rowId) },
+        })),
+        ...(insertedRows === undefined ? {} : { insertedRows: insertedRows.map(place) }),
+        ...(deletedRows === undefined ? {} : { deletedRows: deletedRows.map(place) }),
+      };
+    };
+    this.undoStack = this.undoStack.map(rewrite);
+    this.redoStack = this.redoStack.map(rewrite);
   }
 
   /** Depth of recorded undoable transactions (diagnostics/testing). */

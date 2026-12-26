@@ -21,9 +21,9 @@ test("undo and redo step through edits with the keyboard", async ({ page }) => {
 
 test("undo leaves the form clean again", async ({ page }) => {
   await editCell(page, 0, COL.role, "First");
-  await expect(page.getByRole("button", { name: "Discard changes" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Discard" })).toBeVisible();
   await page.keyboard.press(mod("z"));
-  await expect(page.getByRole("button", { name: "Discard changes" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Discard" })).toHaveCount(0);
 });
 
 test("a drag on the fill handle copies a value down and undoes in one step", async ({ page }) => {

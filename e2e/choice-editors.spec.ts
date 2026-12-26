@@ -9,7 +9,8 @@ const cell = (page: Page, row: number, column: number) =>
   page.locator(`tbody tr[data-index="${row}"] td`).nth(column);
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/docs/choice-editors");
+  await page.goto("/docs/cell-types");
+  await page.getByRole("button", { name: "Select and checkbox", exact: true }).click();
   await expect(page.locator("tbody tr[data-index]").first()).toBeVisible();
 });
 
@@ -26,8 +27,7 @@ test("a select cell shows a label, saves a chosen option and cancels with Escape
   await expect(select).toHaveCount(0);
   await expect(cell(page, 0, COLUMN.status)).toHaveText("Done");
   await expect(cell(page, 0, COLUMN.status)).toHaveClass(/gridly-cell-changed/);
-  // Focus is back on the cell, so the arrow keys still work.
-  await page.keyboard.press("ArrowDown");
+  // Enter went on to the cell below.
   await expect(page.locator("td.gridly-cell-active")).toHaveText("In progress");
 
   await page.keyboard.press("F2");

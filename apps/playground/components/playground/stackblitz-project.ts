@@ -9,25 +9,43 @@ import {
 export type ProjectFiles = Record<string, string>;
 
 /**
- * The one switch between published APIs. The project installs Gridly from npm,
- * and 0.1.x has no `height`, `hideable`, `select` or `checkbox` editors and no
- * column virtualization. `version` is this repository's, raised at release.
+ * The published API the code is for, by its minor version. The project installs Gridly
+ * from npm. 0.1.x has no `height`, `hideable`, `select` or `checkbox` editors and no column
+ * virtualization. 0.2.x has no toolbar, rows to add, find, row selection, totals, pages or the
+ * newer cell types. `version` is this repository's, raised at release.
  */
-function isGridly01(version: string): boolean {
-  return version.startsWith("0.1.");
+type Api = 1 | 2 | 3;
+
+function apiOf(version: string): Api {
+  return version.startsWith("0.1.") ? 1 : version.startsWith("0.2.") ? 2 : 3;
 }
 
 /** A short note on what the reader changed that the published version cannot show. */
 export function stackblitzNote(settings: PlaygroundSettings, version: string): string | null {
-  if (!isGridly01(version)) return null;
+  const api = apiOf(version);
+  if (api === 3) return null;
+  const newer = [...(settings.totals ? ["totals"] : []), ...(settings.pages ? ["pages"] : [])];
+  if (newer.length > 0) return needs(newer, "0.3.0");
+  if (api === 2) return null;
   const lost = [
     ...(settings.height !== defaultSettings.height ? ["height"] : []),
     ...(columnsAreVirtual(settings) ? ["virtual columns"] : []),
   ];
-  if (lost.length === 0) return null;
-  const text = `${lost.join(" and ")} ${lost.join() === "height" ? "needs" : "need"} Gridly 0.2.0.`;
-  return text.charAt(0).toUpperCase() + text.slice(1);
+  return lost.length === 0 ? null : needs(lost, "0.2.0");
 }
+
+/** "Row selection needs …", but "Totals need …": a plural name or several features. */
+function needs(features: string[], version: string): string {
+  const one = features.length === 1 && !features[0]!.endsWith("s");
+  const names = new Intl.ListFormat("en").format(features);
+  return `${sentence(names)} ${one ? "needs" : "need"} Gridly ${version}.`;
+}
+
+const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** Whether the code lets the user add and delete rows. */
+const hasRows = ({ rowActions, editable }: PlaygroundSettings, api: Api) =>
+  rowActions && editable && api === 3;
 
 // The boilerplate is the same as in examples/stackblitz; a test compares them.
 
@@ -143,7 +161,7 @@ const stylesCss = `/* Gridly is themed with CSS custom properties. Change these 
 `;
 
 /** The rows, made up as in the playground (components/demos/people.tsx). */
-function dataTs(settings: PlaygroundSettings): string {
+function dataTs(settings: PlaygroundSettings, api: Api): string {
   const extra = settings.columns > defaultSettings.columns;
   const count = extra ? "count: number, columnCount: number" : "count: number";
   return `export type Person = {
@@ -199,8 +217,31 @@ export function createPeople(${count}): Person[] {
   });
 }
 ${
-  extra
+  hasRows(settings, api)
     ? `
+/** A new row, with an ID no other row has. */
+export function createPerson(): Person {
+  return {
+    id: crypto.randomUUID(),
+    name: "",
+    email: "",
+    role: "",
+    team: "Platform",
+    location: "Hanoi",
+    status: "pending",
+    score: 0,
+    salary: 42_000,
+    startDate: "2026-01-05",
+    remote: false,
+    phone: "",
+    notes: "",${extra ? `\n    ...extraValues(0, ${settings.columns}),` : ""}
+  };
+}
+`
+    : ""
+}${
+    extra
+      ? `
 /** The values of the number columns: c13, c14 and on. */
 function extraValues(row: number, columnCount: number): Record<string, number> {
   const values: Record<string, number> = {};
@@ -210,8 +251,8 @@ function extraValues(row: number, columnCount: number): Record<string, number> {
   return values;
 }
 `
-    : ""
-}`;
+      : ""
+  }`;
 }
 
 /** The column features every column shares, or null when all are at their defaults. */
@@ -232,7 +273,9 @@ function sharedFeatures(settings: PlaygroundSettings, old: boolean): string | nu
     : ["const shared = {", ...fields.map((field) => `  ${field},`), "};"].join("\n");
 }
 
-function columnsTsx(settings: PlaygroundSettings, old: boolean): string {
+function columnsTsx(settings: PlaygroundSettings, api: Api): string {
+  const old = api === 1;
+  const now = api === 3;
   const { editable } = settings;
   const check = editable && settings.asyncEmail;
   const shared = sharedFeatures(settings, old);
@@ -248,6 +291,9 @@ function columnsTsx(settings: PlaygroundSettings, old: boolean): string {
   const choice = (options: string) =>
     old ? rule(`oneOf(${options})`) : editable ? ['editor: "select"', `options: ${options}`] : [];
   const number = editable ? ['editor: "number"'] : [];
+  // The type also decides how a read-only cell looks.
+  const type = (...fields: string[]) => (now ? fields : []);
+  const total = now && settings.totals ? ['summary: "average"'] : [];
 
   const remote = old
     ? [
@@ -270,6 +316,7 @@ function columnsTsx(settings: PlaygroundSettings, old: boolean): string {
       'id: "email"',
       'header: "Email"',
       "width: 235",
+      ...type('editor: "email"'),
       ...rule(
         '(value) => (/^\\S+@\\S+\\.\\S+$/.test(String(value)) ? null : "Enter an email address")',
       ),
@@ -277,13 +324,20 @@ function columnsTsx(settings: PlaygroundSettings, old: boolean): string {
     ),
     column('id: "role"', 'header: "Role"', "width: 140"),
     column('id: "team"', 'header: "Team"', "width: 160", ...choice("teams")),
-    column('id: "location"', 'header: "Location"', "width: 155", ...choice("locations")),
+    column(
+      'id: "location"',
+      'header: "Location"',
+      "width: 155",
+      ...choice("locations"),
+      ...(editable ? type("searchable: true") : []),
+    ),
     column('id: "status"', 'header: "Status"', "width: 165", ...choice("statuses")),
     column(
       'id: "score"',
       'header: "Score"',
       "width: 140",
       ...number,
+      ...total,
       ...rule('between("Score", 0, 100)'),
     ),
     column(
@@ -292,12 +346,16 @@ function columnsTsx(settings: PlaygroundSettings, old: boolean): string {
       "width: 145",
       ...number,
       ...rule('between("Salary", 0, 1_000_000)'),
-      'cell: ({ value }) => `$${Number(value).toLocaleString("en-US")}`',
+      ...total,
+      now
+        ? 'format: { style: "currency", currency: "USD", decimals: 0 }'
+        : 'cell: ({ value }) => `$${Number(value).toLocaleString("en-US")}`',
     ),
     column(
       'id: "startDate"',
       'header: "Start date"',
       "width: 165",
+      ...type('editor: "date"'),
       ...rule('(value) => (isDate(value) ? null : "Enter a date as YYYY-MM-DD")'),
     ),
     ...(old && editable
@@ -305,7 +363,7 @@ function columnsTsx(settings: PlaygroundSettings, old: boolean): string {
       : []),
     column('id: "remote"', 'header: "Remote"', "width: 140", ...remote),
     column('id: "phone"', 'header: "Phone"', "width: 140"),
-    column('id: "notes"', 'header: "Notes"', "width: 220"),
+    column('id: "notes"', 'header: "Notes"', "width: 220", ...type('editor: "longtext"')),
   ];
 
   const first = defaultSettings.columns + 1;
@@ -379,7 +437,7 @@ function columnsTsx(settings: PlaygroundSettings, old: boolean): string {
 }
 
 /** The props of `<Grid>` that differ from its defaults. */
-function gridProps(settings: PlaygroundSettings, old: boolean): string[] {
+function gridProps(settings: PlaygroundSettings, api: Api): string[] {
   const props = ['defaultColumnPinning={{ left: ["name"], right: [] }}'];
   if (settings.rowHeight !== defaultSettings.rowHeight) {
     props.push(`rowHeight={${settings.rowHeight}}`);
@@ -388,7 +446,7 @@ function gridProps(settings: PlaygroundSettings, old: boolean): string[] {
     props.push(`overscan={${settings.overscan}}`);
   }
   if (settings.theme === "custom") props.push('className="my-grid-theme"');
-  if (old) return props;
+  if (api === 1) return props;
   if (settings.height !== defaultSettings.height) props.push(`height="${settings.height}"`);
   if (settings.columnVirtualization !== "auto") {
     props.push(`columnVirtualization={${settings.columnVirtualization === "on"}}`);
@@ -396,6 +454,11 @@ function gridProps(settings: PlaygroundSettings, old: boolean): string[] {
   if (settings.columnOverscan !== defaultSettings.columnOverscan && columnsAreVirtual(settings)) {
     props.push(`columnOverscan={${settings.columnOverscan}}`);
   }
+  if (api === 2) return props;
+  props.push(settings.csv ? "toolbar={toolbar}" : "toolbar");
+  if (!settings.find) props.push("find={false}");
+  if (settings.selectRows) props.push("selectableRows");
+  if (settings.pages) props.push("defaultPagination={{ pageIndex: 0, pageSize: 50 }}");
   return props;
 }
 
@@ -409,6 +472,10 @@ function gridElement(props: string[]): string[] {
 
 /** Export and import, each a function of the component. `load` puts the rows in place. */
 function csvFunctions(data: string, load: string, old: boolean): string[] {
+  return [...exportFunction(data), ...importFunction(load, old)];
+}
+
+function exportFunction(data: string): string[] {
   return [
     "  const exportFile = () => {",
     `    const csv = new Blob([exportCsv(${data}, peopleColumns)], { type: "text/csv" });`,
@@ -418,6 +485,11 @@ function csvFunctions(data: string, load: string, old: boolean): string[] {
     "    link.click();",
     "    URL.revokeObjectURL(link.href);",
     "  };",
+  ];
+}
+
+function importFunction(load: string, old: boolean): string[] {
+  return [
     "  const importFile = async (file: File) => {",
     "    const { rows, errors } = importCsv(await file.text(), peopleColumns, { hasHeaderRow: true });",
     "    if (rows === null || errors.length > 0) {",
@@ -461,15 +533,24 @@ const csvButtons = [
   "      </p>",
 ];
 
-function appTsx(settings: PlaygroundSettings, old: boolean): string {
+/**
+ * From 0.3.0 the grid's toolbar has the buttons: undo, redo, add row, export, discard and
+ * save. Older versions need them written in the app.
+ */
+function appTsx(settings: PlaygroundSettings, api: Api): string {
+  const old = api === 1;
+  const now = api === 3;
+  const withRows = hasRows(settings, api);
   const { editable, csv } = settings;
   const imports = [
-    ...(csv ? ["exportCsv"] : []),
+    ...(csv && !now ? ["exportCsv"] : []),
     "Grid",
     ...(editable ? ["GridErrorList"] : []),
     ...(csv ? ["importCsv"] : []),
+    ...(csv && now ? ["type GridToolbarItem"] : []),
     ...(editable ? ["useGridForm"] : []),
   ];
+  const hooks = now ? (csv ? ["useRef", "useState"] : []) : editable || csv ? ["useState"] : [];
   const create =
     settings.columns > defaultSettings.columns
       ? `createPeople(${settings.rows}, ${settings.columns})`
@@ -479,9 +560,9 @@ function appTsx(settings: PlaygroundSettings, old: boolean): string {
     [
       `import { ${imports.join(", ")} } from "@niano/gridly";`,
       'import "@niano/gridly-themes/styles.css";',
-      ...(editable || csv ? ['import { useState } from "react";'] : []),
+      ...(hooks.length > 0 ? [`import { ${hooks.join(", ")} } from "react";`] : []),
       'import { peopleColumns } from "./columns";',
-      'import { createPeople, type Person } from "./data";',
+      `import { createPeople, ${withRows ? "createPerson, " : ""}type Person } from "./data";`,
       ...(settings.theme === "custom" ? ['import "./styles.css";'] : []),
     ].join("\n"),
     [
@@ -491,8 +572,32 @@ function appTsx(settings: PlaygroundSettings, old: boolean): string {
   ];
 
   const main = `    <main style={{ margin: "2rem", fontFamily: "system-ui" }}>`;
-  const props = gridProps(settings, old);
+  const props = gridProps(settings, api);
   const message = '  const [message, setMessage] = useState("");';
+  // Import is a button of the app's own in the toolbar; it opens a hidden file input.
+  const toolbar = [
+    "  const fileInput = useRef<HTMLInputElement>(null);",
+    "  const toolbar: GridToolbarItem[] = [",
+    '    "default",',
+    '    "|",',
+    '    { id: "import", label: "Import CSV", onSelect: () => fileInput.current?.click() },',
+    '    "exportCsv",',
+    "  ];",
+  ];
+  const fileInput = [
+    "      <input",
+    "        ref={fileInput}",
+    '        type="file"',
+    '        accept=".csv"',
+    "        hidden",
+    "        onChange={(event) => {",
+    "          const file = event.target.files?.[0];",
+    "          if (file) void importFile(file);",
+    '          event.target.value = "";',
+    "        }}",
+    "      />",
+    '      <p role="status">{message}</p>',
+  ];
 
   if (!editable) {
     blocks.push(
@@ -503,7 +608,9 @@ function appTsx(settings: PlaygroundSettings, old: boolean): string {
               "  const [people, setPeople] = useState(firstPeople);",
               message,
               "",
-              ...csvFunctions("people", "setPeople", old),
+              ...(now
+                ? [...importFunction("setPeople", old), ...toolbar]
+                : csvFunctions("people", "setPeople", old)),
               "",
             ]
           : []),
@@ -511,14 +618,14 @@ function appTsx(settings: PlaygroundSettings, old: boolean): string {
         main,
         "      <h1>Gridly example</h1>",
         "      <p>A read-only table. Sort a column, or select cells and copy them.</p>",
-        ...(csv ? csvButtons : []),
+        ...(csv && !now ? csvButtons : []),
         ...gridElement([
           "data={people}",
           "columns={peopleColumns}",
           "getRowId={getRowId}",
           ...props,
         ]),
-        ...(csv ? ['      <p role="status">{message}</p>'] : []),
+        ...(csv ? (now ? fileInput : ['      <p role="status">{message}</p>']) : []),
         "    </main>",
         "  );",
         "}",
@@ -555,57 +662,82 @@ function appTsx(settings: PlaygroundSettings, old: boolean): string {
           "    },",
         ];
 
+  const form = [
+    "  const form = useGridForm<Person>({",
+    "    initialData: people,",
+    "    columns: peopleColumns,",
+    "    getRowId,",
+    ...(withRows ? ["    createRow: createPerson,", '    pasteOverflow: "addRows",'] : []),
+    ...save,
+    "  });",
+  ];
+  const hint = "Double-click a cell to edit it. Edits stay a draft until you save.";
+
   blocks.push(
-    [
-      "export function App() {",
-      message,
-      "  const form = useGridForm<Person>({",
-      "    initialData: people,",
-      "    columns: peopleColumns,",
-      "    getRowId,",
-      ...save,
-      "  });",
-      "",
-      "  const save = async () => {",
-      "    const { status } = await form.submit();",
-      '    setMessage(status === "submitted" ? "Saved." : `Not saved: ${status}.`);',
-      "  };",
-      "  const discard = () => {",
-      "    form.reset();",
-      '    setMessage("");',
-      "  };",
-      ...(csv ? csvFunctions("form.data", "form.reset", old) : []),
-      "",
-      "  return (",
-      main,
-      "      <h1>Gridly example</h1>",
-      "      <p>Double-click a cell to edit it. Edits stay a draft until you save.</p>",
-      ...(csv ? csvButtons : []),
-      ...gridElement(["{...form.gridProps}", ...props]),
-      "      <p>",
-      "        <button onClick={save} disabled={form.isSubmitting || !form.isDirty}>",
-      "          Save changes",
-      '        </button>{" "}',
-      "        <button onClick={discard} disabled={!form.isDirty}>",
-      "          Discard",
-      '        </button>{" "}',
-      '        <span role="status">{message}</span>',
-      "      </p>",
-      "      <GridErrorList form={form} />",
-      "    </main>",
-      "  );",
-      "}",
-    ].join("\n"),
+    (now
+      ? [
+          "export function App() {",
+          ...(csv ? [message] : []),
+          ...form,
+          ...(csv ? ["", ...importFunction("form.reset", old), ...toolbar] : []),
+          "",
+          "  return (",
+          main,
+          "      <h1>Gridly example</h1>",
+          `      <p>${hint}</p>`,
+          ...gridElement(["{...form.gridProps}", ...props]),
+          ...(csv ? fileInput : []),
+          "      <GridErrorList form={form} />",
+          "    </main>",
+          "  );",
+          "}",
+        ]
+      : [
+          "export function App() {",
+          message,
+          ...form,
+          "",
+          "  const save = async () => {",
+          "    const { status } = await form.submit();",
+          '    setMessage(status === "submitted" ? "Saved." : `Not saved: ${status}.`);',
+          "  };",
+          "  const discard = () => {",
+          "    form.reset();",
+          '    setMessage("");',
+          "  };",
+          ...(csv ? csvFunctions("form.data", "form.reset", old) : []),
+          "",
+          "  return (",
+          main,
+          "      <h1>Gridly example</h1>",
+          `      <p>${hint}</p>`,
+          ...(csv ? csvButtons : []),
+          ...gridElement(["{...form.gridProps}", ...props]),
+          "      <p>",
+          "        <button onClick={save} disabled={form.isSubmitting || !form.isDirty}>",
+          "          Save changes",
+          '        </button>{" "}',
+          "        <button onClick={discard} disabled={!form.isDirty}>",
+          "          Discard",
+          '        </button>{" "}',
+          '        <span role="status">{message}</span>',
+          "      </p>",
+          "      <GridErrorList form={form} />",
+          "    </main>",
+          "  );",
+          "}",
+        ]
+    ).join("\n"),
   );
   return `${blocks.join("\n\n")}\n`;
 }
 
 /** The files a reader copies into an app of their own. */
-function sourceFiles(settings: PlaygroundSettings, old: boolean): ProjectFiles {
+function sourceFiles(settings: PlaygroundSettings, api: Api): ProjectFiles {
   return {
-    "src/App.tsx": appTsx(settings, old),
-    "src/columns.tsx": columnsTsx(settings, old),
-    "src/data.ts": dataTs(settings),
+    "src/App.tsx": appTsx(settings, api),
+    "src/columns.tsx": columnsTsx(settings, api),
+    "src/data.ts": dataTs(settings, api),
     ...(settings.theme === "custom" ? { "src/styles.css": stylesCss } : {}),
   };
 }
@@ -616,7 +748,7 @@ function sourceFiles(settings: PlaygroundSettings, old: boolean): ProjectFiles {
  */
 export function setupCode(settings: PlaygroundSettings): ProjectFiles {
   return Object.fromEntries(
-    Object.entries(sourceFiles(settings, false)).map(([path, code]) => [
+    Object.entries(sourceFiles(settings, 3)).map(([path, code]) => [
       path.replace("src/", ""),
       code,
     ]),
@@ -631,6 +763,6 @@ export function stackblitzProject(settings: PlaygroundSettings, version: string)
     "vite.config.ts": viteConfig,
     "tsconfig.json": tsconfig,
     "src/main.tsx": mainTsx,
-    ...sourceFiles(settings, isGridly01(version)),
+    ...sourceFiles(settings, apiOf(version)),
   };
 }

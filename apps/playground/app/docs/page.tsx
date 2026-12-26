@@ -5,6 +5,8 @@ import { DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
 import { FirstEdits } from "@/components/docs/first-edits";
 import { GuideMap } from "@/components/docs/guide-map";
 import { InstallCommand } from "@/components/docs/install-command";
+import { DemoTabs } from "@/components/docs/demo-tabs";
+import { firstEditsCode } from "@/components/demos/demo-code";
 
 export const metadata: Metadata = {
   title: "Getting started",
@@ -98,7 +100,7 @@ function Hero() {
         >
           Open in StackBlitz
         </a>
-        <span className="text-sm">React 19, ESM only. Add zod if you use Zod schemas.</span>
+        <span className="text-sm">React 18 or 19, ESM only. Add zod if you use Zod schemas.</span>
       </p>
     </header>
   );
@@ -108,7 +110,13 @@ export default function DocsGettingStartedPage() {
   return (
     <DocsPage header={<Hero />}>
       <DocsSection title="Try it">
-        <FirstEdits />
+        <DemoTabs
+          label="Your first edits"
+          title="scores.tsx"
+          code={firstEditsCode}
+        >
+          <FirstEdits />
+        </DemoTabs>
       </DocsSection>
 
       <DocsSection title="Render your first grid">
@@ -140,16 +148,18 @@ export default function DocsGettingStartedPage() {
               </>,
             ],
             [
-              "Rules across fields",
+              "Search and filters",
               <>
-                A validation rule sees one value, not the row. Check those in <code>onSubmit</code>.
+                They look at the rows you pass in <code>data</code>, or your server does it with{" "}
+                <Link href="/docs/server-data">server data</Link>. There is no filter over all
+                columns at once; use <Link href="/docs/find">find</Link>.
               </>,
             ],
             [
               "Copy and cut",
               "Need HTTPS or localhost; elsewhere they fall back to an older browser command that can fail. Paste works on any page.",
             ],
-            ["Not included", "Row grouping, formulas and a built-in date editor."],
+            ["Not included", "Row grouping, formulas and moving rows by dragging."],
             ["Touch and input methods", "Tested by emulation, not on real devices."],
             [
               "Version 0.x",

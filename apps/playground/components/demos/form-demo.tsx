@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import {
   Grid,
   GridErrorList,
@@ -11,8 +11,6 @@ import {
   type GridSubmission,
   type GridSubmitResult,
 } from "@niano/gridly";
-import { LineIcon } from "@/components/line-icon";
-import { Button } from "@/components/ui/button";
 
 export type Product = { id: string; sku: string; name: string; stock: number; price: number };
 
@@ -53,7 +51,7 @@ const money = (value: unknown) => (
   </span>
 );
 
-const baseColumns: GridColumnDef<Product>[] = [
+export const baseColumns: GridColumnDef<Product>[] = [
   {
     id: "sku",
     header: "SKU",
@@ -111,104 +109,37 @@ async function save({ changedRows }: GridSubmission<Product>): Promise<void | Gr
 const getRowId = (row: Product) => row.id;
 
 /**
- * A product list edited as a form. `errorList` adds the error list, `submit`
- * a Save button with a pretend server, `asyncSku` a server check on SKU,
- * `undoRedo` Undo and Redo buttons. `aside` is shown beside the table (above it
- * when narrow) and follows the form; `onSaved` and `onDiscard` report the
- * buttons.
+ * A product list edited as a form, with the grid's own toolbar. `errorList` adds the error list
+ * and `asyncSku` a server check on SKU. `aside` is shown under the table and follows the form; `onSaved` reports a save the server accepted.
  */
 export function FormDemo({
   errorList = false,
-  submit = false,
   asyncSku = false,
-  undoRedo = false,
   aside,
   onSaved,
-  onDiscard,
 }: {
   errorList?: boolean;
-  submit?: boolean;
   asyncSku?: boolean;
-  /** Buttons wired to `form.undo()` and `form.redo()`. */
-  undoRedo?: boolean;
   aside?: (form: GridForm<Product>) => ReactNode;
   onSaved?: () => void;
-  onDiscard?: () => void;
 }) {
-  const [message, setMessage] = useState<string | null>(null);
   const form = useGridForm({
     initialData: initialProducts,
     columns: asyncSku ? asyncColumns : baseColumns,
     getRowId,
-    onSubmit: save,
+    onSubmit: async (submission) => {
+      const result = await save(submission);
+      if (result === undefined) onSaved?.();
+      return result;
+    },
   });
-
-  const handleSubmit = async () => {
-    setMessage(null);
-    const outcome = await form.submit();
-    const text: Record<typeof outcome.status, string> = {
-      submitted: "Saved.",
-      unchanged: "Nothing to save.",
-      busy: "Still saving.",
-      blocked: "Fix the errors first.",
-      rejected: "The server rejected some cells.",
-      failed: "Saving failed. Try again.",
-    };
-    setMessage(text[outcome.status]);
-    if (outcome.status === "submitted") onSaved?.();
-  };
-
-  const changed = form.changes.length;
 
   const table = (
     <div className="flex min-w-0 flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <p role="status" className="mr-auto text-sm text-muted-foreground">
-          {changed === 0 ? "No changes" : `${changed} changed ${changed === 1 ? "cell" : "cells"}`}
-          {asyncSku && form.isValidating ? " · checking SKUs…" : ""}
-          {message !== null ? ` · ${message}` : ""}
-        </p>
-        {undoRedo ? (
-          <>
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={!form.canUndo}
-              onClick={() => form.undo()}
-            >
-              Undo
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={!form.canRedo}
-              onClick={() => form.redo()}
-            >
-              Redo
-            </Button>
-          </>
-        ) : null}
-        <Button
-          type="button"
-          variant="secondary"
-          onClick={() => {
-            form.reset();
-            setMessage(null);
-            onDiscard?.();
-          }}
-        >
-          <LineIcon name="undo" />
-          Discard changes
-        </Button>
-        {submit ? (
-          <Button type="button" disabled={form.isSubmitting} onClick={() => void handleSubmit()}>
-            {form.isSubmitting ? "Saving…" : "Save"}
-          </Button>
-        ) : null}
-      </div>
       <div data-ui className="site-ui-fragment min-w-0 bg-background p-2">
         <Grid<Product>
           {...form.gridProps}
+          toolbar
           aria-label="Products"
           className="demo-grid"
           // Room for the six rows, without an empty area under them.
@@ -219,13 +150,12 @@ export function FormDemo({
     </div>
   );
 
-  if (!aside) return table;
-  return (
-    <div className="@container">
-      <div className="grid items-start gap-x-6 gap-y-4 @3xl:grid-cols-[240px_minmax(0,1fr)]">
-        {aside(form)}
-        {table}
-      </div>
+  return aside ? (
+    <div className="flex min-w-0 flex-col gap-4">
+      {table}
+      {aside(form)}
     </div>
+  ) : (
+    table
   );
 }

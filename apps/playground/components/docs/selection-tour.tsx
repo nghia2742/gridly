@@ -113,6 +113,7 @@ function Tour({ restarted, onRestart }: { restarted: boolean; onRestart: () => v
         >
           <Grid<Member>
             {...form.gridProps}
+            toolbar={["undo", "redo"]}
             onDataChange={handleDataChange}
             aria-label="Members to copy"
             className="demo-grid"

@@ -128,12 +128,13 @@ test("a .dark wrapper in a light page gets the dark colors", async ({ page }) =>
 
 test("text on the primary color uses its paired foreground", async ({ page }) => {
   await open(page, "dark");
-  // The playground has buttons of its own, so this puts Gridly's Save button beside the grid.
-  await page.locator(".gridly-grid").evaluate((grid) => {
+  // The playground has buttons of its own, so this adds one with the Save class. It goes on
+  // the body, because React can drop a node it does not know from inside the page.
+  await page.evaluate(() => {
     const button = document.createElement("button");
     button.className = "gridly-form-button gridly-form-button-primary";
     button.textContent = "Save changes";
-    grid.parentElement?.append(button);
+    document.body.append(button);
   });
   const save = page.locator(".gridly-form-button-primary");
   await expect(save).toHaveCSS("color", "oklch(0.205 0 0)");

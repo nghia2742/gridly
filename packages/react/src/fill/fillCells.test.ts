@@ -22,7 +22,12 @@ const bounds = (r0: number, r1: number, c0: number, c1: number) => ({
   maxColumnIndex: c1,
 });
 
-function run(source: ReturnType<typeof bounds>, target: ReturnType<typeof bounds>, ok = true) {
+function run(
+  source: ReturnType<typeof bounds>,
+  target: ReturnType<typeof bounds>,
+  ok = true,
+  switched = false,
+) {
   const written: BatchCellEdit[][] = [];
   const result = fillCells<Row>({
     source,
@@ -30,6 +35,7 @@ function run(source: ReturnType<typeof bounds>, target: ReturnType<typeof bounds
     columnIds,
     columns,
     displayedRows: rows,
+    switched,
     write: (edits) => {
       written.push(edits);
       return ok;
@@ -101,5 +107,81 @@ describe("fillCells", () => {
       },
     });
     expect(written[0]?.map((edit) => edit.value)).toEqual([true, "open"]);
+  });
+
+  it("continues a series per column, down and up, and repeats the other columns", () => {
+    const down = run(bounds(0, 1, 0, 1), bounds(2, 4, 0, 1));
+    expect(down.written[0]?.map((edit) => edit.value)).toEqual(["a0", 2, "a1", 3, "a0", 4]);
+    const up = run(bounds(4, 5, 1, 1), bounds(1, 3, 1, 1));
+    expect(up.written[0]?.map((edit) => edit.value)).toEqual([1, 2, 3]);
+  });
+
+  it("swaps copy and series when switched", () => {
+    const many = run(bounds(0, 1, 1, 1), bounds(2, 4, 1, 1), true, true);
+    expect(many.written[0]?.map((edit) => edit.value)).toEqual([0, 1, 0]);
+    const one = run(bounds(3, 3, 0, 1), bounds(4, 5, 0, 1), true, true);
+    expect(one.written[0]?.map((edit) => edit.value)).toEqual(["a3", 4, "a3", 5]);
+  });
+
+  it("continues along a row, keeps counting over locked cells and never into a choice", () => {
+    const original = { id: "r", m1: 10, m2: 20, m3: 0, m4: 0, m5: 0, m6: 0 };
+    const written: BatchCellEdit[][] = [];
+    const fill = (source: ReturnType<typeof bounds>, target: ReturnType<typeof bounds>) => {
+      written.length = 0;
+      fillCells({
+        source,
+        target,
+        columnIds: ["m1", "m2", "m3", "m4", "m5", "m6"],
+        columns: [
+          { id: "m1", editable: true },
+          { id: "m2", editable: true },
+          { id: "m3", editable: () => false },
+          { id: "m4", editable: true },
+          { id: "m5", editable: true, editor: "select", options: [10, 20] },
+          { id: "m6", editable: true },
+        ],
+        displayedRows: [{ id: "r", original }],
+        write: (edits) => {
+          written.push(edits);
+          return true;
+        },
+      });
+      return written[0]?.map((edit) => [edit.columnId, edit.value]);
+    };
+    expect(fill(bounds(0, 0, 0, 1), bounds(0, 0, 2, 5))).toEqual([
+      ["m4", 40],
+      ["m5", 10],
+      ["m6", 60],
+    ]);
+    expect(fill(bounds(0, 0, 3, 5), bounds(0, 0, 0, 1))).toEqual([
+      ["m1", 0],
+      ["m2", 0],
+    ]);
+  });
+
+  it("reads text from another column as a paste does, and keeps what is not a value", () => {
+    const euro = { style: "currency", currency: "EUR" } as const;
+    const fill = (text: string, column: GridColumnMeta, current: unknown = null) => {
+      const written: BatchCellEdit[] = [];
+      fillCells({
+        source: bounds(0, 0, 0, 0),
+        target: bounds(0, 0, 0, 1),
+        columnIds: ["text", "to"],
+        columns: [{ id: "text" }, { ...column, editable: true }],
+        displayedRows: [{ id: "r", original: { text, to: current } }],
+        write: (edits) => written.push(...edits) > 0,
+        policy: { kindValue: (_row, _column, value) => value },
+      });
+      return written[0]?.value;
+    };
+    expect(fill("1 Feb 2026", { id: "to", editor: "date" })).toBe("2026-02-01");
+    expect(fill("45%", { id: "to", format: { style: "percent" } })).toBe(0.45);
+    expect(fill("1.200,50 €", { id: "to", format: euro, locale: "de-DE" })).toBe(1200.5);
+    expect(fill("12", { id: "to", editor: "number" })).toBe(12);
+    expect(fill("12", { id: "to" }, 5)).toBe(12);
+    expect(fill("12", { id: "to" }, "x")).toBe("12");
+    expect(fill("soon", { id: "to", editor: "date" })).toBe("soon");
+    const options = [{ value: 1, label: "One" }];
+    expect(fill("One", { id: "to", editor: "select", options })).toBe(1);
   });
 });

@@ -11,6 +11,13 @@ export interface PlaygroundSettings {
   resizable: boolean;
   reorderable: boolean;
   hideable: boolean;
+  // Features of the whole grid.
+  /** Row menu, Add row, and paste past the last row. */
+  rowActions: boolean;
+  find: boolean;
+  selectRows: boolean;
+  totals: boolean;
+  pages: boolean;
   // Grid.
   rowHeight: number;
   overscan: number;
@@ -43,6 +50,11 @@ export const defaultSettings: PlaygroundSettings = {
   resizable: true,
   reorderable: true,
   hideable: true,
+  rowActions: true,
+  find: true,
+  selectRows: true,
+  totals: false,
+  pages: false,
   rowHeight: 35,
   overscan: 5,
   columnVirtualization: "auto",
@@ -78,13 +90,24 @@ export type BooleanSetting = {
 }[keyof PlaygroundSettings];
 
 export const columnFeatures: Array<[BooleanSetting, string]> = [
-  ["editable", "Edit, paste and fill"],
+  ["editable", "Edit and paste"],
   ["sortable", "Sort"],
   ["filterable", "Filter"],
   ["pinnable", "Pin"],
   ["resizable", "Resize"],
-  ["reorderable", "Move columns"],
-  ["hideable", "Hide columns"],
+  ["reorderable", "Move"],
+  ["hideable", "Hide"],
+];
+
+/** The switches of the whole grid, above those of the columns. */
+export const gridFeatures: Array<[BooleanSetting, string, string]> = [
+  ["rowActions", "Add rows", "or right-click a cell"],
+  ["find", "Find", "Ctrl/Cmd+F"],
+  ["selectRows", "Select rows", "tick to delete"],
+  ["totals", "Totals", "score and salary"],
+  ["pages", "Pages", "50 rows each"],
+  ["csv", "CSV", "import and export"],
+  ["inspector", "State", "shown under the table"],
 ];
 
 const choices: Partial<Record<keyof PlaygroundSettings, readonly (number | string)[]>> = {

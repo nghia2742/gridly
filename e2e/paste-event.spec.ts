@@ -1,29 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { COL, cell, openPlayground } from "./helpers";
+import { COL, cell, openPlayground, pasteEvent } from "./helpers";
 
 // No clipboard permission is granted: paste must work from the `paste` event
 // alone, so this spec runs on Chromium, Firefox and WebKit.
 test.beforeEach(async ({ page }) => openPlayground(page));
-
-/** Fires a paste event with `text` at the focused element, as the browser does for Ctrl+V. */
-async function pasteEvent(page: import("@playwright/test").Page, text: string) {
-  return page.evaluate((value) => {
-    const data = new DataTransfer();
-    data.setData("text/plain", value);
-    const event = new ClipboardEvent("paste", {
-      clipboardData: data,
-      bubbles: true,
-      cancelable: true,
-    });
-    // Firefox can drop the `clipboardData` init option on a synthetic event, which
-    // leaves getData() empty. Attach the DataTransfer explicitly in that case.
-    if (event.clipboardData?.getData("text/plain") !== value) {
-      Object.defineProperty(event, "clipboardData", { value: data });
-    }
-    (document.activeElement ?? document.body).dispatchEvent(event);
-    return event.defaultPrevented;
-  }, text);
-}
 
 test("a paste event fills a block without any clipboard permission", async ({ page }) => {
   await cell(page, 2, COL.role).click();

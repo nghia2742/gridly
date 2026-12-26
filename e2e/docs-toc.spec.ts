@@ -16,7 +16,7 @@ const markerGap = (page: Page) =>
 const scrollTo = (page: Page, top: number) =>
   page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), top);
 
-for (const path of ["/docs", "/docs/compare", "/docs/api"]) {
+for (const path of ["/docs", "/docs/accessibility", "/docs/api"]) {
   test(`${path}: every section becomes current on the way down, with the marker beside it`, async ({
     page,
   }) => {
@@ -55,10 +55,10 @@ test.describe("in a tall window", () => {
   test("a clicked section that cannot reach the top stays current until the reader scrolls", async ({
     page,
   }) => {
-    await page.goto("/docs/compare");
-    const link = outline(page).getByRole("link", { name: "How this was checked" });
+    await page.goto("/docs/accessibility");
+    const link = outline(page).getByRole("link", { name: "Options", exact: true });
     await link.click();
-    await expect(page).toHaveURL(/#how-this-was-checked$/);
+    await expect(page).toHaveURL(/#options$/);
     const scrolledToEnd = () =>
       page.evaluate(
         () => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2,
@@ -69,7 +69,7 @@ test.describe("in a tall window", () => {
     await page.mouse.move(600, 500);
     await page.mouse.wheel(0, -50);
     await page.mouse.wheel(0, 2_000);
-    await expect(current(page)).toHaveText("Sources");
+    await expect(current(page)).toHaveText("Good to know");
   });
 });
 

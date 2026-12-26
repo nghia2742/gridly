@@ -3,12 +3,72 @@
 import { useState } from "react";
 import { Grid, useGridForm, type CellAddress, type GridColumnDef } from "@niano/gridly";
 
-type Player = { id: string; name: string; score: number; team: string; active: boolean };
+type Player = {
+  id: string;
+  name: string;
+  score: number;
+  team: string;
+  active: boolean;
+  due: string;
+  starts: string;
+  price: number;
+  share: number;
+  skills: string[];
+  city: string;
+  notes: string;
+  site: string;
+  email: string;
+};
 
 const players: Player[] = [
-  { id: "p1", name: "Maya Chen", score: 42000, team: "design", active: true },
-  { id: "p2", name: "Luis Ortiz", score: 38500, team: "sales", active: false },
-  { id: "p3", name: "Aiko Tanaka", score: 51200, team: "design", active: true },
+  {
+    id: "p1",
+    name: "Maya Chen",
+    score: 42000,
+    team: "design",
+    active: true,
+    due: "2026-02-01",
+    starts: "2026-02-01T09:30",
+    price: 1200.5,
+    share: 0.45,
+    skills: ["react", "css"],
+    city: "hanoi",
+    notes: "Call back on Monday.\nAsk for the invoice.",
+    site: "example.com",
+    email: "maya@example.com",
+  },
+  {
+    id: "p2",
+    name: "Luis Ortiz",
+    score: 38500,
+    team: "sales",
+    active: false,
+    due: "2026-03-14",
+    starts: "2026-03-14T14:00",
+    price: 80,
+    share: 0.1,
+    skills: [],
+    city: "madrid",
+    notes: "",
+    site: "example.org",
+    email: "luis@example.com",
+  },
+  {
+    id: "p3",
+    name: "Aiko Tanaka",
+    score: 51200,
+    team: "design",
+    active: true,
+    due: "",
+    starts: "",
+    price: 640,
+    share: 0.25,
+    skills: ["node"],
+    city: "danang",
+    notes: "New",
+    site: "",
+    email: "aiko@example.com",
+  },
 ];
 
 const columns: GridColumnDef<Player>[] = [
@@ -26,6 +86,54 @@ const columns: GridColumnDef<Player>[] = [
     ],
   },
   { id: "active", header: "Active", width: 100, editable: true, editor: "checkbox" },
+  { id: "due", header: "Date", width: 140, editable: true, editor: "date" },
+  { id: "starts", header: "Date and time", width: 200, editable: true, editor: "datetime" },
+  {
+    id: "price",
+    header: "Currency",
+    width: 130,
+    editable: true,
+    editor: "number",
+    format: { style: "currency", currency: "USD" },
+  },
+  {
+    id: "share",
+    header: "Percent",
+    width: 110,
+    editable: true,
+    editor: "number",
+    format: { style: "percent" },
+  },
+  {
+    id: "skills",
+    header: "Multi-select",
+    width: 170,
+    editable: true,
+    editor: "multiselect",
+    options: [
+      { value: "react", label: "React" },
+      { value: "css", label: "CSS" },
+      { value: "node", label: "Node.js" },
+    ],
+  },
+  {
+    id: "city",
+    header: "Searchable select",
+    width: 170,
+    editable: true,
+    editor: "select",
+    searchable: true,
+    options: [
+      { value: "danang", label: "Đà Nẵng" },
+      { value: "hanoi", label: "Hà Nội" },
+      { value: "lisbon", label: "Lisbon" },
+      { value: "madrid", label: "Madrid" },
+      { value: "osaka", label: "Osaka" },
+    ],
+  },
+  { id: "notes", header: "Long text", width: 200, editable: true, editor: "longtext" },
+  { id: "site", header: "Link", width: 160, editable: true, editor: "link" },
+  { id: "email", header: "Email", width: 200, editable: true, editor: "email" },
 ];
 
 const getRowId = (row: Player) => row.id;
@@ -43,6 +151,7 @@ export function CellTypesDemo() {
       <div data-ui className="site-ui-fragment min-w-0 p-2 bg-background">
         <Grid<Player>
           {...form.gridProps}
+          toolbar
           activeCell={activeCell}
           onActiveCellChange={setActiveCell}
           aria-label="One column for each cell type"
@@ -54,8 +163,9 @@ export function CellTypesDemo() {
         {row && column ? (
           <>
             {String(column.header)} stores{" "}
-            <code>{value === undefined ? "undefined" : JSON.stringify(value)}</code>, a{" "}
-            <code>{typeof value}</code>.
+            <code>{value === undefined ? "undefined" : JSON.stringify(value)}</code>,{" "}
+            {Array.isArray(value) ? "an " : "a "}
+            <code>{Array.isArray(value) ? "array" : typeof value}</code>.
           </>
         ) : (
           "Select a cell to see what it stores."

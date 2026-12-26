@@ -47,6 +47,7 @@
   --gridly-color-error: #b71824;
   --gridly-color-pin-shadow: rgb(31 42 56 / 18%);
   --gridly-color-changed-marker: #c8800d;
+  --gridly-color-match-bg: color-mix(in oklab, #ffc400 38%, var(--gridly-color-bg));
   --gridly-color-invalid-bg: color-mix(
     in oklab,
     var(--gridly-color-error) 8%,
@@ -115,6 +116,7 @@
     --gridly-color-error: #f97770;
     --gridly-color-pin-shadow: rgb(0 0 0 / 45%);
     --gridly-color-changed-marker: #eba941;
+    --gridly-color-match-bg: color-mix(in oklab, #ffc400 30%, var(--gridly-color-bg));
     --gridly-color-invalid-bg: color-mix(
       in oklab,
       var(--gridly-color-error) 14%,
@@ -156,6 +158,7 @@
   --gridly-color-error: #f97770;
   --gridly-color-pin-shadow: rgb(0 0 0 / 45%);
   --gridly-color-changed-marker: #eba941;
+  --gridly-color-match-bg: color-mix(in oklab, #ffc400 30%, var(--gridly-color-bg));
   --gridly-color-invalid-bg: color-mix(
     in oklab,
     var(--gridly-color-error) 14%,
@@ -197,6 +200,7 @@
   --gridly-color-error: #b71824;
   --gridly-color-pin-shadow: rgb(31 42 56 / 18%);
   --gridly-color-changed-marker: #c8800d;
+  --gridly-color-match-bg: color-mix(in oklab, #ffc400 38%, var(--gridly-color-bg));
   --gridly-color-invalid-bg: color-mix(
     in oklab,
     var(--gridly-color-error) 8%,
@@ -261,6 +265,37 @@
 
 .gridly-header-cell-pinned {
   background-color: var(--gridly-color-header-bg);
+}
+
+/* Names above adjacent columns. The line below a name joins its columns. */
+.gridly-header-group,
+.gridly-header-group-blank {
+  padding: var(--gridly-spacing-cell-y) var(--gridly-spacing-cell-x);
+  text-align: left;
+  font-weight: 600;
+  vertical-align: middle;
+  background-color: var(--gridly-color-header-bg);
+  border-right: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
+}
+
+.gridly-header-group {
+  color: color-mix(in oklab, var(--gridly-color-header-text) 75%, var(--gridly-color-header-bg));
+  border-bottom: var(--gridly-border-width) var(--gridly-border-style)
+    color-mix(in oklab, var(--gridly-color-header-text) 25%, var(--gridly-color-header-bg));
+}
+
+.gridly-header-group:last-child,
+.gridly-header-group-blank:last-child {
+  border-right: 0;
+}
+
+.gridly-header-group-label {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
 }
 
 .gridly-header-content {
@@ -421,6 +456,7 @@ button.gridly-header-pin:hover {
   }
 
   .gridly-cell,
+  .gridly-select-cell,
   .gridly-header-cell {
     min-height: 44px;
     height: 44px;
@@ -724,6 +760,537 @@ button.gridly-header-pin:hover {
   }
 }
 
+/* The filter: the condition with its clear button, then its value, two ends or checklist. */
+.gridly-column-filter {
+  display: grid;
+}
+
+.gridly-column-filter-condition {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  /* Lower than the rows below, so the menu still fits a low window. */
+  min-height: 28px;
+  padding-left: 10px;
+}
+
+.gridly-column-filter-condition > svg {
+  color: var(--gridly-color-muted);
+}
+
+.gridly-column-filter-condition > select {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  margin: 0;
+  /* The arrow of the browser ends where the text of the other rows does. */
+  padding: 0;
+  color: inherit;
+  background-color: var(--gridly-color-control-bg);
+  border: 0;
+  border-radius: calc(var(--gridly-border-radius) + 2px);
+  font: inherit;
+  cursor: pointer;
+}
+
+.gridly-column-filter-condition > select:focus-visible,
+.gridly-find-button:focus-visible {
+  outline: var(--gridly-focus-ring-width) var(--gridly-focus-ring-style)
+    var(--gridly-focus-ring-color);
+  outline-offset: -2px;
+}
+
+.gridly-column-filter-condition > .gridly-column-menu-item {
+  flex: none;
+  justify-content: center;
+  width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border-radius: 99px;
+}
+
+.gridly-column-filter-values {
+  display: flex;
+  gap: 4px;
+}
+
+.gridly-column-filter-values > .gridly-column-menu-field {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding-right: 12px;
+}
+
+/* Two dates do not fit next to each other. */
+.gridly-column-filter-values:has(input[type="date"]) {
+  flex-direction: column;
+}
+
+.gridly-column-filter-values:has(input[type="date"]) > .gridly-column-menu-field {
+  flex: none;
+}
+
+.gridly-column-menu-field:has(input[aria-invalid="true"]) {
+  box-shadow: inset 0 0 0 1px var(--gridly-color-error);
+}
+
+.gridly-column-filter-choices {
+  max-height: 188px;
+  overflow-y: auto;
+}
+
+/* The box in front of the value shows the state; the text keeps its color. */
+.gridly-column-menu .gridly-column-filter-choices > .gridly-column-menu-check {
+  color: inherit;
+}
+
+.gridly-column-filter-choices > .gridly-column-menu-check > svg {
+  margin-left: 0;
+}
+
+.gridly-column-filter-choices > .gridly-column-menu-check > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gridly-column-filter > .gridly-column-menu-title {
+  padding-inline: 10px;
+}
+
+/* Find and replace: a row at the top of the grid that stays in view. */
+.gridly-find-bar {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  padding: 6px 8px;
+  color: var(--gridly-color-text);
+  background-color: var(--gridly-color-control-bg);
+  border-bottom: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
+}
+
+.gridly-find-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.gridly-find-field {
+  flex: 1 1 140px;
+  max-width: 380px;
+  height: 32px;
+  padding-right: 12px;
+}
+
+.gridly-find-bar .gridly-find-field > .gridly-filter-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  outline: 0;
+}
+
+.gridly-find-status {
+  flex: none;
+  font-size: 0.93em;
+  font-variant-numeric: tabular-nums;
+}
+
+.gridly-find-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.gridly-find-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 8px;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 99px;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.gridly-find-button:hover {
+  background-color: color-mix(
+    in oklab,
+    var(--gridly-color-text) 6%,
+    var(--gridly-color-control-bg)
+  );
+}
+
+.gridly-find-button[aria-pressed="true"] {
+  color: var(--gridly-color-control-bg);
+  background-color: var(--gridly-color-active-ring);
+}
+
+.gridly-find-button[aria-disabled="true"] {
+  background: none;
+  opacity: 0.45;
+  cursor: default;
+}
+
+@media (pointer: coarse) {
+  .gridly-column-filter-condition > select {
+    height: 44px;
+    /* Safari on iPhone zooms the page into a focused field with smaller text. */
+    font-size: max(16px, 1em);
+  }
+
+  .gridly-column-filter-condition > .gridly-column-menu-item,
+  .gridly-find-button {
+    min-width: 44px;
+    height: 44px;
+  }
+
+  .gridly-column-filter-values > .gridly-column-menu-field {
+    height: 44px;
+  }
+
+  .gridly-find-field {
+    height: 44px;
+  }
+}
+
+/* Toolbar, grid and pager in one frame. */
+.gridly-frame {
+  box-sizing: border-box;
+  overflow: clip;
+  color: var(--gridly-color-text);
+  background-color: var(--gridly-color-bg);
+  border: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
+  border-radius: calc(var(--gridly-border-radius) + 8px);
+  font-family: var(--gridly-font-family);
+  font-size: var(--gridly-font-size);
+  line-height: var(--gridly-line-height);
+}
+
+.gridly-frame > .gridly-grid {
+  border: 0;
+  border-radius: 0;
+}
+
+.gridly-frame > .gridly-load-failure {
+  padding-inline: 10px;
+}
+
+.gridly-toolbar {
+  box-sizing: border-box;
+  gap: 2px;
+  height: 48px;
+  padding: 0 6px;
+  border-bottom: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
+}
+
+.gridly-toolbar * {
+  box-sizing: border-box;
+}
+
+/* The bar of the ticked rows. */
+.gridly-toolbar-selecting {
+  background-color: color-mix(
+    in oklab,
+    var(--gridly-color-active-ring) 12%,
+    var(--gridly-color-bg)
+  );
+}
+
+.gridly-toolbar-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 36px;
+  height: 36px;
+  margin: 0;
+  padding: 0 10px;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: calc(var(--gridly-border-radius) + 4px);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* Without a label: a square. */
+.gridly-toolbar-button[aria-label] {
+  padding: 0;
+}
+
+/* An icon that names a number of ticked rows beside it. */
+.gridly-toolbar-button[aria-label] > .gridly-toolbar-badge {
+  min-width: 16px;
+  margin-left: -4px;
+  padding: 0 4px;
+}
+
+.gridly-toolbar-button:hover,
+.gridly-toolbar-button[aria-expanded="true"] {
+  background-color: color-mix(in oklab, var(--gridly-color-text) 7%, transparent);
+}
+
+.gridly-toolbar-button[aria-disabled="true"] {
+  background: none;
+  opacity: 0.4;
+  cursor: default;
+}
+
+.gridly-toolbar-button:focus-visible,
+.gridly-menu-item:focus-visible {
+  outline: var(--gridly-focus-ring-width) var(--gridly-focus-ring-style)
+    var(--gridly-focus-ring-color);
+  outline-offset: -2px;
+}
+
+.gridly-toolbar-icon {
+  display: inline-flex;
+  flex: none;
+}
+
+.gridly-toolbar-icon > svg,
+.gridly-menu-icon > svg {
+  width: 16px;
+  height: 16px;
+}
+
+.gridly-toolbar-separator {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  margin: 0 5px;
+  background-color: var(--gridly-color-border);
+}
+
+.gridly-toolbar-custom {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.gridly-toolbar-status {
+  color: var(--gridly-color-muted);
+  padding: 0 8px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.gridly-toolbar-selecting > .gridly-selection-count {
+  margin: 0;
+  padding: 0 4px;
+  color: inherit;
+  font-weight: 500;
+}
+
+.gridly-toolbar-danger {
+  color: var(--gridly-color-error);
+}
+
+.gridly-toolbar-save {
+  margin-left: 4px;
+  padding: 0 14px;
+  color: var(--gridly-color-bg);
+  background-color: var(--gridly-color-active-ring);
+}
+
+.gridly-toolbar-save:hover {
+  background-color: color-mix(
+    in oklab,
+    var(--gridly-color-active-ring) 88%,
+    var(--gridly-color-text)
+  );
+}
+
+.gridly-toolbar-save[aria-disabled="true"] {
+  color: var(--gridly-color-muted);
+  background-color: color-mix(in oklab, var(--gridly-color-text) 8%, var(--gridly-color-bg));
+  opacity: 1;
+}
+
+.gridly-toolbar-badge {
+  min-width: 19px;
+  padding: 0 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 19px;
+  background-color: color-mix(in oklab, currentColor 24%, transparent);
+  border-radius: 99px;
+}
+
+/* In a narrow bar: what the last save or a restored draft has to say. */
+.gridly-toolbar-note {
+  padding: 4px 12px;
+  color: var(--gridly-color-muted);
+  border-bottom: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
+}
+
+/* The pager inside the frame looks like the bar above. */
+.gridly-frame > .gridly-pagination {
+  padding: 5px 10px;
+  border-top: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
+}
+
+.gridly-frame > .gridly-pagination .gridly-pagination-button {
+  width: 36px;
+  height: 36px;
+  border-radius: calc(var(--gridly-border-radius) + 4px);
+}
+
+.gridly-frame > .gridly-pagination .gridly-pagination-select {
+  border-radius: calc(var(--gridly-border-radius) + 4px);
+}
+
+/* A right press that drags must not select the texts of the menu. */
+.gridly-row-menu {
+  user-select: none;
+}
+
+/* The right-click menu and the three-dot menu of the toolbar. */
+.gridly-menu {
+  box-sizing: border-box;
+  width: 256px;
+  max-width: calc(100vw - 8px);
+  max-height: calc(100vh - 8px);
+  max-height: calc(100dvh - 8px);
+  overflow-y: auto;
+  padding: 6px;
+  color: var(--gridly-color-text);
+  background-color: var(--gridly-color-control-bg);
+  border: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-control-border);
+  border-radius: calc(var(--gridly-border-radius) + 8px);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 8%),
+    0 12px 32px rgb(0 0 0 / 18%);
+  font-family: var(--gridly-font-family);
+  font-size: var(--gridly-font-size);
+  font-weight: 400;
+  line-height: var(--gridly-line-height);
+  text-align: left;
+}
+
+.gridly-menu * {
+  box-sizing: border-box;
+}
+
+.gridly-menu-separator {
+  margin: 6px 0;
+  border-top: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
+}
+
+.gridly-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 34px;
+  margin: 0;
+  padding: 0 10px;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: calc(var(--gridly-border-radius) + 3px);
+  font: inherit;
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.gridly-menu-item:hover,
+.gridly-menu-item:focus {
+  background-color: color-mix(
+    in oklab,
+    var(--gridly-color-text) 7%,
+    var(--gridly-color-control-bg)
+  );
+}
+
+.gridly-menu-item[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.gridly-menu-icon {
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  width: 16px;
+  color: var(--gridly-color-muted);
+}
+
+.gridly-menu-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gridly-menu-hint {
+  margin-left: auto;
+  color: var(--gridly-color-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.75rem;
+}
+
+.gridly-menu-danger,
+.gridly-menu-danger > .gridly-menu-icon {
+  color: var(--gridly-color-error);
+}
+
+/* Cut, copy and paste side by side. */
+.gridly-menu-quick {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.gridly-menu-quick > .gridly-menu-item {
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  height: 66px;
+  padding: 0 4px;
+  font-size: 0.93em;
+}
+
+.gridly-menu-quick .gridly-menu-hint {
+  margin: -2px 0 0;
+  font-size: 0.6875rem;
+}
+
+@media (pointer: coarse) {
+  .gridly-toolbar {
+    height: 52px;
+  }
+
+  .gridly-toolbar-button {
+    min-width: 44px;
+    height: 44px;
+  }
+
+  .gridly-menu-item {
+    height: 44px;
+  }
+
+  .gridly-menu-quick > .gridly-menu-item {
+    height: 70px;
+  }
+
+  .gridly-frame > .gridly-pagination .gridly-pagination-button {
+    width: 44px;
+    height: 44px;
+  }
+}
+
 .gridly-header-sort {
   display: inline-flex;
   align-items: center;
@@ -749,6 +1316,14 @@ button.gridly-header-pin:hover {
 .gridly-sort-indicator {
   display: inline-flex;
   flex: none;
+}
+
+/* The place in a sort of several columns, next to the arrow. */
+.gridly-sort-place {
+  align-self: center;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
 }
 
 .gridly-sort-indicator[data-sort="none"] {
@@ -781,7 +1356,7 @@ button.gridly-header-pin:hover {
 .gridly-row:hover
   .gridly-cell:not(.gridly-cell-active):not(.gridly-cell-selected):not(.gridly-cell-editing):not(
     .gridly-cell-fill-target
-  ) {
+  ):not(.gridly-cell-match) {
   background-color: var(--gridly-color-row-hover-bg);
 }
 
@@ -805,6 +1380,178 @@ button.gridly-header-pin:hover {
 /* Opaque, because the other columns scroll under it. */
 .gridly-cell-pinned {
   background-color: var(--gridly-color-bg);
+}
+
+/* A selected row; its selected cells keep their own, stronger tint. */
+:where(.gridly-row-selected) .gridly-cell {
+  background-color: color-mix(
+    in oklab,
+    var(--gridly-color-active-ring) 10%,
+    var(--gridly-color-bg)
+  );
+}
+
+.gridly-row-selected:hover
+  .gridly-cell:not(.gridly-cell-active):not(.gridly-cell-selected):not(.gridly-cell-editing):not(
+    .gridly-cell-fill-target
+  ),
+.gridly-row-selected:hover .gridly-select-cell {
+  background-color: color-mix(
+    in oklab,
+    var(--gridly-color-active-ring) 15%,
+    var(--gridly-color-bg)
+  );
+}
+
+/* The checkbox column. Opaque, because the other columns scroll under it. */
+.gridly-select-header,
+.gridly-select-cell {
+  padding: 0;
+  vertical-align: middle;
+  cursor: pointer;
+  border-bottom: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
+  border-right: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
+}
+
+.gridly-select-header {
+  background-color: var(--gridly-color-header-bg);
+}
+
+.gridly-select-cell {
+  background-color: var(--gridly-color-bg);
+}
+
+.gridly-row:hover:not(.gridly-row-selected) .gridly-select-cell {
+  background-color: var(--gridly-color-row-hover-bg);
+}
+
+.gridly-row-selected:not(:hover) .gridly-select-cell {
+  background-color: color-mix(
+    in oklab,
+    var(--gridly-color-active-ring) 10%,
+    var(--gridly-color-bg)
+  );
+}
+
+.gridly-select-box {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  vertical-align: middle;
+  accent-color: var(--gridly-color-active-ring);
+  cursor: inherit;
+}
+
+.gridly-select-box:focus-visible {
+  outline: var(--gridly-focus-ring-width) var(--gridly-focus-ring-style)
+    var(--gridly-focus-ring-color);
+  outline-offset: 2px;
+}
+
+/* As high with a button in it as without, so the grid below stays in place. */
+.gridly-selection-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0.5rem 0;
+  color: var(--gridly-color-text);
+  font-family: var(--gridly-font-family);
+  font-size: var(--gridly-font-size);
+  line-height: var(--gridly-line-height);
+}
+
+.gridly-selection-count {
+  margin-right: 0.5rem;
+  color: var(--gridly-color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Below the header (4) and above the cells, also a pinned one with an open editor (3). */
+.gridly-summary {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+}
+
+.gridly-summary-cell {
+  padding: var(--gridly-spacing-cell-y) var(--gridly-spacing-cell-x);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  vertical-align: middle;
+  color: var(--gridly-color-header-text);
+  background-color: var(--gridly-color-header-bg);
+  border-top: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
+}
+
+/* In a narrow column the name of the total gives way to its value. */
+.gridly-summary-content {
+  display: flex;
+  gap: 0.35em;
+}
+
+.gridly-summary-kind,
+.gridly-summary-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gridly-summary-kind {
+  flex-shrink: 9999;
+  color: var(--gridly-color-muted);
+  font-weight: 400;
+}
+
+.gridly-skeleton-cell {
+  padding: var(--gridly-spacing-cell-y) var(--gridly-spacing-cell-x);
+  vertical-align: middle;
+  border-bottom: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
+}
+
+.gridly-skeleton {
+  display: block;
+  height: 0.75em;
+  background-color: color-mix(in oklab, var(--gridly-color-text) 12%, var(--gridly-color-bg));
+  border-radius: var(--gridly-border-radius);
+  animation: gridly-pulse 1.4s ease-in-out infinite;
+}
+
+/* New rows are on their way while the old ones stay. */
+.gridly-grid[data-loading] .gridly-header::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  /* Above the pinned header cells (2). */
+  z-index: 3;
+  background-color: var(--gridly-color-active-ring);
+  animation: gridly-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes gridly-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gridly-skeleton,
+  .gridly-grid[data-loading] .gridly-header::after {
+    animation: none;
+  }
+}
+
+.gridly-empty-state-content {
+  padding: 3rem 1rem;
+  color: var(--gridly-color-muted);
+  text-align: center;
 }
 
 /* The shadow strip marks this edge instead of a border. */
@@ -903,6 +1650,11 @@ button.gridly-header-pin:hover {
   background-color: var(--gridly-color-selection-bg);
 }
 
+/* A match of the search. The active cell among them, with its ring, is the current one. */
+.gridly-row .gridly-cell.gridly-cell-match {
+  background-color: var(--gridly-color-match-bg);
+}
+
 .gridly-cell-fill-target {
   background-color: var(--gridly-color-fill-target-bg);
   outline: 1px dashed var(--gridly-color-fill-target-border);
@@ -961,6 +1713,109 @@ button.gridly-header-pin:hover {
 
 .gridly-editor-select {
   cursor: pointer;
+}
+
+/* The part of an editor that floats over the grid: a long text, or a list of options. */
+.gridly-editor-panel {
+  box-sizing: border-box;
+  max-width: calc(100vw - 8px);
+  padding: 0;
+  overflow: hidden;
+  color: var(--gridly-color-text);
+  background-color: var(--gridly-color-control-bg);
+  border: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-control-border);
+  border-radius: var(--gridly-border-radius);
+  box-shadow: 0 8px 24px rgb(31 42 56 / 20%);
+  font: inherit;
+}
+
+.gridly-editor-panel > .gridly-editor-error {
+  display: block;
+  border-width: 0 0 var(--gridly-border-width);
+  white-space: normal;
+}
+
+.gridly-editor-textarea {
+  display: block;
+  max-width: calc(100vw - 10px);
+  max-height: 60vh;
+  padding: var(--gridly-spacing-cell-y) var(--gridly-spacing-cell-x);
+  line-height: inherit;
+  resize: both;
+}
+
+.gridly-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 var(--gridly-spacing-cell-x);
+  cursor: pointer;
+}
+
+.gridly-option:hover {
+  background-color: var(--gridly-color-row-hover-bg);
+}
+
+.gridly-option[data-active] {
+  background-color: var(--gridly-color-selection-bg);
+}
+
+.gridly-option[aria-selected="true"] {
+  font-weight: 600;
+}
+
+.gridly-option > .gridly-checkbox {
+  flex: none;
+}
+
+.gridly-option-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gridly-option-empty:not(:empty) {
+  padding: var(--gridly-spacing-cell-y) var(--gridly-spacing-cell-x);
+  color: var(--gridly-color-muted);
+}
+
+/* The address of a link or email cell, and the button that opens it by touch. */
+.gridly-link-cell {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.gridly-link {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--gridly-color-active-ring);
+  text-decoration: underline;
+  text-overflow: ellipsis;
+  text-underline-offset: 2px;
+  cursor: inherit;
+}
+
+.gridly-link-open {
+  position: relative;
+  display: none;
+  flex: none;
+  margin-left: auto;
+  padding: 0 4px;
+  color: var(--gridly-color-active-ring);
+  text-decoration: none;
+}
+
+.gridly-cell-active .gridly-link-open {
+  display: inline;
+}
+
+@media (pointer: coarse) {
+  .gridly-link-open::after {
+    content: "";
+    position: absolute;
+    inset: -12px;
+  }
 }
 
 /* Safari on iPhone zooms the page into a focused field with smaller text, and stays there. */
@@ -1031,25 +1886,131 @@ button.gridly-header-pin:hover {
   font-size: 0.75rem;
 }
 
+.gridly-load-failure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  color: var(--gridly-color-error);
+  font-family: var(--gridly-font-family);
+  font-size: var(--gridly-font-size);
+}
+
 .gridly-spacer {
   border: 0;
 }
 
-.gridly-form-actions {
+.gridly-pagination {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.25rem 1rem;
   padding: 0.5rem 0;
   color: var(--gridly-color-text);
   font-family: var(--gridly-font-family);
   font-size: var(--gridly-font-size);
   line-height: var(--gridly-line-height);
+  font-variant-numeric: tabular-nums;
 }
 
-.gridly-form-summary {
-  margin: 0 auto 0 0;
+.gridly-pagination-size {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   color: var(--gridly-color-muted);
+}
+
+.gridly-pagination-select {
+  height: 30px;
+  padding: 0 0.35rem;
+  color: var(--gridly-color-text);
+  font: inherit;
+  background-color: var(--gridly-color-bg);
+  border: 1px solid var(--gridly-color-control-border);
+  border-radius: var(--gridly-border-radius);
+}
+
+.gridly-pagination-range {
+  color: var(--gridly-color-muted);
+}
+
+.gridly-pagination-link {
+  min-height: 30px;
+  padding: 0 0.25rem;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: none;
+  border: 0;
+  border-radius: var(--gridly-border-radius);
+  cursor: pointer;
+}
+
+.gridly-pagination-errors {
+  color: var(--gridly-color-error);
+}
+
+.gridly-pagination-pages {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.gridly-pagination-page {
+  padding: 0 0.5rem;
+  white-space: nowrap;
+}
+
+.gridly-pagination-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: var(--gridly-border-radius);
+  cursor: pointer;
+}
+
+.gridly-pagination-button:hover {
+  background-color: color-mix(in oklab, var(--gridly-color-text) 6%, var(--gridly-color-bg));
+}
+
+.gridly-pagination-button[aria-disabled="true"] {
+  background: none;
+  opacity: 0.45;
+  cursor: default;
+}
+
+.gridly-pagination-button:focus-visible,
+.gridly-pagination-select:focus-visible,
+.gridly-pagination-link:focus-visible {
+  outline: var(--gridly-focus-ring-width) var(--gridly-focus-ring-style)
+    var(--gridly-focus-ring-color);
+  outline-offset: var(--gridly-focus-ring-offset);
+}
+
+@media (pointer: coarse) {
+  .gridly-pagination-button {
+    width: 44px;
+    height: 44px;
+  }
+
+  .gridly-pagination-link {
+    min-height: 44px;
+  }
+
+  .gridly-pagination-select {
+    height: 44px;
+    /* Safari on iPhone zooms the page into a focused field with smaller text. */
+    font-size: max(16px, 1em);
+  }
 }
 
 .gridly-form-button {
