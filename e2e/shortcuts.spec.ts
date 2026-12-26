@@ -289,17 +289,24 @@ test.describe("headers", () => {
     await expect(sort(page, "role")).toBeFocused();
   });
 
-  test("Enter and Space sort, Shift+Enter adds a column", async ({ page }) => {
+  test("Enter and Space sort by a column", async ({ page }) => {
     await sort(page, "role").focus();
     await press(page, "Enter");
     await expect(header(page, "role")).toHaveAttribute("aria-sort", "ascending");
     await press(page, "Space");
     await expect(header(page, "role")).toHaveAttribute("aria-sort", "descending");
     await expect(sort(page, "role")).toBeFocused();
+  });
+
+  test("Shift+Enter sorts by one more column", async ({ page, browserName }) => {
+    test.fail(browserName === "firefox", "F-011: it replaces the sort in Firefox");
+    await sort(page, "role").focus();
+    await press(page, "Enter");
+    await expect(header(page, "role")).toHaveAttribute("aria-sort", "ascending");
     await sort(page, "team").focus();
     await press(page, "Shift+Enter");
     await expect(header(page, "team").locator("[data-sort]")).toHaveAttribute("data-sort", "asc");
-    await expect(header(page, "role").locator("[data-sort]")).toHaveAttribute("data-sort", "desc");
+    await expect(header(page, "role").locator("[data-sort]")).toHaveAttribute("data-sort", "asc");
   });
 
   test("Enter and Space open the column menu, Escape closes it", async ({ page }) => {
@@ -321,8 +328,8 @@ test.describe("headers", () => {
     await expect(cell(page, 1, 0)).toContainText("Maya");
   });
 
-  // F-009: the same key press opens the menu again. Remove `.fail` once it stays closed.
-  test.fail("Enter in a filter field closes the menu", async ({ page }) => {
+  test("Enter in a filter field closes the menu", async ({ page, browserName }) => {
+    test.fail(browserName !== "firefox", "F-009: the same key press opens the menu again");
     await menuButton(page, "name").click();
     await page.getByRole("dialog").getByRole("textbox").first().fill("Maya");
     await press(page, "Enter");

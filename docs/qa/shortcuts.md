@@ -42,8 +42,8 @@ A new shortcut needs a line and a real key press in a browser. Test it with noth
 | `previous` | Shift + Enter in Find | `e2e/shortcuts.spec.ts › Enter and Shift+Enter step through the matches of a search` |
 | `closeFind` | Escape in Find | `e2e/shortcuts.spec.ts › Enter and Shift+Enter step through the matches of a search` |
 | `header` | Tab in the headers | `e2e/shortcuts.spec.ts › Tab stops at the sort and menu buttons of each header` |
-| `sort` | Enter, Space on a header | `e2e/shortcuts.spec.ts › Enter and Space sort, Shift+Enter adds a column` |
-| `sortMore` | Shift + Enter on a header | `e2e/shortcuts.spec.ts › Enter and Space sort, Shift+Enter adds a column` |
+| `sort` | Enter, Space on a header | `e2e/shortcuts.spec.ts › Enter and Space sort by a column` |
+| `sortMore` | Shift + Enter on a header | `e2e/shortcuts.spec.ts › Shift+Enter sorts by one more column` |
 | `menu` | Enter, Space on the three dots | `e2e/shortcuts.spec.ts › Enter and Space open the column menu, Escape closes it` |
 | `apply` | Enter in a filter field | `e2e/shortcuts.spec.ts › Enter in a filter field applies it` |
 | `close` | Escape in the column menu | `e2e/shortcuts.spec.ts › Enter and Space open the column menu, Escape closes it` |

@@ -14,6 +14,7 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 | F-008 | bug | fixed | In a table that starts empty, discarding a restored draft cannot be undone |
 | F-009 | bug | open | Enter in a filter field applies the filter, but the column menu stays open |
 | F-010 | ux | open | While typing, Enter and Tab do not move on to the next cell as in a spreadsheet |
+| F-011 | bug | open | In Firefox, Shift+Enter on a header replaces the sort instead of adding to it |
 
 ## F-001 Copy, cut and Delete do nothing after an edit
 
@@ -86,8 +87,8 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 - **Found:** 2026-12-26 on `85eb347` by the work on the Keyboard shortcuts page, also in 0.2.0. Being fixed there.
 - **Steps:** on `/playground`, open the menu of Name, type "Maya" in the filter and press Enter.
 - **Expected:** the filter applies and the menu closes, with the focus back on its button.
-- **Actual:** the filter applies, but the same key press then works the button that gets the focus, which opens the menu again.
-- **Evidence:** the `test.fail` journey in `e2e/shortcuts.spec.ts`.
+- **Actual:** the filter applies, but the same key press then works the button that gets the focus, which opens the menu again. Chromium and WebKit do this, Firefox does not.
+- **Evidence:** "Enter in a filter field closes the menu" in `e2e/shortcuts.spec.ts`.
 
 ## F-010 Enter and Tab do not go on to the next cell while typing
 
@@ -97,3 +98,12 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 - **Actual:** Enter saves and stays on the cell, so the next row needs a second Enter. Tab saves and leaves the whole table, so the next key does nothing in it. On a cell, Shift+Enter does nothing; a spreadsheet goes up.
 - **Why it matters:** typing a list or a row by keyboard takes one more key for each cell, and Tab loses the place.
 - **Note:** it works as `docs/API.md` section 17 says. Tab leaves the table on purpose, so that keyboard users are not caught in it; that can stay so while no editor is open. Changing it is for Niano to decide.
+
+## F-011 Shift+Enter does not add a sort column in Firefox
+
+- **Found:** 2026-12-26 on `85eb347`, by CI in Firefox. Chromium and WebKit are right.
+- **Steps:** in Firefox, on `/playground`, put the focus on the Role header and press Enter. Go to Team and press Shift+Enter.
+- **Expected:** the rows are sorted by Role, then Team.
+- **Actual:** they are sorted by Team alone.
+- **Cause, likely:** `HeaderCell.tsx` reads `event.shiftKey` from the click that the key press makes. Firefox seems to leave Shift out of that click.
+- **Evidence:** "Shift+Enter sorts by one more column" in `e2e/shortcuts.spec.ts`.
