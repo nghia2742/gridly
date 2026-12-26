@@ -20,6 +20,13 @@ export function shortcutOf(event: KeyPress): "undo" | "redo" | "copy" | "cut" | 
   return key === "c" ? "copy" : key === "x" ? "cut" : null;
 }
 
+/** The toolbar or menu button of the grid that a click landed on: "undo", "redo", "discard". */
+export function toolOf(target: EventTarget): string | null {
+  const button = (target as Element).closest("[data-gridly-tool], [role='menuitem']");
+  if (button?.textContent === "Discard changes") return "discard";
+  return button?.getAttribute("data-gridly-tool") ?? null;
+}
+
 /** Whether any field of any row differs: a paste of the same values changes nothing. */
 export function rowsDiffer<Row extends object>(before: readonly Row[], after: readonly Row[]) {
   return after.some((row, index) =>

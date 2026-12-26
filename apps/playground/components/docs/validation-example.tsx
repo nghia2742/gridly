@@ -1,35 +1,22 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import {
   Grid,
   useGridForm,
   type GridCellError,
   type GridColumnDef,
   type GridSubmission,
-  type GridSubmitOutcome,
   type GridSubmitResult,
 } from "@niano/gridly";
 import { DemoTabsView, type DemoCodeFile } from "@/components/docs/demo-tabs-view";
-import { LineIcon } from "@/components/line-icon";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 
 const SOURCE_VARIANT = {
   validation: "destructive",
   async: "secondary",
   server: "outline",
 } as const satisfies Record<GridCellError["source"], string>;
-
-const OUTCOME_TEXT: Record<GridSubmitOutcome["status"], string> = {
-  submitted: "Saved.",
-  unchanged: "Nothing to save.",
-  busy: "Still saving.",
-  blocked: "Save blocked: fix the errors first.",
-  rejected: "The server rejected some cells.",
-  partial: "Some rows were saved.",
-  failed: "Saving failed. Try again.",
-};
 
 export interface ValidationExampleProps<TData extends object> {
   /** Accessible name of the example, such as "Zod schema example". */
@@ -41,7 +28,7 @@ export interface ValidationExampleProps<TData extends object> {
   getRowId: (row: TData) => string;
   /** The code of the Code tab, highlighted on the server. */
   files: DemoCodeFile[];
-  /** Adds a Save button that submits the form to this handler. */
+  /** What Save calls. Without one the pretend server accepts every change. */
   onSubmit?: (
     submission: GridSubmission<TData>,
   ) => void | GridSubmitResult | Promise<void | GridSubmitResult>;
@@ -66,12 +53,11 @@ export function ValidationExample<TData extends object>({
   onSubmit,
   children,
 }: ValidationExampleProps<TData>) {
-  const [outcome, setOutcome] = useState<string | null>(null);
   const form = useGridForm({
     initialData,
     columns,
     getRowId,
-    ...(onSubmit !== undefined ? { onSubmit } : {}),
+    onSubmit: onSubmit ?? (() => {}),
   });
 
   const rowNumbers = new Map(form.data.map((row, index) => [getRowId(row), index + 1]));
@@ -82,17 +68,10 @@ export function ValidationExample<TData extends object>({
     ]),
   );
 
-  const submit = async () => {
-    setOutcome(null);
-    const result = await form.submit();
-    setOutcome(OUTCOME_TEXT[result.status]);
-  };
-
   const count = form.errors.length;
   const summary = [
     count === 0 ? "No errors" : count === 1 ? "1 error" : `${count} errors`,
     form.isValidating ? "checking…" : null,
-    outcome,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -107,53 +86,36 @@ export function ValidationExample<TData extends object>({
           <div data-ui className="site-ui-fragment min-w-0 bg-background p-2">
             <Grid<TData>
               {...form.gridProps}
+              toolbar
               aria-label={`${label} grid`}
               className="demo-grid"
               height={gridHeight(initialData.length)}
             />
           </div>
           {children}
-          <div className="flex flex-wrap items-start gap-2">
-            <section aria-label="Current errors" className="mr-auto flex min-w-0 flex-col gap-1.5">
-              <p role="status" className="text-sm text-muted-foreground">
-                {summary}
-              </p>
-              {count > 0 ? (
-                <ul className="flex flex-col gap-1 text-sm">
-                  {form.errors.map((error) => (
-                    <li key={JSON.stringify([error.rowId, error.columnId])}>
-                      <button
-                        type="button"
-                        className="flex flex-wrap items-center gap-2 rounded-sm text-left hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-                        onClick={() => form.goToCell({ rowId: error.rowId, columnId: error.columnId })}
-                      >
-                        <Badge variant={SOURCE_VARIANT[error.source]}>{error.source}</Badge>
-                        <span>
-                          {`Row ${rowNumbers.get(error.rowId) ?? "?"}, ${names.get(error.columnId) ?? error.columnId}: ${error.message}`}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </section>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => {
-                form.reset();
-                setOutcome(null);
-              }}
-            >
-              <LineIcon name="undo" />
-              Discard changes
-            </Button>
-            {onSubmit !== undefined ? (
-              <Button type="button" disabled={form.isSubmitting} onClick={() => void submit()}>
-                {form.isSubmitting ? "Saving…" : "Save"}
-              </Button>
+          <section aria-label="Current errors" className="flex min-w-0 flex-col gap-1.5">
+            <p role="status" className="text-sm text-muted-foreground">
+              {summary}
+            </p>
+            {count > 0 ? (
+              <ul className="flex flex-col gap-1 text-sm">
+                {form.errors.map((error) => (
+                  <li key={JSON.stringify([error.rowId, error.columnId])}>
+                    <button
+                      type="button"
+                      className="flex flex-wrap items-center gap-2 rounded-sm text-left hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                      onClick={() => form.goToCell({ rowId: error.rowId, columnId: error.columnId })}
+                    >
+                      <Badge variant={SOURCE_VARIANT[error.source]}>{error.source}</Badge>
+                      <span>
+                        {`Row ${rowNumbers.get(error.rowId) ?? "?"}, ${names.get(error.columnId) ?? error.columnId}: ${error.message}`}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
             ) : null}
-          </div>
+          </section>
         </div>
       </DemoTabsView>
     </div>

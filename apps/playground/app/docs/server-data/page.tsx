@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AnnotatedSample } from "@/components/docs/annotated-sample";
 import { CodeBlock } from "@/components/docs/code-block";
 import { DemoTabs } from "@/components/docs/demo-tabs";
 import { DocsPage, DocsSection } from "@/components/docs/docs-page";
@@ -13,25 +12,6 @@ export const metadata: Metadata = {
   description:
     "Show a table too large to load at once: the server sorts and filters, and unsaved edits are kept.",
 };
-
-const hookCode = `import { Grid, useGridServerData } from "@niano/gridly";
-
-const orders = useGridServerData<Order>({
-  getRowId: (row) => row.id,
-  getRows: async ({ start, end, sorting, filters, signal }) => {
-    const response = await fetch("/api/orders/search", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ start, end, sorting, filters }),
-      signal,
-    });
-    if (!response.ok) throw new Error("Could not load");
-    // { rows: [...], rowCount: 20000 }
-    return response.json();
-  },
-});
-
-return <Grid {...orders.gridProps} columns={columns} onSubmit={save} />;`;
 
 const answerCode = `// The request for the second block, sorted by price:
 {
@@ -101,9 +81,6 @@ export default function ServerDataDocsPage() {
         <DemoTabs label="Server data" title="orders.tsx" code={serverDataCode}>
           <ServerDataDemo />
         </DemoTabs>
-        <p className="text-sm text-muted-foreground">
-          The server is part of this page and waits a moment before every answer.
-        </p>
       </TopDemo>
 
       <HowToUse
@@ -134,34 +111,7 @@ export default function ServerDataDocsPage() {
         ]}
       />
 
-      <DocsSection title="Load the rows in view">
-        <p>
-          When a request fails, the grid shows &quot;Try again&quot;. It does not retry by itself.
-        </p>
-        <AnnotatedSample
-          title="orders-grid.tsx"
-          code={hookCode}
-          notes={[
-            {
-              title: "A unique ID",
-              body: "Unique over all rows of the server, not only the loaded ones.",
-              at: "getRowId:",
-            },
-            {
-              title: "One block of rows",
-              body: "Called for the rows in view, 100 at a time. Pass on the signal.",
-              at: ["getRows: async", "return response.json"],
-            },
-            {
-              title: "Connect the grid",
-              body: "The props carry rows, sort, filters and loading state.",
-              at: "orders.gridProps",
-            },
-          ]}
-        />
-      </DocsSection>
-
-      <DocsSection title="What your server answers">
+      <DocsSection title="What your server answers" anchors={["load-the-rows-in-view"]}>
         <p>
           The filter shapes are in <Link href="/docs/api#state-types">State types</Link>. Check column
           names and values before you use them in a query.
@@ -229,6 +179,11 @@ export default function ServerDataDocsPage() {
 
       <GoodToKnow
         items={[
+          {
+            question: "When are rows asked for, and what if it fails?",
+            answer:
+              "The rows in view are asked for, 100 at a time. Pass signal on to fetch. When a request fails, the grid shows “Try again”; it does not retry by itself.",
+          },
           {
             question: "What if someone else changes a cell the user edited?",
             answer: (
