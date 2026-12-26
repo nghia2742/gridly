@@ -63,11 +63,9 @@ test("the builder is one step from the header, the Theming page and the playgrou
   for (const [from, name] of [
     ["/", "Themes"],
     ["/docs/theming", "Theme builder"],
-    ["/playground", "Make your own"],
+    ["/playground", "Make your own theme"],
   ] as const) {
     await page.goto(from);
-    // The playground's link is in its settings, closed in a window of this height.
-    if (from === "/playground") await page.getByText("Settings", { exact: true }).click();
     await page.getByRole("link", { name, exact: true }).first().click();
     await expect(page.getByRole("heading", { level: 1, name: "Theme builder" })).toBeVisible();
   }

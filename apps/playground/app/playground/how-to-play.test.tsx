@@ -22,7 +22,7 @@ beforeAll(() => {
 });
 
 const cellAt = (index: number) =>
-  document.querySelectorAll("tr.gridly-row:has(td)")[0]!.querySelectorAll("td")[
+  document.querySelectorAll("tr.gridly-row:has(td)")[0]!.querySelectorAll("td.gridly-cell")[
     index
   ] as HTMLElement;
 const section = () => screen.getByRole("region", { name: "How to play" });

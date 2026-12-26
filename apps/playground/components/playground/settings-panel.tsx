@@ -23,25 +23,25 @@ import {
 
 type Change = (next: Partial<PlaygroundSettings>) => void;
 
-const row =
-  "flex min-h-13 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t py-1.5 text-sm";
-
-function Name({ label, hint }: { label: string; hint?: string | undefined }) {
+/** Settings that belong together, under a short name. */
+function Group({ title, children }: { title?: string; children: ReactNode }) {
+  const id = useId();
   return (
-    <span>
-      {label}
-      {hint ? (
-        <span aria-hidden="true" className="block text-[0.8125rem] text-muted-foreground">
-          {hint}
-        </span>
+    <div role="group" aria-labelledby={title ? id : undefined} className="min-w-0">
+      {title ? (
+        <p id={id} className="pb-1 text-[0.8125rem] font-semibold">
+          {title}
+        </p>
       ) : null}
-    </span>
+      {children}
+    </div>
   );
 }
 
 function Toggle({
   label,
   hint,
+  below = false,
   name,
   settings,
   onChange,
@@ -49,20 +49,33 @@ function Toggle({
 }: {
   label: string;
   hint?: string;
+  /** Puts a longer hint on its own line. */
+  below?: boolean;
   name: BooleanSetting;
   settings: PlaygroundSettings;
   onChange: Change;
   disabled?: boolean;
 }) {
+  const hintId = useId();
   return (
-    <label
-      className={cn(row, "cursor-pointer has-disabled:cursor-default has-disabled:opacity-50")}
-    >
-      <Name label={label} hint={hint} />
+    <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 py-0.5 text-sm has-disabled:cursor-default has-disabled:opacity-50 pointer-fine:min-h-8.5">
+      <span className="min-w-0">
+        {label}
+        {hint ? (
+          <span
+            id={hintId}
+            aria-hidden="true"
+            className={cn("text-[0.8125rem] text-muted-foreground", below ? "block" : "ml-2")}
+          >
+            {hint}
+          </span>
+        ) : null}
+      </span>
       <input
         type="checkbox"
         role="switch"
         className="settings-switch"
+        aria-describedby={hint ? hintId : undefined}
         checked={settings[name]}
         disabled={disabled}
         onChange={(event) => onChange({ [name]: event.target.checked })}
@@ -71,47 +84,51 @@ function Toggle({
   );
 }
 
-/** One of a few values, all in view. */
-export function Choice<Value extends number | string>({
+/** One of a few values, all in view. The controls of a group line up on both sides. */
+function Choice<Value extends number | string>({
   label,
-  hint,
+  groupLabel = label,
   value,
   options,
   format = String,
+  describe,
+  draw,
   onChange,
   disabled = false,
-  link,
 }: {
   label: string;
-  hint?: string;
-  /** A page that goes further than these choices. */
-  link?: { href: string; label: string };
+  /** The name of the group, where the label alone is not enough. It contains the label. */
+  groupLabel?: string;
   value: Value;
   options: readonly Value[];
   format?: (value: Value) => string;
+  /** The value in full, where the short text needs its unit. */
+  describe?: (value: Value) => string;
+  /** A small picture of what the value looks like. */
+  draw?: (value: Value) => ReactNode;
   onChange: (value: Value) => void;
   disabled?: boolean;
 }) {
   const name = useId();
   return (
-    <div className={cn(row, disabled && "opacity-50")}>
-      <span>
-        <Name label={label} hint={hint} />
-        {link ? (
-          <Link
-            href={link.href}
-            className="block text-[0.8125rem] font-medium text-link underline underline-offset-3"
-          >
-            {link.label}
-          </Link>
-        ) : null}
-      </span>
-      <div role="radiogroup" aria-label={label} className="flex rounded-full bg-background p-[3px]">
+    <div
+      className={cn(
+        "grid min-h-12 grid-cols-[6.25rem_minmax(0,1fr)] items-center text-sm pointer-fine:min-h-10",
+        disabled && "opacity-50",
+      )}
+    >
+      <span>{label}</span>
+      <div
+        role="radiogroup"
+        aria-label={groupLabel}
+        className="flex rounded-lg bg-background p-[3px] tabular-nums"
+      >
         {options.map((option) => (
           <label
             key={String(option)}
+            title={describe?.(option)}
             className={cn(
-              "relative flex h-10 min-w-10 items-center justify-center rounded-full px-3 whitespace-nowrap text-muted-foreground has-checked:bg-primary has-checked:font-semibold has-checked:text-primary-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring sm:pointer-fine:h-8 sm:pointer-fine:min-w-8",
+              "relative flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[5px] px-1 whitespace-nowrap text-muted-foreground has-checked:bg-primary has-checked:font-semibold has-checked:text-primary-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring pointer-fine:h-7",
               !disabled && "cursor-pointer hover:not-has-checked:text-foreground",
             )}
           >
@@ -120,10 +137,12 @@ export function Choice<Value extends number | string>({
               name={name}
               className="absolute inset-0 cursor-[inherit] opacity-0"
               value={String(option)}
+              aria-label={describe?.(option)}
               checked={option === value}
               disabled={disabled}
               onChange={() => onChange(option)}
             />
+            {draw?.(option)}
             {format(option)}
           </label>
         ))}
@@ -134,23 +153,46 @@ export function Choice<Value extends number | string>({
 
 const count = (value: number) => value.toLocaleString("en-US");
 
+/** Lines as close together as the rows will be. */
+function RowLines({ gap }: { gap: number }) {
+  const lines = { 28: [2, 5, 8, 11, 14], 35: [2, 6, 10, 14], 44: [2, 8, 14] }[gap] ?? [];
+  return (
+    <svg viewBox="0 0 12 16" aria-hidden="true" className="h-3.5 w-2.5" stroke="currentColor">
+      <path strokeWidth="1.5" d={lines.map((y) => `M0 ${y}h12`).join("")} />
+    </svg>
+  );
+}
+
+function Swatch({ theme }: { theme: "default" | "custom" }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="size-3 rounded-[3px] ring-1 ring-white/70"
+      style={{ background: theme === "default" ? "#1c4d8d" : "#006d69" }}
+    />
+  );
+}
+
 const tabs: Array<{ id: string; label: string; icon: LineIconName }> = [
   { id: "table", label: "Table", icon: "rows" },
-  { id: "features", label: "Features", icon: "columns" },
+  { id: "features", label: "Features", icon: "checkbox" },
   { id: "server", label: "Server", icon: "send" },
-  { id: "display", label: "Display", icon: "sliders" },
 ];
 
 /** Every switch of the playground, one group at a time. */
 export function SettingsPanel({
   settings,
   onChange,
+  action,
 }: {
   settings: PlaygroundSettings;
   onChange: Change;
+  /** Sits beside the tabs. */
+  action?: ReactNode;
 }) {
   const [current, setCurrent] = useState(0);
   const offForm = !settings.editable;
+  const shared = { settings, onChange };
 
   const handleKey = (event: KeyboardEvent<HTMLDivElement>) => {
     const last = tabs.length - 1;
@@ -168,160 +210,192 @@ export function SettingsPanel({
 
   const panels: ReactNode[] = [
     <>
-      <Choice
-        label="Rows"
-        hint="People in the table"
-        value={settings.rows}
-        options={rowCounts}
-        format={count}
-        onChange={(rows) => onChange({ rows })}
-      />
-      <Choice
-        label="Columns"
-        hint="People, then numbers"
-        value={settings.columns}
-        options={columnCounts}
-        onChange={(columns) => onChange({ columns })}
-      />
-      <Choice
-        label="Row height"
-        value={settings.rowHeight}
-        options={rowHeights}
-        format={(value) => `${value} px`}
-        onChange={(rowHeight) => onChange({ rowHeight })}
-      />
-      <Choice
-        label="Table height"
-        hint="Percent of the window"
-        value={settings.height}
-        options={heights}
-        format={(value) => (value === "400" ? "400 px" : value.replace("vh", "%"))}
-        onChange={(height) => onChange({ height })}
-      />
-      <Choice
-        label="Theme"
-        link={{ href: "/themes", label: "Make your own" }}
-        value={settings.theme}
-        options={["default", "custom"] as const}
-        format={(value) => (value === "default" ? "Default" : "Custom")}
-        onChange={(theme) => onChange({ theme })}
-      />
-      <Choice
-        label="Extra rows"
-        hint="Drawn outside the view"
-        value={settings.overscan}
-        options={overscans}
-        onChange={(overscan) => onChange({ overscan })}
-      />
-    </>,
-    <>
-      {gridFeatures.map(([name, label, hint]) => (
-        <Toggle
-          key={name}
-          name={name}
-          label={label}
-          hint={hint}
-          settings={settings}
-          onChange={onChange}
-          disabled={name === "rowActions" && offForm}
+      <Group>
+        <Choice
+          label="Rows"
+          value={settings.rows}
+          options={rowCounts}
+          format={count}
+          onChange={(rows) => onChange({ rows })}
         />
-      ))}
-      {columnFeatures.map(([name, label]) => (
-        <Toggle key={name} name={name} label={label} settings={settings} onChange={onChange} />
-      ))}
+        <Choice
+          label="Columns"
+          value={settings.columns}
+          options={columnCounts}
+          onChange={(columns) => onChange({ columns })}
+        />
+        <Choice
+          label="Row height"
+          value={settings.rowHeight}
+          options={rowHeights}
+          describe={(gap) => `${gap} px`}
+          draw={(gap) => <RowLines gap={gap} />}
+          onChange={(rowHeight) => onChange({ rowHeight })}
+        />
+        <Choice
+          label="Table height"
+          value={settings.height}
+          options={heights}
+          format={(value) => (value === "400" ? "400px" : value)}
+          describe={(value) =>
+            value === "400" ? "400px" : `${value}: ${value.replace("vh", "%")} of the window`
+          }
+          onChange={(height) => onChange({ height })}
+        />
+        <Choice
+          label="Theme"
+          value={settings.theme}
+          options={["default", "custom"] as const}
+          format={(value) => (value === "default" ? "Default" : "Custom")}
+          draw={(theme) => <Swatch theme={theme} />}
+          onChange={(theme) => onChange({ theme })}
+        />
+        <Link
+          href="/themes"
+          className="ml-[6.25rem] inline-block py-1 text-[0.8125rem] font-medium text-link underline underline-offset-3"
+        >
+          Make your own theme
+        </Link>
+      </Group>
+      <Group title="Virtual scrolling">
+        <Choice
+          label="Columns"
+          groupLabel="Columns, virtual scrolling"
+          value={settings.columnVirtualization}
+          options={columnVirtualizations}
+          format={(value) => ({ auto: "Auto", on: "On", off: "Off" })[value]}
+          onChange={(columnVirtualization) => onChange({ columnVirtualization })}
+        />
+        <Choice
+          label="Extra rows"
+          value={settings.overscan}
+          options={overscans}
+          onChange={(overscan) => onChange({ overscan })}
+        />
+        <Choice
+          label="Extra columns"
+          value={settings.columnOverscan}
+          options={columnOverscans}
+          onChange={(columnOverscan) => onChange({ columnOverscan })}
+          disabled={!columnsAreVirtual(settings)}
+        />
+      </Group>
     </>,
     <>
-      <Toggle
-        name="asyncEmail"
-        label="Check emails"
-        hint="Finds one already in use"
-        settings={settings}
-        onChange={onChange}
-        disabled={offForm}
-      />
-      <Toggle
-        name="serverErrors"
-        label="Reject salaries over $500,000"
-        settings={settings}
-        onChange={onChange}
-        disabled={offForm}
-      />
-      <Choice
-        label="Check takes"
-        value={settings.latency}
-        options={latencies}
-        format={(value) => `${value / 1000} s`}
-        onChange={(latency) => onChange({ latency })}
-        disabled={offForm || !settings.asyncEmail}
-      />
-      <Choice
-        label="Checks that fail"
-        value={settings.failRate}
-        options={failRates}
-        format={(value) => `${value}%`}
-        onChange={(failRate) => onChange({ failRate })}
-        disabled={offForm || !settings.asyncEmail}
-      />
-      <Toggle
-        name="submitFails"
-        label="Saving fails"
-        hint="Try the error message"
-        settings={settings}
-        onChange={onChange}
-        disabled={offForm}
-      />
+      <Group title="Whole table">
+        {gridFeatures.map(([name, label, hint]) => (
+          <Toggle
+            key={name}
+            name={name}
+            label={label}
+            hint={hint}
+            disabled={name === "rowActions" && offForm}
+            {...shared}
+          />
+        ))}
+      </Group>
+      <Group title="Every column">
+        <div className="grid grid-cols-2 gap-x-3">
+          {columnFeatures.map(([name, label]) => (
+            <label
+              key={name}
+              className="flex min-h-11 cursor-pointer items-center gap-2 text-sm pointer-fine:min-h-8"
+            >
+              <input
+                type="checkbox"
+                className="size-4 cursor-[inherit] accent-primary"
+                checked={settings[name]}
+                onChange={(event) => onChange({ [name]: event.target.checked })}
+              />
+              {label}
+            </label>
+          ))}
+        </div>
+      </Group>
     </>,
     <>
-      <Choice
-        label="Draw only visible columns"
-        hint="Auto starts at 30"
-        value={settings.columnVirtualization}
-        options={columnVirtualizations}
-        format={(value) => ({ auto: "Auto", on: "On", off: "Off" })[value]}
-        onChange={(columnVirtualization) => onChange({ columnVirtualization })}
-      />
-      <Choice
-        label="Extra columns"
-        hint="Drawn outside the view"
-        value={settings.columnOverscan}
-        options={columnOverscans}
-        onChange={(columnOverscan) => onChange({ columnOverscan })}
-        disabled={!columnsAreVirtual(settings)}
-      />
-      <Toggle name="inspector" label="State inspector" settings={settings} onChange={onChange} />
-      <Toggle name="csv" label="CSV import and export" settings={settings} onChange={onChange} />
+      <p className="text-[0.8125rem] text-muted-foreground md:max-lg:col-span-2">
+        A pretend server, so you can see its errors in the table. Nothing leaves your browser.
+      </p>
+      <Group title="After each edit">
+        <Toggle
+          name="asyncEmail"
+          label="Check emails"
+          hint="Refuses one with “taken” in it"
+          below
+          disabled={offForm}
+          {...shared}
+        />
+        <Choice
+          label="Check takes"
+          value={settings.latency}
+          options={latencies}
+          format={(value) => `${value / 1000}s`}
+          onChange={(latency) => onChange({ latency })}
+          disabled={offForm || !settings.asyncEmail}
+        />
+        <Choice
+          label="Checks fail"
+          value={settings.failRate}
+          options={failRates}
+          format={(value) => `${value}%`}
+          onChange={(failRate) => onChange({ failRate })}
+          disabled={offForm || !settings.asyncEmail}
+        />
+      </Group>
+      <Group title="When you save">
+        <Toggle
+          name="serverErrors"
+          label="Limit salaries"
+          hint="Refuses any over $500,000"
+          below
+          disabled={offForm}
+          {...shared}
+        />
+        <Toggle
+          name="submitFails"
+          label="Server is down"
+          hint="Saving fails with a message"
+          below
+          disabled={offForm}
+          {...shared}
+        />
+      </Group>
     </>,
   ];
 
   return (
     <div role="group" aria-label="Playground settings">
-      <div
-        role="tablist"
-        aria-label="Settings"
-        onKeyDown={handleKey}
-        className="grid grid-cols-4 gap-1 rounded-xl bg-background p-1"
-      >
-        {tabs.map((tab, index) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            id={`settings-tab-${tab.id}`}
-            aria-controls={`settings-panel-${tab.id}`}
-            aria-selected={index === current}
-            tabIndex={index === current ? 0 : -1}
-            onClick={() => setCurrent(index)}
-            className={cn(
-              "flex min-h-14 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg text-xs sm:min-h-10 sm:flex-row sm:gap-2 sm:text-sm",
-              index === current
-                ? "bg-secondary font-semibold [&>svg]:text-link"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            <LineIcon name={tab.icon} />
-            {tab.label}
-          </button>
-        ))}
+      <div className="flex items-center gap-1">
+        <div
+          role="tablist"
+          aria-label="Settings"
+          onKeyDown={handleKey}
+          className="flex flex-1 gap-0.5 *:flex-auto md:max-lg:max-w-96"
+        >
+          {tabs.map((tab, index) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              id={`settings-tab-${tab.id}`}
+              aria-controls={`settings-panel-${tab.id}`}
+              aria-selected={index === current}
+              tabIndex={index === current ? 0 : -1}
+              onClick={() => setCurrent(index)}
+              className={cn(
+                "flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg text-sm focus-visible:outline-2 focus-visible:outline-ring pointer-fine:h-9",
+                index === current
+                  ? "bg-background font-semibold [&>svg]:text-link"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <LineIcon name={tab.icon} />
+              {tab.label}
+            </button>
+          ))}
+        </div>
+        {action}
       </div>
       {tabs.map((tab, index) => (
         <div
@@ -330,8 +404,7 @@ export function SettingsPanel({
           id={`settings-panel-${tab.id}`}
           aria-labelledby={`settings-tab-${tab.id}`}
           hidden={index !== current}
-          // The first row of each column needs no line above it.
-          className="mt-2 grid gap-x-10 *:first:border-t-0 md:grid-cols-2 md:*:nth-2:border-t-0"
+          className="mt-3 grid gap-x-10 gap-y-3 px-1 md:max-lg:grid-cols-2"
         >
           {panels[index]}
         </div>

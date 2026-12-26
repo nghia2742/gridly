@@ -24,11 +24,7 @@ function apiOf(version: string): Api {
 export function stackblitzNote(settings: PlaygroundSettings, version: string): string | null {
   const api = apiOf(version);
   if (api === 3) return null;
-  const newer = [
-    ...(settings.selectRows ? ["row selection"] : []),
-    ...(settings.totals ? ["totals"] : []),
-    ...(settings.pages ? ["pages"] : []),
-  ];
+  const newer = [...(settings.totals ? ["totals"] : []), ...(settings.pages ? ["pages"] : [])];
   if (newer.length > 0) return needs(newer, "0.3.0");
   if (api === 2) return null;
   const lost = [

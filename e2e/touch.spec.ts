@@ -126,7 +126,7 @@ test("the fill handle can be dragged by touch", async ({ page }) => {
 });
 
 test("a column can be resized by touch", async ({ page }) => {
-  const header = page.locator("thead th").nth(COL.role);
+  const header = page.locator('th[data-column-id="role"]');
   const handle = header.locator(".gridly-resize-handle");
   await header.scrollIntoViewIfNeeded();
   const before = (await header.boundingBox())?.width ?? 0;
@@ -163,7 +163,11 @@ test("the resize and fill handles have finger-sized hit areas", async ({ page })
 
 test("touch works with virtualized columns on a wide grid", async ({ page }) => {
   await page.goto("/playground?columns=120");
+  // The settings start closed at this width: open them to read one, then close them again.
+  const settings = page.getByRole("button", { name: "Settings", exact: true });
+  await settings.click();
   await expect(setting(page, "Columns", "120")).toBeChecked();
+  await settings.click();
   const cellAt = (row: number, column: number) =>
     page.locator(`tbody tr[data-index="${row}"] td[data-column-index="${column}"]`);
   const target = cellAt(1, 1);
