@@ -795,14 +795,23 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         label: "Controlled state",
         icon: "state",
         sections: [
-          { id: "try-it", title: "Try it", keywords: "demo example" },
           {
-            id: "state-domains-and-props",
-            title: "State domains and props",
-            keywords: "default on change callback",
+            id: "how-to-use-it",
+            title: "How to use it",
+            keywords: "demo example useState controlled uncontrolled default",
           },
-          { id: "examples", title: "Examples", keywords: "useState uncontrolled" },
-          { id: "edge-cases", title: "Edge cases", keywords: "reset null reject" },
+          {
+            id: "who-owns-the-state",
+            title: "Who owns the state",
+            keywords: "controlled uncontrolled on change callback",
+          },
+          {
+            id: "options",
+            title: "Options",
+            keywords:
+              "activeCell cellSelection rowSelection pagination sorting columnFilters columnSizing columnPinning columnOrder columnVisibility",
+          },
+          { id: "good-to-know", title: "Good to know", keywords: "reset null reject key data" },
         ],
       },
       {

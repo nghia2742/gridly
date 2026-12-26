@@ -13,7 +13,6 @@ const OTHER_FORMS = [
   "/docs/bulk-edit",
   "/docs/keyboard",
   "/docs/api",
-  "/docs/controlled-state",
   "/docs/performance",
   "/docs/compare",
 ];
@@ -30,7 +29,7 @@ afterEach(cleanup);
 
 describe("the frame of a feature page", () => {
   it("covers every feature page", () => {
-    expect(framed).toHaveLength(22);
+    expect(framed).toHaveLength(23);
   });
 
   it.each(framed)(
