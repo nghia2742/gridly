@@ -12,18 +12,18 @@ const active = (page: Page) => page.locator("td.gridly-cell-active");
 const selected = (page: Page) => page.locator("td.gridly-cell-selected");
 const editor = (page: Page) => page.locator(".gridly-editor-input");
 
+/** The displayed row and column of the active cell. */
+const position = (page: Page) =>
+  active(page).evaluate((td: HTMLTableCellElement): [number, number] => [
+    Number(td.closest("tr")!.dataset.index),
+    [...td.parentElement!.querySelectorAll("td.gridly-cell")].indexOf(td),
+  ]);
+
 /** The active cell has the focus and is at this displayed row and column. */
 async function expectActive(page: Page, row: number, column: number): Promise<void> {
   await expect(active(page)).toHaveCount(1);
   await expect(active(page)).toBeFocused();
-  await expect
-    .poll(() =>
-      active(page).evaluate((td: HTMLTableCellElement) => [
-        Number(td.closest("tr")!.dataset.index),
-        [...td.parentElement!.querySelectorAll("td.gridly-cell")].indexOf(td),
-      ]),
-    )
-    .toEqual([row, column]);
+  await expect.poll(() => position(page)).toEqual([row, column]);
 }
 
 /** The Members grid of /docs/editing: ten rows of Name, Team, Score and Status. */
@@ -35,7 +35,7 @@ async function openMembers(page: Page): Promise<(row: number, column: number) =>
 }
 
 /** The grid of /docs/cell-types, with one column for each cell type. */
-const TYPE = { name: 0, active: 3, options: 8, city: 9, notes: 10, link: 11 } as const;
+const TYPE = { name: 0, active: 3, date: 4, options: 8, city: 9, notes: 10, link: 11 } as const;
 async function openTypes(page: Page): Promise<(row: number, column: number) => Locator> {
   await page.goto("/docs/cell-types");
   const grid = page.getByRole("grid", { name: "One column for each cell type" });
@@ -212,6 +212,49 @@ test.describe("edit", () => {
     await expect(at(0, 0)).toHaveText("Saved with Tab");
   });
 
+  test("Enter and Tab save and go on to the next cell, with Shift the other way", async ({
+    page,
+  }) => {
+    const at = await openMembers(page);
+    await at(1, 0).click();
+    for (const [text, key, row, column] of [
+      ["Right", "Tab", 1, 1],
+      ["Left", "Shift+Tab", 1, 0],
+      ["Down", "Enter", 2, 0],
+      ["Up", "Shift+Enter", 1, 0],
+    ] as const) {
+      const from = at(...(await position(page)));
+      await page.keyboard.type(text);
+      await press(page, key);
+      await expect(editor(page)).toHaveCount(0);
+      await expect(from).toHaveText(text);
+      await expectActive(page, row, column);
+      await expect(selected(page)).toHaveCount(1);
+    }
+    // At the edge the edit is saved and the cell stays.
+    await at(9, 0).click();
+    await page.keyboard.type("Last");
+    await press(page, "Enter");
+    await expect(at(9, 0)).toHaveText("Last");
+    await expectActive(page, 9, 0);
+  });
+
+  test("Tab goes through the parts of a date before it leaves the cell", async ({ page }) => {
+    const at = await openTypes(page);
+    await at(1, TYPE.date).click();
+    await press(page, "Delete", "F2", "1", "Tab", "2", "Tab");
+    await page.keyboard.type("2026");
+    await press(page, "Enter");
+    await expect(at(1, TYPE.date)).toHaveText("Jan 2, 2026");
+  });
+
+  test("Shift+Enter on a cell goes up", async ({ page }) => {
+    const at = await openMembers(page);
+    await at(2, 1).click();
+    await press(page, "Shift+Enter");
+    await expectActive(page, 1, 1);
+  });
+
   test("Alt+Enter and Shift+Enter start a new line in a long text", async ({ page }) => {
     const at = await openTypes(page);
     await at(0, TYPE.notes).click();
@@ -233,6 +276,11 @@ test.describe("edit", () => {
     await press(page, "F2");
     const options = page.getByRole("listbox", { name: "Options" }).getByRole("option");
     await expect(options.nth(0)).toHaveAttribute("aria-selected", "true");
+    // Page Down goes to the last choice of a short list, Page Up back to the first.
+    await press(page, "PageDown");
+    await expect(options.last()).toHaveAttribute("data-active", "");
+    await press(page, "PageUp");
+    await expect(options.first()).toHaveAttribute("data-active", "");
     await press(page, "Space");
     await expect(options.nth(0)).toHaveAttribute("aria-selected", "false");
     await press(page, "ArrowDown", "ArrowDown", "Space");
@@ -298,8 +346,7 @@ test.describe("headers", () => {
     await expect(sort(page, "role")).toBeFocused();
   });
 
-  test("Shift+Enter sorts by one more column", async ({ page, browserName }) => {
-    test.fail(browserName === "firefox", "BUG-011: it replaces the sort in Firefox");
+  test("Shift+Enter sorts by one more column", async ({ page }) => {
     await sort(page, "role").focus();
     await press(page, "Enter");
     await expect(header(page, "role")).toHaveAttribute("aria-sort", "ascending");
@@ -328,8 +375,7 @@ test.describe("headers", () => {
     await expect(cell(page, 1, 0)).toContainText("Maya");
   });
 
-  test("Enter in a filter field closes the menu", async ({ page, browserName }) => {
-    test.fail(browserName !== "firefox", "BUG-009: the same key press opens the menu again");
+  test("Enter in a filter field closes the menu", async ({ page }) => {
     await menuButton(page, "name").click();
     await page.getByRole("dialog").getByRole("textbox").first().fill("Maya");
     await press(page, "Enter");

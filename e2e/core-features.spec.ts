@@ -146,6 +146,8 @@ for (const [name, act, text] of [
     async (page: Page) => {
       await page.keyboard.type("Mint tea");
       await page.keyboard.press("Enter");
+      // Enter went on to the next row.
+      await page.keyboard.press("ArrowUp");
     },
     "Mint tea",
   ],

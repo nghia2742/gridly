@@ -2,7 +2,7 @@
 
 What Gridly promises its users, and the test that proves it. A change that makes a line untrue is a regression, unless Niano approved it. How to use this file: `docs/agents/qa.md`.
 
-Last checked in full: 2026-12-26, with the 0.3.0 branch at `93c47e3` (before release). 1,564 unit tests and 187 journeys passed in Chromium. Firefox and WebKit run in CI.
+Last checked in full: 2026-12-26, with the 0.3.0 branch at `beeeb44` (before release). 1,586 unit tests and 196 journeys passed in Chromium. Firefox and WebKit run in CI.
 
 Every keyboard shortcut is in `docs/qa/shortcuts.md`.
 
@@ -21,6 +21,7 @@ Every keyboard shortcut is in `docs/qa/shortcuts.md`.
 | Promise | Proof |
 |---|---|
 | F2 edits, Enter saves, and the cell is marked as changed | `e2e/keyboard.spec.ts › F2 edits a cell, Enter commits it and the cell is marked as changed` |
+| While typing, Enter saves and goes down, Tab saves and goes right | `e2e/shortcuts.spec.ts › Enter and Tab save and go on to the next cell, with Shift the other way` |
 | Escape cancels and keeps the cell active | `e2e/keyboard.spec.ts › Escape cancels an edit and keeps the cell active` |
 | Typing on a cell replaces its value | `e2e/ime.spec.ts › typing a letter on the active cell opens the editor and keeps the letter` |
 | Vietnamese typing keeps the whole word | `e2e/ime.spec.ts › Vietnamese Telex composition on a cell opens the editor and the composed text stays` |
@@ -31,7 +32,7 @@ Every keyboard shortcut is in `docs/qa/shortcuts.md`.
 | Promise | Proof |
 |---|---|
 | Copy writes text a spreadsheet reads | `e2e/clipboard.spec.ts › copy puts a range on the clipboard as tab-separated text` |
-| Copy takes the active cell after an edit, never older text | `e2e/toolbar.spec.ts › copy takes the edited cell, although the edit left nothing selected` |
+| Copy takes the active cell after an edit, never older text | `e2e/toolbar.spec.ts › after an edit, copy takes the cell Enter moved to, or the edited one above it` |
 | Cut copies and clears | `e2e/clipboard.spec.ts › cut copies the cell and clears it` |
 | A block from a spreadsheet fills several cells | `e2e/clipboard.spec.ts › a block copied from a spreadsheet fills several cells in one step` |
 | All 13 demo columns, of every cell type, paste back the value they copied | `e2e/core-features.spec.ts › every cell type pastes the value it copied` |

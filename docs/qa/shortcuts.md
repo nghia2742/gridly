@@ -19,6 +19,7 @@ A new shortcut needs a line and a real key press in a browser. Test it with noth
 | `all` | Ctrl + A | `e2e/shortcuts.spec.ts › Ctrl+A selects every cell of the grid and no text of the page` |
 | `row` | Shift + Space | `e2e/row-selection.spec.ts › Shift+Space selects the row of the active cell` |
 | `down` | Enter | `e2e/shortcuts.spec.ts › Enter moves down a row` |
+| `down` | Shift + Enter | `e2e/shortcuts.spec.ts › Shift+Enter on a cell goes up` |
 | `enter` | Tab | `e2e/shortcuts.spec.ts › Tab goes into the cells, back to the active one, and out` |
 | `clear` | Escape | `e2e/shortcuts.spec.ts › Escape clears the selection and the active cell` |
 | `open` | F2 | `e2e/keyboard.spec.ts › F2 edits a cell, Enter commits it and the cell is marked as changed` |
@@ -29,9 +30,15 @@ A new shortcut needs a line and a real key press in a browser. Test it with noth
 | `rowMenu` | Menu key | `e2e/shortcuts.spec.ts › the menu key opens the right-click menu` |
 | `link` | Ctrl + Enter | `e2e/shortcuts.spec.ts › Ctrl+Enter opens the address of a link cell` |
 | `save` | Enter in an editor | `e2e/shortcuts.spec.ts › Enter keeps an invalid value open, Tab saves and leaves` |
-| `leave` | Tab in an editor | `e2e/shortcuts.spec.ts › Enter keeps an invalid value open, Tab saves and leaves` |
+| `save` | Enter, Shift + Enter in an editor | `e2e/shortcuts.spec.ts › Enter and Tab save and go on to the next cell, with Shift the other way` |
+| `leave` | Tab in an editor | `e2e/shortcuts.spec.ts › Enter and Tab save and go on to the next cell, with Shift the other way` |
+| `leave` | Tab in a date | `e2e/shortcuts.spec.ts › Tab goes through the parts of a date before it leaves the cell` |
 | `cancel` | Escape in an editor | `e2e/keyboard.spec.ts › Escape cancels an edit and keeps the cell active` |
 | `newline` | Alt + Enter, Shift + Enter | `e2e/shortcuts.spec.ts › Alt+Enter and Shift+Enter start a new line in a long text` |
+| `option` | Up, Down in a list of options | `e2e/shortcuts.spec.ts › arrows, Space, Enter and Escape work in a list of options` |
+| `optionPage` | Page Up, Page Down in a list of options | `e2e/shortcuts.spec.ts › arrows, Space, Enter and Escape work in a list of options` |
+| `optionTick` | Space in a list of options | `e2e/shortcuts.spec.ts › arrows, Space, Enter and Escape work in a list of options` |
+| `optionDone` | Enter in a list of options | `e2e/shortcuts.spec.ts › arrows, Space, Enter and Escape work in a list of options` |
 | `copy` | Ctrl + C | `e2e/clipboard.spec.ts › copy puts a range on the clipboard as tab-separated text` |
 | `cut` | Ctrl + X | `e2e/clipboard.spec.ts › cut copies the cell and clears it` |
 | `paste` | Ctrl + V | `e2e/clipboard.spec.ts › a block copied from a spreadsheet fills several cells in one step` |
@@ -59,6 +66,5 @@ A new shortcut needs a line and a real key press in a browser. Test it with noth
 | Command on a Mac | `e2e/shortcuts.spec.ts › the Command key works like Ctrl` |
 | Arrows, Home, End in the menu bar | `e2e/shortcuts.spec.ts › arrows, Home and End move along the menu bar` |
 | Left, Right, Tab in the right-click menu | `e2e/shortcuts.spec.ts › the menu key opens the right-click menu` |
-| Arrows, Space, Enter in a list of options | `e2e/shortcuts.spec.ts › arrows, Space, Enter and Escape work in a list of options` |
 | Keys typed in a field stay in the field | `e2e/shortcuts.spec.ts › a field outside the cells keeps its own keys` |
 | Keys while an input method composes | `e2e/ime.spec.ts › Chinese composition on a cell: arrows inside a composition do not move the grid` |

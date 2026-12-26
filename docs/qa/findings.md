@@ -12,9 +12,10 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 | BUG-006 | ux | fixed | The Controlled state page does not have the shared page structure |
 | BUG-007 | ux | fixed | "Row selection need Gridly 0.3.0" beside the StackBlitz button |
 | BUG-008 | bug | fixed | In a table that starts empty, discarding a restored draft cannot be undone |
-| BUG-009 | bug | open | Enter in a filter field applies the filter, but the column menu stays open |
-| BUG-010 | ux | open | While typing, Enter and Tab do not move on to the next cell as in a spreadsheet |
-| BUG-011 | bug | open | In Firefox, Shift+Enter on a header replaces the sort instead of adding to it |
+| BUG-009 | bug | fixed | Enter in a filter field applies the filter, but the column menu stays open |
+| BUG-010 | ux | fixed | While typing, Enter and Tab do not move on to the next cell as in a spreadsheet |
+| BUG-011 | bug | fixed | In Firefox, Shift+Enter on a header replaces the sort instead of adding to it |
+| BUG-012 | bug | fixed | Tab inside a date saves half a date and types the rest into other cells |
 
 ## BUG-001 Copy, cut and Delete do nothing after an edit
 
@@ -84,7 +85,7 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 
 ## BUG-009 Enter in a filter field does not close the column menu
 
-- **Found:** 2026-12-26 on `85eb347` by the work on the Keyboard shortcuts page, also in 0.2.0. Being fixed there.
+- **Found:** 2026-12-26 on `85eb347` by the work on the Keyboard shortcuts page, also in 0.2.0. **Fixed** in `3584b62`.
 - **Steps:** on `/playground`, open the menu of Name, type "Maya" in the filter and press Enter.
 - **Expected:** the filter applies and the menu closes, with the focus back on its button.
 - **Actual:** the filter applies, but the same key press then works the button that gets the focus, which opens the menu again. Chromium and WebKit do this, Firefox does not.
@@ -92,18 +93,26 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 
 ## BUG-010 Enter and Tab do not go on to the next cell while typing
 
-- **Found:** 2026-12-26 on `85eb347`.
+- **Found:** 2026-12-26 on `85eb347`. **Fixed** in `e2ed06a`.
 - **Steps:** on `/docs/editing`, press F2 on a name, type, and press Enter. Do it again and press Tab.
 - **Expected:** as in Excel and Google Sheets, Enter saves and goes one row down, Tab saves and goes one column right.
 - **Actual:** Enter saves and stays on the cell, so the next row needs a second Enter. Tab saves and leaves the whole table, so the next key does nothing in it. On a cell, Shift+Enter does nothing; a spreadsheet goes up.
 - **Why it matters:** typing a list or a row by keyboard takes one more key for each cell, and Tab loses the place.
-- **Note:** it works as `docs/API.md` section 17 says. Tab leaves the table on purpose, so that keyboard users are not caught in it; that can stay so while no editor is open. Changing it is for Niano to decide.
+- **Note:** it works as `docs/API.md` section 17 says. Tab leaves the table on purpose, so that keyboard users are not caught in it; that can stay so while no editor is open. Niano decided on 2026-12-26: as a spreadsheet does, while an editor is open.
 
 ## BUG-011 Shift+Enter does not add a sort column in Firefox
 
-- **Found:** 2026-12-26 on `85eb347`, by CI in Firefox. Chromium and WebKit are right.
+- **Found:** 2026-12-26 on `85eb347`, by CI in Firefox. Chromium and WebKit are right. **Fixed** in `bff29e5`.
 - **Steps:** in Firefox, on `/playground`, put the focus on the Role header and press Enter. Go to Team and press Shift+Enter.
 - **Expected:** the rows are sorted by Role, then Team.
 - **Actual:** they are sorted by Team alone.
 - **Cause, likely:** `HeaderCell.tsx` reads `event.shiftKey` from the click that the key press makes. Firefox seems to leave Shift out of that click.
 - **Evidence:** "Shift+Enter sorts by one more column" in `e2e/shortcuts.spec.ts`.
+
+## BUG-012 Tab inside a date leaves the cell too early
+
+- **Found:** 2026-12-26 on `e2ed06a` (PR 170, not merged then). It came with the change for BUG-010. **Fixed** in `fafd01d`.
+- **Steps:** on `/docs/cell-types`, empty a Date cell and press F2. Type 1, Tab, 2, Tab, 2026: the browser's date field has a part for month, day and year.
+- **Expected:** Jan 2, 2026 in that cell.
+- **Actual:** the first Tab leaves the cell. The half date is dropped without a word, and "2" and "2026" go into the next two cells. In a cell that had a date, only the month changes.
+- **Evidence:** "Tab goes through the parts of a date before it leaves the cell" in `e2e/shortcuts.spec.ts`.
