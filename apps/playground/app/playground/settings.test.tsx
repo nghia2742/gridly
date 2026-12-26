@@ -63,7 +63,7 @@ describe("playground settings", () => {
     open("?rows=100&sortable=0&theme=custom");
     await waitFor(() => expect(grid().getAttribute("aria-rowcount")).toBe("101"));
     expect(screen.queryByRole("button", { name: "Name" })).toBeNull();
-    expect(document.querySelector(".gridly-grid")?.className).toContain("demo-grid--custom");
+    expect(document.querySelector(".gridly-frame")?.className).toContain("demo-grid--custom");
 
     fireEvent.click(screen.getByLabelText("Resize"));
     expect(window.location.search).toBe("?rows=100&sortable=0&resizable=0&theme=custom");
@@ -123,7 +123,7 @@ describe("playground settings", () => {
     type(0, "Maya Draft");
     fireEvent.click(screen.getByRole("button", { name: "Show code" }));
     expect(screen.queryByRole("grid")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
     expect(window.location.search).toBe("?code=1");
 
     // The settings stay in reach, and the code follows them.
@@ -188,8 +188,8 @@ describe("playground as a form", () => {
     expect(cellAt(6).className).toContain("gridly-cell-invalid");
     expect(within(errorList()).getByText("1 error")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-    await waitFor(() => expect(status()).toContain("Fix the errors first."));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(status()).toContain("Fix the errors first"));
 
     fireEvent.click(screen.getByRole("button", { name: /^Row 1, Score:/ }));
     expect(cellAt(6).className).toContain("gridly-cell-active");
@@ -197,8 +197,8 @@ describe("playground as a form", () => {
     expect(within(errorList()).getByText("No errors")).toBeTruthy();
     expect(status()).toContain("1 changed cell");
 
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-    await waitFor(() => expect(status()).toContain("Saved."), slow);
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(status()).toContain("Saved"), slow);
     expect(status()).toContain("No changes");
     expect(cellAt(6).textContent).toBe("55");
   });
@@ -207,8 +207,8 @@ describe("playground as a form", () => {
     open("?rows=100");
     await waitFor(() => expect(grid().getAttribute("aria-rowcount")).toBe("101"));
     type(7, "600000");
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-    await waitFor(() => expect(status()).toContain("The server rejected some cells."), slow);
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(status()).toContain("Some cells were rejected"), slow);
     expect(screen.getByRole("button", { name: /Over the approved budget/ })).toBeTruthy();
     expect(cellAt(7).className).toContain("gridly-cell-invalid");
   });
@@ -235,7 +235,7 @@ describe("playground as a form", () => {
 
     fireEvent.click(screen.getByRole("checkbox", { name: "Select row 1" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Select row 2" }));
-    fireEvent.click(screen.getByRole("button", { name: "Delete rows" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     expect(grid().getAttribute("aria-rowcount")).toBe("99");
     expect(status()).toContain("2 deleted rows");
   });
@@ -264,8 +264,8 @@ describe("playground as a form", () => {
     open("?rows=100&submitFails=1");
     await waitFor(() => expect(grid().getAttribute("aria-rowcount")).toBe("101"));
     type(0, "Maya Draft");
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-    await waitFor(() => expect(status()).toContain("Saving failed. Try again."), slow);
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(status()).toContain("Saving failed"), slow);
     expect(cellAt(0).textContent).toBe("Maya Draft");
     expect(status()).toContain("1 changed cell");
   });

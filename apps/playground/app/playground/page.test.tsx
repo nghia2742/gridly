@@ -86,7 +86,7 @@ describe("playground", () => {
   it("offers undo and redo buttons", () => {
     render(createElement(PlaygroundPage));
     const button = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
-    expect(button("Undo").disabled).toBe(true);
+    expect(button("Undo").getAttribute("aria-disabled")).toBe("true");
     fireEvent.mouseDown(cellAt(9));
     fireEvent.keyDown(cellAt(9), { key: " " });
     fireEvent.click(button("Undo"));
@@ -160,7 +160,7 @@ describe("playground", () => {
     fireEvent.click(
       within(screen.getByRole("radiogroup", { name: "Theme" })).getByLabelText("Custom"),
     );
-    expect(document.querySelector(".gridly-grid")?.className).toContain("demo-grid--custom");
+    expect(document.querySelector(".gridly-frame")?.className).toContain("demo-grid--custom");
   });
 
   it("exports every row as a CSV file", async () => {

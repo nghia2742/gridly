@@ -11,8 +11,8 @@ export type ProjectFiles = Record<string, string>;
 /**
  * The published API the code is for, by its minor version. The project installs Gridly
  * from npm. 0.1.x has no `height`, `hideable`, `select` or `checkbox` editors and no column
- * virtualization. 0.2.x has no rows to add, find, row selection, totals, pages or the newer cell
- * types. `version` is this repository's, raised at release.
+ * virtualization. 0.2.x has no toolbar, rows to add, find, row selection, totals, pages or the
+ * newer cell types. `version` is this repository's, raised at release.
  */
 type Api = 1 | 2 | 3;
 
@@ -454,11 +454,9 @@ function gridProps(settings: PlaygroundSettings, api: Api): string[] {
     props.push(`columnOverscan={${settings.columnOverscan}}`);
   }
   if (api === 2) return props;
+  props.push(settings.csv ? "toolbar={toolbar}" : "toolbar");
   if (!settings.find) props.push("find={false}");
-  if (settings.selectRows) {
-    if (hasRows(settings, api)) props.push("renderSelectionActions={selectionActions}");
-    else props.push("selectableRows");
-  }
+  if (settings.selectRows) props.push("selectableRows");
   if (settings.pages) props.push("defaultPagination={{ pageIndex: 0, pageSize: 50 }}");
   return props;
 }
@@ -473,6 +471,10 @@ function gridElement(props: string[]): string[] {
 
 /** Export and import, each a function of the component. `load` puts the rows in place. */
 function csvFunctions(data: string, load: string, old: boolean): string[] {
+  return [...exportFunction(data), ...importFunction(load, old)];
+}
+
+function exportFunction(data: string): string[] {
   return [
     "  const exportFile = () => {",
     `    const csv = new Blob([exportCsv(${data}, peopleColumns)], { type: "text/csv" });`,
@@ -482,6 +484,11 @@ function csvFunctions(data: string, load: string, old: boolean): string[] {
     "    link.click();",
     "    URL.revokeObjectURL(link.href);",
     "  };",
+  ];
+}
+
+function importFunction(load: string, old: boolean): string[] {
+  return [
     "  const importFile = async (file: File) => {",
     "    const { rows, errors } = importCsv(await file.text(), peopleColumns, { hasHeaderRow: true });",
     "    if (rows === null || errors.length > 0) {",
@@ -525,18 +532,24 @@ const csvButtons = [
   "      </p>",
 ];
 
+/**
+ * From 0.3.0 the grid's toolbar has the buttons: undo, redo, add row, export, discard and
+ * save. Older versions need them written in the app.
+ */
 function appTsx(settings: PlaygroundSettings, api: Api): string {
   const old = api === 1;
+  const now = api === 3;
   const withRows = hasRows(settings, api);
   const { editable, csv } = settings;
   const imports = [
-    ...(csv ? ["exportCsv"] : []),
+    ...(csv && !now ? ["exportCsv"] : []),
     "Grid",
     ...(editable ? ["GridErrorList"] : []),
     ...(csv ? ["importCsv"] : []),
-    ...(withRows && settings.selectRows ? ["type GridRowSelectionContext"] : []),
+    ...(csv && now ? ["type GridToolbarItem"] : []),
     ...(editable ? ["useGridForm"] : []),
   ];
+  const hooks = now ? (csv ? ["useRef", "useState"] : []) : editable || csv ? ["useState"] : [];
   const create =
     settings.columns > defaultSettings.columns
       ? `createPeople(${settings.rows}, ${settings.columns})`
@@ -546,7 +559,7 @@ function appTsx(settings: PlaygroundSettings, api: Api): string {
     [
       `import { ${imports.join(", ")} } from "@niano/gridly";`,
       'import "@niano/gridly-themes/styles.css";',
-      ...(editable || csv ? ['import { useState } from "react";'] : []),
+      ...(hooks.length > 0 ? [`import { ${hooks.join(", ")} } from "react";`] : []),
       'import { peopleColumns } from "./columns";',
       `import { createPeople, ${withRows ? "createPerson, " : ""}type Person } from "./data";`,
       ...(settings.theme === "custom" ? ['import "./styles.css";'] : []),
@@ -560,6 +573,30 @@ function appTsx(settings: PlaygroundSettings, api: Api): string {
   const main = `    <main style={{ margin: "2rem", fontFamily: "system-ui" }}>`;
   const props = gridProps(settings, api);
   const message = '  const [message, setMessage] = useState("");';
+  // Import is a button of the app's own in the toolbar; it opens a hidden file input.
+  const toolbar = [
+    "  const fileInput = useRef<HTMLInputElement>(null);",
+    "  const toolbar: GridToolbarItem[] = [",
+    '    "default",',
+    '    "|",',
+    '    { id: "import", label: "Import CSV", onSelect: () => fileInput.current?.click() },',
+    '    "exportCsv",',
+    "  ];",
+  ];
+  const fileInput = [
+    "      <input",
+    "        ref={fileInput}",
+    '        type="file"',
+    '        accept=".csv"',
+    "        hidden",
+    "        onChange={(event) => {",
+    "          const file = event.target.files?.[0];",
+    "          if (file) void importFile(file);",
+    '          event.target.value = "";',
+    "        }}",
+    "      />",
+    '      <p role="status">{message}</p>',
+  ];
 
   if (!editable) {
     blocks.push(
@@ -570,7 +607,9 @@ function appTsx(settings: PlaygroundSettings, api: Api): string {
               "  const [people, setPeople] = useState(firstPeople);",
               message,
               "",
-              ...csvFunctions("people", "setPeople", old),
+              ...(now
+                ? [...importFunction("setPeople", old), ...toolbar]
+                : csvFunctions("people", "setPeople", old)),
               "",
             ]
           : []),
@@ -578,14 +617,14 @@ function appTsx(settings: PlaygroundSettings, api: Api): string {
         main,
         "      <h1>Gridly example</h1>",
         "      <p>A read-only table. Sort a column, or select cells and copy them.</p>",
-        ...(csv ? csvButtons : []),
+        ...(csv && !now ? csvButtons : []),
         ...gridElement([
           "data={people}",
           "columns={peopleColumns}",
           "getRowId={getRowId}",
           ...props,
         ]),
-        ...(csv ? ['      <p role="status">{message}</p>'] : []),
+        ...(csv ? (now ? fileInput : ['      <p role="status">{message}</p>']) : []),
         "    </main>",
         "  );",
         "}",
@@ -622,63 +661,72 @@ function appTsx(settings: PlaygroundSettings, api: Api): string {
           "    },",
         ];
 
+  const form = [
+    "  const form = useGridForm<Person>({",
+    "    initialData: people,",
+    "    columns: peopleColumns,",
+    "    getRowId,",
+    ...(withRows ? ["    createRow: createPerson,", '    pasteOverflow: "addRows",'] : []),
+    ...save,
+    "  });",
+  ];
+  const hint = "Double-click a cell to edit it. Edits stay a draft until you save.";
+
   blocks.push(
-    [
-      "export function App() {",
-      message,
-      "  const form = useGridForm<Person>({",
-      "    initialData: people,",
-      "    columns: peopleColumns,",
-      "    getRowId,",
-      ...(withRows ? ["    createRow: createPerson,", '    pasteOverflow: "addRows",'] : []),
-      ...save,
-      "  });",
-      "",
-      "  const save = async () => {",
-      "    const { status } = await form.submit();",
-      '    setMessage(status === "submitted" ? "Saved." : `Not saved: ${status}.`);',
-      "  };",
-      "  const discard = () => {",
-      "    form.reset();",
-      '    setMessage("");',
-      "  };",
-      ...(csv ? csvFunctions("form.data", "form.reset", old) : []),
-      ...(withRows && settings.selectRows
-        ? [
-            "  const selectionActions = ({ rowIds, clear }: GridRowSelectionContext) => (",
-            "    <button",
-            "      onClick={() => {",
-            "        form.deleteRows(rowIds);",
-            "        clear();",
-            "      }}",
-            "    >",
-            "      Delete rows",
-            "    </button>",
-            "  );",
-          ]
-        : []),
-      "",
-      "  return (",
-      main,
-      "      <h1>Gridly example</h1>",
-      "      <p>Double-click a cell to edit it. Edits stay a draft until you save.</p>",
-      ...(csv ? csvButtons : []),
-      ...gridElement(["{...form.gridProps}", ...props]),
-      "      <p>",
-      ...(withRows ? ['        <button onClick={() => form.addRows()}>Add row</button>{" "}'] : []),
-      "        <button onClick={save} disabled={form.isSubmitting || !form.isDirty}>",
-      "          Save changes",
-      '        </button>{" "}',
-      "        <button onClick={discard} disabled={!form.isDirty}>",
-      "          Discard",
-      '        </button>{" "}',
-      '        <span role="status">{message}</span>',
-      "      </p>",
-      "      <GridErrorList form={form} />",
-      "    </main>",
-      "  );",
-      "}",
-    ].join("\n"),
+    (now
+      ? [
+          "export function App() {",
+          ...(csv ? [message] : []),
+          ...form,
+          ...(csv ? ["", ...importFunction("form.reset", old), ...toolbar] : []),
+          "",
+          "  return (",
+          main,
+          "      <h1>Gridly example</h1>",
+          `      <p>${hint}</p>`,
+          ...gridElement(["{...form.gridProps}", ...props]),
+          ...(csv ? fileInput : []),
+          "      <GridErrorList form={form} />",
+          "    </main>",
+          "  );",
+          "}",
+        ]
+      : [
+          "export function App() {",
+          message,
+          ...form,
+          "",
+          "  const save = async () => {",
+          "    const { status } = await form.submit();",
+          '    setMessage(status === "submitted" ? "Saved." : `Not saved: ${status}.`);',
+          "  };",
+          "  const discard = () => {",
+          "    form.reset();",
+          '    setMessage("");',
+          "  };",
+          ...(csv ? csvFunctions("form.data", "form.reset", old) : []),
+          "",
+          "  return (",
+          main,
+          "      <h1>Gridly example</h1>",
+          `      <p>${hint}</p>`,
+          ...(csv ? csvButtons : []),
+          ...gridElement(["{...form.gridProps}", ...props]),
+          "      <p>",
+          "        <button onClick={save} disabled={form.isSubmitting || !form.isDirty}>",
+          "          Save changes",
+          '        </button>{" "}',
+          "        <button onClick={discard} disabled={!form.isDirty}>",
+          "          Discard",
+          '        </button>{" "}',
+          '        <span role="status">{message}</span>',
+          "      </p>",
+          "      <GridErrorList form={form} />",
+          "    </main>",
+          "  );",
+          "}",
+        ]
+    ).join("\n"),
   );
   return `${blocks.join("\n\n")}\n`;
 }
