@@ -695,9 +695,19 @@ button.gridly-header-pin:hover {
   cursor: default;
 }
 
+/* The actions of a right-click: the column menu's look, only as wide as its texts. */
+.gridly-row-menu {
+  width: max-content;
+  min-width: 180px;
+}
+
 @media (pointer: coarse) {
   .gridly-column-menu {
     width: 312px;
+  }
+
+  .gridly-row-menu {
+    width: max-content;
   }
 
   .gridly-column-menu-item,

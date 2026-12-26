@@ -1,8 +1,9 @@
 import {
-  applyBatch,
+  applyEdits,
   type BatchCellEdit,
   type GridColumn,
   type GridRow,
+  type RowInsertion,
   type Transaction,
 } from "@niano/gridly-core";
 import type { GridColumnMeta } from "../components/types.js";
@@ -15,12 +16,30 @@ export interface SourceRow<TData> {
 
 export interface WriteResult<TData> {
   nextData: TData[];
-  /** Only cells whose value really changed; empty when the edit changed nothing. */
+  /** Its `changes` hold only cells whose value really changed. */
   transaction: Transaction;
+}
+
+/** A row to add, with the ID it resolved to. */
+export interface NewRow<TData> extends SourceRow<TData> {
+  /** The row as it was created, before anything was filled in; its values say what kind each cell is. */
+  created: TData;
+}
+
+/** Rows that are added or deleted together with an edit. */
+export interface RowEdits<TData> {
+  insert?: { rows: readonly SourceRow<TData>[]; at?: RowInsertion<TData>["at"] } | undefined;
+  remove?: readonly string[] | undefined;
 }
 
 /** Applies cell edits to the grid's data; false when a target no longer exists. */
 export type WriteEdits = (edits: BatchCellEdit[]) => boolean;
+
+/** Applies cell edits and adds `newRows` at the end, as one edit. */
+export type WriteCellsAndRows<TData> = (
+  edits: BatchCellEdit[],
+  newRows?: NewRow<TData>[],
+) => boolean;
 
 /** Core's view of the columns: identity and data field only. */
 export function toCoreColumns(columns: readonly GridColumnMeta[]): GridColumn[] {
@@ -36,7 +55,7 @@ export function toCoreRows<TData>(rows: readonly SourceRow<TData>[]): GridRow<TD
 }
 
 /**
- * The one way Gridly turns cell edits into next data. `rows` is every source
+ * The one way Gridly turns edits of cells and rows into next data. `rows` is every source
  * row, including filtered-out ones. All edits are applied or none (null).
  * Callers validate the values first.
  */
@@ -44,15 +63,30 @@ export function writeCells<TData>(
   rows: readonly SourceRow<TData>[],
   columns: readonly GridColumnMeta[],
   edits: BatchCellEdit[],
+  { insert, remove }: RowEdits<TData> = {},
 ): WriteResult<TData> | null {
-  const result = applyBatch(toCoreRows(rows), edits, toCoreColumns(columns));
+  const result = applyEdits(
+    toCoreRows(rows),
+    {
+      cells: edits,
+      insert: insert && { rows: toCoreRows(insert.rows), at: insert.at },
+      remove,
+    },
+    toCoreColumns(columns),
+  );
   if (result.status !== "applied") return null;
   return {
     nextData: result.rows.map((row) => row.data),
     transaction: {
+      ...result.transaction,
       changes: result.transaction.changes.filter(
         (change) => !Object.is(change.previous, change.next),
       ),
     },
   };
+}
+
+/** Whether an edit did anything, and so is worth an undo step. */
+export function hasEffect({ changes, insertedRows, deletedRows }: Transaction): boolean {
+  return changes.length > 0 || insertedRows !== undefined || deletedRows !== undefined;
 }

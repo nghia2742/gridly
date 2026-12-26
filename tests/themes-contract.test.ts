@@ -109,6 +109,7 @@ describe("themes styling contract", () => {
       "gridly-column-menu-header",
       "gridly-column-menu-columns",
       "gridly-column-menu-check",
+      "gridly-row-menu",
       "gridly-resize-handle",
       "gridly-header-icon",
       "gridly-resize-guide",

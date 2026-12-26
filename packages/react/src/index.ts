@@ -48,4 +48,5 @@ export type {
   GridFormGridProps,
   UseGridFormOptions,
 } from "./form/useGridForm.js";
+export type { GridRowsOutcome, GridRowsRejectReason } from "./rows/newRows.js";
 export type { GridAsyncCell, GridAsyncValidate } from "./form/asyncChecks.js";

@@ -43,6 +43,24 @@ export const defaultLabels = {
     rejected: "Some cells were rejected",
     failed: "Saving failed",
   },
+  rows: {
+    menu: "Row actions",
+    insertAbove: (count: number) =>
+      count === 1 ? "Insert row above" : `Insert ${count.toLocaleString("en-US")} rows above`,
+    insertBelow: (count: number) =>
+      count === 1 ? "Insert row below" : `Insert ${count.toLocaleString("en-US")} rows below`,
+    duplicate: (count: number) =>
+      count === 1 ? "Duplicate row" : `Duplicate ${count.toLocaleString("en-US")} rows`,
+    delete: (count: number) =>
+      count === 1 ? "Delete row" : `Delete ${count.toLocaleString("en-US")} rows`,
+    added: (count: number) =>
+      `${count.toLocaleString("en-US")} added ${count === 1 ? "row" : "rows"}`,
+    deleted: (count: number) =>
+      `${count.toLocaleString("en-US")} deleted ${count === 1 ? "row" : "rows"}`,
+    duplicateId: "No rows added: a new row has an ID that is already used",
+    invalidId: "No rows added: a new row has no valid ID",
+    failed: "The rows could not be changed",
+  },
   errors: {
     title: "Errors",
     count: (count: number) =>

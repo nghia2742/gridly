@@ -322,6 +322,7 @@ Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exp
 | `gridly-column-menu-header` | Name and place of the column, or back and "Show all" above the list of columns |
 | `gridly-column-menu-columns` | Scrollable list of columns in the column menu |
 | `gridly-column-menu-check` | One column's row in that list: a checkbox drawn as an eye |
+| `gridly-row-menu` | The menu with the actions for rows, opened by a right-click on a cell |
 | `gridly-resize-handle` | Drag handle on the edge of a header cell; `data-edge` is `left` or `right`, `data-resizing` is set during a drag |
 | `gridly-header-icon` | Icon before the header text (`icon` on the column) |
 | `gridly-pin-shadow` | Shadow strip where columns scroll under a pinned one; `data-edge` is `left` or `right` |
