@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from "@playwright/test";
-import { setting } from "./helpers";
+import { openPlayground, setting } from "./helpers";
 
 test("the playground route renders the grid a consumer would build", async ({ page }) => {
   const errors: string[] = [];
@@ -89,3 +89,20 @@ test("steps of How to play tick from a drag, a fill and an undo", async ({ page 
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(steps.getByRole("status")).toHaveText("3 of 12 done");
 });
+
+for (const width of [1366, 1440]) {
+  test(`the settings fit their frame at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openPlayground(page);
+    const sticking = await page.locator('[role="radiogroup"]').evaluateAll(
+      (groups) =>
+        groups.filter((group) => {
+          const end = group.getBoundingClientRect().right;
+          return [...group.children].some(
+            (choice) => choice.getBoundingClientRect().right > end + 1,
+          );
+        }).length,
+    );
+    expect(sticking).toBe(0);
+  });
+}

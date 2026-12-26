@@ -156,7 +156,7 @@ const count = (value: number) => value.toLocaleString("en-US");
 const shortCount = (value: number) =>
   value >= 1_000_000
     ? `${value / 1_000_000}M`
-    : value >= 100_000
+    : value >= 10_000
       ? `${value / 1000}k`
       : count(value);
 
