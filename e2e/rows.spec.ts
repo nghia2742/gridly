@@ -66,7 +66,7 @@ test("the row menu works by keyboard", async ({ page }) => {
   await at(page, 1, NAME).click();
   await page.keyboard.press("Shift+F10");
   const menu = page.getByRole("menu", { name: "Row actions" });
-  await expect(menu.getByRole("menuitem", { name: "Insert row above" })).toBeFocused();
+  await expect(menu.getByRole("menuitem", { name: "Cut" })).toBeFocused();
   await page.keyboard.press("End");
   await expect(menu.getByRole("menuitem", { name: "Delete row" })).toBeFocused();
   await page.keyboard.press("ArrowUp");

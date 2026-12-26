@@ -7,7 +7,7 @@ const CUSTOMER = 1;
 
 const grid = (page: Page) => page.getByRole("grid", { name: "Orders on a server" });
 const state = (page: Page) => page.getByTestId("server-state");
-const bar = (page: Page) => page.locator(".gridly-form-summary");
+const bar = (page: Page) => page.locator(".gridly-toolbar-status");
 const row = (page: Page, order: number) =>
   grid(page)
     .locator("tbody tr[data-index]")
@@ -16,7 +16,7 @@ const customer = (page: Page, order: number) => row(page, order).locator("td").n
 
 /** Scrolls so that the order is near the top, in the first sort of the demo. */
 const scrollTo = (page: Page, order: number) =>
-  page.locator(".demo-grid").evaluate((element, order) => {
+  page.locator(".demo-grid .gridly-grid").evaluate((element, order) => {
     const rowHeight = element.querySelector("tbody tr[data-index]")!.getBoundingClientRect().height;
     element.scrollTop = (order - 3) * rowHeight;
   }, order);
@@ -45,7 +45,7 @@ test("scrolls far, edits, sorts, comes back and submits", async ({ page }) => {
   await scrollTo(page, 8_001);
   await expect(customer(page, 12_000)).toHaveText("Ada Park");
 
-  await page.getByRole("button", { name: "Save changes" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(state(page)).toContainText("The server saved order 12000");
   await expect(bar(page)).toContainText("No changes");
   // Loaded again from the server.
@@ -61,7 +61,7 @@ test("a failed request can be tried again, and a failed save keeps the draft", a
 
   const fail = page.getByRole("button", { name: "Make requests fail" });
   await fail.click();
-  await page.getByRole("button", { name: "Save changes" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(bar(page)).toContainText("Saving failed");
   await expect(bar(page)).toContainText("1 changed cell");
 

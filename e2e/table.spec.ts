@@ -47,7 +47,11 @@ test("a CSS-string height sizes the grid to the viewport and still virtualizes a
   const viewport = page.viewportSize();
   expect(viewport).not.toBeNull();
   // The settings are read from the address after hydration.
-  await expect(grid).toHaveCSS("height", `${(viewport?.height ?? 0) * 0.6}px`);
+  // The height is that of the frame, with the toolbar; the table scrolls inside it.
+  await expect(page.locator(".gridly-frame").first()).toHaveCSS(
+    "height",
+    `${(viewport?.height ?? 0) * 0.6}px`,
+  );
   const rendered = await page.locator("tbody tr[data-index]").count();
   expect(rendered).toBeGreaterThan(0);
   expect(rendered).toBeLessThan(100);
