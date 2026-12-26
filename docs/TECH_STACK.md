@@ -34,7 +34,7 @@ The playground demonstrates the library; it is not the library itself. The archi
 | Area | Choice | Responsibility |
 |---|---|---|
 | Row model | Gridly (`packages/react/src/rowModel/`) | Sorting, filtering, pages and cell selection over row positions |
-| Virtualization | TanStack Virtual, subject to compatibility verification | Visible row rendering |
+| Virtualization | Gridly's own (`packages/react/src/virtual/`) | Visible row and column rendering |
 | Validation | Built-in checks; optional Zod peer (`^3.25.0 || ^4`; 4.6.7 in the repo) | Editor-layer validation of cell values (core independent). A column `schema` is any `safeParse`-shaped validator; Zod is needed only when the app passes a Zod schema |
 | Form handling | React Hook Form 7.94.0 (peer React ^16.8 \|\| ^17 \|\| ^18 \|\| ^19) | Active cell editing session only |
 | App-specific state | No global store by default | Add a store only when a concrete state domain requires it |
@@ -42,19 +42,9 @@ The playground demonstrates the library; it is not the library itself. The archi
 | History | Gridly core | Undo/redo based on transactions |
 | Selection/focus | Gridly interaction modules | Avoid duplicated ownership |
 
-### TanStack version policy
+### TanStack
 
-Before an upgrade, confirm TanStack Virtual's current stable release and React adapter API, check React peer compatibility, and record the exact version in the manifest and this document.
-
-TanStack Table supplied the row model and cell selection up to 0.3.0. Gridly's own row model replaced it, to sort, filter and edit large tables without an object per row.
-
-### Verified TanStack versions (GRID-003)
-
-Checked against official docs at https://tanstack.com/virtual/v3 on 2026-12-19.
-
-| Package | Selected version | React peer | Notes |
-|---|---|---|---|
-| `@tanstack/react-virtual` | 3.15.4 | `react ^16.8 \|\| ^17 \|\| ^18 \|\| ^19`, same for `react-dom` | **React 19 support starts at 3.11.0**; versions 3.0.0–3.10.9 peer-cap React at 18. Pulls `@tanstack/virtual-core@3.22.2`. |
+TanStack Table supplied the row model and cell selection, and TanStack Virtual the windowing, up to 0.3.0. Gridly's own modules replaced both, to sort, filter, edit and scroll very large tables without an object per row.
 
 ## Testing
 

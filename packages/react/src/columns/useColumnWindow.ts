@@ -1,7 +1,8 @@
-import { defaultRangeExtractor, useVirtualizer, type Range } from "@tanstack/react-virtual";
-import { useCallback, useLayoutEffect, useMemo, type RefObject } from "react";
+import { useLayoutEffect, useMemo, useReducer, useRef, type RefObject } from "react";
+import { createOffsets, mountedIndexes, visibleRange } from "../virtual/offsets.js";
+import { observeViewport } from "../virtual/viewport.js";
 import { columnSlots, INITIAL_VIEWPORT_WIDTH, type ColumnSlot } from "./columnWindow.js";
-import { DEFAULT_COLUMN_WIDTH, type GridLayout } from "./layout.js";
+import type { GridLayout } from "./layout.js";
 
 export interface ColumnWindow {
   /** Whether the grid mounts only some of its columns. */
@@ -11,10 +12,9 @@ export interface ColumnWindow {
 }
 
 /**
- * Horizontal virtualization of the scrolling columns with TanStack Virtual.
- * Pinned columns are always mounted, and so are `keepColumnIds`: the columns
- * that hold the tab stop, an open editor or menu, or a drag in progress.
- * Widths come from the layout, so nothing is measured in the DOM.
+ * Horizontal virtualization of the scrolling columns. Pinned columns are always mounted, and so
+ * are `keepColumnIds`: the columns that hold the tab stop, an open editor or menu, or a drag in
+ * progress. Widths come from the layout, so nothing is measured in the DOM.
  */
 export function useColumnWindow({
   enabled,
@@ -34,52 +34,62 @@ export function useColumnWindow({
   const widthsKey = enabled
     ? columns.map((column) => `${column.id}:${column.width}`).join("|")
     : "";
-  const keepIndexes = useMemo(
-    () =>
-      [
-        ...new Set(
-          [...keepColumnIds.map((id) => columns.findIndex((column) => column.id === id))].filter(
-            (index) => index !== -1,
-          ),
-        ),
-      ].sort((a, b) => a - b),
-    [widthsKey, keepColumnIds.join("|")],
-  );
   const pinnedKey = enabled
     ? columns.map((column) => (column.pinned === null ? "" : "p")).join("")
     : "";
-  const rangeExtractor = useCallback(
-    (range: Range) => {
-      const always = columns.flatMap((column, index) => (column.pinned === null ? [] : [index]));
-      return [...new Set([...defaultRangeExtractor(range), ...always, ...keepIndexes])].sort(
-        (a, b) => a - b,
-      );
-    },
-    [pinnedKey, keepIndexes],
+  const offsets = useMemo(() => {
+    const made = createOffsets(enabled ? columns.length : 0, 0);
+    for (let index = 0; index < made.count; index += 1) made.setSize(index, columns[index]!.width);
+    return made;
+  }, [widthsKey, enabled]);
+  const pinned = useMemo(
+    () => columns.flatMap((column, index) => (column.pinned === null ? [] : [index])),
+    [widthsKey, pinnedKey],
   );
-  const virtualizer = useVirtualizer<HTMLElement, Element>({
-    horizontal: true,
-    count: enabled ? columns.length : 0,
-    getScrollElement: () => scrollRef.current,
-    estimateSize: (index) => columns[index]?.width ?? DEFAULT_COLUMN_WIDTH,
-    getItemKey: (index) => columns[index]?.id ?? index,
-    overscan,
-    paddingStart: layout.leadingWidth,
-    rangeExtractor,
-    // The first render (server and hydration) assumes a typical screen.
-    initialRect: { width: INITIAL_VIEWPORT_WIDTH, height: 0 },
-  });
-  // Widths are estimates the virtualizer keeps until told they changed.
-  useLayoutEffect(() => {
-    if (enabled) virtualizer.measure();
-  }, [widthsKey, enabled, virtualizer]);
 
-  const items = virtualizer.getVirtualItems();
+  const [, render] = useReducer((version: number) => version + 1, 0);
+  // The first render (server and hydration) assumes a typical screen.
+  const view = useRef({ left: 0, width: INITIAL_VIEWPORT_WIDTH });
+  const rangeNow = () =>
+    visibleRange(offsets, view.current.left - layout.leadingWidth, view.current.width);
+  const range = rangeNow();
+  const rangeKey = range === null ? "" : `${range.startIndex}:${range.endIndex}`;
+  const latest = useRef({ rangeNow, rangeKey });
+  latest.current = { rangeNow, rangeKey };
+
+  useLayoutEffect(() => {
+    const element = scrollRef.current;
+    if (!enabled || element === null) return;
+    const changed = () => {
+      const next = latest.current.rangeNow();
+      return (
+        (next === null ? "" : `${next.startIndex}:${next.endIndex}`) !== latest.current.rangeKey
+      );
+    };
+    view.current.left = element.scrollLeft;
+    return observeViewport(
+      element,
+      () => {
+        view.current.left = element.scrollLeft;
+        if (changed()) render();
+      },
+      () => {
+        view.current.width = element.clientWidth;
+        if (changed()) render();
+      },
+    );
+  }, [enabled, scrollRef]);
+
+  let items: number[] = [];
+  if (range !== null) {
+    const keep = keepColumnIds.map((id) => columns.findIndex((column) => column.id === id));
+    items = mountedIndexes(range, overscan, columns.length, [...pinned, ...keep]);
+  }
   // No layout (the grid has no width yet): mount everything rather than nothing.
-  const active = enabled && items.length > 0;
+  const active = items.length > 0;
   const slots = useMemo(
-    () => columnSlots(columns, active ? new Set(items.map((item) => item.index)) : null),
-    [widthsKey, pinnedKey, active, items.map((item) => item.index).join(",")],
+    () => columnSlots(columns, active ? new Set(items) : null),
+    [widthsKey, pinnedKey, active, items.join(",")],
   );
   return { enabled, slots };
 }

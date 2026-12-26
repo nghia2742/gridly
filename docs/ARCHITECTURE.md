@@ -78,7 +78,7 @@ React integration:
 - Cell and row rendering.
 - Active editor lifecycle.
 - Focus management, keyboard navigation and DOM integration.
-- The row model (sorting, filtering, pages, cell selection) and the TanStack Virtual adapter.
+- The row model (sorting, filtering, pages, cell selection) and row and column windowing.
 - Custom renderer/editor extension points.
 
 It must not import Next.js APIs.
@@ -120,7 +120,7 @@ Keep each state domain under one authoritative owner.
 | Column widths | Gridly React layer; controlled or uncontrolled |
 | Editing session | React integration; RHF for active editor only |
 | History | Gridly core transaction/history layer |
-| Virtual range | TanStack Virtual integration |
+| Virtual range | `packages/react/src/virtual/` |
 
 Do not create duplicate writable state for the same concept. In particular, selection and active focus are related but not interchangeable. Active cell, cell selection, row selection, sorting, column filters, column widths, pinned columns and column order each have single-owner controlled/uncontrolled modes; see `docs/API.md` section 26.
 

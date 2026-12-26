@@ -63,9 +63,9 @@ A column's data field is always `accessorKey ?? id`. Validation precedence is `v
 ### Grid state
 
 - Sorting, column filters, column widths, pinned columns, column order, cell selection, row selection and active cell all go through `useControllableState` (`packages/react/src/state/`), which gives each a single owner: the consumer's prop when defined, otherwise internal state. Use it for any new controllable state.
-- Sorting, filtering, selection, pinning and column order are fed into TanStack Table V9 as controlled state. Column widths are Gridly's own (`packages/react/src/columns/layout.ts`). Active cell is Gridly's own (`packages/react/src/focus/`). The open editor is local state in `Grid`. Active cell, selection and editing are deliberately independent.
-- TanStack Virtual renders from the final sorted and filtered row model, with spacer rows above and below.
-- TanStack types stay internal; consumers see the `Grid*` types in `packages/react/src/components/types.ts`.
+- Sorting, filtering, pages and cell selection are Gridly's own row model (`packages/react/src/rowModel/`). Column widths are Gridly's own (`packages/react/src/columns/layout.ts`). Active cell is Gridly's own (`packages/react/src/focus/`). The open editor is local state in `Grid`. Active cell, selection and editing are deliberately independent.
+- Rows and columns are windowed by `packages/react/src/virtual/`, from the final sorted and filtered row model, with spacer rows above and below. Measured row heights belong to rows and follow them through a sort.
+- Consumers see the `Grid*` types in `packages/react/src/components/types.ts`.
 - Grid shortcuts ignore IME composition, text inputs and anything inside `[data-gridly-editor]`. Keep those guards when adding shortcuts.
 
 ## Testing

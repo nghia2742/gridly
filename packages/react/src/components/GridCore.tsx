@@ -1,11 +1,5 @@
 "use client";
 
-import {
-  defaultRangeExtractor,
-  measureElement,
-  useVirtualizer,
-  type Range,
-} from "@tanstack/react-virtual";
 import type { CSSProperties, FocusEvent, MouseEvent, ReactNode } from "react";
 import { flushSync } from "react-dom";
 import {
@@ -80,6 +74,7 @@ import {
   columnSlots,
   scrollLeftForColumn,
 } from "../columns/columnWindow.js";
+import { useRowWindow } from "../virtual/useRowWindow.js";
 import { useColumnWindow } from "../columns/useColumnWindow.js";
 import {
   clampWidth,
@@ -288,7 +283,7 @@ function focusJump(event: React.KeyboardEvent): FocusJump | undefined {
  * Public React Grid component with row virtualization.
  *
  * Renders headers always and only the visible rows plus a configurable
- * overscan through TanStack Virtual; the scroll container is the root div.
+ * overscan (`virtual/`); the scroll container is the root div.
  * The virtual range is connected to the view of the rows shown (`rowModel/`), so sorting or filtering that reorders rows
  * re-maps the same stable row IDs to new visual positions without identity
  * changes. Row keys are stable row IDs.
@@ -845,57 +840,41 @@ export function GridCore<TData>({
     .map((rowId) => (rowId == null ? -1 : shown.positionOf(rowId)))
     .filter((index) => index !== -1)
     .map((index) => rowWindow?.positionOf(index) ?? index);
-  const pinnedKey = [...new Set(pinnedRows)].sort((a, b) => a - b).join(",");
-  const rangeExtractor = useCallback(
-    (range: Range) => {
-      const pinned = pinnedKey === "" ? [] : pinnedKey.split(",").map(Number);
-      return [...new Set([...defaultRangeExtractor(range), ...pinned])].sort((a, b) => a - b);
-    },
-    [pinnedKey],
-  );
   const rowKeys = useRowKeys();
-  /** Keys of the rows that were last loaded at a position, whose heights still count there. */
-  const [keysAt] = useState(() => new Map<number, string>());
-  const latestShown = useRef(shown);
-  latestShown.current = shown;
-  // Measured heights belong to rows, not positions, so they survive a sort. The virtualizer
-  // asks for every key when this function changes, so an edit that moves no row keeps it.
-  const getItemKey = useCallback(
-    (position: number) => {
-      const index = rowWindow === null ? position : rowWindow.indexAt(position);
-      const id = index === undefined ? undefined : latestShown.current.idAt(index);
-      if (id === undefined) return keysAt.get(position) ?? position;
-      const key = rowKeys.keyOf(id);
-      if (rowWindow !== null) keysAt.set(position, key);
-      return key;
-    },
-    [index.identity, shown.order, shown.from, shown.count, rowKeys, rowWindow, keysAt],
-  );
-  const rowVirtualizer = useVirtualizer<HTMLDivElement, HTMLTableRowElement>({
-    count: rowWindow?.count ?? shown.count,
-    // `data-index` counts the loaded rows, as everything but the scrolling does.
-    ...(rowWindow === null ? {} : { indexAttribute: "data-position" }),
-    getScrollElement: () => scrollRef.current,
-    estimateSize: () => rowHeight,
-    overscan,
-    rangeExtractor,
-    getItemKey,
-    // Environments without layout report 0; keep the estimate there.
-    measureElement: (element, entry, instance) =>
-      measureElement(element, entry, instance) || rowHeight,
-    // SSR / pre-measure fallback so the first render (server and hydration)
-    // shows the same visible window instead of an empty body.
+  const {
+    rows: rowScroller,
+    items: virtualItems,
+    total: totalSize,
+    range: shownRange,
+  } = useRowWindow(
+    scrollRef,
     // A CSS-string height cannot be resolved before layout; the real container
-    // is measured on mount, so the fallback only covers the first render.
-    initialRect: { width: 0, height: typeof height === "number" ? height : DEFAULT_HEIGHT },
-  });
-  const virtualItems = rowVirtualizer.getVirtualItems();
+    // is measured on mount, so this only covers the first render.
+    typeof height === "number" ? height : DEFAULT_HEIGHT,
+    {
+      count: rowWindow?.count ?? shown.count,
+      rowHeight,
+      overscan,
+      pinned: pinnedRows,
+      // An edit that moves no row leaves all of these as they are.
+      layout: [index.identity, shown.order, shown.from, rowKeys, rowWindow],
+      // `data-index` counts the loaded rows, `data-position` all of them.
+      rowOf: (element) => {
+        const id = shown.idAt(Number(element.dataset.index));
+        const position = Number(element.dataset.position ?? element.dataset.index);
+        return id === undefined ? undefined : { id, key: rowKeys.keyOf(id), position };
+      },
+      positionOf: (id) => {
+        const position = shown.positionOf(id);
+        return position === -1 ? -1 : (rowWindow?.positionOf(position) ?? position);
+      },
+      isUnloaded: (position) => rowWindow !== null && rowWindow.indexAt(position) === undefined,
+    },
+  );
 
-  const totalSize = rowVirtualizer.getTotalSize();
-  const lastEnd = virtualItems.length > 0 ? (virtualItems[virtualItems.length - 1]?.end ?? 0) : 0;
-  const bottomOffset = Math.max(0, totalSize - lastEnd);
+  const lastItem = virtualItems.at(-1);
+  const bottomOffset = Math.max(0, totalSize - (lastItem ? lastItem.start + lastItem.size : 0));
 
-  const shownRange = rowVirtualizer.range;
   const startShown = shownRange?.startIndex;
   const endShown = shownRange?.endIndex;
   useEffect(() => {
@@ -1064,7 +1043,7 @@ export function GridCore<TData>({
     // The user scrolled away from the edge. Centering keeps it clear of the sticky header.
     const index = shown.positionOf(range.focusRowId);
     if (index !== -1) {
-      rowVirtualizer.scrollToIndex(rowWindow?.positionOf(index) ?? index, { align: "center" });
+      rowScroller.scrollToIndex(rowWindow?.positionOf(index) ?? index, "center");
     }
     scrollToColumn(range.focusColumnId);
   }, [cellSelection]);
@@ -1186,7 +1165,7 @@ export function GridCore<TData>({
       return true;
     }
     awaitedCell.current = { position: wanted, columnId };
-    rowVirtualizer.scrollToIndex(wanted);
+    rowScroller.scrollToIndex(wanted);
     return true;
   };
 
@@ -1231,7 +1210,7 @@ export function GridCore<TData>({
       const columnId = back ? columnIds.at(-1) : columnIds[0];
       if (position < 0 || position >= rowWindow.count || columnId === undefined) return false;
       awaitedCell.current = { position, columnId };
-      rowVirtualizer.scrollToIndex(position);
+      rowScroller.scrollToIndex(position);
     } else return false;
     return true;
   };
@@ -1426,7 +1405,7 @@ export function GridCore<TData>({
         if (!focusOrders.columnIds.includes(columnId)) {
           setColumnVisibility((hidden) => ({ ...hidden, [columnId]: true }));
         }
-        rowVirtualizer.scrollToIndex(position, { align: "center" });
+        rowScroller.scrollToIndex(position, "center");
         return true;
       }
       // Only the server knows where the row is, and other filters would load other rows.
@@ -1491,7 +1470,7 @@ export function GridCore<TData>({
   useLayoutEffect(() => {
     if (listVersion.current === serverView?.version) return;
     listVersion.current = serverView?.version;
-    keysAt.clear();
+    rowScroller.forgetPositions();
     awaitedCell.current = null;
     setEditingCell(null);
     if (cellSelection.length > 0) setCellSelection([]);
@@ -1612,6 +1591,7 @@ export function GridCore<TData>({
     const renamed = <T extends { rowId: string }>(cell: T | null): T | null =>
       cell === null || !ids.has(cell.rowId) ? cell : { ...cell, rowId: idOf(cell.rowId) };
     rowKeys.rename(ids);
+    rowScroller.rename(ids);
     heldRows.rename(ids);
     rowSelection.rename(ids);
     filledData.add(nextData);
@@ -2898,7 +2878,7 @@ export function GridCore<TData>({
   const skeletonCount = Math.max(
     1,
     Math.floor(
-      (rowVirtualizer.scrollRect?.height || DEFAULT_HEIGHT) / rowHeight -
+      (rowScroller.height() || DEFAULT_HEIGHT) / rowHeight -
         headerRowCount -
         (hasSummary ? 1 : 0) -
         0.5,
@@ -3344,7 +3324,8 @@ export function GridCore<TData>({
               if (row !== undefined) shown.note(rowIndex!);
               // A pinned row can sit apart from the visible window, so there may
               // be a gap (and a spacer) before any row, not just the first.
-              const gap = virtualItem.start - (virtualItems[position - 1]?.end ?? 0);
+              const above = virtualItems[position - 1];
+              const gap = virtualItem.start - (above ? above.start + above.size : 0);
               const spacer =
                 position === 0 || gap > 0 ? (
                   <tr className="gridly-spacer" style={{ height: `${gap}px` }} aria-hidden="true" />
@@ -3366,7 +3347,7 @@ export function GridCore<TData>({
               const rowElement = (
                 <tr
                   key={rowKeys.keyOf(row.id)}
-                  ref={rowVirtualizer.measureElement}
+                  ref={rowScroller.measure}
                   data-index={rowIndex}
                   data-position={rowWindow === null ? undefined : virtualItem.index}
                   role="row"

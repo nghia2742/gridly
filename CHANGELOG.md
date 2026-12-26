@@ -6,7 +6,7 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 
 ### Changed
 
-- **Large tables sort, filter and edit much faster.** Gridly has its own row model and no longer depends on `@tanstack/react-table`. The public API is the same.
+- **Large tables sort, filter and edit much faster.** Gridly has its own row model and its own virtualization, and no longer depends on `@tanstack/react-table` or `@tanstack/react-virtual`. The public API is the same.
 
 ## [0.3.0] - 2026-12-27
 

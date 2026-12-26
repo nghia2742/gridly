@@ -156,9 +156,6 @@ importers:
       '@niano/gridly-core':
         specifier: workspace:*
         version: link:../core
-      '@tanstack/react-virtual':
-        specifier: 3.15.4
-        version: 3.15.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react-hook-form:
         specifier: 7.94.0
         version: 7.94.0(@types/react@19.3.4)(react@19.3.1)
