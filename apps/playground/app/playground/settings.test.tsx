@@ -377,11 +377,11 @@ describe("the hint under the table", () => {
   it("says what the menu and a ticked row can do, following the settings", () => {
     open();
     expect(screen.getByRole("checkbox", { name: "Select row 1" })).toBeTruthy();
-    expect(hint()).toContain("Right-click a cell to insert, duplicate or delete rows.");
-    expect(hint()).toContain("or press Shift + F10");
+    expect(hint()).toContain("Right-click a cell to insert, duplicate or delete rows");
+    expect(hint()).toContain(", or press Shift + F10");
     expect(hint()).toContain("Tick a row to duplicate or delete it.");
     toggle("Add rows");
-    expect(hint()).toContain("Right-click a cell to copy, filter or delete rows.");
+    expect(hint()).toContain("Right-click a cell to copy, filter or delete rows");
     expect(hint()).toContain("Tick a row to delete it.");
     toggle("Select rows");
     expect(hint()).not.toContain("Tick a row");

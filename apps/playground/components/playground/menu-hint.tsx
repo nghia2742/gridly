@@ -42,9 +42,9 @@ export function MenuHint({
         </span>
         <span>
           <strong className="font-semibold">Right-click a cell</strong> to{" "}
-          {rowActions ? "insert, duplicate or delete rows." : "copy, filter or delete rows."}{" "}
+          {rowActions ? "insert, duplicate or delete rows" : "copy, filter or delete rows"}
           <span className="text-muted-foreground">
-            or press <Keys>Shift + F10</Keys>
+            , or press <Keys>Shift + F10</Keys>
           </span>
         </span>
       </span>
