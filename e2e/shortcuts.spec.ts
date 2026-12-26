@@ -129,10 +129,27 @@ test.describe("move and select", () => {
     await expect(cell(page, 0, 0)).toBeFocused();
     await press(page, "ArrowDown", "ArrowRight");
     await expectActive(page, 1, 1);
-    await press(page, "Tab");
+    // Escape lets go of the cell, so the next Tab is the browser's.
+    await press(page, "Escape", "Tab");
     await expect(page.locator("tbody :focus")).toHaveCount(0);
+    // Escape forgot the cell, so the way back in is at the first one.
     await press(page, "Shift+Tab");
-    await expectActive(page, 1, 1);
+    await expect(page.locator("tbody :focus")).toHaveCount(1);
+  });
+
+  test("Tab goes from cell to cell and on to the next row", async ({ page }) => {
+    await cell(page, 0, 0).click();
+    const columns = await page.locator('tbody tr[data-index="0"] td.gridly-cell').count();
+    for (let step = 0; step < columns; step++) await press(page, "Tab");
+    await expectActive(page, 1, 0);
+    await press(page, "Shift+Tab");
+    await expectActive(page, 0, columns - 1);
+    await press(page, "Shift+Tab");
+    await expectActive(page, 0, columns - 2);
+    // Before the first cell there is nothing: the focus leaves the cells.
+    await cell(page, 0, 0).click();
+    await press(page, "Shift+Tab");
+    await expect(page.locator("tbody :focus")).toHaveCount(0);
   });
 });
 

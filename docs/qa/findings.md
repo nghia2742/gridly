@@ -16,6 +16,10 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 | BUG-010 | ux | fixed | While typing, Enter and Tab do not move on to the next cell as in a spreadsheet |
 | BUG-011 | bug | fixed | In Firefox, Shift+Enter on a header replaces the sort instead of adding to it |
 | BUG-012 | bug | fixed | Tab inside a date saves half a date and types the rest into other cells |
+| BUG-013 | ux | fixed | On a phone, the Keyboard page speaks of tables that are not shown |
+| BUG-014 | ux | fixed | Two headers of the Edit table on the Keyboard page are cut off |
+| BUG-015 | ux | fixed | High contrast theme: Find, Replace and filter fields have no visible edge in dark mode |
+| BUG-016 | ux | fixed | A second Tab leaves the table: Tab on a selected cell does not move to the next one |
 
 ## BUG-001 Copy, cut and Delete do nothing after an edit
 
@@ -116,3 +120,29 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 - **Expected:** Jan 2, 2026 in that cell.
 - **Actual:** the first Tab leaves the cell. The half date is dropped without a word, and "2" and "2026" go into the next two cells. In a cell that had a date, only the month changes.
 - **Evidence:** "Tab goes through the parts of a date before it leaves the cell" in `e2e/shortcuts.spec.ts`.
+
+## BUG-013 Keyboard page speaks of tables a phone does not show
+
+- **Found:** 2026-12-26 on `616d097`. **Fixed** in `5b7210b` (PR 172).
+- **Steps:** open `/docs/keyboard` at 390 px with touch.
+- **Actual:** the text offers tables to try the keys on, and they are hidden.
+
+## BUG-014 Cut headers on the Keyboard page
+
+- **Found:** 2026-12-26 on `616d097`. **Fixed** in `3f6fc46` (PR 172).
+- **Steps:** open `/docs/keyboard` at 1440 px and look at the Edit table.
+- **Actual:** two column titles are cut off, with room to spare on the right.
+
+## BUG-015 High contrast fields without an edge
+
+- **Found:** 2026-12-26 on `3bd88c2` (PR 173). **Fixed** in `fe00266`.
+- **Steps:** apply the High contrast preset in dark mode, then press Ctrl+F or open a column menu.
+- **Actual:** the input fields are black on black.
+
+## BUG-016 A second Tab leaves the table
+
+- **Found:** 2026-12-26 on `f471dc1`, after Niano asked to check the Tab key.
+- **Steps:** on `/playground`, type in a cell, press Tab, then Tab again.
+- **Expected:** the next cell again, as in Excel. Niano chose this on 2026-12-26.
+- **Actual:** the first Tab saves and moves right, the second leaves the table.
+- **Evidence:** "Tab goes from cell to cell and on to the next row" in `e2e/shortcuts.spec.ts`.

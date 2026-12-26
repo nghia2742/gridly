@@ -21,6 +21,7 @@ A new shortcut needs a line and a real key press in a browser. Test it with noth
 | `down` | Enter | `e2e/shortcuts.spec.ts › Enter moves down a row` |
 | `down` | Shift + Enter | `e2e/shortcuts.spec.ts › Shift+Enter on a cell goes up` |
 | `enter` | Tab | `e2e/shortcuts.spec.ts › Tab goes into the cells, back to the active one, and out` |
+| `across` | Tab, Shift + Tab on a cell | `e2e/shortcuts.spec.ts › Tab goes from cell to cell and on to the next row` |
 | `clear` | Escape | `e2e/shortcuts.spec.ts › Escape clears the selection and the active cell` |
 | `open` | F2 | `e2e/keyboard.spec.ts › F2 edits a cell, Enter commits it and the cell is marked as changed` |
 | `type` | Any character | `e2e/ime.spec.ts › typing a letter on the active cell opens the editor and keeps the letter` |

@@ -69,6 +69,26 @@ export function moveFocus(
   return { rowId, columnId };
 }
 
+/**
+ * The cell after this one in reading order, or before it with `back`: along the row,
+ * then on to the next one. Null past the first or last cell, and when the active cell
+ * is not visible.
+ */
+export function stepFocus(
+  active: CellAddress,
+  back: boolean,
+  orders: FocusOrders,
+): CellAddress | null {
+  const current = positions(active, orders);
+  if (!current) return null;
+  const width = orders.columnIds.length;
+  const next = current.rowIndex * width + current.columnIndex + (back ? -1 : 1);
+  const rowId = orders.rowIds[Math.floor(next / width)];
+  const columnId = orders.columnIds[((next % width) + width) % width];
+  if (rowId === undefined || columnId === undefined) return null;
+  return { rowId, columnId };
+}
+
 /** Movement further than one cell. `page` is the number of rows a page holds. */
 export type FocusJump =
   | "row-start"

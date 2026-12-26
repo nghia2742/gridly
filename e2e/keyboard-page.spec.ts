@@ -52,7 +52,8 @@ test("move and select keys", async ({ page }) => {
   await keys("Escape");
   await expect(selected(table)).toHaveCount(0);
   await expect(active(table)).toHaveCount(0);
-  await keys("Shift+Tab", "Tab");
+  // The first Shift+Tab goes to the first cell, the next one out of the cells.
+  await keys("Shift+Tab", "Shift+Tab", "Tab");
   await expect(says(table)).toContainText("Go into the cells");
 });
 
