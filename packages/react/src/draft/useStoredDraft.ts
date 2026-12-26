@@ -242,10 +242,23 @@ export function useStoredDraft<TData>(
   /** `reset(nextData)` on an empty table can be the rows a stored draft waits for. */
   const isWaiting = useCallback(() => held.current !== null, []);
 
+  /** Whether changes wait that the table cannot show yet, so an undo could not bring them back. */
+  const hidesChanges = useCallback(() => held.current !== null && !isEmptyDraft(held.current), []);
+
   /** Whether the user is still told about changes that came back or were lost. */
   const hasReport = useCallback(() => report.current !== null, []);
 
-  return { restored, saved, discarded, isWaiting, hasReport, hasNewKey, switchKey, moveTo };
+  return {
+    restored,
+    saved,
+    discarded,
+    isWaiting,
+    hidesChanges,
+    hasReport,
+    hasNewKey,
+    switchKey,
+    moveTo,
+  };
 }
 
 function isEmptyDraft({ cells, added, deleted, lost }: StoredDraft): boolean {

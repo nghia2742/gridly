@@ -39,7 +39,6 @@ import { ThemePreview } from "./theme-preview";
 import { PresetRow, TileChoice } from "./theme-tiles";
 
 const labels: Record<string, string> = {
-  both: "Both",
   app: "My app's",
   one: "One grid",
   all: "Every grid",
@@ -63,13 +62,7 @@ const colorLabels: Record<ColorName, string> = {
 };
 
 /** Both grids fit in the window together, so a change shows in light and dark at once. */
-const stageHeight = (count: number) =>
-  count > 1
-    ? "clamp(220px, calc((100dvh - 334px) / 2), 372px)"
-    : "clamp(400px, calc(100dvh - 272px), 760px)";
-
-const views = ["both", ...modes] as const;
-type View = (typeof views)[number];
+const stageHeight = "clamp(220px, calc((100dvh - 322px) / 2), 372px)";
 
 const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
@@ -236,18 +229,23 @@ function ContrastResult({ theme }: { theme: ThemeConfig }) {
 
 export function ThemeBuilder() {
   const [theme, setTheme] = useState(defaultTheme);
-  /** `null` until the window width is known: both grids side by side, or one on a small screen. */
-  const [view, setView] = useState<View | null>(null);
-  const [small, setSmall] = useState(false);
+  /** A small screen has room for one grid; `null` until the window width is known. */
+  const [small, setSmall] = useState<boolean | null>(null);
+  const [mode, setMode] = useState<Mode>("light");
   const [target, setTarget] = useState<CssTarget>({ scope: "one", dark: "class" });
   const css = useMemo(() => themeCss(theme, target), [theme, target]);
 
   // The theme comes from the address after the first render, so the server and the browser agree.
   useEffect(() => {
     setTheme(readTheme(window.location.search));
-    const wide = window.matchMedia("(min-width: 64rem)").matches;
-    setView(wide ? "both" : "light");
-    setSmall(!wide);
+  }, []);
+
+  useEffect(() => {
+    const wide = window.matchMedia("(min-width: 64rem)");
+    const measure = () => setSmall(!wide.matches);
+    measure();
+    wide.addEventListener("change", measure);
+    return () => wide.removeEventListener("change", measure);
   }, []);
 
   // Late, because dragging in a color picker changes the theme faster than Safari allows
@@ -265,7 +263,7 @@ export function ThemeBuilder() {
   const change = (next: Partial<ThemeConfig>) => setTheme((current) => ({ ...current, ...next }));
   const accentOf = (mode: Mode) => paletteOf(theme, mode)["active-ring"];
   const ownAccent = !accents.includes(theme.accent);
-  const shown = view === null || view === "both" ? modes : [view];
+  const shown = small ? [mode] : modes;
 
   return (
     <>
@@ -337,15 +335,8 @@ export function ThemeBuilder() {
           aria-label="Preview"
           className="z-10 flex min-w-0 flex-col overflow-hidden rounded-lg bg-card sticky top-(--header-height) self-start lg:col-start-1 xl:col-start-2"
         >
-          <div className="flex flex-wrap items-center justify-between gap-x-4 px-3 py-1.5 sm:px-5 *:border-t-0!">
-            <Choice
-              label="Show"
-              value={view ?? "both"}
-              options={views}
-              format={label}
-              onChange={setView}
-            />
-            <ContrastResult theme={theme} />
+          <div className="px-3 py-1.5 lg:hidden *:border-t-0!">
+            <Choice label="Show" value={mode} options={modes} format={label} onChange={setMode} />
           </div>
           <div className="flex flex-1 flex-col *:flex-1">
             {shown.map((mode) => (
@@ -353,10 +344,13 @@ export function ThemeBuilder() {
                 key={mode}
                 mode={mode}
                 theme={theme}
-                height={small ? 180 : stageHeight(shown.length)}
-                className={view === null && mode === "dark" ? "max-lg:hidden" : undefined}
+                height={small ? 180 : stageHeight}
+                className={small === null && mode === "dark" ? "max-lg:hidden" : undefined}
               />
             ))}
+          </div>
+          <div className="px-3 py-2.5 sm:px-5">
+            <ContrastResult theme={theme} />
           </div>
         </section>
 
