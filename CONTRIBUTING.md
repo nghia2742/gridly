@@ -42,7 +42,7 @@ Run these from the repository root; some tests resolve files from the current di
 | Test         | `pnpm test`         | Build workspace packages, then run Vitest unit and integration tests       |
 | Build        | `pnpm build`        | Run `build` in every workspace package                                     |
 | End to end   | `pnpm e2e`          | Real-browser journeys with Playwright; run `pnpm build` first              |
-| Performance  | `pnpm perf`         | The 10,000-row benchmark; see [`docs/performance.md`](docs/performance.md) |
+| Performance  | `pnpm bench`        | The stress benchmark; see [`bench/README.md`](bench/README.md)             |
 | Consumer     | `pnpm consumer`     | Install the packed packages into a clean project; see `docs/API.md` §38    |
 | Demo video   | `pnpm demo:video`   | Record `docs/assets/gridly-demo.webm`; run `pnpm build` first              |
 | Demo convert | `pnpm demo:convert` | Make `gridly-demo.mp4` and `.gif` from the webm; needs ffmpeg (see below)  |

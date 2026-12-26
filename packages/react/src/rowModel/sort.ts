@@ -200,7 +200,7 @@ export interface Held {
   other: boolean;
 }
 
-export const nothingHeld = (): Held => ({
+const nothingHeld = (): Held => ({
   number: false,
   zero: false,
   boolean: false,

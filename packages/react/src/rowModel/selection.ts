@@ -26,7 +26,7 @@ export function boundsBetween(
   };
 }
 
-export function rangeCorners(range: GridCellSelectionRange): [CellAddress, CellAddress] {
+function rangeCorners(range: GridCellSelectionRange): [CellAddress, CellAddress] {
   return [
     { rowId: range.anchorRowId, columnId: range.anchorColumnId },
     { rowId: range.focusRowId, columnId: range.focusColumnId },

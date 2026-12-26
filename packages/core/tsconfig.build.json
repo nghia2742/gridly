@@ -6,5 +6,5 @@
     "declarationMap": false,
     "sourceMap": false
   },
-  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx"]
+  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx", "src/data/fixtures.ts"]
 }

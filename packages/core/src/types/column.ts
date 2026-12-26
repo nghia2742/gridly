@@ -23,7 +23,7 @@ export interface GridColumnMeta {
 export interface GridColumn<TMeta extends GridColumnMeta = GridColumnMeta> {
   /** Stable column identifier. Required and validated at ingest. */
   id: ColumnId;
-  /** Plain object-key accessor, aligned with TanStack V9 accessorKey form. */
+  /** Plain object key of the value; `id` when left out. */
   accessorKey?: string;
   /**
    * Whether two values of the column are the same, for values such as arrays that are

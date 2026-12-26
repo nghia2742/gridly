@@ -44,7 +44,7 @@ export interface EditPolicy {
  * The validator of a column for the given kind: its own `validate`, then its
  * `schema`, then the default of the kind.
  */
-export function columnValidator(
+function columnValidator(
   column: GridColumnMeta | undefined,
   kind: CellKind,
   row?: unknown,

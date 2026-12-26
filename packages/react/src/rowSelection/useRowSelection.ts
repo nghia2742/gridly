@@ -5,7 +5,7 @@ import { viewIds, type RowView } from "../rowModel/view.js";
 import { useControllableState } from "../state/useControllableState.js";
 
 /** The rows from one to the other, both included, in display order; only `to` when either is gone. */
-export function rowsBetween(
+function rowsBetween(
   rows: Pick<RowView, "idAt" | "positionOf">,
   from: string | null,
   to: string,

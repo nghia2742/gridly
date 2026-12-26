@@ -17,7 +17,8 @@ pnpm typecheck                      # builds packages first
 pnpm test                           # builds packages first, then vitest run
 pnpm build
 pnpm e2e                            # real-browser journeys; needs pnpm build first and Chromium (see docs/agents/testing.md)
-pnpm perf                           # 10,000-row benchmark, not in CI; see docs/performance.md
+pnpm bench                          # stress benchmark up to 1,000,000 rows, not in CI; see bench/README.md
+pnpm bench:size                     # bundle size; limits are in tests/size-budget.test.ts
 pnpm consumer                       # packs the packages, npm-installs them into a temp project, compiles, SSR-renders and hydrates; needs network (docs/API.md section 38)
 pnpm demo:video                     # records docs/assets/gridly-demo.webm from the built playground; needs pnpm build first
 pnpm format:check                   # not run by CI; skips docs/, backlogs/ and AGENTS.md

@@ -50,9 +50,6 @@ importers:
       '@niano/gridly':
         specifier: workspace:*
         version: link:../../packages/react
-      '@niano/gridly-core':
-        specifier: workspace:*
-        version: link:../../packages/core
       '@niano/gridly-themes':
         specifier: workspace:*
         version: link:../../packages/themes

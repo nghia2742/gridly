@@ -4,12 +4,7 @@ How the playground behaves with 10,000 rows, measured in a real browser, and how
 
 ## Run it yourself
 
-```bash
-pnpm build
-pnpm perf
-```
-
-`pnpm perf` runs `e2e/perf/performance.spec.ts` with `playwright.perf.config.ts` (one worker, no retries). It prints the results and writes them, with the environment, to `test-results/performance.json`. Run it with nothing else busy on the machine. It is not part of `pnpm e2e` or CI, because timings on shared runners are not stable enough to assert on.
+The numbers below came from a benchmark of the playground that has since been removed. `pnpm bench` measures the same operations on the packages, up to 1,000,000 rows; see [`bench/README.md`](../bench/README.md).
 
 ## Conditions of the run below
 
@@ -75,7 +70,7 @@ Not measured: scrolling frame rates (no unsupported FPS claim is made), memory g
 
 ## Wide grids: column virtualization
 
-The benchmark opens `/playground?columns=120` (or `300`): 10,000 rows, the 12 people columns followed by number columns, the Name column pinned left, every column editable. `columnVirtualization=on` or `off` in the address gives both sides of the comparison from one build. `pnpm perf` runs `e2e/perf/wide-columns.spec.ts` after the 10,000-row benchmark and writes `test-results/performance-wide.json`. Five runs per measurement, each from a fresh page load, median shown. Viewport 1440 x 900.
+The benchmark opens `/playground?columns=120` (or `300`): 10,000 rows, the 12 people columns followed by number columns, the Name column pinned left, every column editable. `columnVirtualization=on` or `off` in the address gives both sides of the comparison from one build. Five runs per measurement, each from a fresh page load, median shown. Viewport 1440 x 900.
 
 Conditions: the same machine, browser, server and date as the table above.
 

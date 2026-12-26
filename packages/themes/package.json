@@ -27,10 +27,5 @@
   },
   "sideEffects": [
     "**/*.css"
-  ],
-  "scripts": {
-    "typecheck": "tsc -p tsconfig.json",
-    "build": "tsc -p tsconfig.build.json",
-    "lint": "eslint src"
-  }
+  ]
 }

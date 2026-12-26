@@ -2,10 +2,10 @@ import type { CSSProperties } from "react";
 import type { GridColumnPinningState, GridColumnSizingState } from "../components/types.js";
 
 /** Column width without `width` or a size set by the user, in pixels. */
-export const DEFAULT_COLUMN_WIDTH = 160;
+const DEFAULT_COLUMN_WIDTH = 160;
 
 /** Smallest width without `minWidth`, in pixels: room for the header controls. */
-export const DEFAULT_MIN_COLUMN_WIDTH = 60;
+const DEFAULT_MIN_COLUMN_WIDTH = 60;
 
 export interface ColumnSize {
   width?: number | undefined;

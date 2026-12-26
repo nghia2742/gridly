@@ -7,7 +7,7 @@ export interface FindOptions {
 }
 
 /** The pattern for a typed text, which has no special characters. */
-export function findPattern(query: string, { matchCase, wholeCell }: FindOptions): RegExp {
+function findPattern(query: string, { matchCase, wholeCell }: FindOptions): RegExp {
   const text = query
     .replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&")
     // A formatted number holds spaces that do not break, which nobody types.

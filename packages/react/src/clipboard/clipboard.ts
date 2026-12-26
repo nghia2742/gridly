@@ -33,14 +33,6 @@ export interface CellBlock<TData = unknown> {
   to: number;
 }
 
-/** Builds TSV text from the current cell selection; null when nothing is selected. */
-export function selectionToTsv(
-  block: CellBlock,
-  columns: readonly GridColumnMeta[],
-): string | null {
-  return selectionText(block, columns)?.tsv ?? null;
-}
-
 /**
  * The TSV text of the selection, and the numbers in it by row and column of that text. With
  * `headers`, each range starts with a line of the header texts of its columns.
