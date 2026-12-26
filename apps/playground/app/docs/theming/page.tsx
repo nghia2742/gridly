@@ -179,7 +179,7 @@ export default function ThemingDocsPage() {
 
       <DocsSection title="High contrast">
         <p>
-          A complete example that only sets existing tokens. Put <code>my-grid</code> in the
+          A complete example with the existing tokens, plus an outline for the filter and Find fields. Put <code>my-grid</code> in the
           grid&apos;s <code>className</code>. The same colors are the High contrast preset of the{" "}
           <Link href="/themes">Theme builder</Link>.
         </p>

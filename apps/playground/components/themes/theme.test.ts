@@ -130,6 +130,14 @@ describe("css", () => {
     expect(css).toContain("--gridly-font-family: inherit;");
   });
 
+  it("outlines the menu and Find fields only in a theme with strong control borders", () => {
+    const target = { scope: "one", dark: "class" } as const;
+    expect(themeCss(defaultTheme, target)).not.toContain("gridly-column-menu-field");
+    const css = themeCss(presets.find((preset) => preset.name === "High contrast")!.theme, target);
+    expect(css).toContain("\n.my-grid .gridly-column-menu-field {");
+    expect(css).toContain("\n.dark .my-grid .gridly-column-menu-field {");
+  });
+
   it("recolors header icons on a solid header, and answers that rule in dark mode", () => {
     const target = { scope: "one", dark: "class" } as const;
     expect(themeCss(defaultTheme, target)).not.toContain("gridly-header-pin");

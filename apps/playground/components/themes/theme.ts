@@ -395,9 +395,27 @@ function headerRule(theme: ThemeConfig, mode: Mode, selector: string): string[] 
   ];
 }
 
+/**
+ * The fields of the column menu and of Find are only a faint tint. A theme with strong control
+ * borders draws that border around them too.
+ */
+function fieldRule(theme: ThemeConfig, mode: Mode, selector: string): string[] {
+  const colors = paletteOf(theme, mode);
+  if (contrast(colors["control-border"], colors["control-bg"]) < 7) return [];
+  return [
+    rule(`${selector} .gridly-column-menu-field`, [
+      "box-shadow: inset 0 0 0 1px var(--gridly-color-control-border);",
+    ]),
+  ];
+}
+
 function modeRules(theme: ThemeConfig, mode: Mode, selector: string, shape: boolean): string {
   const lines = [...colorLines(theme, mode), ...(shape ? shapeLines(theme) : [])];
-  return [rule(selector, lines), ...headerRule(theme, mode, selector)].join("\n\n");
+  return [
+    rule(selector, lines),
+    ...headerRule(theme, mode, selector),
+    ...fieldRule(theme, mode, selector),
+  ].join("\n\n");
 }
 
 /** The rules of one mode for a grid of the preview. */
