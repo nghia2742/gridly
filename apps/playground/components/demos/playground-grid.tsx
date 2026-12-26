@@ -319,7 +319,7 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
     {
       id: "reset",
       label: "Reset table",
-      icon: <LineIcon name="undo" />,
+      icon: <LineIcon name="restart" />,
       onSelect: resetTable,
     },
   ];
