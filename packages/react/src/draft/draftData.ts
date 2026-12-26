@@ -1,6 +1,8 @@
+import { cellKind } from "../cellTypes/index.js";
 import type { GridColumnDef } from "../components/types.js";
 import { toCoreColumns } from "../data/writeCells.js";
 import { idRows, placeRows, placesOf, type PlacedRow } from "../form/placeRows.js";
+import { isEmptyCell } from "../filter/isEmptyCell.js";
 import type { GridCellChange } from "../form/useGridForm.js";
 import { sameValue } from "../rows/heldRows.js";
 import { decodeValue, encodeValue } from "./encodeValue.js";
@@ -16,15 +18,20 @@ export interface GridDroppedDraftChange {
   /**
    * `conflict`: the original data changed after the draft was made, or an
    * added row's ID is in use; `missing`: the row or column is not there any more;
-   * `not-stored`: the value could not be written as JSON, for example a class instance.
+   * `not-stored`: the value could not be written as JSON, for example a class instance;
+   * `unreadable`: the stored value is an object or a list that the column cannot show.
    */
-  reason: "conflict" | "missing" | "not-stored";
+  reason: "conflict" | "missing" | "not-stored" | "unreadable";
 }
 
-/** What came back from a stored draft. Changes the original data already has are not counted. */
+/**
+ * What came back from a stored draft, or of the unsaved changes when new original data came in.
+ * Changes the original data already has are not counted.
+ */
 export interface GridRestoredDraft {
+  /** When the stored draft was written; without one, when the new data came in. */
   savedAt: Date;
-  /** Changed cells that were restored. */
+  /** Changed cells that are in the form again. */
   cells: number;
   addedRows: number;
   deletedRows: number;
@@ -62,6 +69,14 @@ export interface DraftSource<TData> {
 }
 
 type ReadRowId<TData> = (row: TData, index: number) => string;
+
+/** The differences of a draft, on their way onto original rows. */
+interface DraftChanges<TData> {
+  cells: { rowId: string; columnId: string; original: unknown; value: unknown }[];
+  /** `created`: the row as it started out. */
+  added: { id: string; after: string | null; row: TData; created: TData }[];
+  deleted: { rowId: string; print: string }[];
+}
 
 export function toStoredDraft<TData>(
   { base, data, created, changes, deletedRows, deletedIds }: DraftSource<TData>,
@@ -130,32 +145,116 @@ export function parseDraft(text: string, version: string | number | undefined): 
   }
 }
 
+/** One stored draft out of two, for a draft that still waits for its rows. */
+export function joinDrafts(held: StoredDraft, now: StoredDraft): StoredDraft {
+  return {
+    ...now,
+    cells: [...held.cells, ...now.cells],
+    added: [...held.added, ...now.added],
+    deleted: [...held.deleted, ...now.deleted],
+    lost: [...held.lost, ...now.lost],
+  };
+}
+
+function readStored<TData>(draft: StoredDraft): DraftChanges<TData> {
+  return {
+    cells: draft.cells.map(([rowId, columnId, original, value]) => ({
+      rowId,
+      columnId,
+      original: decodeValue(original),
+      value: decodeValue(value),
+    })),
+    added: draft.added.map(({ id, after, row: stored, created }) => {
+      const row = decodeValue(stored) as TData;
+      return {
+        id,
+        after,
+        row,
+        created: created === undefined ? row : (decodeValue(created) as TData),
+      };
+    }),
+    deleted: draft.deleted.map(([rowId, print]) => ({ rowId, print })),
+  };
+}
+
+function readLive<TData>(
+  { base, data, created, changes, deletedRows, deletedIds }: DraftSource<TData>,
+  columns: readonly GridColumnDef<TData>[],
+  getRowId: ReadRowId<TData>,
+): DraftChanges<TData> {
+  const baseIds = new Set(base.map(getRowId));
+  return {
+    cells: changes.map(({ rowId, columnId, previous, next }) => ({
+      rowId,
+      columnId,
+      original: previous,
+      value: next,
+    })),
+    added: placesOf(idRows(data, getRowId), (id) => baseIds.has(id)).map((placed) => ({
+      ...placed,
+      created: created.get(placed.id) ?? placed.row,
+    })),
+    deleted: deletedRows.map((row, index) => ({
+      rowId: deletedIds[index]!,
+      print: printOf(row, columns),
+    })),
+  };
+}
+
 /**
- * Applies a stored draft to the original rows of now. A cell is restored only
- * while its original value is still the one the user saw; otherwise the draft
- * would write over somebody else's change without anyone noticing.
+ * Whether a column can show a stored value. The text of a storage can be anything, and an object
+ * where the grid expects text would make every render throw. A wrong text or number is fine: a
+ * form keeps those as errors.
+ */
+function canShow<TData>(
+  value: unknown,
+  column: GridColumnDef<TData>,
+  base: readonly TData[],
+): boolean {
+  if (typeof value !== "object" || value === null) return true;
+  if (cellKind(column, undefined) === "multiselect") {
+    return Array.isArray(value) && value.every((entry) => typeof entry !== "object");
+  }
+  const kind = (item: unknown) => Object.prototype.toString.call(item);
+  const field = column.accessorKey ?? column.id;
+  const valueOf = (row: TData) => (row as Record<string, unknown>)[field];
+  if (base.some((row) => kind(valueOf(row)) === kind(value))) return true;
+  // With a renderer of its own the column may take objects; without an example nobody knows.
+  return column.cell !== undefined && base.every((row) => isEmptyCell(valueOf(row)));
+}
+
+/**
+ * Applies a stored draft, and the changes of a form that is on the page, to the original rows of
+ * now. A cell is restored only while its original value is still the one the user saw; otherwise
+ * the draft would write over somebody else's change without anyone noticing.
  * Throws when the stored values cannot be read.
  */
 export function restoreDraft<TData>(
-  draft: StoredDraft,
+  draft: StoredDraft | null,
   base: readonly TData[],
   columns: readonly GridColumnDef<TData>[],
   getRowId: ReadRowId<TData>,
+  source?: DraftSource<TData>,
 ): { data: TData[]; created: Map<string, TData>; report: GridRestoredDraft } {
   const rows = idRows(base, getRowId);
   const byId = new Map(rows.map(({ id, row }) => [id, row]));
   const fields = new Map(toCoreColumns(columns).map((column) => [column.id, column]));
+  const definitions = new Map(columns.map((column) => [column.id, column]));
+  const stored: DraftChanges<TData> =
+    draft === null ? { cells: [], added: [], deleted: [] } : readStored(draft);
+  const fromStorage = new Set<object>([...stored.cells, ...stored.added]);
+  const live = source === undefined ? undefined : readLive(source, columns, getRowId);
   const report: GridRestoredDraft = {
-    savedAt: new Date(draft.savedAt),
+    savedAt: new Date(draft?.savedAt ?? Date.now()),
     cells: 0,
     addedRows: 0,
     deletedRows: 0,
-    dropped: draft.lost.map((change) => ({ ...change, reason: "not-stored" })),
+    dropped: (draft?.lost ?? []).map((change) => ({ ...change, reason: "not-stored" })),
   };
 
   const patches = new Map<string, Record<string, unknown>>();
-  for (const [rowId, columnId, original, stored] of draft.cells) {
-    const value = decodeValue(stored);
+  for (const cell of [...stored.cells, ...(live?.cells ?? [])]) {
+    const { rowId, columnId, original, value } = cell;
     const row = byId.get(rowId) as Record<string, unknown> | undefined;
     const column = fields.get(columnId);
     if (row === undefined || column === undefined) {
@@ -165,8 +264,12 @@ export function restoreDraft<TData>(
     const field = column.accessorKey ?? column.id;
     const same = (a: unknown, b: unknown) => sameValue(a, b) || column.equals?.(a, b) === true;
     if (same(row[field], value)) continue;
-    if (!same(row[field], decodeValue(original))) {
+    if (!same(row[field], original)) {
       report.dropped.push({ kind: "cell", rowId, columnId, value, reason: "conflict" });
+      continue;
+    }
+    if (fromStorage.has(cell) && !canShow(value, definitions.get(columnId)!, base)) {
+      report.dropped.push({ kind: "cell", rowId, columnId, value, reason: "unreadable" });
       continue;
     }
     const patch = patches.get(rowId) ?? {};
@@ -176,7 +279,7 @@ export function restoreDraft<TData>(
   }
 
   const deleted = new Set<string>();
-  for (const [rowId, print] of draft.deleted) {
+  for (const { rowId, print } of [...stored.deleted, ...(live?.deleted ?? [])]) {
     const row = byId.get(rowId);
     if (row === undefined) continue;
     if (printOf(row, columns) !== print) {
@@ -187,16 +290,21 @@ export function restoreDraft<TData>(
 
   const created = new Map<string, TData>();
   const added: PlacedRow<TData>[] = [];
-  for (const stored of draft.added) {
-    const { id, after } = stored;
-    const row = decodeValue(stored.row) as TData;
+  for (const change of [...stored.added, ...(live?.added ?? [])]) {
+    const { id, after, row } = change;
     const existing = byId.get(id);
     if (existing !== undefined && printOf(existing, columns) === printOf(row, columns)) continue;
     if (existing !== undefined || created.has(id) || getRowId(row, -1) !== id) {
       report.dropped.push({ kind: "added-row", rowId: id, value: row, reason: "conflict" });
       continue;
     }
-    created.set(id, stored.created === undefined ? row : (decodeValue(stored.created) as TData));
+    const shows = (column: GridColumnDef<TData>) =>
+      canShow((row as Record<string, unknown>)[column.accessorKey ?? column.id], column, base);
+    if (fromStorage.has(change) && !columns.every(shows)) {
+      report.dropped.push({ kind: "added-row", rowId: id, value: row, reason: "unreadable" });
+      continue;
+    }
+    created.set(id, change.created);
     added.push({ id, row, after });
   }
   report.addedRows = added.length;

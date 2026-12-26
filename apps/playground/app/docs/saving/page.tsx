@@ -156,8 +156,14 @@ export default function SavingDocsPage() {
           so.
         </p>
         <p>
-          With <code>Grid</code>, do not pass a new <code>data</code> array after a partial save. It
-          starts the form again, and the refused edits are gone.
+          You can load the rows again after a partial save and pass them to <code>Grid</code> as new{" "}
+          <code>data</code>. The refused edits stay, with their errors.
+        </p>
+        <p>
+          In <code>Grid</code>, unsaved changes stay when new <code>data</code> comes while a save
+          runs, or later while something of that save is still unsaved. With{" "}
+          <code>persistDraft</code> they always stay. Otherwise a new <code>data</code> array starts
+          the form again and drops them, so keep <code>data</code> in state.
         </p>
         <CodeBlock title="outcome" code={outcomeCode} />
         <p>
@@ -198,11 +204,14 @@ export default function SavingDocsPage() {
           </li>
           <li>
             <strong>
-              A new <code>data</code> array on <code>Grid</code> clears it.
+              A new <code>data</code> array on <code>Grid</code> keeps it.
             </strong>{" "}
-            The form starts again from those rows. So keep <code>data</code> in state, and be careful
-            with a library that loads the rows again by itself. The first rows after an empty table
-            are fine: the draft waits for them.
+            So a library may load the rows again by itself. While the table is empty, the draft waits
+            for its rows. <code>form.reset(rows)</code> does drop the draft.
+          </li>
+          <li>
+            <strong>Another table needs another key.</strong> Change <code>key</code> and the rows in
+            the same render. The draft of the first table stays in the browser until you come back.
           </li>
           <li>
             <strong>It does not work with rows from a server.</strong>{" "}
@@ -214,7 +223,7 @@ export default function SavingDocsPage() {
         <DocsTable
           head={["Option", "What it does"]}
           rows={[
-            [<code key="o">key</code>, "Names the draft. Read once, on the first render."],
+            [<code key="o">key</code>, "Names the draft. A new key counts from the next new rows on."],
             [
               <code key="o">version</code>,
               "Change it when your rows or columns change shape. Older drafts are thrown away.",
@@ -238,7 +247,8 @@ export default function SavingDocsPage() {
         <p>
           Someone may save the same row while your user is away. Gridly restores a cell only when
           its original value is still the same. Any other change is dropped and counted, so a draft
-          never writes over newer data without notice.
+          never writes over newer data without notice. The same happens when new <code>data</code>{" "}
+          comes while your user is editing.
         </p>
         <CodeBlock title="restored-draft.ts" code={restoredCode} />
         <DocsTable
@@ -252,6 +262,10 @@ export default function SavingDocsPage() {
             [
               <code key="r">not-stored</code>,
               "The value cannot be written as text, for example an object of your own class.",
+            ],
+            [
+              <code key="r">unreadable</code>,
+              "The browser holds an object or a list, and the column cannot show it.",
             ],
           ]}
         />

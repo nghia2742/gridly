@@ -7,7 +7,8 @@ export type GridDraftStorage = Pick<Storage, "getItem" | "setItem" | "removeItem
 export interface GridDraftOptions {
   /**
    * Names the draft; stored under `gridly-draft:<key>`. Use one key per table
-   * and per user of the browser. Read on the first render only.
+   * and per user of the browser. Another key is used from the next new rows on
+   * (`data` of `Grid`, or `reset(nextData)`), so give both in the same render.
    */
   key: string;
   /** Default `localStorage`. */
@@ -21,6 +22,9 @@ export interface GridDraftOptions {
   onError?: ((error: unknown) => void) | undefined;
 }
 
+/** The form that last took over each stored draft, by its name. */
+const owners = new WeakMap<GridDraftStorage, Map<string, DraftStore>>();
+
 /**
  * The stored draft of one form. Storage can be missing, full or forbidden, so
  * nothing here throws.
@@ -32,12 +36,30 @@ export interface GridDraftOptions {
  */
 export class DraftStore {
   private logged = false;
+  private mounted = false;
 
   /** `options` is read on every call, so that `onError` is the latest one. */
   constructor(private readonly options: () => GridDraftOptions) {}
 
   get version() {
     return this.options().version;
+  }
+
+  /** The form is on the page and works with this draft from now on. */
+  claim(): void {
+    this.mounted = true;
+    try {
+      const { storage, name } = this;
+      const names = owners.get(storage) ?? new Map<string, DraftStore>();
+      owners.set(storage, names.set(name, this));
+    } catch {
+      // Without storage there is nothing to own.
+    }
+  }
+
+  /** The form left the page. A submit of it may still end, and then store what is left. */
+  leave(): void {
+    this.mounted = false;
   }
 
   read(): StoredDraft | null {
@@ -58,6 +80,7 @@ export class DraftStore {
    * open twice, the one that writes last wins.
    */
   write(draft: () => StoredDraft): void {
+    if (this.isTakenOver()) return;
     try {
       this.storage.setItem(this.name, JSON.stringify(draft()));
     } catch (error) {
@@ -69,10 +92,22 @@ export class DraftStore {
   }
 
   remove(): void {
+    if (this.isTakenOver()) return;
     try {
       this.storage.removeItem(this.name);
     } catch {
       // Without storage there is nothing to remove.
+    }
+  }
+
+  /** A form that left the page must not touch the draft of the form that came after it. */
+  private isTakenOver(): boolean {
+    if (this.mounted) return false;
+    try {
+      const owner = owners.get(this.storage)?.get(this.name);
+      return owner !== undefined && owner !== this;
+    } catch {
+      return false;
     }
   }
 

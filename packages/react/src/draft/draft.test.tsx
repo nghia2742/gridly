@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { createElement, StrictMode } from "react";
+import { createElement, StrictMode, useEffect, useRef, useState } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -357,5 +357,49 @@ describe("warnOnLeave", () => {
     show();
     await edit(0, 0, "Apricot");
     expect(asks()).toBe(false);
+  });
+});
+
+describe("reset(nextData) with another key", () => {
+  it("leaves the draft of the old table and loads the one of the new", async () => {
+    let setTable: (table: string) => void = () => undefined;
+    const tables: Record<string, Product[]> = { a: products, b: [{ ...products[0]!, qty: 9 }] };
+    function Tables({ inEffect }: { inEffect: boolean }) {
+      const [table, set] = useState("a");
+      const form = useGridForm({
+        initialData: tables.a!,
+        columns: productColumns,
+        getRowId,
+        persistDraft: { key: table },
+      });
+      latest.form = form;
+      const shown = useRef("a");
+      useEffect(() => {
+        if (inEffect && shown.current !== table) form.reset(tables[table]);
+        shown.current = table;
+      });
+      setTable = (next) => {
+        set(next);
+        if (!inEffect) form.reset(tables[next]);
+      };
+      return null;
+    }
+    const keyOf = (name: string) =>
+      JSON.parse(localStorage.getItem(`gridly-draft:${name}`) ?? "null");
+    for (const inEffect of [true, false]) {
+      localStorage.clear();
+      render(createElement(Tables, { inEffect }));
+      run(() => latest.form.deleteRows(["p1"]));
+      run(() => setTable("b"));
+      expect(latest.form.deletedRows).toEqual([]);
+      run(() => latest.form.deleteRows(["p1"]));
+      leave();
+      expect(keyOf("b").deleted).toHaveLength(1);
+      // In an event handler `reset` still has the old key, and drops that draft as it always does.
+      expect(keyOf("a") !== null).toBe(inEffect);
+      run(() => setTable("a"));
+      expect(latest.form.data).toHaveLength(inEffect ? 2 : 3);
+      cleanup();
+    }
   });
 });

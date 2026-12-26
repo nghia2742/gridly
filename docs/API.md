@@ -731,7 +731,7 @@ function ProductsForm({ products }: { products: Product[] }) {
 - **`restoredDraft`** says what came back after a reload (section 49), and **`conflicts`** which edited cells also changed on the server (section 50).
 - **`gridProps.form`** connects the grid to the form (section 31). Its contents are not public API.
 - **`undo()`, `redo()`, `canUndo` and `canRedo`** are described in section 27.
-- **`reset()`** drops the draft. `reset(nextData)` also makes `nextData` the new original data. Undo history is not cleared; a step that no longer fits the data is skipped as in section 27.
+- **`reset()`** drops the draft. `reset(nextData)` also makes `nextData` the new original data. Section 34 says what they do while a submit runs, section 49 with a stored draft. Undo history is not cleared; a step that no longer fits the data is skipped as in section 27.
 - **The ID field:** changing the value `getRowId` reads makes a row a different row. The form then reports one deleted and one added row, not a changed cell. Leave the ID column read-only.
 - **Reloads:** the draft is lost on a page reload, unless `persistDraft` is on (section 49).
 - **Core:** `diffRows(base, current, columns)` in `@niano/gridly-core` does the comparison and returns `CellChange` entries.
@@ -794,6 +794,7 @@ const form = useGridForm({
 - **Row errors:** leave out `columnId` to refuse a whole row, for example one that cannot be deleted. It is in `form.rowErrors` (`GridRowError`: `{ rowId, message }`) and at the top of the error list, until the row is edited, its deletion is undone or the next answer comes. It does not block the next submit.
 - **Partial save:** return `{ errors, saved: "others" }` when your server saved every row without an error, or `saved: [rowId, ...]` to list the saved rows by their submitted IDs. Those rows become original data; the others stay changes with their errors, and the next submit sends only them. A row is saved whole or not at all: a row with an error never counts as saved, even when it is listed. Use the submitted row IDs in `errors`: when one names a row that was not submitted, `"others"` counts no row as saved, and the console says so. Added and deleted rows follow the same rule, and `ids` applies to the saved rows.
 - **The `partial` outcome** has `savedRowIds` (with their real IDs, also of deleted rows), `unsavedRowIds`, `errors` and `rowErrors`. When every row is saved the outcome is `submitted`; when none is, `rejected`, with `rowErrors` only when whole rows were refused.
+- **`reset()` while a submit runs** drops the draft, but what was sent can still be saved. The rows your server then saves are the original data, the refused ones go back to the original, and edits made after the reset stay changes. The Discard button of the default bar is disabled meanwhile; do the same in your own bar.
 - **`reset(nextData)` while a submit runs** keeps those rows as the original data; they are newer than what was sent.
 - **Undo after a save** still works. Undoing a saved deletion brings the row back as an added row, because the server no longer has it.
 - **Failure:** when `onSubmit` throws or rejects, the draft and its changes stay, and `submit` can be called again.
@@ -834,7 +835,14 @@ const columns: GridColumnDef<Product>[] = [
 
 - **`onSubmit(submission)`:** the contract of `useGridForm`'s `onSubmit` (section 34): `submission.changes`, `changedRows`, `addedRows`, `deletedRows` and `data`; return or resolve `{ errors }` to reject cells or rows, with `saved` when the others were saved anyway, or `{ ids }` for added rows; throw to report a failure. Without it, Save does nothing (the outcome is `unchanged`) and the draft stays.
 - **`getRowId`** is required, because selection, undo and a form's changes follow rows by ID.
-- **`data`:** read as the original rows. When you pass a different array (a new reference), the draft starts again from it, so keep `data` in state and do not build it on every render. After a successful save the submitted rows become the original; passing the saved rows as `data` is the same state. After a partial save, do not pass new `data`: it drops the refused edits.
+- **`data`:** read as the original rows. Keep it in state and do not build it on every render. After a successful save the submitted rows become the original; passing the saved rows as `data` is the same state.
+- **A new `data` array** (another reference) gives new original rows. The unsaved changes and their errors move onto them in these cases:
+  - a submit is running; the new rows then appear when it ends;
+  - the changes were in a submit, or were made since, and something is still unsaved: refused, failed or edited meanwhile;
+  - `persistDraft` is on (section 49);
+  - the bar still reports changes that could not be kept.
+
+  In every other case the form starts again from the new rows and the unsaved changes are dropped. A change moves along only while its original value is still the same. Otherwise the new value shows, and the change is listed in `form.restoredDraft.dropped` and counted in the bar.
 - **`actions`** (default `true`): renders, before the grid, a bar with the number of changed cells, added rows and deleted rows, a Discard button and a Save button, and after the grid a `GridErrorList`. Classes: `gridly-form-actions`, `gridly-form-summary`, `gridly-form-button`, `gridly-form-button-primary`. `actions={false}` hides both.
 - **`renderActions(form)`:** replaces the bar and the error list with your own; it receives the `GridForm` that `Grid` runs (section 30).
 - **Switching mode:** adding or removing the last editable column swaps the mode and remounts the grid, which resets its selection and history. Choose the columns once.
@@ -1107,7 +1115,7 @@ const draft: GridDraftOptions = { key: `products-${userId}`, version: 1 };
 
 | `GridDraftOptions` | Meaning |
 | --- | --- |
-| `key` | Names the draft. Use one per table and per user. Read on the first render only. |
+| `key` | Names the draft. Use one per table and per user. Give another key in the same render as the new rows: the old draft stays under the old key, the draft of the new key is loaded, and the undo history starts empty. Until new rows come, edits are stored under the old key. |
 | `version` | Change it when the rows or columns change shape: drafts of another version are thrown away. |
 | `storage` | `GridDraftStorage`: anything with `getItem`, `setItem` and `removeItem`. Default `localStorage`. |
 | `onError(error)` | Called when the draft could not be written, for example because the storage is full. Without it the first error is logged. |
@@ -1115,9 +1123,12 @@ const draft: GridDraftOptions = { key: `products-${userId}`, version: 1 };
 - **Written** within half a second of an edit, and when the page is closed or the form unmounts. Only the differences are stored: changed cells with their original values, added rows, and the IDs of deleted rows. Saving or discarding removes it. After a partial save only the unsaved rows stay in it.
 - **Restored** after the first render, because a server has no browser storage. The undo history and the errors `onSubmit` returned do not come back.
 - **Changed data:** a cell comes back only while its original value is still the same, and a deletion only while the row is. Everything else is left out and listed in `dropped`.
-- **`form.restoredDraft`** (`GridRestoredDraft`, or `null`) has `savedAt` (a `Date`), the counts `cells`, `addedRows` and `deletedRows`, and `dropped`: `{ kind, rowId, columnId?, value?, reason }` (`GridDroppedDraftChange`). `kind` is `cell`, `added-row` or `deleted-row`. `reason` is `conflict` (the original changed, or the ID of an added row is in use), `missing` (the row or column is gone) or `not-stored` (the value could not be written as JSON, such as a class instance). It is `null` again after `reset` or once something is saved. The default bar shows "Unsaved changes restored" and the number of changes that did not come back.
+- **`form.restoredDraft`** (`GridRestoredDraft`, or `null`) has `savedAt` (a `Date`), the counts `cells`, `addedRows` and `deletedRows`, and `dropped`: `{ kind, rowId, columnId?, value?, reason }` (`GridDroppedDraftChange`). `kind` is `cell`, `added-row` or `deleted-row`. `reason` is `conflict` (the original changed, or the ID of an added row is in use), `missing` (the row or column is gone), `not-stored` (the value could not be written as JSON, such as a class instance) or `unreadable` (the storage holds an object or a list that the column cannot show). Without `persistDraft` it only reports changes that a new `data` array made impossible to keep. It is `null` again after `reset` or once something is saved. The default bar shows "Unsaved changes restored" and the number of changes that did not come back.
 - **Two tabs** with the same key share one draft: the tab that writes last wins.
-- **A new `data` array on `Grid`** starts the form again and clears the stored draft, as `reset(nextData)` does. The first rows after an empty table are the exception: the draft waits for them.
+- **A new `data` array on `Grid`** keeps the draft, so rows can be fetched again. It moves onto the new rows by the rule above. What could not move stays in the storage until the next edit.
+- **An empty table:** while `data` is `[]`, the draft waits for its rows. Rows added meanwhile are kept too.
+- **`reset(nextData)`** of `useGridForm` drops the draft, also the stored one. There are two exceptions: a stored draft that still waits for its rows is restored onto them, and with another `key` the draft of that key is loaded.
+- **A form that left the page** while it was saving does not change the draft of a newer form with the same key.
 - **With `server`** (section 50) `persistDraft` is ignored, because the rows of the draft may not be loaded.
 - **`warnOnLeave`:** the browser asks before the page is closed or reloaded with unsaved changes. The text is the browser's own. Moving between routes inside an app does not trigger it; check `form.isDirty` in your router for that.
 
@@ -1159,7 +1170,7 @@ const form = useGridForm({ ...orders.formOptions, columns, onSubmit: save });
 Without the hook, for a read-only table whose pages you load yourself:
 
 - **`manualSorting`** and **`manualFiltering`** on `Grid` (default `false`): the rows are already sorted or filtered. The grid shows them as they are and reports what the user asks for through `onSortingChange` and `onColumnFiltersChange`.
-- **An editable table needs the hook.** Every new `data` array starts the form again, so loading a page would drop the edits.
+- **An editable table needs the hook.** A new `data` array starts the form again or drops the edits of rows that are not in it, so loading a page would lose edits.
 - **`filterChoices`** on a column (`GridSelectOption[]`) gives the values of a checklist filter, instead of those found in the data. Use it with or without the hook. A `select` column offers its `options` by itself.
 
 Limits:

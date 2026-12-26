@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { GridColumnDef } from "../components/types.js";
 import {
+  joinDrafts,
   restoreDraft,
   toStoredDraft,
   type DraftSource,
@@ -20,13 +21,14 @@ export interface DraftOwner<TData> {
     columns: GridColumnDef<TData>[];
     getRowId: (row: TData, index: number) => string;
   };
-  /** Shows restored rows as the draft. */
-  restore: (data: TData[], created: ReadonlyMap<string, TData>) => void;
+  /** Shows these rows as the draft of the original rows `base`. */
+  restore: (rows: { base: TData[]; data: TData[]; created: ReadonlyMap<string, TData> }) => void;
 }
 
 /**
  * Keeps the draft of a form in browser storage and brings it back after a
- * reload. See `DraftStore` for what that means for private data.
+ * reload. See `DraftStore` for what that means for private data. It also moves
+ * a draft that is not stored onto new original rows, with the same report.
  *
  * The draft is restored after the first render, not during it: the server has
  * no storage, so the first client render has to show the original rows too.
@@ -38,20 +40,28 @@ export function useStoredDraft<TData>(
   { base, data }: { base: TData[]; data: TData[] },
   owner: DraftOwner<TData>,
 ) {
-  const [restored, setRestored] = useState<GridRestoredDraft | null>(null);
+  const [restored, showReport] = useState<GridRestoredDraft | null>(null);
+  const report = useRef(restored);
+  const setRestored = useCallback((next: GridRestoredDraft | null) => {
+    report.current = next;
+    showReport(next);
+  }, []);
   const latest = useRef(options);
-  // Kept from the first render: another key would write these rows under the name of others.
-  if (options !== undefined && latest.current !== undefined) {
-    latest.current = { ...options, key: latest.current.key };
-  }
+  if (options !== undefined) latest.current = options;
+  /** The key the rows of the form belong to. The key of the options may be ahead of the rows. */
+  const key = useRef(options?.key);
   const [store] = useState(() =>
-    options === undefined ? null : new DraftStore(() => latest.current!),
+    options === undefined
+      ? null
+      : new DraftStore(() => ({ ...latest.current!, key: key.current! })),
   );
 
   /** The rows that need no write: as loaded, restored or last written. Null before the load. */
   const settled = useRef<{ base: TData[]; data: TData[] } | null>(null);
-  /** A stored draft that may still wait for its rows, while the table is empty. */
+  /** The part of a stored draft that still waits for its rows, while the table is empty. */
   const held = useRef<StoredDraft | null>(null);
+  /** `reset` gave rows whose key may come in the same render. */
+  const replaced = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   /** Stores the draft now, or removes it when nothing is left to save. */
@@ -59,7 +69,6 @@ export function useStoredDraft<TData>(
     if (store === null) return;
     clearTimeout(timer.current);
     timer.current = undefined;
-    held.current = null;
     settled.current = owner.rows();
     const source = owner.source();
     const { columns, getRowId } = owner.view();
@@ -67,29 +76,43 @@ export function useStoredDraft<TData>(
     const clean =
       source.changes.length + source.deletedIds.length === 0 &&
       source.data.length === source.base.length;
-    if (clean) store.remove();
-    else store.write(() => toStoredDraft(source, columns, getRowId, store.version));
+    const waiting = held.current !== null && !isEmptyDraft(held.current) ? held.current : null;
+    if (waiting === null && clean) store.remove();
+    else {
+      store.write(() => {
+        const draft = toStoredDraft(source, columns, getRowId, store.version);
+        return waiting === null ? draft : joinDrafts(waiting, draft);
+      });
+    }
   }, [store, owner]);
 
+  /** Writes edits that wait for the timer. */
   const flush = useCallback(() => {
-    if (timer.current !== undefined) write();
-  }, [write]);
+    if (store === null) return;
+    const now = owner.rows();
+    const last = settled.current;
+    if (last !== null && (now.base !== last.base || now.data !== last.data)) write();
+  }, [store, owner, write]);
 
+  /** Reads the stored draft of the current key and shows it. */
   const load = useCallback(() => {
     if (store === null) return;
+    store.claim();
     settled.current = owner.rows();
-    const draft = held.current;
+    const draft = store.read();
+    held.current = draft;
     if (draft === null) return;
     const { base } = settled.current;
     const { columns, getRowId } = owner.view();
     if (base.length > 0) held.current = null;
     // The rows are probably still loading. The draft waits for them, unless it only adds rows.
     else if (draft.cells.length + draft.deleted.length + draft.lost.length > 0) return;
+    else held.current = { ...draft, added: [] };
     try {
       const { data, created, report } = restoreDraft(draft, base, columns, getRowId);
       const count = report.cells + report.addedRows + report.deletedRows;
       if (count > 0) {
-        owner.restore(data, created);
+        owner.restore({ base, data, created });
         settled.current = owner.rows();
       }
       if (count + report.dropped.length > 0) setRestored(report);
@@ -99,48 +122,132 @@ export function useStoredDraft<TData>(
       held.current = null;
       store.remove();
     }
-  }, [store, owner]);
+  }, [store, owner, setRestored]);
+
+  /** Whether rows that come in now belong to another key than those of the form. */
+  const hasNewKey = useCallback(
+    () => store !== null && latest.current!.key !== key.current,
+    [store],
+  );
+
+  /** Leaves the old draft in storage and loads that of the new key, onto rows without a draft. */
+  const switchKey = useCallback(
+    (showRows: () => void) => {
+      flush();
+      key.current = latest.current!.key;
+      settled.current = null;
+      setRestored(null);
+      showRows();
+      load();
+    },
+    [flush, load, setRestored],
+  );
+
+  /**
+   * Moves the draft onto new original rows, with a stored one that waited for them. What cannot
+   * go along is reported, and stays in storage until the next edit.
+   */
+  const moveTo = useCallback(
+    (base: TData[]) => {
+      flush();
+      const { columns, getRowId } = owner.view();
+      const source = owner.source();
+      const created = source.created;
+      if (base.length === 0 && source.changes.length + source.deletedIds.length > 0) {
+        // The table is loading again: the whole draft waits for its rows.
+        const draft = toStoredDraft(source, columns, getRowId, store?.version);
+        held.current = held.current === null ? draft : joinDrafts(held.current, draft);
+        owner.restore({ base, data: base, created });
+        setRestored(null);
+      } else {
+        const waiting = base.length > 0 ? held.current : null;
+        const read = (draft: StoredDraft | null) =>
+          restoreDraft(draft, base, columns, getRowId, source);
+        let moved: ReturnType<typeof read>;
+        try {
+          moved = read(waiting);
+        } catch {
+          // The stored values cannot be read.
+          moved = read(null);
+        }
+        if (base.length > 0) held.current = null;
+        const now = moved.report;
+        const count = now.cells + now.addedRows + now.deletedRows;
+        owner.restore({
+          base,
+          // One array for both says that there is no draft, which saves comparing them.
+          data: count === 0 ? base : moved.data,
+          created: new Map([...created, ...moved.created]),
+        });
+        const before = report.current;
+        const dropped = [...(before?.dropped ?? []), ...now.dropped];
+        const isNews = before !== null || (waiting !== null && !isEmptyDraft(waiting));
+        const savedAt = waiting === null ? (before?.savedAt ?? now.savedAt) : now.savedAt;
+        const isShown = dropped.length > 0 || (isNews && count > 0);
+        setRestored(isShown ? { ...now, savedAt, dropped } : null);
+        // Everything in it was saved in the meantime.
+        if (count + dropped.length === 0 && held.current === null) store?.remove();
+      }
+      settled.current = owner.rows();
+    },
+    [store, owner, flush, setRestored],
+  );
 
   useEffect(() => {
     if (store === null) return;
-    const now = owner.rows();
     const last = settled.current;
-    if (last === null) {
-      held.current = store.read();
-      load();
-      return;
+    const sameRender = replaced.current && hasNewKey();
+    replaced.current = false;
+    if (last === null) return load();
+    if (sameRender) {
+      settled.current = null;
+      key.current = latest.current!.key;
+      return load();
     }
+    const now = owner.rows();
     if (now.base === last.base && now.data === last.data) return;
-    const newRows = now.base !== last.base;
-    if (newRows && held.current !== null && last.base.length === 0 && now.data === now.base) {
-      load();
-      return;
-    }
-    held.current = null;
-    if (newRows) setRestored(null);
     // A draft that was saved or dropped must not come back, not even after a crash.
-    if (newRows || now.data === now.base) write();
+    if (now.base !== last.base || now.data === now.base) write();
     else timer.current ??= setTimeout(write, WRITE_DELAY);
-  }, [base, data, store, owner, load, write]);
+  }, [base, data, store, owner, hasNewKey, load, write]);
 
   useEffect(() => {
     if (store === null) return;
+    store.claim();
     window.addEventListener("pagehide", flush);
     return () => {
       window.removeEventListener("pagehide", flush);
       flush();
+      store.leave();
     };
   }, [store, flush]);
 
-  /** The draft was saved or thrown away: stores what is left and drops the report. */
-  const settle = useCallback(() => {
-    if (store === null) return;
+  /** The draft was saved: stores what is left and drops the report. */
+  const saved = useCallback(() => {
     setRestored(null);
+    if (held.current !== null && isEmptyDraft(held.current)) held.current = null;
     write();
-  }, [store, write]);
+  }, [write, setRestored]);
 
-  /** `reset(nextData)` on an empty table can be the rows a held draft waits for. */
+  /** The draft was thrown away, also one that waits; with `newRows` for other original rows. */
+  const discarded = useCallback(
+    (newRows: boolean) => {
+      held.current = null;
+      replaced.current = newRows;
+      saved();
+    },
+    [saved],
+  );
+
+  /** `reset(nextData)` on an empty table can be the rows a stored draft waits for. */
   const isWaiting = useCallback(() => held.current !== null, []);
 
-  return { restored, settle, isWaiting };
+  /** Whether the user is still told about changes that came back or were lost. */
+  const hasReport = useCallback(() => report.current !== null, []);
+
+  return { restored, saved, discarded, isWaiting, hasReport, hasNewKey, switchKey, moveTo };
+}
+
+function isEmptyDraft({ cells, added, deleted, lost }: StoredDraft): boolean {
+  return cells.length + added.length + deleted.length + lost.length === 0;
 }

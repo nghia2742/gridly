@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { GridErrorList } from "../form/GridErrorList.js";
 import type { GridFormBinding } from "../form/binding.js";
 import {
-  useGridForm,
+  useFormEngine,
   type GridForm,
   type GridSubmission,
   type GridSubmitOutcome,
@@ -122,7 +122,7 @@ function FormGrid<TData extends object>({
   ...view
 }: SharedProps<TData> & FormModeProps<TData>): ReactNode {
   void [_form, _onDataChange];
-  const form = useGridForm<TData>({
+  const { form, takeRows } = useFormEngine<TData>({
     initialData: data,
     columns,
     getRowId,
@@ -135,15 +135,14 @@ function FormGrid<TData extends object>({
     ...(onSubmit !== undefined ? { onSubmit } : {}),
     ...(view.labels !== undefined ? { labels: view.labels } : {}),
   });
-  // A new `data` array from the consumer starts the form again from those rows.
+  // A new `data` array from the consumer: the form starts again from it, or keeps its draft.
   const seen = useRef(data);
-  const { reset } = form;
   useEffect(() => {
     if (seen.current === data) return;
     seen.current = data;
     // Rows from a server go into the form as they load, and keep its draft.
-    if (server === undefined) reset(data);
-  }, [data, reset, server]);
+    if (server === undefined) takeRows(data);
+  }, [data, takeRows, server]);
   const labels = useMemo(() => mergeLabels(view.labels), [view.labels]);
   return (
     <LabelsContext.Provider value={labels}>
@@ -164,35 +163,39 @@ function FormGrid<TData extends object>({
 function FormActions<TData>({ form }: { form: GridForm<TData> }): ReactNode {
   const { form: labels, rows: rowLabels, draft: draftLabels, server: serverLabels } = useLabels();
   const [message, setMessage] = useState<{ text: string } | null>(null);
-  /** The rows when the message appeared; null until it is on the page. */
-  const messageRows = useRef<TData[] | null>(null);
+  /** The changes when the message appeared; null until it is on the page. */
+  const messageChanges = useRef<unknown[] | null>(null);
   const say = (text: string) => {
-    messageRows.current = null;
+    messageChanges.current = null;
     setMessage({ text });
   };
   const changed = form.changes.length;
   const added = form.addedRows.length;
   const deleted = form.deletedRows.length;
-  // A message about the last save does not describe edits made after it.
-  // A partial save changes the counts itself, so it is the rows that tell an edit.
-  const { data, isDirty, restoredDraft } = form;
+  // A message about the last save does not describe edits made after it. It is the changes that
+  // tell an edit: new `data` can come in right after a save and leaves them as they are.
+  const { changes, addedRows, deletedRows, isDirty, restoredDraft } = form;
   useEffect(() => {
     if (message === null) return;
-    messageRows.current ??= data;
-    if (messageRows.current !== data && isDirty) setMessage(null);
-  }, [message, data, isDirty]);
+    const now = [
+      ...changes.flatMap(({ rowId, columnId, next }) => [rowId, columnId, next]),
+      ...addedRows,
+      ...deletedRows,
+    ];
+    const before = (messageChanges.current ??= now);
+    const isSame =
+      before.length === now.length && now.every((item, at) => Object.is(item, before[at]));
+    if (!isSame && isDirty) setMessage(null);
+  }, [message, changes, addedRows, deletedRows, isDirty]);
   const dropped = restoredDraft?.dropped.length ?? 0;
   const restored =
     (restoredDraft?.cells ?? 0) +
     (restoredDraft?.addedRows ?? 0) +
     (restoredDraft?.deletedRows ?? 0);
-  const notes =
-    message !== null
-      ? [message.text]
-      : [
-          restored > 0 ? draftLabels.restored : "",
-          dropped > 0 ? draftLabels.dropped(dropped) : "",
-        ].filter((note) => note !== "");
+  const notes = [
+    message !== null ? message.text : restored > 0 ? draftLabels.restored : "",
+    dropped > 0 ? draftLabels.dropped(dropped) : "",
+  ].filter((note) => note !== "");
   const parts = [
     changed > 0 ? labels.changedCells(changed) : "",
     added > 0 ? rowLabels.added(added) : "",
@@ -212,7 +215,7 @@ function FormActions<TData>({ form }: { form: GridForm<TData> }): ReactNode {
       <button
         type="button"
         className="gridly-form-button"
-        disabled={!form.isDirty && restoredDraft === null}
+        disabled={form.isSubmitting || (!form.isDirty && restoredDraft === null)}
         onClick={() => {
           form.reset();
           setMessage(null);

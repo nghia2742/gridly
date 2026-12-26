@@ -18,13 +18,15 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 - **`GridSubmitOutcome` has a new status, `"partial"`,** and `GridEditorKind` has more members. A `switch` or `Record` that lists every one of them needs the new ones to compile. You only get `"partial"` when your `onSubmit` returns `saved`.
 - **`columnId` of a `GridServerError` is optional now.** Code that reads it from that type has to allow `undefined`.
 - **`reset(nextData)` while a submit runs** keeps `nextData` as the original rows. Before, the submitted rows replaced them when the submit ended.
+- **`reset()` while a submit runs** no longer leaves the saved edits behind as reversed changes. The rows your server saved become the original rows. The Discard button is disabled while the form saves.
+- **New `data` on `Grid` during or after a save** no longer drops what is still unsaved. The new rows appear when the save ends, and refused edits stay with their errors. Without a save, new `data` still starts the form again.
 
 ### Added
 
 - **React 18.** Gridly works with React 18 and 19, and is tested with both.
 - **Add and delete rows.** Give the grid a `createRow` and call `addRows`, `insertRow`, `duplicateRow` or `deleteRows` on the form, or use the row menu (right-click, Shift+F10 or the menu key). With `pasteOverflow: "addRows"`, a paste past the last row adds the missing rows. Each is one undo step. `onSubmit` also gets `addedRows` and `deletedRows`, and can return the real `ids` from your server.
 - **Save some rows and refuse others.** `onSubmit` can return `saved: "others"` or a list of row IDs next to `errors`. The saved rows are done, the others stay changes. An error without a `columnId` refuses the whole row and is in `form.rowErrors`.
-- **A draft that survives a reload.** `persistDraft` keeps unsaved changes in the browser and brings them back, without writing over data that changed since. `form.restoredDraft` says what came back. It is stored as plain text, so do not use it for secret data. `warnOnLeave` makes the browser ask before the page is left.
+- **A draft that survives a reload.** `persistDraft` keeps unsaved changes in the browser and brings them back, without writing over data that changed since. It also stays when the rows are fetched again. `form.restoredDraft` says what came back. It is stored as plain text, so do not use it for secret data. `warnOnLeave` makes the browser ask before the page is left.
 - **Rows from a server.** `useGridServerData` loads blocks of rows as the user scrolls, and your server sorts and filters. Edits stay in the draft meanwhile, and `form.conflicts` lists cells that also changed on the server. For pages you load yourself there are `manualSorting`, `manualFiltering` and `filterChoices`.
 - **Six more cell types.** `date`, `datetime`, `longtext`, `link`, `email` and `multiselect`. A `select` can have a search field with `searchable`, and `format` shows a number as currency or percent. Pasted dates and amounts such as `1 Feb 2026` and `$1,200.50` are read. An unclear date such as `01/02/2026` is an error until the column says `dateOrder`.
 - **Filters by type.** Conditions for text, numbers and dates, and a checklist for choices. `GridFilterCondition` is plain JSON, so you can store it.
