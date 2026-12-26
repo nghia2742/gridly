@@ -9,7 +9,8 @@ const cell = (page: Page, row: number, column: number) =>
   page.locator(`tbody tr[data-index="${row}"] td`).nth(column);
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/docs/choice-editors");
+  await page.goto("/docs/cell-types");
+  await page.getByRole("button", { name: "Select and checkbox", exact: true }).click();
   await expect(page.locator("tbody tr[data-index]").first()).toBeVisible();
 });
 

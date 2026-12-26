@@ -25,7 +25,7 @@ test("insert, paste an invalid value, fix it, delete, undo and submit", async ({
   // The new row has the focus. Its empty name is only an error once the user saves.
   await expect(at(page, 3, 0)).toBeFocused();
   await expect(at(page, 3, NAME)).not.toHaveAttribute("aria-invalid", "true");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await says(page, "1 added. Fix the errors first.");
   await expect(at(page, 3, NAME)).toHaveAttribute("aria-invalid", "true");
 
@@ -55,7 +55,7 @@ test("insert, paste an invalid value, fix it, delete, undo and submit", async ({
   await page.getByRole("menuitem", { name: "Delete row" }).click();
   await says(page, /^2 added, 1 deleted/);
 
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await says(page, "The server got 0 changed, 2 added and 1 deleted.");
   // The temporary IDs are replaced by those of the server.
   await expect(at(page, 2, 0)).toHaveText("10");

@@ -461,33 +461,6 @@ export function Orders({ orders }: { orders: Order[] }) {
   );
 }`;
 
-export const skuFormCode = `"use client";
-
-import { Grid, useGridForm, type GridColumnDef } from "@niano/gridly";
-
-type Product = { id: string; sku: string; stock: number };
-
-const columns: GridColumnDef<Product>[] = [
-  { id: "sku", header: "SKU", editable: true },
-  { id: "stock", header: "Stock", editable: true, editor: "number" },
-];
-
-export function ProductForm({ products }: { products: Product[] }) {
-  const form = useGridForm({
-    initialData: products,
-    columns,
-    getRowId: (row) => row.id,
-  });
-
-  return (
-    <>
-      <p>{form.changes.length} changed cells</p>
-      <button onClick={() => form.reset()}>Discard changes</button>
-      <Grid {...form.gridProps} />
-    </>
-  );
-}`;
-
 export const errorFormCode = `"use client";
 
 import {
@@ -519,47 +492,6 @@ export function ProductForm({ products }: { products: Product[] }) {
           message: "Up to $100",
         })),
     }),
-  });
-
-  return (
-    <>
-      <button onClick={() => form.submit()}>Save</button>
-      <Grid {...form.gridProps} />
-      <GridErrorList form={form} />
-    </>
-  );
-}`;
-
-export const asyncFormCode = `"use client";
-
-import {
-  Grid,
-  GridErrorList,
-  useGridForm,
-  type GridColumnDef,
-} from "@niano/gridly";
-
-type Product = { id: string; sku: string };
-
-const columns: GridColumnDef<Product>[] = [
-  {
-    id: "sku",
-    header: "SKU",
-    editable: true,
-    // One call for every changed cell. Ask your server here.
-    validateAsync: async (cells) =>
-      cells.map((cell) =>
-        cell.value === "TEA-900" ? "This SKU is already in use" : null,
-      ),
-  },
-];
-
-export function ProductForm({ products }: { products: Product[] }) {
-  const form = useGridForm({
-    initialData: products,
-    columns,
-    getRowId: (row) => row.id,
-    onSubmit: ({ changedRows }) => console.log(changedRows), // your API call
   });
 
   return (
@@ -937,3 +869,136 @@ export function Members({ members }: { members: Member[] }) {
     />
   );
 }`;
+
+export const findCode = `"use client";
+
+import { Grid, type GridColumnDef } from "@niano/gridly";
+
+type Order = { id: string; customer: string; status: string; price: number };
+
+const columns: GridColumnDef<Order>[] = [
+  { id: "customer", header: "Customer", editable: true },
+  {
+    id: "status",
+    header: "Status",
+    editable: true,
+    editor: "select",
+    options: ["open", "paid", "late"],
+  },
+  { id: "price", header: "Price", editable: true, editor: "number" },
+];
+
+export function Orders({ orders }: { orders: Order[] }) {
+  // Ctrl/Cmd + F works by itself. Editable columns add Replace.
+  return <Grid data={orders} columns={columns} getRowId={(row) => row.id} />;
+}`;
+
+export const totalsDemoCode = `"use client";
+
+import { Grid, type GridColumnDef } from "@niano/gridly";
+
+type Order = { id: string; customer: string; status: string; price: number };
+
+const columns: GridColumnDef<Order>[] = [
+  { id: "customer", header: "Customer", summary: "count" },
+  {
+    id: "status",
+    header: "Status",
+    // Your own total. It gets the rows the filters leave.
+    summary: (rows: Order[]) =>
+      \`\${rows.filter((row) => row.status === "late").length} late\`,
+  },
+  {
+    id: "price",
+    header: "Price",
+    editable: true,
+    editor: "number",
+    format: { style: "currency", currency: "USD" },
+    summary: "sum",
+  },
+];
+
+export function Orders({ orders }: { orders: Order[] }) {
+  return <Grid data={orders} columns={columns} getRowId={(row) => row.id} />;
+}`;
+
+export const paginationCode = `"use client";
+
+import { Grid, type GridColumnDef } from "@niano/gridly";
+
+type Order = { id: string; customer: string; price: number };
+
+const columns: GridColumnDef<Order>[] = [
+  { id: "customer", header: "Customer", editable: true },
+  { id: "price", header: "Price", editable: true, editor: "number" },
+];
+
+export function Orders({ orders }: { orders: Order[] }) {
+  return (
+    <Grid
+      data={orders}
+      columns={columns}
+      getRowId={(row) => row.id}
+      defaultPagination={{ pageIndex: 0, pageSize: 10 }}
+      pageSizeOptions={[10, 20, 50]}
+      onSubmit={({ changedRows }) => console.log(changedRows)} // your API call
+    />
+  );
+}`;
+
+export const productColumnsCode = `"use client";
+
+import type { GridColumnDef } from "@niano/gridly";
+
+export type Product = {
+  id: string;
+  sku: string;
+  name: string;
+  stock: number;
+  price: number;
+};
+
+export const columns: GridColumnDef<Product>[] = [
+  {
+    id: "sku",
+    header: "SKU",
+    editable: true,
+    filterable: true,
+    validate: (value) =>
+      /^[A-Z]{3}-\\d{3}$/.test(String(value))
+        ? null
+        : "Use the form ABC-123",
+  },
+  { id: "name", header: "Name", editable: true, filterable: true },
+  {
+    id: "stock",
+    header: "Stock",
+    editable: true,
+    editor: "number",
+    validate: (value) =>
+      Number.isInteger(value) && Number(value) >= 0
+        ? null
+        : "Stock must be a whole number from 0",
+  },
+  { id: "price", header: "Price", editable: true, editor: "number" },
+];
+
+export const getRowId = (row: Product) => row.id;`;
+
+export const checkSkusCode = `import type { GridAsyncValidate } from "@niano/gridly";
+import type { Product } from "./columns";
+
+export const checkSkus: GridAsyncValidate<Product> = async (
+  cells,
+  { signal },
+) => {
+  const response = await fetch("/api/skus/check", {
+    method: "POST",
+    body: JSON.stringify(cells.map((cell) => cell.value)),
+    signal,
+  });
+  const taken: boolean[] = await response.json();
+  return cells.map((_, index) =>
+    taken[index] ? "This SKU is already in use" : null,
+  );
+};`;

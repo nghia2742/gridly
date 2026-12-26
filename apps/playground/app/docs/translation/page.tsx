@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { TranslationDemo } from "@/components/demos/translation-demo";
 import { CodeBlock } from "@/components/docs/code-block";
-import { DemoCaption, DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
 import { DemoTabs } from "@/components/docs/demo-tabs";
+import { DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
+import { GoodToKnow, HowToUse, Options, TopDemo } from "@/components/docs/frame";
+import { TranslationDemo } from "@/components/demos/translation-demo";
 import { translationCode } from "@/components/demos/demo-code";
 
 export const metadata: Metadata = {
-  title: "Texts and translation",
+  title: "Translation",
   description:
     "Replace or translate every text of the grid with labels, and set how dates and amounts look.",
 };
@@ -46,43 +47,43 @@ const groups: Array<[string, string]> = [
 
 export default function TranslationDocsPage() {
   return (
-    <DocsPage
-      title="Texts and translation"
-      lead="Gridly speaks English. Pass your own texts to change a word or the whole language."
-    >
-      <DocsSection title="Try it">
-        <DemoCaption>
-          Switch the language, then open a column menu, edit a price or press Ctrl/Cmd + F.
-        </DemoCaption>
-        <DemoTabs
-          label="Translation"
-          title="orders-grid.tsx"
-          code={translationCode}
-        >
+    <DocsPage title="Translation" lead="Gridly speaks English. Pass your own texts for a word or a whole language.">
+      <TopDemo hint="Switch the language, then open a column menu or press Ctrl/Cmd + F.">
+        <DemoTabs label="Translation" title="orders-grid.tsx" code={translationCode}>
           <TranslationDemo />
         </DemoTabs>
-      </DocsSection>
+      </TopDemo>
 
-      <DocsSection title="Replace the texts">
-        <p>
-          Pass <code>labels</code> with only the texts you want to change. The rest stays English.
-        </p>
-        <p>
-          Do you run the form yourself? Pass the same object to <code>useGridForm</code> and to the
-          error list, because the form writes the error messages.
-        </p>
-        <CodeBlock title="orders-form.tsx" code={formCode} />
-      </DocsSection>
+      <HowToUse
+        steps={[
+          {
+            text: (
+              <>
+                Pass <code>labels</code> with only the texts you want to change.
+              </>
+            ),
+          },
+          {
+            text: (
+              <>
+                Running the form yourself? Pass the same object to <code>useGridForm</code> and to
+                the error list, because the form writes the messages.
+              </>
+            ),
+            code: <CodeBlock title="orders-form.tsx" code={formCode} />,
+          },
+        ]}
+      />
 
-      <DocsSection title="The groups">
+      <DocsSection title="The groups" anchors={["replace-the-texts"]}>
+        <p>
+          Import <code>defaultLabels</code> to see every English text. Labels also hold the texts for
+          screen readers.
+        </p>
         <DocsTable
           head={["Group", "Texts"]}
           rows={groups.map(([name, texts]) => [<code key="name">{name}</code>, texts])}
         />
-        <p>
-          Import <code>defaultLabels</code> to see every text in English. Your editor completes the
-          names too. Labels also hold the texts for screen readers.
-        </p>
       </DocsSection>
 
       <DocsSection title="Dates and amounts">
@@ -90,23 +91,45 @@ export default function TranslationDocsPage() {
           <code>labels</code> does not change how values look. Set <code>locale</code> on the column.
         </p>
         <CodeBlock title="columns.tsx" code={localeCode} />
-        <p>
-          The locale also sets which separators a paste may use. The order of day and month is a
-          separate choice, <code>dateOrder</code>. See{" "}
-          <Link href="/docs/cell-types#pasted-dates-and-amounts">Pasted dates and amounts</Link>.
-        </p>
       </DocsSection>
 
-      <DocsSection title="What stays as it is">
-        <ul>
-          <li>Column headers and option labels: they are yours, so translate them in your columns.</li>
-          <li>The browser&apos;s own date field and drop-down follow the browser&apos;s language.</li>
-          <li>
-            Error messages of <code>importCsv</code>, and “Couldn&apos;t check this value” when an
-            async check fails, are English.
-          </li>
-        </ul>
-      </DocsSection>
+      <Options
+        rows={[
+          ["labels", "Your texts in place of the English ones. On Grid, useGridForm and GridErrorList.", "English"],
+          ["locale", "Column: how dates and amounts look.", '"en-US"'],
+          ["dateOrder", 'Column: how 01/02/2026 is read, "dmy" or "mdy".', "Not set: an error"],
+        ]}
+      />
+
+      <GoodToKnow
+        items={[
+          {
+            question: "Does the locale set the order of day and month?",
+            answer: (
+              <>
+                No, that is <code>dateOrder</code>. The locale also sets which separators a paste may
+                use. <Link href="/docs/cell-types#pasted-dates-and-amounts">Pasted dates and amounts</Link>
+              </>
+            ),
+          },
+          {
+            question: "What stays as it is?",
+            id: "what-stays-as-it-is",
+            answer: (
+              <ul className="list-disc pl-5">
+                <li>Column headers and option labels: translate them in your columns.</li>
+                <li>
+                  The browser&apos;s date field and drop-down follow the browser&apos;s language.
+                </li>
+                <li>
+                  Errors of <code>importCsv</code>, and “Couldn&apos;t check this value” when an
+                  async check fails, are English.
+                </li>
+              </ul>
+            ),
+          },
+        ]}
+      />
     </DocsPage>
   );
 }

@@ -40,356 +40,9 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
           },
         ],
       },
-    ],
-  },
-  {
-    title: "Cells",
-    pages: [
-      {
-        href: "/docs/cell-types",
-        label: "Cell types",
-        icon: "types",
-        sections: [
-          {
-            id: "the-types",
-            title: "The types",
-            keywords:
-              "text number select checkbox date datetime time currency money percent link url email multi-select tags long text gallery",
-          },
-          { id: "try-it", title: "Try it", keywords: "demo example stored value" },
-          {
-            id: "choose-a-type",
-            title: "Choose a type",
-            keywords: "editor column infer format searchable options locale",
-          },
-          {
-            id: "pasted-dates-and-amounts",
-            title: "Pasted dates and amounts",
-            keywords: "dateOrder dmy mdy ambiguous currency symbol locale separator percent",
-          },
-          { id: "compare", title: "Compare", keywords: "paste cut csv import stored value" },
-          {
-            id: "need-another-cell-type",
-            title: "Need another cell type?",
-            keywords: "request issue custom renderEditor",
-          },
-        ],
-      },
-      {
-        href: "/docs/editing",
-        label: "Editing & validation",
-        icon: "edit",
-        sections: [
-          { id: "try-it", title: "Try it", keywords: "demo example" },
-          {
-            id: "column-editors",
-            title: "Column editors",
-            keywords: "editable text number select checkbox F2 double-click typing touch",
-          },
-          {
-            id: "lock-some-rows",
-            title: "Lock some rows",
-            keywords: "editable function row read-only closed permission",
-          },
-          {
-            id: "compare-two-cells",
-            title: "Compare two cells",
-            keywords: "validate row cross-field start end date",
-          },
-          {
-            id: "validation-order",
-            title: "Validation order",
-            keywords: "validate schema zod error",
-          },
-          {
-            id: "commit-and-cancel",
-            title: "Commit and cancel",
-            keywords: "enter escape tab blur save onSubmit",
-          },
-        ],
-      },
-      {
-        href: "/docs/validation",
-        label: "Validation examples",
-        icon: "status",
-        sections: [
-          {
-            id: "built-in-defaults",
-            title: "Built-in defaults",
-            keywords: "text number empty undefined invalid number editor kind",
-          },
-          {
-            id: "validate-function",
-            title: "Validate function",
-            keywords: "validate email regex range min length oneOf required",
-          },
-          { id: "zod-schema", title: "Zod schema", keywords: "schema zod optional enum int" },
-          { id: "precedence", title: "Precedence", keywords: "order validate schema wins" },
-          {
-            id: "custom-editors",
-            title: "Custom editors",
-            keywords: "renderEditor commit date weekday",
-          },
-          {
-            id: "paste-cut-and-fill",
-            title: "Paste, cut and fill",
-            keywords: "clipboard tsv invalid keep errors save blocked",
-          },
-          { id: "async-checks", title: "Async checks", keywords: "validateAsync unique username" },
-          { id: "server-errors", title: "Server errors", keywords: "onSubmit 422 reject" },
-          {
-            id: "error-sources-and-limits",
-            title: "Error sources and limits",
-            keywords: "source validation async server cross-field row",
-          },
-        ],
-      },
-      {
-        href: "/docs/choice-editors",
-        label: "Select & checkbox",
-        icon: "checkbox",
-        sections: [
-          { id: "try-it", title: "Try it", keywords: "demo example" },
-          { id: "columns", title: "Columns", keywords: "editor select checkbox options label value" },
-          { id: "keys", title: "Keys", keywords: "space toggle enter escape tab f2" },
-          { id: "validation", title: "Validation", keywords: "option required empty boolean" },
-          {
-            id: "paste-cut-and-fill",
-            title: "Paste, cut and fill",
-            keywords: "clipboard csv true false yes no label",
-          },
-        ],
-      },
-      {
-        href: "/docs/selection-clipboard",
-        label: "Selection & clipboard",
-        icon: "select",
-        sections: [
-          { id: "try-it", title: "Try it", keywords: "demo example" },
-          {
-            id: "active-cell-and-selection",
-            title: "Active cell and selection",
-            keywords: "focus range shift ctrl click drag touch tap long press",
-          },
-          {
-            id: "copy-cut-and-paste",
-            title: "Copy, cut and paste",
-            keywords: "excel tsv spreadsheet",
-          },
-          {
-            id: "read-the-state-in-your-app",
-            title: "Read the state in your app",
-            keywords: "activeCell cellSelection controlled",
-          },
-        ],
-      },
-      {
-        href: "/docs/fill-undo",
-        label: "Fill & undo",
-        icon: "fill",
-        sections: [
-          { id: "try-it", title: "Try it", keywords: "demo example" },
-          { id: "drag-to-fill", title: "Drag to fill", keywords: "handle repeat pattern autofill series count" },
-          { id: "undo-and-redo", title: "Undo and redo", keywords: "history ctrl z y" },
-          {
-            id: "when-your-app-changes-the-data",
-            title: "When your app changes the data",
-            keywords: "conflict reject history",
-          },
-          {
-            id: "start-with-an-empty-history",
-            title: "Start with an empty history",
-            keywords: "key reset",
-          },
-        ],
-      },
-      {
-        href: "/docs/custom-cells",
-        label: "Custom cells & editors",
-        icon: "custom",
-        sections: [
-          { id: "try-it", title: "Try it", keywords: "demo example select" },
-          { id: "cell-rendering", title: "Cell rendering", keywords: "cell context renderer" },
-          {
-            id: "custom-editor-lifecycle",
-            title: "Custom editor lifecycle",
-            keywords: "renderEditor commit cancel",
-          },
-          {
-            id: "example-a-date-editor",
-            title: "Example: a date editor",
-            keywords: "date picker calendar input renderEditor",
-          },
-        ],
-      },
-    ],
-  },
-  {
-    title: "Columns and rows",
-    pages: [
-      {
-        href: "/docs/columns",
-        label: "Columns",
-        icon: "columns",
-        sections: [
-          { id: "try-it", title: "Try it", keywords: "demo example" },
-          { id: "column-menu", title: "Column menu", keywords: "dots settings options icon" },
-          {
-            id: "widths",
-            title: "Widths",
-            keywords: "resize width minWidth maxWidth columnSizing fit to content autosize",
-          },
-          { id: "pinning", title: "Pinning", keywords: "freeze sticky columnPinning left right" },
-          { id: "order", title: "Order", keywords: "reorder move drag columnOrder" },
-          { id: "header-groups", title: "Header groups", keywords: "group name above headers" },
-          {
-            id: "hiding",
-            title: "Hiding",
-            keywords: "hide show columnVisibility hideable checklist",
-          },
-          {
-            id: "wide-grids",
-            title: "Wide grids",
-            keywords: "column virtualization columnVirtualization columnOverscan aria-colcount many columns",
-          },
-          {
-            id: "keep-the-layout-in-your-app",
-            title: "Keep the layout in your app",
-            keywords: "controlled save state",
-          },
-        ],
-      },
-      {
-        href: "/docs/rows",
-        label: "Add & delete rows",
-        icon: "plus",
-        sections: [
-          { id: "try-it", title: "Try it", keywords: "demo example add delete duplicate" },
-          {
-            id: "let-users-add-rows",
-            title: "Let users add rows",
-            keywords: "createRow new id addRows insertRow duplicateRow deleteRows",
-          },
-          {
-            id: "the-row-menu",
-            title: "The row menu",
-            keywords: "right-click context menu insert above below duplicate rowMenu",
-          },
-          {
-            id: "paste-past-the-last-row",
-            title: "Paste past the last row",
-            keywords: "pasteOverflow addRows clip excel",
-          },
-          {
-            id: "save-the-rows",
-            title: "Save the rows",
-            keywords: "onSubmit addedRows deletedRows ids server temporary setRowId",
-          },
-          {
-            id: "good-to-know",
-            title: "Good to know",
-            keywords: "sort filter errors undo limits drag",
-          },
-        ],
-      },
-      {
-        href: "/docs/sorting-filtering",
-        label: "Sorting, filtering & find",
-        icon: "sort",
-        sections: [
-          { id: "try-it", title: "Try it", keywords: "demo example" },
-          {
-            id: "sorting",
-            title: "Sorting",
-            keywords: "sortable ascending descending several columns multi shift",
-          },
-          {
-            id: "filtering",
-            title: "Filtering",
-            keywords:
-              "filterable contains equals greater between before after empty checklist filterKind condition",
-          },
-          {
-            id: "find-and-replace",
-            title: "Find and replace",
-            keywords: "search ctrl f match case whole cell replace all",
-          },
-          { id: "row-identity", title: "Row identity", keywords: "getRowId stable id" },
-          {
-            id: "controlled-and-uncontrolled",
-            title: "Controlled and uncontrolled",
-            keywords: "defaultSorting defaultColumnFilters",
-          },
-        ],
-      },
-      {
-        href: "/docs/row-selection",
-        label: "Row selection & totals",
-        icon: "checkbox",
-        sections: [
-          { id: "try-it", title: "Try it", keywords: "demo example" },
-          {
-            id: "select-rows",
-            title: "Select rows",
-            keywords: "checkbox bulk action rowSelection selectableRows renderSelectionActions",
-          },
-          {
-            id: "totals",
-            title: "Totals",
-            keywords: "summary sum average min max count footer",
-          },
-        ],
-      },
-      {
-        href: "/docs/pagination",
-        label: "Pages",
-        icon: "book",
-        sections: [
-          { id: "try-it", title: "Try it", keywords: "demo example" },
-          {
-            id: "turn-pages-on",
-            title: "Turn pages on",
-            keywords: "pagination pager defaultPagination pageSize pageSizeOptions rows per page",
-          },
-          {
-            id: "what-covers-all-pages",
-            title: "What covers all pages",
-            keywords: "paste undo errors save draft select all",
-          },
-          {
-            id: "your-own-bar",
-            title: "Your own bar",
-            keywords: "renderPagination pagination onPaginationChange controlled url",
-          },
-          { id: "or-scroll", title: "Or scroll", keywords: "server useGridServerData virtual" },
-        ],
-      },
-      {
-        href: "/docs/csv",
-        label: "CSV import & export",
-        icon: "download",
-        sections: [
-          { id: "try-it", title: "Try it", keywords: "demo example" },
-          {
-            id: "export-and-import-helpers",
-            title: "Export and import helpers",
-            keywords: "exportCsv importCsv file",
-          },
-          {
-            id: "typed-import",
-            title: "Typed import",
-            keywords: "csvParsers parsers number boolean date convert",
-          },
-        ],
-      },
-    ],
-  },
-  {
-    title: "Forms",
-    pages: [
       {
         href: "/docs/bulk-edit",
-        label: "Build a bulk-edit table",
+        label: "Build your first table",
         icon: "steps",
         sections: [
           { id: "try-it", title: "Try it", keywords: "demo example" },
@@ -427,305 +80,6 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         ],
       },
       {
-        href: "/docs/forms",
-        label: "Bulk-edit forms",
-        icon: "form",
-        sections: [
-          { id: "try-it", title: "Try it", keywords: "demo example" },
-          {
-            id: "the-short-way",
-            title: "The short way",
-            keywords: "onSubmit actions renderActions editable read-only",
-          },
-          {
-            id: "replace-the-bar",
-            title: "Replace the bar",
-            keywords: "renderActions toolbar buttons custom save discard undo",
-          },
-          {
-            id: "set-up-a-form",
-            title: "Set up a form",
-            keywords: "useGridForm gridProps draft initialData",
-          },
-          { id: "changed-cells", title: "Changed cells", keywords: "changes isDirty diff dirty" },
-          {
-            id: "invalid-values-stay",
-            title: "Invalid values stay",
-            keywords: "paste fill keep errors number editor",
-          },
-          {
-            id: "cell-markers",
-            title: "Cell markers",
-            keywords: "gridly-cell-changed gridly-cell-invalid aria-invalid",
-          },
-          { id: "reset-the-draft", title: "Reset the draft", keywords: "discard reset" },
-        ],
-      },
-      {
-        href: "/docs/form-errors-submit",
-        label: "Errors & submit",
-        icon: "send",
-        sections: [
-          { id: "try-it", title: "Try it", keywords: "demo example" },
-          { id: "the-error-list", title: "The error list", keywords: "GridErrorList errors" },
-          { id: "go-to-a-cell", title: "Go to a cell", keywords: "goToCell focus scroll filter" },
-          {
-            id: "submit-all-changes",
-            title: "Submit all changes",
-            keywords: "onSubmit submit save isSubmitting changedRows",
-          },
-          {
-            id: "submit-outcomes",
-            title: "Submit outcomes",
-            keywords: "submitted partial blocked rejected failed busy unchanged status",
-          },
-          { id: "server-errors", title: "Server errors", keywords: "reject api 422" },
-        ],
-      },
-      {
-        href: "/docs/saving",
-        label: "Saving",
-        icon: "upload",
-        sections: [
-          { id: "try-it", title: "Try it", keywords: "demo example" },
-          {
-            id: "save-only-some-rows",
-            title: "Save only some rows",
-            keywords: "partial save saved others errors savedRowIds unsavedRowIds",
-          },
-          {
-            id: "refuse-a-whole-row",
-            title: "Refuse a whole row",
-            keywords: "rowErrors row error columnId delete",
-          },
-          {
-            id: "keep-a-draft-over-a-reload",
-            title: "Keep a draft over a reload",
-            keywords: "persistDraft localStorage autosave restore refresh security sign out",
-          },
-          {
-            id: "when-the-data-has-changed",
-            title: "When the data has changed",
-            keywords: "restoredDraft dropped conflict missing",
-          },
-          {
-            id: "ask-before-leaving",
-            title: "Ask before leaving",
-            keywords: "warnOnLeave beforeunload unsaved close tab",
-          },
-        ],
-      },
-      {
-        href: "/docs/async-validation",
-        label: "Async validation",
-        icon: "pending",
-        sections: [
-          { id: "try-it", title: "Try it", keywords: "demo example" },
-          {
-            id: "check-a-column",
-            title: "Check a column",
-            keywords: "validateAsync server unique batch",
-          },
-          { id: "stale-results", title: "Stale results", keywords: "abort signal race" },
-          {
-            id: "pending-cells",
-            title: "Pending cells",
-            keywords: "pendingCells isValidating gridly-cell-pending loading",
-          },
-          {
-            id: "failures-and-submit",
-            title: "Failures and submit",
-            keywords: "error retry network",
-          },
-        ],
-      },
-    ],
-  },
-  {
-    title: "Your app",
-    pages: [
-      {
-        href: "/docs/server-data",
-        label: "Server data",
-        icon: "download",
-        sections: [
-          { id: "try-it", title: "Try it", keywords: "demo example" },
-          {
-            id: "load-the-rows-in-view",
-            title: "Load the rows in view",
-            keywords: "useGridServerData getRows pageSize queryKey infinite scroll lazy retry refresh",
-          },
-          {
-            id: "what-your-server-answers",
-            title: "What your server answers",
-            keywords: "rowCount totals sorting filters offset limit unique sql",
-          },
-          {
-            id: "edit-and-save",
-            title: "Edit and save",
-            keywords: "formOptions conflicts draft submit",
-          },
-          {
-            id: "without-the-hook",
-            title: "Without the hook",
-            keywords: "manualSorting manualFiltering filterChoices pagination pages react query",
-          },
-          {
-            id: "limits",
-            title: "Limits",
-            keywords: "select all find export csv ssr rows maximum",
-          },
-        ],
-      },
-      {
-        href: "/docs/sizing",
-        label: "Size & scrolling",
-        icon: "rows",
-        sections: [
-          { id: "try-it", title: "Try it", keywords: "demo example" },
-          { id: "height", title: "Height", keywords: "height vh percent container 400" },
-          {
-            id: "rows",
-            title: "Rows",
-            keywords: "virtualization overscan rowHeight 10,000 performance",
-          },
-          {
-            id: "loading-and-empty",
-            title: "Loading and empty",
-            keywords: "loading skeleton placeholder emptyState no data",
-          },
-          { id: "server-rendering", title: "Server rendering", keywords: "ssr hydration next.js" },
-        ],
-      },
-      {
-        href: "/docs/accessibility",
-        label: "Touch & accessibility",
-        icon: "person",
-        sections: [
-          { id: "try-it", title: "Try it", keywords: "demo example" },
-          {
-            id: "name-the-grid",
-            title: "Name the grid",
-            keywords: "aria-label aria-labelledby screen reader",
-          },
-          {
-            id: "what-screen-readers-get",
-            title: "What screen readers get",
-            keywords: "aria role grid rowcount colcount invalid busy",
-          },
-          { id: "touch", title: "Touch", keywords: "tap long press swipe mobile phone tablet" },
-          {
-            id: "input-methods",
-            title: "Input methods",
-            keywords: "ime composition vietnamese telex japanese chinese",
-          },
-          { id: "what-is-not-tested", title: "What is not tested", keywords: "limits devices" },
-        ],
-      },
-      {
-        href: "/docs/translation",
-        label: "Texts & translation",
-        icon: "language",
-        sections: [
-          { id: "try-it", title: "Try it", keywords: "demo example vietnamese" },
-          {
-            id: "replace-the-texts",
-            title: "Replace the texts",
-            keywords: "labels i18n localization language vietnamese defaultLabels",
-          },
-          {
-            id: "the-groups",
-            title: "The groups",
-            keywords: "menu filter find form rows errors cells",
-          },
-          {
-            id: "dates-and-amounts",
-            title: "Dates and amounts",
-            keywords: "locale currency separator format",
-          },
-          {
-            id: "what-stays-as-it-is",
-            title: "What stays as it is",
-            keywords: "limits browser date field csv",
-          },
-        ],
-      },
-      {
-        href: "/docs/controlled-state",
-        label: "Controlled state",
-        icon: "state",
-        sections: [
-          { id: "try-it", title: "Try it", keywords: "demo example" },
-          {
-            id: "state-domains-and-props",
-            title: "State domains and props",
-            keywords: "default on change callback",
-          },
-          { id: "examples", title: "Examples", keywords: "useState uncontrolled" },
-          { id: "edge-cases", title: "Edge cases", keywords: "reset null reject" },
-        ],
-      },
-      {
-        href: "/docs/theming",
-        label: "Theming",
-        icon: "theme",
-        sections: [
-          { id: "try-it", title: "Try it", keywords: "demo example" },
-          { id: "import-and-override", title: "Import and override", keywords: "css stylesheet" },
-          {
-            id: "light-and-dark-mode",
-            title: "Light and dark mode",
-            keywords: "dark light mode theme prefers-color-scheme night toggle",
-          },
-          {
-            id: "shadcn-ui",
-            title: "Use with shadcn/ui",
-            keywords: "shadcn tailwind design tokens css background primary",
-          },
-          {
-            id: "selected-tokens",
-            title: "Selected tokens",
-            keywords: "variables color custom properties",
-          },
-        ],
-      },
-    ],
-  },
-  {
-    title: "Reference",
-    pages: [
-      {
-        href: "/docs/compare",
-        label: "Compare with other grids",
-        icon: "select",
-        sections: [
-          {
-            id: "feature-by-feature",
-            title: "Feature by feature",
-            keywords:
-              "choose alternative dice ui gridcn ag grid community enterprise react-datasheet-grid tanstack table licence license",
-          },
-          { id: "how-we-checked", title: "How we checked", keywords: "sources date limitations" },
-        ],
-      },
-      {
-        href: "/docs/performance",
-        label: "Performance",
-        icon: "score",
-        sections: [
-          {
-            id: "at-a-glance",
-            title: "At a glance",
-            keywords: "10,000 rows virtualization paste sort edit columns speed chart",
-          },
-          {
-            id: "good-to-know",
-            title: "Good to know",
-            keywords: "benchmark report limits slow large paste measure",
-          },
-        ],
-      },
-      {
         href: "/docs/keyboard",
         label: "Keyboard shortcuts",
         icon: "keyboard",
@@ -751,9 +105,334 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
           },
         ],
       },
+    ],
+  },
+  {
+    title: "Columns and cells",
+    pages: [
+      {
+        href: "/docs/columns",
+        label: "Columns",
+        icon: "columns",
+        sections: [
+          { id: "how-to-use-it", title: "How to use it", keywords: "example demo try" },
+          { id: "column-menu", title: "Column menu", keywords: "dots settings options icon" },
+          { id: "widths", title: "Widths", keywords: "resize width minWidth maxWidth columnSizing fit to content autosize" },
+          { id: "pinning", title: "Pinning", keywords: "freeze sticky columnPinning left right" },
+          { id: "order", title: "Order", keywords: "reorder move drag columnOrder" },
+          { id: "header-groups", title: "Header groups", keywords: "group name above headers" },
+          { id: "hiding", title: "Hiding", keywords: "hide show columnVisibility hideable checklist" },
+          { id: "wide-grids", title: "Wide grids", keywords: "column virtualization columnVirtualization columnOverscan aria-colcount many columns" },
+          { id: "keep-the-layout-in-your-app", title: "Keep the layout in your app", keywords: "controlled save state" },
+          { id: "options", title: "Options", keywords: "width minWidth pinnable sortable filterable" },
+          { id: "good-to-know", title: "Good to know" },
+        ],
+      },
+      {
+        href: "/docs/cell-types",
+        label: "Cell types",
+        icon: "types",
+        sections: [
+          { id: "how-to-use-it", title: "How to use it", keywords: "editor editable options" },
+          { id: "the-types", title: "The types", keywords: "text number select checkbox date datetime time currency money percent link url email multi-select tags long text gallery" },
+          { id: "select-and-checkbox", title: "Select and checkbox", keywords: "space toggle dropdown options choice label value keys" },
+          { id: "pasted-dates-and-amounts", title: "Pasted dates and amounts", keywords: "dateOrder dmy mdy ambiguous currency symbol locale separator percent" },
+          { id: "need-another-cell-type", title: "Need another cell type?", keywords: "request issue custom renderEditor" },
+          { id: "options", title: "Options", keywords: "editor options searchable format locale dateOrder" },
+          { id: "good-to-know", title: "Good to know", keywords: "paste cut csv import stored value yes no true false required" },
+        ],
+      },
+      {
+        href: "/docs/custom-cells",
+        label: "Custom cells",
+        icon: "custom",
+        sections: [
+          { id: "how-to-use-it", title: "How to use it", keywords: "cell renderEditor commit" },
+          { id: "cell-rendering", title: "Cell rendering", keywords: "cell context renderer" },
+          { id: "custom-editor-lifecycle", title: "Custom editor lifecycle", keywords: "renderEditor commit cancel" },
+          { id: "example-a-date-editor", title: "Example: a date editor", keywords: "date picker calendar input renderEditor" },
+          { id: "options", title: "Options", keywords: "cell renderEditor editable validate" },
+          { id: "good-to-know", title: "Good to know", keywords: "context fields shortcuts" },
+        ],
+      },
+    ],
+  },
+  {
+    title: "Edit",
+    pages: [
+      {
+        href: "/docs/editing",
+        label: "Editing",
+        icon: "edit",
+        sections: [
+          { id: "how-to-use-it", title: "How to use it", keywords: "editable editor onSubmit save" },
+          { id: "column-editors", title: "Column editors", keywords: "editable text number select checkbox F2 double-click typing touch" },
+          { id: "commit-and-cancel", title: "Commit and cancel", keywords: "enter escape tab blur save onSubmit" },
+          { id: "lock-some-rows", title: "Lock some rows", keywords: "editable function row read-only closed permission" },
+          { id: "options", title: "Options", keywords: "editable editor validate actions renderActions" },
+          { id: "good-to-know", title: "Good to know" },
+        ],
+      },
+      {
+        href: "/docs/selection-clipboard",
+        label: "Copy, paste and selection",
+        icon: "select",
+        sections: [
+          { id: "how-to-use-it", title: "How to use it", keywords: "clipboard excel" },
+          { id: "active-cell-and-selection", title: "Active cell and selection", keywords: "focus range shift ctrl click drag touch tap long press" },
+          { id: "copy-cut-and-paste", title: "Copy, cut and paste", keywords: "excel tsv spreadsheet" },
+          { id: "read-the-state-in-your-app", title: "Read the state in your app", keywords: "activeCell cellSelection controlled" },
+          { id: "options", title: "Options", keywords: "activeCell cellSelection" },
+          { id: "good-to-know", title: "Good to know", keywords: "https clipboard rules" },
+        ],
+      },
+      {
+        href: "/docs/fill-undo",
+        label: "Fill and undo",
+        icon: "fill",
+        sections: [
+          { id: "how-to-use-it", title: "How to use it" },
+          { id: "drag-to-fill", title: "Drag to fill", keywords: "handle repeat pattern autofill series count" },
+          { id: "undo-and-redo", title: "Undo and redo", keywords: "history ctrl z y" },
+          { id: "when-your-app-changes-the-data", title: "When your app changes the data", keywords: "conflict reject history" },
+          { id: "start-with-an-empty-history", title: "Start with an empty history", keywords: "key reset" },
+          { id: "options", title: "Options", keywords: "canUndo canRedo" },
+          { id: "good-to-know", title: "Good to know" },
+        ],
+      },
+      {
+        href: "/docs/rows",
+        label: "Add and delete rows",
+        icon: "plus",
+        sections: [
+          { id: "how-to-use-it", title: "How to use it", keywords: "createRow" },
+          { id: "let-users-add-rows", title: "Let users add rows", keywords: "createRow new id addRows insertRow duplicateRow deleteRows" },
+          { id: "the-row-menu", title: "The row menu", keywords: "right-click context menu insert above below duplicate rowMenu" },
+          { id: "paste-past-the-last-row", title: "Paste past the last row", keywords: "pasteOverflow addRows clip excel" },
+          { id: "save-the-rows", title: "Save the rows", keywords: "onSubmit addedRows deletedRows ids server temporary setRowId" },
+          { id: "options", title: "Options", keywords: "createRow pasteOverflow rowMenu setRowId" },
+          { id: "good-to-know", title: "Good to know", keywords: "sort filter errors undo limits drag" },
+        ],
+      },
+    ],
+  },
+  {
+    title: "Find",
+    pages: [
+      {
+        href: "/docs/sorting-filtering",
+        label: "Sort and filter",
+        icon: "sort",
+        sections: [
+          { id: "how-to-use-it", title: "How to use it", keywords: "sortable filterable" },
+          { id: "sorting", title: "Sorting", keywords: "sortable ascending descending several columns multi shift" },
+          { id: "filtering", title: "Filtering", keywords: "filterable contains equals greater between before after empty checklist filterKind condition" },
+          { id: "row-identity", title: "Row identity", keywords: "getRowId stable id" },
+          { id: "controlled-and-uncontrolled", title: "Controlled and uncontrolled", keywords: "defaultSorting defaultColumnFilters" },
+          { id: "options", title: "Options", keywords: "sortable filterable filterKind filterChoices manualSorting" },
+          { id: "good-to-know", title: "Good to know" },
+        ],
+      },
+      {
+        href: "/docs/find",
+        label: "Find and replace",
+        icon: "search",
+        sections: [
+          { id: "how-to-use-it", title: "How to use it", keywords: "search ctrl f" },
+          { id: "move-through-matches", title: "Move through matches", keywords: "next previous enter escape find bar" },
+          { id: "replace", title: "Replace", keywords: "replace all" },
+          { id: "options", title: "Options", keywords: "find" },
+          { id: "good-to-know", title: "Good to know", keywords: "match case whole cell" },
+        ],
+      },
+      {
+        href: "/docs/row-selection",
+        label: "Select rows",
+        icon: "checkbox",
+        sections: [
+          { id: "how-to-use-it", title: "How to use it", keywords: "renderSelectionActions" },
+          { id: "select-rows", title: "Select rows", keywords: "checkbox bulk action rowSelection selectableRows renderSelectionActions" },
+          { id: "keep-the-selection-in-your-app", title: "Keep the selection in your app", keywords: "rowSelection controlled" },
+          { id: "options", title: "Options", keywords: "selectableRows rowSelection" },
+          { id: "good-to-know", title: "Good to know", keywords: "totals" },
+        ],
+      },
+      {
+        href: "/docs/totals",
+        label: "Totals",
+        icon: "score",
+        sections: [
+          { id: "how-to-use-it", title: "How to use it", keywords: "summary" },
+          { id: "kinds-of-total", title: "Kinds of total", keywords: "summary sum average min max count footer" },
+          { id: "your-own-total", title: "Your own total", keywords: "summary function" },
+          { id: "options", title: "Options", keywords: "summary format" },
+          { id: "good-to-know", title: "Good to know", keywords: "filtered rows server" },
+        ],
+      },
+    ],
+  },
+  {
+    title: "Validate and save",
+    pages: [
+      {
+        href: "/docs/validation",
+        label: "Validation",
+        icon: "status",
+        sections: [
+          { id: "how-to-use-it", title: "How to use it", keywords: "validate rules required" },
+          { id: "validation-order", title: "Validation order", keywords: "validate schema zod error precedence" },
+          { id: "built-in-defaults", title: "Built-in defaults", keywords: "text number empty undefined invalid number editor kind" },
+          { id: "compare-two-cells", title: "Compare two cells", keywords: "validate row cross-field start end date" },
+          { id: "check-a-column", title: "Check on a server", keywords: "validateAsync unique username server async batch abort signal race" },
+          { id: "pending-cells", title: "Pending cells", keywords: "pendingCells isValidating gridly-cell-pending loading" },
+          { id: "failures-and-submit", title: "Failures and submit", keywords: "error retry network" },
+          { id: "options", title: "Options", keywords: "validate schema validateAsync" },
+          { id: "good-to-know", title: "Good to know", keywords: "paste cut fill server errors source zod" },
+        ],
+      },
+      {
+        href: "/docs/forms",
+        label: "Forms and errors",
+        icon: "form",
+        sections: [
+          { id: "how-to-use-it", title: "How to use it", keywords: "onSubmit useGridForm gridProps" },
+          { id: "the-short-way", title: "The short way", keywords: "onSubmit actions renderActions editable read-only toolbar" },
+          { id: "changed-cells", title: "Changed cells", keywords: "changes isDirty diff dirty reset markers useGridForm" },
+          { id: "invalid-values-stay", title: "Invalid values stay", keywords: "paste fill keep errors" },
+          { id: "the-error-list", title: "The error list", keywords: "GridErrorList errors goToCell focus scroll" },
+          { id: "submit-all-changes", title: "Submit all changes", keywords: "onSubmit submit save isSubmitting changedRows server errors reject 422" },
+          { id: "submit-outcomes", title: "Submit outcomes", keywords: "submitted partial blocked rejected failed busy unchanged status" },
+          { id: "options", title: "Options", keywords: "actions renderActions initialData limit" },
+          { id: "good-to-know", title: "Good to know", keywords: "reset discard draft goToCell classes" },
+        ],
+      },
+      {
+        href: "/docs/saving",
+        label: "Saving and drafts",
+        icon: "upload",
+        sections: [
+          { id: "how-to-use-it", title: "How to use it", keywords: "persistDraft saved others" },
+          { id: "save-only-some-rows", title: "Save only some rows", keywords: "partial save saved others errors savedRowIds unsavedRowIds" },
+          { id: "refuse-a-whole-row", title: "Refuse a whole row", keywords: "rowErrors row error columnId delete" },
+          { id: "keep-a-draft-over-a-reload", title: "Keep a draft over a reload", keywords: "persistDraft localStorage autosave restore refresh security sign out" },
+          { id: "when-the-data-has-changed", title: "When the data has changed", keywords: "restoredDraft dropped conflict missing" },
+          { id: "ask-before-leaving", title: "Ask before leaving", keywords: "warnOnLeave beforeunload unsaved close tab" },
+          { id: "options", title: "Options", keywords: "persistDraft version storage onError warnOnLeave" },
+          { id: "good-to-know", title: "Good to know" },
+        ],
+      },
+    ],
+  },
+  {
+    title: "Data",
+    pages: [
+      {
+        href: "/docs/server-data",
+        label: "Server data",
+        icon: "download",
+        sections: [
+          { id: "how-to-use-it", title: "How to use it", keywords: "useGridServerData getRows" },
+          { id: "load-the-rows-in-view", title: "Load the rows in view", keywords: "useGridServerData getRows pageSize queryKey infinite scroll lazy retry refresh" },
+          { id: "what-your-server-answers", title: "What your server answers", keywords: "rowCount totals sorting filters offset limit unique sql" },
+          { id: "edit-and-save", title: "Edit and save", keywords: "formOptions conflicts draft submit" },
+          { id: "without-the-hook", title: "Without the hook", keywords: "manualSorting manualFiltering filterChoices react query" },
+          { id: "limits", title: "Limits", keywords: "select all find export csv ssr rows maximum" },
+          { id: "options", title: "Options", keywords: "pageSize queryKey refresh retry" },
+          { id: "good-to-know", title: "Good to know", keywords: "conflicts" },
+        ],
+      },
+      {
+        href: "/docs/pagination",
+        label: "Pages",
+        icon: "book",
+        sections: [
+          { id: "how-to-use-it", title: "How to use it", keywords: "pagination pager defaultPagination pageSize" },
+          { id: "what-covers-all-pages", title: "What covers all pages", keywords: "paste undo errors save draft select all pagination" },
+          { id: "your-own-bar", title: "Your own bar", keywords: "renderPagination onPaginationChange controlled url" },
+          { id: "options", title: "Options", keywords: "pageSizeOptions rows per page" },
+          { id: "good-to-know", title: "Good to know", keywords: "server scroll virtual" },
+        ],
+      },
+      {
+        href: "/docs/csv",
+        label: "CSV",
+        icon: "download",
+        sections: [
+          { id: "how-to-use-it", title: "How to use it", keywords: "exportCsv importCsv" },
+          { id: "export-and-import-helpers", title: "Export and import helpers", keywords: "exportCsv importCsv file" },
+          { id: "typed-import", title: "Typed import", keywords: "csvParsers parsers number boolean date convert" },
+          { id: "options", title: "Options", keywords: "includeHeader hasHeaderRow parsers columnVisibility" },
+          { id: "good-to-know", title: "Good to know", keywords: "result errors" },
+        ],
+      },
+    ],
+  },
+  {
+    title: "Look",
+    pages: [
+      {
+        href: "/docs/sizing",
+        label: "Size and scrolling",
+        icon: "rows",
+        sections: [
+          { id: "how-to-use-it", title: "How to use it", keywords: "height" },
+          { id: "height", title: "Height", keywords: "height vh percent container 400" },
+          { id: "rows", title: "Rows", keywords: "virtualization overscan rowHeight 10,000 performance" },
+          { id: "loading-and-empty", title: "Loading and empty", keywords: "loading skeleton placeholder emptyState no data" },
+          { id: "server-rendering", title: "Server rendering", keywords: "ssr hydration next.js" },
+          { id: "options", title: "Options", keywords: "height rowHeight overscan loading emptyState" },
+          { id: "good-to-know", title: "Good to know" },
+        ],
+      },
+      {
+        href: "/docs/theming",
+        label: "Theming",
+        icon: "theme",
+        sections: [
+          { id: "how-to-use-it", title: "How to use it", keywords: "css stylesheet tokens" },
+          { id: "import-and-override", title: "Import and override", keywords: "css stylesheet" },
+          { id: "light-and-dark-mode", title: "Light and dark mode", keywords: "dark light mode theme prefers-color-scheme night toggle" },
+          { id: "shadcn-ui", title: "Use with shadcn/ui", keywords: "shadcn tailwind design tokens css background primary" },
+          { id: "selected-tokens", title: "Selected tokens", keywords: "variables color custom properties" },
+          { id: "options", title: "Options", keywords: "className data-gridly-theme" },
+          { id: "good-to-know", title: "Good to know", keywords: "shadcn" },
+        ],
+      },
+      {
+        href: "/docs/translation",
+        label: "Translation",
+        icon: "language",
+        sections: [
+          { id: "how-to-use-it", title: "How to use it", keywords: "labels vietnamese" },
+          { id: "the-groups", title: "The groups", keywords: "labels i18n localization language defaultLabels menu filter find form rows errors cells" },
+          { id: "dates-and-amounts", title: "Dates and amounts", keywords: "locale currency separator format" },
+          { id: "options", title: "Options", keywords: "labels locale dateOrder" },
+          { id: "good-to-know", title: "Good to know", keywords: "limits browser date field csv" },
+        ],
+      },
+      {
+        href: "/docs/accessibility",
+        label: "Accessibility",
+        icon: "person",
+        sections: [
+          { id: "how-to-use-it", title: "How to use it", keywords: "aria-label" },
+          { id: "name-the-grid", title: "Name the grid", keywords: "aria-label aria-labelledby screen reader" },
+          { id: "what-screen-readers-get", title: "What screen readers get", keywords: "aria role grid rowcount colcount invalid busy" },
+          { id: "touch", title: "Touch", keywords: "tap long press swipe mobile phone tablet" },
+          { id: "input-methods", title: "Input methods", keywords: "ime composition vietnamese telex japanese chinese" },
+          { id: "what-is-not-tested", title: "What is not tested", keywords: "limits devices" },
+          { id: "options", title: "Options", keywords: "aria-label" },
+          { id: "good-to-know", title: "Good to know", keywords: "announced" },
+        ],
+      },
+    ],
+  },
+  {
+    title: "Reference",
+    pages: [
       {
         href: "/docs/api",
-        label: "API reference",
+        label: "API",
         icon: "code",
         sections: [
           {
@@ -790,6 +469,52 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
             keywords: "gridly-core headless parseTsv parseCsv TransactionHistory applyBatch",
           },
           { id: "styling", title: "Styling", keywords: "class token css variable" },
+        ],
+      },
+      {
+        href: "/docs/controlled-state",
+        label: "Controlled state",
+        icon: "state",
+        sections: [
+          { id: "try-it", title: "Try it", keywords: "demo example" },
+          {
+            id: "state-domains-and-props",
+            title: "State domains and props",
+            keywords: "default on change callback",
+          },
+          { id: "examples", title: "Examples", keywords: "useState uncontrolled" },
+          { id: "edge-cases", title: "Edge cases", keywords: "reset null reject" },
+        ],
+      },
+      {
+        href: "/docs/performance",
+        label: "Performance",
+        icon: "score",
+        sections: [
+          {
+            id: "at-a-glance",
+            title: "At a glance",
+            keywords: "10,000 rows virtualization paste sort edit columns speed chart",
+          },
+          {
+            id: "good-to-know",
+            title: "Good to know",
+            keywords: "benchmark report limits slow large paste measure",
+          },
+        ],
+      },
+      {
+        href: "/docs/compare",
+        label: "Compare",
+        icon: "select",
+        sections: [
+          {
+            id: "feature-by-feature",
+            title: "Feature by feature",
+            keywords:
+              "choose alternative dice ui gridcn ag grid community enterprise react-datasheet-grid tanstack table licence license",
+          },
+          { id: "how-we-checked", title: "How we checked", keywords: "sources date limitations" },
         ],
       },
     ],

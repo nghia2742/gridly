@@ -1,19 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CodeBlock } from "@/components/docs/code-block";
-import { DemoCaption, DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
+import { DemoTabs } from "@/components/docs/demo-tabs";
+import { DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
+import { GoodToKnow, HowToUse, Options, TopDemo } from "@/components/docs/frame";
 import { GridSketch, type GridSketchProps, type SketchCell } from "@/components/docs/grid-sketch";
 import { BeforeAfter, PictureList } from "@/components/docs/picture-list";
 import { FilterDemo } from "@/components/demos/filter-demo";
-import { Details } from "@/components/docs/details";
-import { Keys } from "@/components/keys";
-import { DemoTabs } from "@/components/docs/demo-tabs";
 import { filterCode } from "@/components/demos/demo-code";
+import { Keys } from "@/components/keys";
 
 export const metadata: Metadata = {
-  title: "Sorting, filtering and find",
+  title: "Sort and filter",
   description:
-    "Sort by one or more columns, filter by text, number, date or choice, and find and replace in the grid.",
+    "Sort by one or more columns, and filter by text, number, date or choice.",
 };
 
 const code = `const columns: GridColumnDef<Member>[] = [
@@ -40,12 +40,15 @@ const nameScore = (sort: "none" | "asc" | "desc"): GridSketchProps["columns"] =>
   { label: "Name", width: 56 },
   { label: "Score", width: 84, sort },
 ];
+
 const source = [
   ["Ada", "78"],
   ["Bo", "92"],
   ["Cy", "64"],
 ];
+
 const highest = [source[1]!, source[0]!, source[2]!];
+
 const lowest = [source[2]!, source[0]!, source[1]!];
 
 const clickSteps = [
@@ -198,94 +201,110 @@ const conditionRows: Array<[string, string]> = [
 export default function SortingFilteringDocsPage() {
   return (
     <DocsPage
-      title="Sorting, filtering and find"
-      lead="Sort from the header, filter from its menu, find with a key. The order of your data never changes."
+      title="Sort and filter"
+      lead="Sort from the header, filter from its menu. The order of your data never changes."
     >
-      <DocsSection title="Try it">
-        <DemoCaption>
-          Click a header to sort, or open its dots to filter. The lines below show what your app
-          receives. Click a cell and press <Keys>Ctrl/Cmd + F</Keys> to find.
-        </DemoCaption>
-        <DemoTabs
-          label="Sort and filter"
-          title="orders.tsx"
-          code={filterCode}
-        >
+      <TopDemo hint="Click a header to sort, or open its dots to filter. The lines below show what your app gets.">
+        <DemoTabs label="Sort and filter" title="orders.tsx" code={filterCode}>
           <FilterDemo />
         </DemoTabs>
-      </DocsSection>
+      </TopDemo>
+
+      <HowToUse
+        steps={[
+          { text: "Sorting is on for every column." },
+          {
+            text: (
+              <>
+                Add <code>filterable: true</code> to offer a filter.
+              </>
+            ),
+          },
+        ]}
+      />
 
       <DocsSection title="Sorting">
+        <p>
+          A click on another header replaces the sort. Hold <Keys>Shift</Keys> to sort by several
+          columns.
+        </p>
         <PictureList ordered items={clickSteps} />
-        <p>
-          Every column sorts unless it has <code>sortable: false</code>. A click on another header
-          replaces the sort. The menu sets a direction directly.
-        </p>
-        <p>
-          <strong>Several columns:</strong> hold <Keys>Shift</Keys> and click a second header, or
-          use Add to sort in its menu. Small numbers in the headers show the order.
-        </p>
       </DocsSection>
 
       <DocsSection title="Filtering">
-        <PictureList columns={2} items={filterPictures} />
         <p>
           The menu offers conditions that fit the column. Every type also has Is empty and Is not
           empty.
         </p>
+        <PictureList columns={2} items={filterPictures} />
         <DocsTable head={["Column", "Conditions, the first is the default"]} rows={conditionRows} />
-        <Details summary="More on filters">
-          A checklist shows your options and any other value found in the data. Between can stay
-          open on one end. The kind follows the <code>editor</code> of the column; set{" "}
-          <code>filterKind</code> to choose another. In a percent column, <code>45</code> and{" "}
-          <code>45%</code> both mean 45%. There is no filter over all columns; find searches them all.
-        </Details>
-      </DocsSection>
-
-      <DocsSection title="Find and replace">
-        <p>
-          Press <Keys>Ctrl/Cmd + F</Keys> in the grid. A bar opens at the top and marks every match
-          in the rows and columns that are shown.
-        </p>
-        <ul>
-          <li>
-            <Keys>Enter</Keys> goes to the next match, <Keys>Shift + Enter</Keys> to the previous
-            one, <Keys>Escape</Keys> closes the bar.
-          </li>
-          <li>
-            It finds what the cell shows and what a copy would give: both <code>1,200</code> and{" "}
-            <code>1200.5</code> find $1,200.50.
-          </li>
-          <li>
-            Replace is there when a column is editable. Replace all is one undo step. A new text
-            that does not fit the column stays in the cell as an error.
-          </li>
-          <li>Locked cells and rows a filter hides are not changed.</li>
-        </ul>
-        <p>
-          To leave the keys to the browser, set <code>{"find={false}"}</code>.
-        </p>
       </DocsSection>
 
       <DocsSection title="Row identity">
-        <PictureList items={identityPictures} />
         <p>
-          Gridly follows rows by the ID from <code>getRowId</code>. If a filter hides the active
-          cell&apos;s row, no cell is active.
+          Gridly follows rows by the ID from <code>getRowId</code>, so focus and selection stay on
+          their rows.
         </p>
+        <PictureList items={identityPictures} />
       </DocsSection>
 
       <DocsSection title="Controlled and uncontrolled">
         <p>
-          Start with <code>defaultSorting</code> and <code>defaultColumnFilters</code>, or own the
-          state with <code>sorting</code> and <code>columnFilters</code>.
+          Start with <code>default*</code> props, or own the state with <code>sorting</code> and{" "}
+          <code>columnFilters</code>. See <Link href="/docs/controlled-state#examples">Controlled state</Link>.
         </p>
         <CodeBlock title="members-grid.tsx" code={code} />
-        <p>
-          More: <Link href="/docs/controlled-state#examples">Controlled state</Link> and the{" "}
-          <Link href="/docs/api#state-types">state types</Link>.
-        </p>
       </DocsSection>
+
+      <Options
+        head="Prop or column field"
+        rows={[
+          ["sortable", "Column: sort from the header and menu.", "On"],
+          ["filterable", "Column: a filter in the menu.", "Off"],
+          ["filterKind", '"text", "number", "date" or "choice".', "By the column type"],
+          ["filterChoices", "The values of a checklist, instead of those found in the data.", "From the data"],
+          [<code key="n">sorting, defaultSorting</code>, "The sort, held by you or at the start.", "[]"],
+          [<code key="n">columnFilters, defaultColumnFilters</code>, "The filters, held by you or at the start.", "[]"],
+          [<code key="n">onSortingChange, onColumnFiltersChange</code>, "Get the next value.", "None"],
+          [<code key="n">manualSorting, manualFiltering</code>, <>Your rows are already sorted or filtered. <Link href="/docs/server-data">Server data</Link></>, "Off"],
+        ]}
+      />
+
+      <GoodToKnow
+        items={[
+          {
+            question: "What do the filters do with other values?",
+            answer: (
+              <>
+                A checklist shows your options and any other value in the data. Between can be open on
+                one end. The kind follows the <code>editor</code>. In a percent column,{" "}
+                <code>45</code> and <code>45%</code> both mean 45%.
+              </>
+            ),
+          },
+          {
+            question: "Is there a filter over all columns?",
+            id: "find-and-replace",
+            answer: (
+              <>
+                No. <Link href="/docs/find">Find and replace</Link> searches them all.
+              </>
+            ),
+          },
+          {
+            question: "What if a filter hides the active cell?",
+            answer: "Then no cell is active. A selection corner returns with its row.",
+          },
+          {
+            question: "Do edits and save use only the shown rows?",
+            answer: (
+              <>
+                No. Edits, undo and <code>onSubmit</code> use all your rows, in their own order.
+              </>
+            ),
+          },
+        ]}
+      />
     </DocsPage>
   );
 }

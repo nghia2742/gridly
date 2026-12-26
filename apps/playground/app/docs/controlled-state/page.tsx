@@ -11,7 +11,7 @@ import { DemoTabs } from "@/components/docs/demo-tabs";
 import { controlledCode } from "@/components/demos/demo-code";
 
 export const metadata: Metadata = {
-  title: "Controlled and uncontrolled state",
+  title: "Controlled state",
   description:
     "Keep Gridly focus, selection, sorting, filters and column layout in your own state.",
 };
@@ -94,7 +94,7 @@ const ownerPictures = [
 export default function ControlledStateDocsPage() {
   return (
     <DocsPage
-      title="Controlled and uncontrolled state"
+      title="Controlled state"
       lead="Nine kinds of grid state can live in your app or in the grid."
     >
       <DocsSection title="Try it">

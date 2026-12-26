@@ -762,7 +762,7 @@ export default function ApiReferencePage() {
         <CodeBlock title="context types" code={contextCode} />
         <p>
           Contexts expose only plain data and callbacks; no internal stores or private table
-          instances. See <Link href="/docs/custom-cells">Custom cells &amp; editors</Link> for the
+          instances. See <Link href="/docs/custom-cells">Custom cells</Link> for the
           lifecycle and an example.
         </p>
       </DocsSection>
@@ -784,11 +784,11 @@ export default function ApiReferencePage() {
       <DocsSection title="Forms" id="forms">
         <CodeBlock title="useGridForm / GridErrorList" code={formCode} />
         <p>
-          See <Link href="/docs/forms">Bulk-edit forms</Link>,{" "}
-          <Link href="/docs/form-errors-submit">Errors &amp; submit</Link>,{" "}
+          See <Link href="/docs/forms">Forms and errors</Link>,{" "}
+          <Link href="/docs/forms">Forms and errors</Link>,{" "}
           <Link href="/docs/saving">Saving</Link>,{" "}
           <Link href="/docs/rows">Add &amp; delete rows</Link> and{" "}
-          <Link href="/docs/async-validation">Async validation</Link>.
+          <Link href="/docs/validation#check-a-column">Validation</Link>.
         </p>
       </DocsSection>
 

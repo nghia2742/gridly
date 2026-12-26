@@ -1,20 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CodeBlock } from "@/components/docs/code-block";
-import { DemoCaption, DocsPage, DocsSection } from "@/components/docs/docs-page";
-import { Keys } from "@/components/keys";
+import { DemoTabs } from "@/components/docs/demo-tabs";
+import { DocsPage, DocsSection } from "@/components/docs/docs-page";
+import { GoodToKnow, HowToUse, Options, TopDemo } from "@/components/docs/frame";
 import { GridSketch, type GridSketchProps } from "@/components/docs/grid-sketch";
-import { OrderFlow } from "@/components/docs/order-flow";
 import { BeforeAfter, PictureList } from "@/components/docs/picture-list";
 import { CellInput, CellMessage, messageWidth } from "@/components/docs/sketch-parts";
 import { DirectoryGridDemo } from "@/components/demos/directory-grid";
-import { DemoTabs } from "@/components/docs/demo-tabs";
 import { directoryCode } from "@/components/demos/demo-code";
+import { Keys } from "@/components/keys";
 
 export const metadata: Metadata = {
-  title: "Editing and validation",
+  title: "Editing",
   description:
-    "Open, save and cancel Gridly cell editors, check values with rules, and lock cells per row.",
+    "Open, save and cancel Gridly cell editors, and lock cells per row.",
 };
 
 const editorCode = `import { z } from "zod";
@@ -50,15 +50,6 @@ const lockCode = `{
   editable: (row) => row.status !== "closed",
 }`;
 
-const rowRuleCode = `{
-  id: "end",
-  header: "End",
-  editable: true,
-  editor: "date",
-  validate: (value, row) =>
-    String(value) < row.start ? "End must be after start" : null,
-}`;
-
 const commitCode = `<Grid
   data={rows}
   columns={columns}
@@ -70,6 +61,7 @@ const nameScore: GridSketchProps["columns"] = [
   { label: "Name" },
   { label: "Score", align: "right" },
 ];
+
 const NAME_ERROR = "Name must be at least 2 characters";
 
 const openPictures = [
@@ -209,82 +201,131 @@ const commitPictures = [
 
 export default function EditingDocsPage() {
   return (
-    <DocsPage
-      title="Editing and validation"
-      lead="Ten built-in editors. An invalid value stays in its cell and blocks Save."
-    >
-      <DocsSection title="Try it">
-        <DemoCaption>
-          Double-click a cell or press <Keys>F2</Keys>. Try a one-letter name.
-        </DemoCaption>
-        <DemoTabs
-          label="Editing"
-          title="directory.tsx"
-          code={directoryCode}
-        >
+    <DocsPage title="Editing" lead="Make a column editable. Edits stay a draft until the user saves.">
+      <TopDemo
+        hint={
+          <>
+            Double-click a cell or press <Keys>F2</Keys>. Try a one-letter name.
+          </>
+        }
+      >
+        <DemoTabs label="Editing" title="directory.tsx" code={directoryCode}>
           <DirectoryGridDemo />
         </DemoTabs>
-      </DocsSection>
+      </TopDemo>
+
+      <HowToUse
+        steps={[
+          {
+            text: (
+              <>
+                Set <code>editable: true</code> on a column, and <code>editor</code> for anything but
+                text and numbers.
+              </>
+            ),
+            code: <CodeBlock title="columns.tsx" code={editorCode} />,
+          },
+          {
+            text: (
+              <>
+                Pass <code>onSubmit</code> to save. Return the new rows as <code>data</code>.
+              </>
+            ),
+            code: <CodeBlock title="members-grid.tsx" code={commitCode} />,
+          },
+        ]}
+      />
 
       <DocsSection title="Column editors">
         <p>
-          <code>editable: true</code> lets a column change, also by cut, paste, Delete, fill and
-          replace.
+          An editable column can also be changed by cut, paste, Delete, fill and replace. The{" "}
+          <Link href="/docs/cell-types">cell types</Link> list the editors.
         </p>
         <PictureList columns={2} items={openPictures} />
-        <CodeBlock title="columns.tsx" code={editorCode} />
+      </DocsSection>
+
+      <DocsSection title="Commit and cancel">
         <p>
-          Without <code>editor</code>, a number cell gets the number editor and any other cell the
-          text editor, so set it when cells can be empty. An empty number editor proposes{" "}
-          <code>undefined</code>, rejected unless your rules allow it. See{" "}
-          <Link href="/docs/cell-types">Cell types</Link> and{" "}
-          <Link href="/docs/choice-editors">Select &amp; checkbox</Link>.
+          Invalid values stay and block Save. The rules are on{" "}
+          <Link href="/docs/validation">Validation</Link>.
         </p>
+        <PictureList columns={2} items={commitPictures} />
       </DocsSection>
 
       <DocsSection title="Lock some rows">
         <p>
-          <code>editable</code> can be a function of the row. A cell it returns <code>false</code>{" "}
-          for is locked everywhere: no editor opens, and paste, cut, Delete, fill and replace skip
-          it.
+          <code>editable</code> can be a function of the row. A locked cell opens no editor, and
+          paste, cut, Delete, fill and replace skip it.
         </p>
         <CodeBlock title="columns.tsx" code={lockCode} />
-        <p>
-          A locked cell looks like any other. Use <code>cell</code> to show the state.
-        </p>
       </DocsSection>
 
-      <DocsSection title="Compare two cells">
-        <p>
-          <code>validate</code> also gets the row, with the new value already in it. The rule runs
-          again when another cell of the row changes.
-        </p>
-        <CodeBlock title="columns.tsx" code={rowRuleCode} />
-      </DocsSection>
+      <Options
+        head="Column field or prop"
+        rows={[
+          ["editable", "Allow changes, for the column or per row.", "Off"],
+          [
+            "editor",
+            <>
+              The <Link href="/docs/cell-types">type</Link> and its editor.
+            </>,
+            "Number for a number, else text",
+          ],
+          [
+            <code key="n">validate, schema</code>,
+            <>
+              Check a value. <Link href="/docs/validation">Validation</Link>
+            </>,
+            "Editor kind decides",
+          ],
+          ["onSubmit", "Gets every change once no cell has an error.", "None"],
+          [
+            <code key="n">actions, renderActions</code>,
+            <>
+              The bar with Discard and Save, or <Link href="/docs/forms">your own</Link>.
+            </>,
+            "Built-in bar",
+          ],
+        ]}
+      />
 
-      <DocsSection title="Validation order">
-        <p>The first rule a column has wins.</p>
-        <OrderFlow />
-        <p>
-          Paste, cut and fill check the same way, but write invalid values and mark them. See{" "}
-          <Link href="/docs/selection-clipboard#copy-cut-and-paste">Copy, cut and paste</Link> and{" "}
-          <Link href="/docs/validation">Validation examples</Link>.
-        </p>
-      </DocsSection>
-
-      <DocsSection title="Commit and cancel">
-        <PictureList columns={2} items={commitPictures} />
-        <p>
-          Save sends every change to <code>onSubmit</code>. Pass the new rows back as{" "}
-          <code>data</code>.
-        </p>
-        <CodeBlock title="members-grid.tsx" code={commitCode} />
-        <p>
-          Saved edits can be undone: <Link href="/docs/fill-undo">Fill &amp; undo</Link>. Custom
-          editors handle their own keys:{" "}
-          <Link href="/docs/custom-cells">Custom cells &amp; editors</Link>.
-        </p>
-      </DocsSection>
+      <GoodToKnow
+        items={[
+          {
+            question: "What does an empty number cell become?",
+            answer: (
+              <>
+                The number editor proposes <code>undefined</code>, which is rejected unless your
+                rules allow it.
+              </>
+            ),
+          },
+          {
+            question: "Does a locked cell look different?",
+            answer: (
+              <>
+                No. Use <code>cell</code> to show the state.
+              </>
+            ),
+          },
+          {
+            question: "Which keys does a custom editor get?",
+            answer: (
+              <>
+                It handles its own keys. See <Link href="/docs/custom-cells">Custom cells</Link>.
+              </>
+            ),
+          },
+          {
+            question: "Can a saved edit be undone?",
+            answer: (
+              <>
+                Yes, see <Link href="/docs/fill-undo">Fill and undo</Link>.
+              </>
+            ),
+          },
+        ]}
+      />
     </DocsPage>
   );
 }

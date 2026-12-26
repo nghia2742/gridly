@@ -71,7 +71,7 @@ export default function CompareDocsPage() {
         <Ext href="https://tanstack.com/table">TanStack Table</Ext>. Gridly is built on it. See also
         the{" "}
         <Link href="/docs/forms" className={link}>
-          Bulk-edit forms
+          Forms and errors
         </Link>{" "}
         guide for the one-save workflow.
       </p>

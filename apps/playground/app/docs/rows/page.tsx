@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AddRowsDemo } from "@/components/demos/add-rows-demo";
 import { CodeBlock } from "@/components/docs/code-block";
-import { Details } from "@/components/docs/details";
-import { DemoCaption, DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
+import { DemoTabs } from "@/components/docs/demo-tabs";
+import { DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
+import { GoodToKnow, HowToUse, Options, TopDemo } from "@/components/docs/frame";
 import { GridSketch, type SketchCell } from "@/components/docs/grid-sketch";
 import { BeforeAfter, PictureList } from "@/components/docs/picture-list";
-import { Keys } from "@/components/keys";
-import { DemoTabs } from "@/components/docs/demo-tabs";
+import { AddRowsDemo } from "@/components/demos/add-rows-demo";
 import { addRowsCode } from "@/components/demos/demo-code";
+import { Keys } from "@/components/keys";
 
 export const metadata: Metadata = {
   title: "Add and delete rows",
@@ -35,6 +35,7 @@ const saveCode = `async function save({ changedRows, addedRows, deletedRows }) {
 }`;
 
 const changed = (text: string): SketchCell => ({ text, mark: ["selected", "changed"] });
+
 const nameStock = [
   { label: "Name", width: 64 },
   { label: "Stock", width: 56, align: "right" as const },
@@ -103,26 +104,36 @@ export default function RowsDocsPage() {
   return (
     <DocsPage
       title="Add and delete rows"
-      lead="New and deleted rows are part of the draft, like edits. One save sends everything."
+      lead="Let users add, copy and remove rows. One save sends everything."
     >
-      <DocsSection title="Try it">
-        <DemoCaption>
-          Add a row and save: the empty name is an error. Fill it in and save again, and the row gets
-          its real ID. Right-click a cell for more.
-        </DemoCaption>
-        <DemoTabs
-          label="Add and delete rows"
-          title="items-form.tsx"
-          code={addRowsCode}
-        >
+      <TopDemo hint="Add a row and save: the empty name is an error. Fill it in and save again. Right-click a cell for more.">
+        <DemoTabs label="Add and delete rows" title="items-form.tsx" code={addRowsCode}>
           <AddRowsDemo />
         </DemoTabs>
-      </DocsSection>
+      </TopDemo>
+
+      <HowToUse
+        steps={[
+          {
+            text: (
+              <>
+                Pass <code>createRow</code>: it makes a new row with its own ID. To{" "}
+                <code>Grid</code>, or to <code>useGridForm</code>.
+              </>
+            ),
+          },
+          {
+            text: (
+              <>
+                Save <code>addedRows</code> and <code>deletedRows</code> in <code>onSubmit</code>.
+              </>
+            ),
+          },
+        ]}
+      />
 
       <DocsSection title="Let users add rows">
-        <p>
-          Give the form a <code>createRow</code> function. Without it no row can be added.
-        </p>
+        <p>Each call is one undo step. Without <code>createRow</code> no row can be added.</p>
         <DocsTable
           head={["Call", "What it does"]}
           rows={[
@@ -145,75 +156,75 @@ export default function RowsDocsPage() {
             ],
           ]}
         />
-        <p>
-          Each call is one undo step. A <code>Grid</code> that runs its own form takes{" "}
-          <code>createRow</code> as a prop.
-        </p>
       </DocsSection>
 
       <DocsSection title="The row menu">
         <p>
-          With <code>createRow</code>, a right-click on a cell opens a menu: insert a row above or
-          below, duplicate, delete. Select several rows first and it works on all of them.
-        </p>
-        <p>
-          Keyboard: <Keys>Shift + F10</Keys> or the menu key. Turn the menu off with{" "}
-          <code>{"rowMenu={false}"}</code>.
-        </p>
-        <p>
-          A long press selects cells, so there is no row menu on touch screens. Give phone users
-          buttons, or <Link href="/docs/row-selection#select-rows">checkboxes with an action</Link>.
+          With <code>createRow</code>, a right-click on a cell inserts, duplicates or deletes the
+          selected rows. <Keys>Shift + F10</Keys> or the menu key does it too.
         </p>
       </DocsSection>
 
       <DocsSection title="Paste past the last row">
-        <PictureList items={pastePictures} />
         <p>
-          The new rows and the pasted values are one undo step. In the demo above, copy a few rows
-          from a spreadsheet and paste them on the last row.
+          By default the rest is dropped. With <code>pasteOverflow: &quot;addRows&quot;</code> it
+          becomes new rows, in one undo step.
         </p>
+        <PictureList items={pastePictures} />
       </DocsSection>
 
       <DocsSection title="Save the rows">
         <p>
-          <code>onSubmit</code> gets the new rows in <code>addedRows</code> and the removed ones in{" "}
-          <code>deletedRows</code>. <code>changedRows</code> has only rows that were there before.
+          <code>changedRows</code> has only rows that were there before. Return <code>ids</code> when
+          your server makes the IDs: the grid renames the rows.
         </p>
         <CodeBlock title="save.ts" code={saveCode} />
-        <p>
-          Return <code>ids</code> when your server makes the IDs. The grid then renames the rows, and
-          undo, selection and focus stay with them.
-        </p>
-        <Details summary="When Gridly cannot find the ID field">
-          Gridly writes the new ID into the field that holds the old one. When the ID is made of two
-          fields, pass <code>{"setRowId: (row, rowId) => newRow"}</code> to say how.
-        </Details>
       </DocsSection>
 
-      <DocsSection title="Good to know">
-        <ul>
-          <li>
-            A row that is added and deleted again is not sent. Errors in a deleted row do not block
-            the save.
-          </li>
-          <li>
-            A new row starts without errors. Required cells nobody filled in are marked when the
-            user saves.
-          </li>
-          <li>
-            With a sort or a filter on, new rows wait at the end until the sort or filter changes.
-            They do not jump away while someone fills them in.
-          </li>
-          <li>
-            Use an ID from the row. The position of the row, <code>String(index)</code>, does not
-            work, because it changes when rows move.
-          </li>
-          <li>Rows cannot be dragged to another place.</li>
-        </ul>
-        <p>
-          Every option and result: <Link href="/docs/api#grid-props">API reference</Link>.
-        </p>
-      </DocsSection>
+      <Options
+        rows={[
+          ["createRow", "Makes a new row with an ID no other row has.", "No adding"],
+          ["pasteOverflow", '"addRows" adds rows for a paste that is too long.', '"clip"'],
+          ["rowMenu", "The menu on a right-click.", "On, with createRow"],
+          ["setRowId", "(row, rowId) => newRow, when the ID is not simply one field.", "Found by itself"],
+        ]}
+      />
+
+      <GoodToKnow
+        items={[
+          {
+            question: "When are required cells marked?",
+            answer: "A new row starts without errors. Cells nobody filled in are marked when the user saves.",
+          },
+          {
+            question: "Is a row that was added and deleted again sent?",
+            answer: "No. Errors in a deleted row do not block the save either.",
+          },
+          {
+            question: "Where do new rows go while sorted or filtered?",
+            answer: "They wait at the end until the sort or filter changes, so they do not jump away.",
+          },
+          {
+            question: "What can a row ID be?",
+            answer: (
+              <>
+                A value from the row. The position, <code>String(index)</code>, does not work because
+                it changes when rows move.
+              </>
+            ),
+          },
+          {
+            question: "How do phone users add or delete rows?",
+            answer: (
+              <>
+                A long press selects cells, so there is no row menu. Give them buttons, or{" "}
+                <Link href="/docs/row-selection#select-rows">checkboxes with an action</Link>.
+              </>
+            ),
+          },
+          { question: "Can rows be dragged?", answer: "No." },
+        ]}
+      />
     </DocsPage>
   );
 }
