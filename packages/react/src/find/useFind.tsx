@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import type { BatchCellEdit, CellAddress } from "@niano/gridly-core";
+import type { BatchCellEdit, CellAddress, HistoryDirection } from "@niano/gridly-core";
 import { isCellEditable, isEditableColumn } from "../columns/editable.js";
 import type { GridColumnMeta } from "../components/types.js";
 import type { WriteEdits } from "../data/writeCells.js";
@@ -28,6 +28,8 @@ interface FindGrid {
   focusCells: () => void;
   /** Absent in a read-only grid, which has no replace. */
   write: WriteEdits | undefined;
+  /** Undoes or redoes one step; absent in a read-only grid. */
+  stepHistory: ((direction: HistoryDirection) => unknown) | undefined;
   policy: EditPolicy;
   labels: GridLabels;
   /** More rows exist than `rows`; the result says that it is about those only. */
@@ -210,6 +212,14 @@ export function useFind(grid: FindGrid): FindControl {
         onChange={change}
         onStep={step}
         onClose={close}
+        onHistory={
+          grid.stepHistory &&
+          ((direction) => {
+            // The result of the last replace is not true any more.
+            setMessage(null);
+            grid.stepHistory?.(direction);
+          })
+        }
         {...(grid.write !== undefined &&
           columns.some((column) => isEditableColumn(column)) && {
             replace: {

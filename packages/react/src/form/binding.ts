@@ -33,6 +33,8 @@ export interface FormBindingState {
 
 /** Rows are the form's: `unknown` here, `TData` in the grid that shows them. */
 export interface FormRows {
+  /** The rows of the draft right now, also those not rendered yet. */
+  current: () => { id: string; original: unknown }[];
   /** The consumer's `createRow`; without one no rows can be added. */
   create: (() => unknown) | undefined;
   /** Whether a paste past the last row adds the missing rows. */

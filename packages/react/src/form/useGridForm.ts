@@ -582,6 +582,7 @@ export function useGridForm<TData>({
   const canCreate = createRow !== undefined;
   const rowActions = useMemo(
     (): FormRows => ({
+      current: sourceRows,
       create: canCreate ? () => latest.current.createRow?.() : undefined,
       pasteAdds: canCreate && pasteOverflow === "addRows",
       identify: (rows) => identify(rows as { row: TData; created: TData }[]),
@@ -593,7 +594,7 @@ export function useGridForm<TData>({
       duplicate: duplicateRows,
       remove: deleteRows,
     }),
-    [canCreate, pasteOverflow, identify, update, createRows, duplicateRows, deleteRows],
+    [canCreate, pasteOverflow, sourceRows, identify, update, createRows, duplicateRows, deleteRows],
   );
 
   const originalIds = useMemo(() => new Set(base.map(getRowId)), [base, getRowId]);

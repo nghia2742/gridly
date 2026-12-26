@@ -16,6 +16,8 @@ export interface GridElements {
   body: HTMLTableSectionElement;
   /** The totals row. */
   footer?: HTMLElement | null;
+  /** Height of the find bar, which stays in view above the header. */
+  barHeight?: number;
 }
 
 export interface Point {
@@ -30,15 +32,15 @@ interface Area {
   bottom: number;
 }
 
-/** The part of the container that shows data cells: between a sticky header and totals row, without scrollbars. */
-function visibleArea({ container, header, footer = null }: GridElements): Area {
+/** The part of the container that shows data cells: between the find bar with a sticky header and the totals row, without scrollbars. */
+function visibleArea({ container, header, footer = null, barHeight = 0 }: GridElements): Area {
   const rect = container.getBoundingClientRect();
   const left = rect.left + container.clientLeft;
   const top = rect.top + container.clientTop;
   return {
     left,
     right: left + container.clientWidth,
-    top: top + stickyHeight(header),
+    top: top + barHeight + stickyHeight(header),
     bottom: top + container.clientHeight - stickyHeight(footer),
   };
 }

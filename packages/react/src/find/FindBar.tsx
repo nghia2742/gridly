@@ -1,7 +1,9 @@
 import { useLayoutEffect, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
+import type { HistoryDirection } from "@niano/gridly-core";
 import { Icon, type IconName } from "../columns/icons.js";
 import { isImeKey } from "../editing/ime.js";
 import { useLabels } from "../labels.js";
+import { historyShortcut } from "../state/historyShortcut.js";
 import type { FindOptions } from "./matches.js";
 
 export interface FindBarProps {
@@ -15,6 +17,8 @@ export interface FindBarProps {
   onChange: (query: string, options: FindOptions) => void;
   onStep: (move: "next" | "previous") => void;
   onClose: () => void;
+  /** Undo or redo pressed on a button of the bar. Its text fields keep the browser's own undo. */
+  onHistory?: ((direction: HistoryDirection) => void) | undefined;
   /** Absent in a read-only grid. */
   replace?: {
     onReplace: (replacement: string) => void;
@@ -65,6 +69,7 @@ export function FindBar({
   onChange,
   onStep,
   onClose,
+  onHistory,
   replace,
 }: FindBarProps): ReactNode {
   const labels = useLabels().find;
@@ -96,7 +101,12 @@ export function FindBar({
       onKeyDown={(event) => {
         event.stopPropagation();
         if (isImeKey(event.nativeEvent)) return;
-        if (event.key === "Escape") {
+        const direction = historyShortcut(event);
+        if (direction !== undefined) {
+          if (onHistory === undefined || event.target instanceof HTMLInputElement) return;
+          event.preventDefault();
+          onHistory(direction);
+        } else if (event.key === "Escape") {
           event.preventDefault();
           onClose();
         } else if (isFindShortcut(event)) {

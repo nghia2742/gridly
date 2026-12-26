@@ -9,6 +9,8 @@ export interface RowMenuProps {
   at: { x: number; y: number };
   /** Number of rows the actions are for. */
   count: number;
+  /** Number of rows an insert adds. */
+  insertCount: number;
   /** New rows have no other place than the end, as with rows from a server. */
   addsAtEnd?: boolean;
   onInsert: (side: "above" | "below") => void;
@@ -22,6 +24,7 @@ export interface RowMenuProps {
 export function RowMenu({
   at,
   count,
+  insertCount,
   addsAtEnd = false,
   onInsert,
   onDuplicate,
@@ -125,11 +128,11 @@ export function RowMenu({
       }}
     >
       {addsAtEnd ? (
-        item(serverLabels.addAtEnd(count), () => onInsert("below"))
+        item(serverLabels.addAtEnd(insertCount), () => onInsert("below"))
       ) : (
         <>
-          {item(labels.insertAbove(count), () => onInsert("above"))}
-          {item(labels.insertBelow(count), () => onInsert("below"))}
+          {item(labels.insertAbove(insertCount), () => onInsert("above"))}
+          {item(labels.insertBelow(insertCount), () => onInsert("below"))}
         </>
       )}
       {item(labels.duplicate(count), onDuplicate)}

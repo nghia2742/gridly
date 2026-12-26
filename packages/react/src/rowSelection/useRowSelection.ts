@@ -25,6 +25,8 @@ export interface RowSelection {
   /** Selects the shown rows, or deselects them when all are selected. Filtered-out rows stay as they are. */
   toggleShown: () => void;
   clear: () => void;
+  /** Rows got other IDs and stay selected. */
+  rename: (ids: ReadonlyMap<string, string>) => void;
 }
 
 const NO_ROWS: GridRowSelectionState = [];
@@ -124,6 +126,12 @@ export function useRowSelection({
     clear: () => {
       lastToggled.current = null;
       setState(NO_ROWS);
+    },
+    rename: (ids) => {
+      const last = lastToggled.current;
+      if (last !== null) lastToggled.current = ids.get(last) ?? last;
+      if (![...ids.keys()].some((id) => selected.has(id))) return;
+      setState((current) => known(new Set(current)).map((id) => ids.get(id) ?? id));
     },
   };
 }

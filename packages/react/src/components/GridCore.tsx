@@ -148,6 +148,7 @@ import {
   scrollColumnIntoView,
 } from "../focus/domFocus.js";
 import { useActiveCell } from "../focus/useActiveCell.js";
+import { historyShortcut } from "../state/historyShortcut.js";
 import { useControllableState, type StateUpdater } from "../state/useControllableState.js";
 
 const features = tableFeatures({
@@ -241,15 +242,6 @@ function inBounds(bounds: RangeBounds | null, rowIndex: number, columnIndex: num
 
 function sameCell(a: CellAddress | null, b: CellAddress | null): boolean {
   return a !== null && b !== null && a.rowId === b.rowId && a.columnId === b.columnId;
-}
-
-/** Ctrl/Cmd+Z undoes; Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo. */
-function historyShortcut(event: React.KeyboardEvent): HistoryDirection | undefined {
-  // AltGr reports Ctrl+Alt while typing characters on some keyboard layouts.
-  if (!(event.ctrlKey || event.metaKey) || event.altKey) return undefined;
-  const key = event.key.toLowerCase();
-  if (key === "z") return event.shiftKey ? "redo" : "undo";
-  return key === "y" && !event.shiftKey ? "redo" : undefined;
 }
 
 /** Home, End, Page Up, Page Down and Ctrl/Cmd+arrow, with or without Shift. */
@@ -746,8 +738,12 @@ export function GridCore<TData extends RowData>({
   // A form keeps the history, so `form.undo` and its buttons can see it.
   const history = (formState?.history() as TransactionHistory<TData> | undefined) ?? ownHistory;
 
-  /** Every source row in `data` order, read from the table so it is never stale. */
+  /**
+   * Every source row in `data` order. A form has them also before they are rendered: an undo
+   * can follow a row action in the same event.
+   */
   const sourceRows = (): SourceRow<TData>[] =>
+    (formState?.rows.current() as SourceRow<TData>[] | undefined) ??
     table.getCoreRowModel().rows.map((row) => ({ id: row.id, original: row.original as TData }));
 
   /** Hands next data to the consumer. Replaced row objects keep their default row IDs. */
@@ -882,6 +878,13 @@ export function GridCore<TData extends RowData>({
     focusingCell.current = false;
   };
 
+  /** Focuses the cell Tab reaches, or the container when there is none. */
+  const focusTabStop = () => {
+    const cell = tabStop === null ? null : cellElement(tabStop);
+    if (cell === null) scrollRef.current?.focus({ preventScroll: true });
+    else focusCell(cell);
+  };
+
   const revealCell = (cell: HTMLTableCellElement) => {
     if (scrollRef.current) {
       scrollCellIntoView(
@@ -939,6 +942,21 @@ export function GridCore<TData extends RowData>({
     revealCell(cell);
     focusCell(cell);
   }, [editingKey]);
+
+  /** Focus was in the grid, or in its menu, when rows went away. */
+  const keepFocus = useRef(false);
+  // The focused element can go away with its row or with the menu. The focus then goes to the
+  // active cell or the first one, and to the container while no row is shown, so that keys such
+  // as Ctrl+Z still work.
+  useLayoutEffect(() => {
+    const container = scrollRef.current;
+    const wanted = keepFocus.current;
+    keepFocus.current = false;
+    if (container === null) return;
+    const focused = container.ownerDocument.activeElement;
+    const lost = focused === null || focused === container.ownerDocument.body;
+    if (focused === container ? tabStop !== null : wanted && lost) focusTabStop();
+  });
 
   useLayoutEffect(() => {
     const range = cellSelection.at(-1);
@@ -1248,7 +1266,7 @@ export function GridCore<TData extends RowData>({
       return false;
     }
     const known =
-      sourceRows().some((row) => row.id === address.rowId) &&
+      coreRows.some((row) => row.id === address.rowId) &&
       columns.some((column) => column.id === address.columnId);
     if (!known) return false;
     const columnHidden = !focusOrders.columnIds.includes(address.columnId);
@@ -1311,18 +1329,31 @@ export function GridCore<TData extends RowData>({
 
   /**
    * After rows came or went: goes to the first new row, or, when the active cell's row was
-   * deleted, to the row that takes its place. The render with `nextData` follows, in one batch
-   * with this, so the cell exists by the time it gets the focus.
+   * deleted, to the row that takes its place. New rows are held at the end of a sort; rows an
+   * undo brings back (`restored`) take the place the sort and the filters give them. The render
+   * with `nextData` follows, in one batch with this, so the cell exists by the time it gets the
+   * focus.
    */
   const followRows = (
     nextData: readonly unknown[],
     shown: string[],
     removed: string[],
-    { focus = true, column = columnIds[0] }: { focus?: boolean; column?: string | undefined } = {},
+    {
+      focus = true,
+      column = columnIds[0],
+      restored = false,
+    }: { focus?: boolean; column?: string | undefined; restored?: boolean } = {},
   ) => {
+    keepFocus.current = scrollRef.current !== null && focusWithin(scrollRef.current);
+    pendingRestore.current = null;
     const gone = new Set(removed);
     if (editingCell !== null && gone.has(editingCell.rowId)) closeEditor();
     awaitedCell.current = null;
+    if (restored && shown.length > 0) {
+      filledData.add(nextData);
+      pendingRestore.current = { rowIds: new Set(shown), column, focus };
+      return;
+    }
     if (shown.length > 0) heldRows.hold(shown);
     let target: CellAddress | null = null;
     if (shown[0] !== undefined && column !== undefined) {
@@ -1330,11 +1361,35 @@ export function GridCore<TData extends RowData>({
     } else if (visibleActiveCell !== null && gone.has(visibleActiveCell.rowId)) {
       const rowId = neighbourRow(focusOrders.rowIds, visibleActiveCell.rowId, gone);
       if (rowId !== null) target = { rowId, columnId: visibleActiveCell.columnId };
+    } else if (pendingFocus.current !== null && gone.has(pendingFocus.current.rowId)) {
+      // Rows that were added and taken back in one event were never shown.
+      pendingFocus.current = null;
+      if (visibleActiveCell === null) clear();
+      else activate(visibleActiveCell);
     }
     if (target === null) return;
     filledData.add(nextData);
     goToVisibleCell(target, { moveFocus: focus });
   };
+
+  /** Deleted rows an undo brought back. Where they stand is known once they are rendered. */
+  const pendingRestore = useRef<{
+    rowIds: ReadonlySet<string>;
+    column: string | undefined;
+    focus: boolean;
+  } | null>(null);
+  useLayoutEffect(() => {
+    const pending = pendingRestore.current;
+    if (pending === null) return;
+    pendingRestore.current = null;
+    const rowId = focusOrders.rowIds.find((id) => pending.rowIds.has(id));
+    if (rowId === undefined) {
+      // A filter hides them, or the server did not send them.
+      reportError(labels.server.changedElsewhere);
+    } else if (pending.column !== undefined) {
+      goToVisibleCell({ rowId, columnId: pending.column }, { moveFocus: pending.focus });
+    }
+  });
 
   /** Rows got their real IDs. Everything held by row ID follows, without moving anything. */
   const rowsRenamed = (ids: ReadonlyMap<string, string>, nextData: readonly unknown[]) => {
@@ -1343,6 +1398,7 @@ export function GridCore<TData extends RowData>({
       cell === null || !ids.has(cell.rowId) ? cell : { ...cell, rowId: idOf(cell.rowId) };
     rowKeys.rename(ids);
     heldRows.rename(ids);
+    rowSelection.rename(ids);
     filledData.add(nextData);
     if (cellSelection.some((range) => ids.has(range.anchorRowId) || ids.has(range.focusRowId))) {
       setCellSelection((ranges) =>
@@ -1360,19 +1416,42 @@ export function GridCore<TData extends RowData>({
     }
     setEditingCell(renamed);
     setDismissedCell(renamed);
-    setRowMenuAt((menu) => menu && { ...menu, rowIds: menu.rowIds.map(idOf) });
+    setRowMenuAt(
+      (menu) =>
+        menu && {
+          ...menu,
+          cell: { ...menu.cell, rowId: idOf(menu.cell.rowId) },
+          rowIds: menu.rowIds.map(idOf),
+        },
+    );
   };
 
   const [rowMenuAt, setRowMenuAt] = useState<{
     cell: CellAddress;
     rowIds: string[];
+    /** The rows are the ticked ones, which can stand anywhere, and not a block. */
+    ticked: boolean;
     x: number;
     y: number;
   } | null>(null);
   const hasRowMenu = rowMenu && onDataChange !== undefined && formState?.rows.create !== undefined;
 
-  /** Opens the row menu for the selected rows, or for this cell's row when it is not selected. */
+  /**
+   * Opens the row menu. On a ticked row it is for all ticked rows that are shown, and on another
+   * one for the rows of the selected cells, or for just this row when its cell is not selected.
+   */
   const openRowMenu = (address: CellAddress, at: { x: number; y: number }) => {
+    if (selectableRows && rowSelection.isSelected(address.rowId)) {
+      goToVisibleCell(address, { moveFocus: false });
+      // Ticked rows a filter hides are left alone: nobody sees that they would change, too.
+      setRowMenuAt({
+        cell: address,
+        rowIds: focusOrders.rowIds.filter(rowSelection.isSelected),
+        ticked: true,
+        ...at,
+      });
+      return;
+    }
     const row = displayedRows.find((entry) => entry.id === address.rowId);
     const selected =
       row
@@ -1388,6 +1467,7 @@ export function GridCore<TData extends RowData>({
         selected === true
           ? focusOrders.rowIds.filter((id) => selectedIds.has(id))
           : [address.rowId],
+      ticked: false,
       ...at,
     });
   };
@@ -1400,6 +1480,7 @@ export function GridCore<TData extends RowData>({
 
   const runRowAction = (outcome: GridRowsOutcome | undefined) => {
     closeRowMenu(outcome?.status !== "applied");
+    keepFocus.current = true;
     if (outcome?.status === "rejected") reportError(rejectMessage(outcome.reason, labels));
   };
 
@@ -1426,7 +1507,11 @@ export function GridCore<TData extends RowData>({
         removed.map((row) => row.rowId),
         {
           // A button outside the grid keeps the focus, as for an undone cell edit.
-          focus: bodyRef.current !== null && focusWithin(bodyRef.current),
+          focus:
+            scrollRef.current !== null &&
+            (scrollRef.current === scrollRef.current.ownerDocument.activeElement ||
+              (bodyRef.current !== null && focusWithin(bodyRef.current))),
+          restored: direction === "undo",
           column: visibleActiveCell?.columnId ?? columnIds[0],
         },
       );
@@ -1846,6 +1931,7 @@ export function GridCore<TData extends RowData>({
           header: headerRef.current,
           body: bodyRef.current,
           footer: footerRef.current,
+          barHeight: find.measure(),
         }
       : null;
   const dragCancelledBy = [data, sorting, columnFilters, columnPinning, columnKey];
@@ -1939,9 +2025,8 @@ export function GridCore<TData extends RowData>({
     goTo: (address) => goToVisibleCell(address, { moveFocus: false }),
     focusCells: () => {
       const cell = tabStop === null ? null : cellElement(tabStop);
-      if (cell === null) return;
-      revealCell(cell);
-      focusCell(cell);
+      if (cell !== null) revealCell(cell);
+      focusTabStop();
     },
     write:
       onDataChange === undefined
@@ -1957,6 +2042,7 @@ export function GridCore<TData extends RowData>({
             // A larger range would cover other cells once its rows have moved.
             return writeEdits(edits, oneCell || !rowsMayMove);
           },
+    stepHistory: onDataChange === undefined ? undefined : stepHistory,
     policy,
     labels,
     partial: rowWindow?.complete === false,
@@ -2308,7 +2394,11 @@ export function GridCore<TData extends RowData>({
         <SelectionBar
           selection={{ rowIds: rowSelection.selectedIds, clear: rowSelection.clear }}
           render={renderSelectionActions}
-          onFocusLost={() => selectAllRef.current?.focus({ preventScroll: true })}
+          onFocusLost={() => {
+            // Without rows there is nothing to select, and the checkbox is disabled.
+            if (displayedRows.length === 0) focusTabStop();
+            else selectAllRef.current?.focus({ preventScroll: true });
+          }}
         />
       ) : null}
       {server !== undefined && server.view.failure !== null ? (
@@ -2331,6 +2421,15 @@ export function GridCore<TData extends RowData>({
         ref={scrollRef}
         className={rootClasses}
         data-loading={loading === true ? "" : undefined}
+        // Without a cell to focus, the grid itself is what Tab reaches: an undo can bring rows back.
+        {...(tabStop === null && onDataChange !== undefined
+          ? {
+              tabIndex: 0,
+              role: "group",
+              "aria-label": ariaLabel,
+              "aria-labelledby": ariaLabelledBy,
+            }
+          : {})}
         style={{
           height: typeof height === "number" ? `${height}px` : height,
           overflow: "auto",
@@ -2872,9 +2971,11 @@ export function GridCore<TData extends RowData>({
           <RowMenu
             at={rowMenuAt}
             count={rowMenuAt.rowIds.length}
+            insertCount={rowMenuAt.ticked ? 1 : rowMenuAt.rowIds.length}
             addsAtEnd={rowWindow !== null}
             onInsert={(side) => {
-              const { rowIds } = rowMenuAt;
+              // Next to the clicked row: ticked rows say which rows, and not where.
+              const rowIds = rowMenuAt.ticked ? [rowMenuAt.cell.rowId] : rowMenuAt.rowIds;
               const first = rowIds[0];
               const last = rowIds.at(-1);
               if (first === undefined || last === undefined) return;

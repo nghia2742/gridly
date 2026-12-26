@@ -19,6 +19,7 @@ export const defaultLabels = {
     pasteReadOnly: "Paste rejected: the target cells are read-only",
     fillReadOnly: "Fill rejected: the target cells are read-only",
     cutConflict: "Cut rejected: the data has changed",
+    pasteHidden: "Paste rejected: the target cell is not visible",
     pasteConflict: "Paste rejected: the data has changed",
     fillConflict: "Fill rejected: the data has changed",
     undoConflict: "Undo unavailable: the data has changed",

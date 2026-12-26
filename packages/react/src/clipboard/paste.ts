@@ -79,7 +79,7 @@ export function pasteTsv<TData>(deps: {
   const anchorRow = orders.rowIds.indexOf(anchor.rowId);
   const anchorColumn = orders.columnIds.indexOf(anchor.columnId);
   if (anchorRow === -1 || anchorColumn === -1) {
-    return { ok: false, error: "Paste anchor is not visible" };
+    return { ok: false, error: labels.grid.pasteHidden };
   }
   if (deps.lastRow !== undefined && anchorRow + matrix.length - 1 > deps.lastRow) {
     return { ok: false, error: labels.server.notLoaded };
