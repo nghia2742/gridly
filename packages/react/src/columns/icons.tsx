@@ -39,6 +39,21 @@ const ICONS = {
   chevronUp: { line: "M3.5 10 8 5.5l4.5 4.5" },
   chevronDown: { line: "M3.5 6 8 10.5 12.5 6" },
   clear: { line: "m4 4 8 8M12 4l-8 8" },
+  undo: { line: "M5.5 3 2.5 6l3 3M2.5 6h7a4 4 0 0 1 0 8H6" },
+  redo: { line: "M10.5 3l3 3-3 3M13.5 6h-7a4 4 0 0 0 0 8H10" },
+  download: { line: "M8 2.5v7.5M4.8 7 8 10.2 11.2 7M2.5 13.5h11" },
+  more: { solid: "M2.5 7h2v2h-2zM7 7h2v2H7zM11.5 7h2v2h-2z" },
+  copy: { line: "M5.5 5.5h8v8h-8zM10.5 5.5v-3h-8v8h3" },
+  cut: {
+    line: "M4.5 9.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM11.5 9.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM5.7 9.9 11 2.5M10.3 9.9 5 2.5",
+  },
+  paste: { line: "M5.5 3.5h-2v10h9v-10h-2M5.5 2.3h5v2.5h-5z" },
+  copyHeaders: { line: "M2.5 2.5h11v11h-11zM2.5 6h11M5 4.3h3" },
+  clearCells: { line: "M6 3.5h7.5v9H6L2 8zM8 6.3l3 3.4M11 6.3 8 9.7" },
+  insertAbove: { line: "M2.5 9.5h11v4h-11zM8 2v5M5.5 4.5h5" },
+  insertBelow: { line: "M2.5 2.5h11v4h-11zM8 9v5M5.5 11.5h5" },
+  duplicate: { line: "M2.5 2.5h11v4h-11zM2.5 9.5h11v4h-11zM6 11.5h4" },
+  trash: { line: "M2.5 4.5h11M6 4.5v-2h4v2M4 4.5l.6 9h6.8l.6-9M6.7 7v4M9.3 7v4" },
 } satisfies Record<string, { line?: string; solid?: string }>;
 
 export type IconName = keyof typeof ICONS;

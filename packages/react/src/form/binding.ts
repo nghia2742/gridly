@@ -1,7 +1,9 @@
 import type { TransactionHistory } from "@niano/gridly-core";
 import type { NewRow } from "../data/writeCells.js";
 import type { GridRowsOutcome, IdentifiedRows } from "../rows/newRows.js";
-import type { GridHistoryOutcome } from "./useGridForm.js";
+import type { GridRestoredDraft } from "../draft/draftData.js";
+import type { GridRowConflict } from "../server/useServerForm.js";
+import type { GridHistoryOutcome, GridSubmitOutcome } from "./useGridForm.js";
 
 /** Undo steps kept; the oldest are dropped. */
 export const HISTORY_LIMIT = 100;
@@ -31,6 +33,25 @@ export interface FormBindingState {
   historyChanged: () => void;
   /** Adding and deleting rows from the grid. */
   rows: FormRows;
+  /** What the toolbar of the grid shows and calls. */
+  bar: FormBar;
+}
+
+/** The part of `GridForm` the toolbar needs. */
+export interface FormBar {
+  changes: readonly { rowId: string; columnId: string; next: unknown }[];
+  addedRows: readonly unknown[];
+  deletedRows: readonly unknown[];
+  conflicts: number;
+  rowConflicts: readonly GridRowConflict<unknown>[];
+  isDirty: boolean;
+  isValidating: boolean;
+  isSubmitting: boolean;
+  canUndo: boolean;
+  canRedo: boolean;
+  restoredDraft: GridRestoredDraft | null;
+  submit: () => Promise<GridSubmitOutcome>;
+  reset: () => void;
 }
 
 /** Rows are the form's: `unknown` here, `TData` in the grid that shows them. */

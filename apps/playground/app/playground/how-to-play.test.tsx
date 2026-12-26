@@ -133,7 +133,7 @@ describe("how to play", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Row 1, Score:/ }));
     expect(ticked()).toContain("2. Find it in the error list");
 
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(ticked()).not.toContain("3. Save once");
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     fireEvent.doubleClick(cellAt(0));
@@ -141,7 +141,7 @@ describe("how to play", () => {
     fireEvent.change(input, { target: { value: "Maya Saved" } });
     fireEvent.keyDown(input, { key: "Enter" });
     await waitFor(() => expect(cellAt(0).textContent).toBe("Maya Saved"));
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(ticked()).toContain("3. Save once"), { timeout: 3_000 });
   });
 });

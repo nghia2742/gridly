@@ -129,8 +129,8 @@ describe("the StackBlitz project", () => {
     const code = (version: string) => app(change, version) + columns(change, version);
     const added = [
       "createRow: createPerson",
-      "form.addRows()",
-      "form.deleteRows(rowIds)",
+      "toolbar",
+      "selectableRows",
       "find={false}",
       "defaultPagination={{ pageIndex: 0, pageSize: 50 }}",
       'editor: "date"',

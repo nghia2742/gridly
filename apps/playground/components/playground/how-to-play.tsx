@@ -167,13 +167,10 @@ const groups: Array<{ id: string; label: string; steps: Step[] }> = [
       {
         id: "save",
         title: "Save once",
-        text: "Fix the errors, then Save changes sends everything.",
+        text: "Fix the errors, then Save sends everything.",
         art: (
           <Stack>
-            <ActionBar
-              summary="2 changed cells"
-              buttons={[{ label: "Save changes", primary: true }]}
-            />
+            <ActionBar summary="2 changed cells" buttons={[{ label: "Save", primary: true }]} />
             {table({ text: "92", mark: "changed" }, { text: "80", mark: "changed" })}
           </Stack>
         ),

@@ -15,6 +15,8 @@ import {
   cellKey,
   createFormBinding,
   HISTORY_LIMIT,
+  type FormBar,
+  type FormBindingState,
   type FormRows,
   type GridFormBinding,
   type GridNavigator,
@@ -698,7 +700,7 @@ export function useFormEngine<TData>({
   const originalIds = useMemo(() => new Set(base.map(getRowId)), [base, getRowId]);
   const hasOriginal = useCallback((rowId: string) => originalIds.has(rowId), [originalIds]);
 
-  const binding = useMemo(() => {
+  const bindingState = useMemo((): Omit<FormBindingState, "bar"> => {
     const rows = new Map(base.map((row, index) => [getRowId(row, index), row]));
     const fields = new Map(columns.map((column) => [column.id, column.accessorKey ?? column.id]));
     const changed = new Set(changes.map((change) => cellKey(change.rowId, change.columnId)));
@@ -706,7 +708,7 @@ export function useFormEngine<TData>({
       errors.map((error) => [cellKey(error.rowId, error.columnId), error.message]),
     );
     const pending = new Set(pendingCells.map((cell) => cellKey(cell.rowId, cell.columnId)));
-    return createFormBinding({
+    return {
       originalValue: (rowId, columnId) => {
         const field = fields.get(columnId);
         const row = (rows.get(rowId) ?? created.get(rowId)) as Record<string, unknown> | undefined;
@@ -721,7 +723,7 @@ export function useFormEngine<TData>({
       history: () => history,
       historyChanged,
       rows: rowActions,
-    });
+    };
   }, [
     base,
     created,
@@ -892,6 +894,46 @@ export function useFormEngine<TData>({
     submit,
   });
 
+  const canUndo = history.canUndo();
+  const canRedo = history.canRedo();
+  const isValidating = pendingCells.length > 0;
+  const restored = storedDraft.restored;
+  const { conflicts, rowConflicts } = serverForm;
+  // A new object whenever something the toolbar shows changes, so that the grid follows.
+  const binding = useMemo(() => {
+    const bar: FormBar = {
+      changes,
+      addedRows,
+      deletedRows,
+      conflicts: conflicts.length,
+      rowConflicts: rowConflicts as FormBar["rowConflicts"],
+      isDirty,
+      isValidating,
+      isSubmitting,
+      canUndo,
+      canRedo,
+      restoredDraft: restored,
+      submit,
+      reset: () => reset(),
+    };
+    return createFormBinding({ ...bindingState, bar });
+  }, [
+    bindingState,
+    changes,
+    addedRows,
+    deletedRows,
+    conflicts,
+    rowConflicts,
+    isDirty,
+    isValidating,
+    isSubmitting,
+    canUndo,
+    canRedo,
+    restored,
+    submit,
+    reset,
+  ]);
+
   const form: GridForm<TData> = {
     data,
     gridProps: { ...serverForm.gridProps, data, columns, getRowId, onDataChange, form: binding },
@@ -906,7 +948,7 @@ export function useFormEngine<TData>({
     submit: serverForm.submit,
     isSubmitting,
     pendingCells,
-    isValidating: pendingCells.length > 0,
+    isValidating,
     goToCell,
     addRows,
     insertRow,
@@ -914,8 +956,8 @@ export function useFormEngine<TData>({
     deleteRows,
     undo,
     redo,
-    canUndo: history.canUndo(),
-    canRedo: history.canRedo(),
+    canUndo,
+    canRedo,
     reset,
     restoredDraft: storedDraft.restored,
   };

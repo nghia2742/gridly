@@ -34,6 +34,13 @@ export type {
   GridFilterKind,
   GridFilterOperator,
 } from "./filter/types.js";
+export type {
+  GridToolbarAction,
+  GridToolbarButton,
+  GridToolbarCustom,
+  GridToolbarItem,
+  GridRowMenuContext,
+} from "./toolbar/types.js";
 export { defaultLabels } from "./labels.js";
 export type { GridLabelOverrides, GridLabels } from "./labels.js";
 export type { CellAddress } from "@niano/gridly-core";

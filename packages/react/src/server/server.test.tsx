@@ -649,7 +649,7 @@ describe("the draft", () => {
       .map((row) => (row.id === "r5" ? { ...row, qty: 99 } : row));
     act(() => now.data.refresh());
     await settle();
-    const summary = document.querySelector(".gridly-form-summary")!.textContent;
+    const summary = document.querySelector(".gridly-toolbar-status")!.textContent;
     expect(summary).toContain("1 deleted row changed on the server");
     expect(summary).toContain("1 edited row was deleted on the server");
   });
@@ -722,7 +722,7 @@ describe("the draft", () => {
     await scrollTo(500);
     expect(text(500)).toBe("Item 500");
     expect(screen.getByText("1 changed cell")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await settle();
     expect(onSubmit.mock.calls[0]![0].changes).toHaveLength(1);
   });

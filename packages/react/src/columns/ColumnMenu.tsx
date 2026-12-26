@@ -20,6 +20,8 @@ const SORT_LABELS = {
 } as const;
 
 export interface ColumnMenuProps {
+  /** Shows the list of all columns alone, as the toolbar does. */
+  only?: "columns";
   /** Column name used in accessible labels. */
   name: string;
   /** The button the menu belongs to; null while its column is gone. */
@@ -144,7 +146,8 @@ function ColumnList({
 }: {
   columns: NonNullable<ColumnMenuProps["columns"]>;
   backRef: Ref<HTMLButtonElement>;
-  onBack: () => void;
+  /** Absent when the list is not part of a column's menu. */
+  onBack?: (() => void) | undefined;
 }) {
   const labels = useLabels().menu;
   const [query, setQuery] = useState("");
@@ -153,10 +156,14 @@ function ColumnList({
   return (
     <>
       <div className="gridly-column-menu-header">
-        <Item label={labels.back} buttonRef={backRef} onClick={onBack}>
-          <Icon name="chevronLeft" />
-          {labels.allColumns}
-        </Item>
+        {onBack ? (
+          <Item label={labels.back} buttonRef={backRef} onClick={onBack}>
+            <Icon name="chevronLeft" />
+            {labels.allColumns}
+          </Item>
+        ) : (
+          <strong>{labels.allColumns}</strong>
+        )}
         <Item disabled={items.every((item) => item.visible)} onClick={onShowAll}>
           {labels.showAll}
         </Item>
@@ -198,6 +205,7 @@ function ColumnList({
 
 /** Non-modal panel with the sort, filter, pin, order and width settings of one column. */
 export function ColumnMenu({
+  only,
   name,
   getAnchor,
   onClose,
@@ -213,7 +221,7 @@ export function ColumnMenu({
   const labels = useLabels().menu;
   const { fitToContent } = useLabels().view;
   const panelRef = useRef<HTMLDivElement>(null);
-  const [view, setView] = useState<"settings" | "columns">("settings");
+  const [view, setView] = useState<"settings" | "columns">(only ?? "settings");
   const backRef = useRef<HTMLButtonElement>(null);
   const allColumnsRef = useRef<HTMLButtonElement>(null);
   /** The view the focus was last moved for. */
@@ -291,7 +299,7 @@ export function ColumnMenu({
     <div
       ref={panelRef}
       role="dialog"
-      aria-label={labels.title(name)}
+      aria-label={only ? labels.allColumns : labels.title(name)}
       className="gridly-column-menu"
       style={{ position: "fixed", right: "auto", bottom: "auto", margin: 0, zIndex: 10 }}
       onKeyDown={(event) => {
@@ -300,7 +308,7 @@ export function ColumnMenu({
         if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
         event.preventDefault();
         // One level at a time: the column list goes back to the settings first.
-        if (view === "columns") setView("settings");
+        if (view === "columns" && !only) setView("settings");
         else onClose(true);
       }}
       onBlur={(event) => {
@@ -311,7 +319,11 @@ export function ColumnMenu({
       }}
     >
       {view === "columns" && columns ? (
-        <ColumnList columns={columns} backRef={backRef} onBack={() => setView("settings")} />
+        <ColumnList
+          columns={columns}
+          backRef={backRef}
+          onBack={only ? undefined : () => setView("settings")}
+        />
       ) : (
         <>
           <div className="gridly-column-menu-header">
