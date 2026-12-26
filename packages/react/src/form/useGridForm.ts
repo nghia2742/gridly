@@ -13,6 +13,7 @@ import {
   type GridNavigator,
 } from "./binding.js";
 import { cellTypeOf } from "../cellTypes/index.js";
+import { mergeLabels, type GridLabelOverrides, type GridLabels } from "../labels.js";
 import { AsyncChecks, type ColumnChecks } from "./asyncChecks.js";
 
 /** One cell whose draft value differs from the original data. */
@@ -41,6 +42,8 @@ export interface UseGridFormOptions<TData> {
   onSubmit?: (
     submission: GridSubmission<TData>,
   ) => void | GridSubmitResult | Promise<void | GridSubmitResult>;
+  /** Texts for the errors of the built-in cell types: the `cells` group. As `labels` of `Grid`. */
+  labels?: GridLabelOverrides;
 }
 
 /** A cell whose draft value is not valid. */
@@ -191,7 +194,9 @@ export function useGridForm<TData>({
   columns,
   getRowId,
   onSubmit,
+  labels: labelOverrides,
 }: UseGridFormOptions<TData>): GridForm<TData> {
+  const cellLabels = useMemo(() => mergeLabels(labelOverrides).cells, [labelOverrides]);
   const [state, setState] = useState<FormState<TData>>(() => ({
     base: initialData,
     data: initialData,
@@ -226,8 +231,8 @@ export function useGridForm<TData>({
   const lookup = useMemo(() => cellLookup(data, columns, getRowId), [data, columns, getRowId]);
 
   const syncErrors = useMemo(
-    () => validationErrors(changes, columns, lookup),
-    [changes, columns, lookup],
+    () => validationErrors(changes, columns, lookup, cellLabels),
+    [changes, columns, lookup, cellLabels],
   );
 
   // Submit and the checks read the latest render, not the one it was created in.
@@ -398,15 +403,17 @@ function validationErrors<TData>(
   changes: GridCellChange[],
   columns: GridColumnDef<TData>[],
   lookup: Lookup<TData>,
+  labels: GridLabels["cells"],
 ): GridCellError[] {
   const byId = new Map(columns.map((column) => [column.id, column]));
   const found: GridCellError[] = [];
   const check = (rowId: string, columnId: string, original: unknown, value: unknown) => {
     const column = byId.get(columnId);
-    // Text left in a number cell is reported as the number it failed to be.
+    // Text left in a number or date cell is reported as the value it failed to be.
     const asText = typeof value === "string" && cellTypeOf(column, original).textIsUnread;
     const row = lookup.rowOf(rowId);
-    const prepared = prepareCellValue(column, original, value, asText ? "paste" : undefined, row);
+    const parse = asText ? "paste" : undefined;
+    const prepared = prepareCellValue(column, original, value, parse, row, labels);
     if (!prepared.ok)
       found.push({ rowId, columnId, message: prepared.message, source: "validation" });
   };

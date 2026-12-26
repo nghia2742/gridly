@@ -87,6 +87,7 @@ function FormGrid<TData extends object>({
     columns,
     getRowId,
     ...(onSubmit !== undefined ? { onSubmit } : {}),
+    ...(view.labels !== undefined ? { labels: view.labels } : {}),
   });
   // A new `data` array from the consumer starts the form again from those rows.
   const seen = useRef(data);
