@@ -19,6 +19,20 @@ const rowsOf = (page: Page, grid: string) =>
 const at = (page: Page, grid: string, row: number, column: number) =>
   rowsOf(page, grid).nth(row).locator("td").nth(column);
 
+/** The rows in view below the header, by position. */
+const rowsInView = (page: Page) =>
+  page.evaluate(() => {
+    const grid = document.querySelector<HTMLElement>(".gridly-grid")!;
+    const top = grid.querySelector("thead")!.getBoundingClientRect().bottom;
+    const bottom = grid.getBoundingClientRect().bottom;
+    return [...grid.querySelectorAll<HTMLElement>("tbody tr[data-index]")]
+      .filter((row) => {
+        const box = row.getBoundingClientRect();
+        return box.top >= top - 1 && box.bottom <= bottom;
+      })
+      .map((row) => Number(row.dataset.index));
+  });
+
 async function openRows(page: Page) {
   await page.goto("/docs/rows");
   await expect(rowsOf(page, "Items")).toHaveCount(3);
@@ -173,3 +187,41 @@ for (const [name, act, text] of [
     await expect.poll(() => readClipboard(page), { timeout: 2_000 }).toBe(text);
   });
 }
+
+test("a second error in a row is marked in its cell too", async ({ page }) => {
+  test.fail(true, "BUG-017 in docs/qa/findings.md");
+  await openRows(page);
+  await page.getByRole("button", { name: "Add row" }).click();
+  await expect(rowsOf(page, "Items")).toHaveCount(4);
+  await at(page, "Items", 3, 2).click();
+  expect(await pasteEvent(page, "many")).toBe(true);
+  await expect(at(page, "Items", 3, 2)).toHaveAttribute("aria-invalid", "true");
+  // Saving also asks for the name, which nobody filled in.
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(at(page, "Items", 3, 1)).toHaveAttribute("aria-invalid", "true", { timeout: 3000 });
+});
+
+test("typing in an editor that was scrolled away shows its row, in 1,000,000 rows", async ({
+  page,
+}) => {
+  test.fail(true, "BUG-020 in docs/qa/findings.md");
+  test.setTimeout(180_000);
+  await page.goto("/playground?rows=1000000&inspector=0");
+  await expect(page.getByRole("grid")).toHaveAttribute("aria-rowcount", "1000001", {
+    timeout: 120_000,
+  });
+  const grid = page.locator(".gridly-grid");
+  await grid.evaluate((e) => (e.scrollTop = e.scrollHeight / 2));
+  await expect.poll(() => rowsInView(page)).toEqual(expect.arrayContaining([expect.any(Number)]));
+  await expect.poll(async () => (await rowsInView(page))[0]).toBeGreaterThan(400_000);
+  const row = (await rowsInView(page))[3]!;
+  await cell(page, row, 0).click();
+  await page.keyboard.press("F2");
+  await page.keyboard.type("a");
+  await grid.evaluate((e) => (e.scrollTop = e.scrollHeight * 0.8));
+  await expect.poll(async () => (await rowsInView(page))[0]).toBeGreaterThan(700_000);
+  await page.keyboard.type("b");
+  await page.waitForTimeout(500);
+  const near = (await rowsInView(page))[0]!;
+  expect(Math.abs(near - row)).toBeLessThan(50);
+});

@@ -2,7 +2,7 @@
 
 What Gridly promises its users, and the test that proves it. A change that makes a line untrue is a regression, unless Niano approved it. How to use this file: `docs/agents/qa.md`.
 
-Last checked in full: 2026-12-26, with the 0.3.0 branch at `beeeb44` (before release). 1,586 unit tests and 196 journeys passed in Chromium. Firefox and WebKit run in CI.
+Last checked in full: 2026-12-26, with 0.4.0 at `53938b6` (before release). 1,741 unit tests and 199 journeys passed in Chromium. Firefox and WebKit run in CI. Open bugs found in that round: BUG-017 to BUG-025 in `docs/qa/findings.md`.
 
 Every keyboard shortcut is in `docs/qa/shortcuts.md`.
 
