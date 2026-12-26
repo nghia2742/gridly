@@ -70,7 +70,7 @@ The playground imports the library through workspace package exports, as a real 
 
 - `/`: the landing page.
 - `/docs`: getting started, the guides, the keyboard shortcuts at `/docs/keyboard` and the API reference at `/docs/api`. The pages and sections in the sidebar are listed in `apps/playground/components/docs/docs-pages.ts`.
-- `/playground`: every feature in one 10,000-row grid, with a controlled-state inspector, a theme toggle and CSV import and export.
+- `/playground`: every feature in one grid (10,000 rows by default, up to 1,000,000), with a controlled-state inspector, a theme toggle and CSV import and export.
 
 The playground uses shadcn/ui (Base UI preset) and Tailwind CSS for its own UI only; Gridly has no shadcn or Tailwind dependency.
 

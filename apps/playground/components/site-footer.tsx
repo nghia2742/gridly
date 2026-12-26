@@ -46,7 +46,7 @@ export function SiteFooter({ githubStars = null }: { githubStars?: number | null
         </div>
         <div className="flex flex-col justify-between gap-8 rounded-lg bg-brand p-5 text-brand-foreground sm:p-8 lg:col-span-4">
           <p className="max-w-[24ch] text-[clamp(1.5rem,2.5vw,2rem)] leading-[1.1] font-semibold tracking-[-0.02em]">
-            A small React grid built for 10,000 rows.
+            A small React grid, tested with 1,000,000 rows.
           </p>
           <nav aria-label="Footer" className="grid grid-cols-2 gap-x-4 gap-y-6 text-sm">
             {columns.map((column) => (

@@ -14,7 +14,7 @@ const items: ChecklistItem[] = [
   { label: "Sorting, filters and column menus", href: "/docs/sorting-filtering" },
   { label: "Bulk-edit forms with an error list", href: "/docs/forms" },
   { label: "CSV import and export", href: "/docs/csv" },
-  { label: "10,000 rows, virtualized", href: "/playground" },
+  { label: "1,000,000 rows, virtualized", href: "/playground" },
   { label: "Light, dark and your own theme", href: "/docs/theming" },
 ];
 

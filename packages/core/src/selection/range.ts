@@ -3,8 +3,8 @@ import type { CellAddress, ColumnId, RowId } from "../types/identity.js";
 /**
  * Stateless rectangular range calculations keyed by stable row and column IDs.
  *
- * These helpers never own selection state: the authoritative owner stays with
- * the verified table library's selection feature (see docs/TECH_STACK.md).
+ * These helpers never own selection state: `@niano/gridly` owns the
+ * selection.
  * They only resolve corners and enumerate addresses for Gridly-owned
  * boundaries (clipboard paste bounds, undo/redo selection restore).
  */

@@ -65,7 +65,7 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
           {
             id: "large-pastes",
             title: "Large pastes",
-            keywords: "performance 10,000 rows speed",
+            keywords: "performance 1,000,000 10,000 rows speed large",
           },
         ],
       },
@@ -658,7 +658,7 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
           {
             id: "rows",
             title: "Rows",
-            keywords: "virtualization overscan rowHeight 10,000 performance",
+            keywords: "virtualization overscan rowHeight 1,000,000 large performance",
           },
           {
             id: "loading-and-empty",
@@ -838,7 +838,7 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
           {
             id: "at-a-glance",
             title: "At a glance",
-            keywords: "10,000 rows virtualization paste sort edit columns speed chart",
+            keywords: "1,000,000 10,000 rows virtualization paste sort edit columns speed chart",
           },
           {
             id: "good-to-know",

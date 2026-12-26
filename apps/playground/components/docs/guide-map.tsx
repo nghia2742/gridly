@@ -34,7 +34,7 @@ export function GuideMap() {
           <Glyph name="sliders" scale={2} />
           <span>
             <span className="guide-card-need">Try every feature</span>
-            <span className="guide-card-name">Playground, 10,000 rows</span>
+            <span className="guide-card-name">Playground, up to 1,000,000 rows</span>
           </span>
         </Link>
       </li>

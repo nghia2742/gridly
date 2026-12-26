@@ -58,8 +58,8 @@ export default function HomePage() {
             <br /> at work
           </h2>
           <p className="max-w-[44ch] text-lg leading-normal">
-            Sort and filter 10,000 rows, paste a block with mistakes in it, fix them and save, in
-            under four minutes.
+            Sort and filter a table, paste a block with mistakes in it, fix them and save, in under
+            four minutes.
           </p>
         </div>
         <DemoVideo />

@@ -1,6 +1,6 @@
 # Gridly
 
-**A typed React data grid that edits like a spreadsheet.** Select, paste, fill, validate and undo, over 10,000 rows.
+**A typed React data grid that edits like a spreadsheet.** Select, paste, fill, validate and undo. Tested with up to 1,000,000 rows.
 
 [![npm](https://img.shields.io/npm/v/@niano/gridly?label=npm)](https://www.npmjs.com/package/@niano/gridly)
 [![npm downloads](https://img.shields.io/npm/dm/@niano/gridly)](https://www.npmjs.com/package/@niano/gridly)
@@ -15,7 +15,7 @@
 
 [![Gridly demo: add a row and type in it, drag to fill dates, paste a block with two bad values and fix them from the error list, then save and see one row refused by the server](docs/assets/gridly-demo.gif)](docs/assets/gridly-demo.mp4)
 
-▶ **[Watch the full demo](docs/assets/gridly-demo.mp4)** (3:57, with sound): 10,000 rows, filters, sorting and pages, column menus, ten cell types, adding rows, paste and validation, fill, find and replace, saving and drafts, CSV, server data, themes, the keyboard and the code.
+▶ **[Watch the full demo](docs/assets/gridly-demo.mp4)** (3:57, with sound): filters, sorting and pages, column menus, ten cell types, adding rows, paste and validation, fill, find and replace, saving and drafts, CSV, server data, themes, the keyboard and the code.
 
 > **Status: 0.x.** Gridly is in early development. Until 1.0, a minor version (0.1 → 0.2) can change the API; see the [changelog](CHANGELOG.md).
 
@@ -72,7 +72,7 @@ Gridly is young (0.x) and lacks features a mature suite has; read [Known limitat
 - **Ten cell types.** Text, long text, number (also currency and percent), date, date and time, select with search, multi-select, checkbox, link and email, or your own.
 - **Your language.** Every text of the grid can be replaced with `labels`.
 - **Touch and IME.** Tap, long-press selection and composed input, tested by emulation only.
-- **10,000 rows.** Rows are virtualized; see the [performance report](docs/performance.md).
+- **1,000,000 rows.** Rows are virtualized, and a browser test edits and scrolls a million of them. Speed depends on your machine and columns; see [the stress benchmark](bench/README.md).
 - **Any height.** Set `height` to a number of pixels or a CSS length such as `"60vh"`; the default is 400 px.
 - **Keyboard and screen readers.** Arrow keys, Enter, F2, Escape and clipboard shortcuts, with grid semantics.
 - **Theming without Tailwind.** One optional stylesheet with `--gridly-*` CSS variables, semantic class names, and a light and a dark theme. Make your own in the [Theme builder](https://gridly-beta.vercel.app/themes). On shadcn/ui, a second stylesheet takes your app's colors.
@@ -85,7 +85,7 @@ Gridly needs React 18 or 19. Install it with the optional stylesheet:
 npm install @niano/gridly @niano/gridly-themes
 ```
 
-`@niano/gridly` brings `@niano/gridly-core` and React Hook Form with it; `zod` is an optional peer dependency (3.25 or 4) for `schema`; `react` and `react-dom` come from your app.
+`@niano/gridly` brings `@niano/gridly-core` with it and nothing else; `zod` is an optional peer dependency (3.25 or 4) for `schema`; `react` and `react-dom` come from your app.
 
 Pass your rows, your columns, and a function that returns a stable ID for a row:
 
@@ -137,7 +137,7 @@ Then open <http://localhost:3000>. The site has:
 - `/docs/keyboard`: every keyboard shortcut.
 - `/docs/compare`: a feature table of Gridly against Dice UI, gridcn, AG Grid Community, AG Grid Enterprise and react-datasheet-grid, and when to choose each.
 - `/docs/api`: the API reference.
-- `/playground`: every feature in one 10,000-row grid.
+- `/playground`: every feature in one grid, with 100 to 1,000,000 rows.
 - `/themes`: the Theme builder.
 - `/changelog`: what each release contains.
 

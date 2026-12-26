@@ -41,7 +41,7 @@ The MVP is the public npm beta. It is complete when a developer can build a bulk
 **Grid foundation**
 
 - One grid instance / one dataset per view.
-- Target dataset: 10,000 rows, with row virtualization. Larger tables load their rows from a server (`docs/API.md` section 50).
+- Rows in the browser are virtualized and tested up to 1,000,000. Rows can also load from a server (`docs/API.md` section 50).
 - Stable row and column IDs.
 - Sorting and filtering.
 
@@ -70,7 +70,7 @@ The MVP is the public npm beta. It is complete when a developer can build a bulk
 **Release**
 
 - Installable npm beta, tested in a clean consumer project.
-- Documentation, live playground and a 10,000-row performance report.
+- Documentation, live playground and a performance report.
 
 ### After the MVP
 

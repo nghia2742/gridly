@@ -303,8 +303,8 @@ export default function ColumnsDocsPage() {
             answer: (
               <>
                 <p>
-                  From 30 shown columns, only the columns in view are drawn. Try 10,000 rows by 120
-                  columns in the <Link href="/playground?columns=120">playground</Link>.
+                  From 30 shown columns, only the columns in view are drawn. Try 120 columns in the{" "}
+                  <Link href="/playground?columns=120">playground</Link>.
                 </p>
                 <PictureList items={widePictures} />
               </>

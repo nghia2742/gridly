@@ -333,8 +333,8 @@ export interface GridValidate<TData = unknown> {
 /**
  * Typed column adapter for the Grid component.
  *
- * Aligned with the TanStack V9 plain object-key form (`accessorKey`); the
- * column ID doubles as the accessor when `accessorKey` is absent. Custom
+ * The column ID names the field
+ * when `accessorKey` is absent. Custom
  * cell renderers and editors are provided with `cell` and `renderEditor`.
  */
 export interface GridColumnDef<TData = unknown> extends GridColumnMeta {

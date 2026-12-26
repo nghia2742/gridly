@@ -26,7 +26,7 @@ The playground demonstrates the library; it is not the library itself. The archi
 | Styling in playground | Tailwind CSS | Playground-only convenience |
 | Library styling | CSS variables + semantic class names | Must not require Tailwind |
 | UI primitives | Optional, internal to playground | Do not make shadcn/ui a consumer requirement |
-| Icons | lucide-react, where needed | Avoid making icons mandatory in the core API |
+| Icons | Small inline SVG | No icon dependency |
 | Docs code samples | Shiki 4.7.0 with its Dracula theme (comment colour lightened for contrast), playground only | Samples are highlighted in server components (`components/docs/highlight.ts`), so Shiki is not in the JavaScript a page starts with; a sample that changes in the browser (`LiveCodeBlock`) loads it with `import()` when it appears |
 
 ## Grid and data
@@ -36,15 +36,10 @@ The playground demonstrates the library; it is not the library itself. The archi
 | Row model | Gridly (`packages/react/src/rowModel/`) | Sorting, filtering, pages and cell selection over row positions |
 | Virtualization | Gridly's own (`packages/react/src/virtual/`) | Visible row and column rendering |
 | Validation | Built-in checks; optional Zod peer (`^3.25.0 || ^4`; 4.6.7 in the repo) | Editor-layer validation of cell values (core independent). A column `schema` is any `safeParse`-shaped validator; Zod is needed only when the app passes a Zod schema |
-| Form handling | React Hook Form 7.94.0 (peer React ^16.8 \|\| ^17 \|\| ^18 \|\| ^19) | Active cell editing session only |
 | App-specific state | No global store by default | Add a store only when a concrete state domain requires it |
 | Data operations | Gridly core | Updates, batch operations and transactions |
 | History | Gridly core | Undo/redo based on transactions |
 | Selection/focus | Gridly interaction modules | Avoid duplicated ownership |
-
-### TanStack
-
-TanStack Table supplied the row model and cell selection, and TanStack Virtual the windowing, up to 0.3.0. Gridly's own modules replaced both, to sort, filter, edit and scroll very large tables without an object per row.
 
 ## Testing
 
@@ -58,43 +53,16 @@ TanStack Table supplied the row model and cell selection, and TanStack Virtual t
 
 ## Build and distribution
 
-The published React package should:
-- Export ESM and TypeScript declarations.
-- Define package `exports`.
-- Declare React and React DOM as peer dependencies where applicable.
-- Avoid bundling duplicate React runtimes.
-- Support tree-shaking where practical.
-- Avoid browser-global access at module initialization.
-- Be tested from a packed tarball in a clean consumer project.
+`scripts/build-package.mjs` compiles core and react with `tsc` to ESM and declarations, without source maps. The published contract is in `docs/API.md` section 37; `tests/package-contract.test.ts`, `tests/size-budget.test.ts` and `pnpm consumer` guard it.
 
-The contract as built today (ESM only, entry points, CSS, peers) is in `docs/API.md` section 37; `tests/package-contract.test.ts` guards it. The packed-tarball consumer test is GRID-029.
-
-Use a library build tool such as tsup or an equivalent only after verifying its current maintenance status and compatibility. The choice of build tool is an implementation detail, not part of the public API.
-
-## Initial workspace layout
-
-```text
-gridly/
-├── apps/
-│   └── playground/
-├── packages/
-│   ├── core/
-│   ├── react/
-│   └── themes/
-├── docs/
-│   └── agents/            # agent rule files (see AGENTS.md)
-├── package.json
-├── pnpm-workspace.yaml
-├── tsconfig.base.json
-└── AGENTS.md
-```
+The only runtime dependency of `@niano/gridly` is `@niano/gridly-core`. React and React DOM are peers, Zod is an optional peer.
 
 ## Dependency principles
 
 - Keep `core` framework-independent.
 - Keep `react` independent of Next.js.
 - Do not require Tailwind, shadcn/ui, Zustand, or a particular router in consumer projects.
-- Avoid installing both Zustand and TanStack Store unless separate, justified state domains require them.
+- Avoid a second state library unless separate, justified state domains require it.
 - Prefer native platform APIs over dependencies for small utilities.
 - Pin versions and verify peer dependencies before adding packages.
 
@@ -113,6 +81,6 @@ These packages are used only by `apps/playground`; no published Gridly package d
 | `class-variance-authority` | 0.7.1 | Component variants in generated shadcn components |
 | `cn` | 0.5.2 | Class name merging in generated shadcn components |
 
-Selected preset: `base-nova` (Base UI). Generated components currently added: `button`, `card`,
-`badge`, `separator`, `alert`, `select` (icons in `select` are local SVGs so `lucide-react` is not a
+Selected preset: `base-nova` (Base UI). Generated components currently added: `button`,
+`badge`, `select` (icons in `select` are local SVGs so `lucide-react` is not a
 playground dependency).

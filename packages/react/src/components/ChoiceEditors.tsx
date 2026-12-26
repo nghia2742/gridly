@@ -20,7 +20,7 @@ interface ChoiceEditorProps {
  * Shared lifecycle of the select and checkbox editors: Enter commits the chosen
  * value (an invalid one keeps the editor open with its message), Escape cancels,
  * and leaving the editor cancels, or with `commitOnBlur` saves a changed value as
- * it is. Neither uses a React Hook Form session, since there is no text to track.
+ * it is. Neither has text to track.
  */
 function useChoiceEditor<T>({
   initial,

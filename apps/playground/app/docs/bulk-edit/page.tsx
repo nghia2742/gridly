@@ -277,8 +277,8 @@ export default function BulkEditWalkthroughPage() {
 
       <DocsSection title="Large pastes">
         <p>
-          Pasting 5,000 cells into the playground&apos;s 10,000 rows takes under half a second on a
-          laptop (<Link href="/docs/performance">Performance</Link>).
+          Pasting 5,000 cells at once takes under half a second on a laptop, measured with 10,000
+          rows (<Link href="/docs/performance">Performance</Link>).
         </p>
       </DocsSection>
     </DocsPage>

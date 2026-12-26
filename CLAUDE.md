@@ -77,5 +77,7 @@ Rows and cells are memoised (`components/GridRow.tsx`, `GridCell.tsx`). A cell s
 - jsdom has no layout, so most tests rendering `Grid` stub `clientHeight`/`clientWidth` on `HTMLElement.prototype` to make the virtualizer render rows.
 - `tests/themes-contract.test.ts` requires every `--gridly-*` token to have a default in the `:where(:root)` block of `packages/themes/src/styles.css` and to be documented in `docs/API.md`. It also checks a hard-coded list of semantic classes; add new classes there.
 - `tests/ci-contract.test.ts` asserts on the contents of `.github/workflows/ci.yml`.
+- `tests/size-budget.test.ts` limits the bundle and packed sizes. Raise a limit only on purpose.
+- `scripts/build-package.mjs` builds core and react: no source maps, no comments in the JavaScript, declarations only for what `index.d.ts` reaches.
 - `tests/package-contract.test.ts` checks what the packages ship and export (`files`, `exports`, peers, declared imports in `dist/`, a strict ESM consumer resolving the types). It needs the packages built; `pnpm test` does that. See `docs/API.md` section 37.
 - Playwright journeys live in `e2e/` and run against the built playground (`playwright.config.ts` starts `next start` on port 3100). `pnpm build` first, then `pnpm e2e`. Vitest excludes `e2e/`. See `docs/agents/testing.md` for browser limits.

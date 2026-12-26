@@ -72,8 +72,8 @@ export function HomeHero() {
                 />
               </svg>
             </Link>
-            <Link href="/playground" className="hero-cta-secondary">
-              Try 10,000 rows
+            <Link href="/playground?rows=1000000" className="hero-cta-secondary">
+              Try 1,000,000 rows
               <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className="hero-cta-arrow">
                 <path
                   d="M3 8h9.5M8.5 3.5 13 8l-4.5 4.5"

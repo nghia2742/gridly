@@ -1,6 +1,6 @@
 # Gridly
 
-**A typed React data grid that edits like a spreadsheet.** Select, paste, fill, validate and undo, over 10,000 rows.
+**A typed React data grid that edits like a spreadsheet.** Select, paste, fill, validate and undo. Tested with up to 1,000,000 rows.
 
 [![npm](https://img.shields.io/npm/v/@niano/gridly?label=npm)](https://www.npmjs.com/package/@niano/gridly)
 [![types: TypeScript](https://img.shields.io/badge/types-TypeScript-3178c6.svg)](https://www.typescriptlang.org/)

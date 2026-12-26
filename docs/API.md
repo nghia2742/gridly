@@ -72,7 +72,7 @@ There are no grid-wide switches for editing, sorting, filtering or the clipboard
 
 Only add an option when its behavior, default, and controlled/uncontrolled semantics are documented.
 
-> **Since GRID-040,** sections 18 to 29 describe the edit engine in terms of `onDataChange`. `Grid` runs that engine inside a form (section 36), so the consumer does not pass `onDataChange`; it stays visible only through `useGridForm(...).gridProps`. The engine only edits inside a form: with an editable column, invalid values from paste, fill and cut are kept and marked (section 31).
+With an editable column, every edit goes into a draft and reaches you through `onSubmit` (section 36). Without one, the grid is read-only.
 
 ## 4. Controlled and uncontrolled behavior (GRID-023)
 
@@ -82,7 +82,7 @@ Implemented in GRID-023 (full prop/type contract in section 26). The controllabl
 - **No dual ownership:** when a controlled prop is provided, its `default*` counterpart is ignored. Switching a domain from uncontrolled to controlled (or back) mid-session is not supported; remount the Grid when changing mode.
 - **Callbacks:** receive the resolved next immutable value (never an updater function). Updaters stay internal; arrays passed by the consumer are never mutated.
 - **Invalid/rejected updates:** Gridly never throws or mutates consumer-owned props on rejection. A controlled `activeCell` that is not visible renders no active cell and is not auto-corrected; uncontrolled focus loss resets internal state to `null` and reports it. Selection resets on a data change are proposed through `onCellSelectionChange` so a controlled consumer decides whether to accept them.
-- **Source data** remains consumer-authoritative via `data`. Since GRID-040 edits are collected in a form draft and reach the consumer through `onSubmit` (section 36). The text below and sections 18 to 28 describe the same flow through `onDataChange`, which `Grid` now supplies itself. Committed edits propose immutable `nextData`; if the consumer does not update `data`, the Grid keeps rendering the previous rows.
+- **Source data** is yours, through `data`. Edits are collected in a form draft and reach you through `onSubmit` (section 36).
 - **Editing session** (open editor/error) stays Gridly-internal and is not a controllable domain in this initial contract.
 
 There is no single `onStateChange`: every domain has its own callback, which receives the next value.
@@ -103,13 +103,9 @@ commit/cancel/error callbacks. No internal React state, stores or table instance
 
 ## 7. API stability
 
-Before the first public release:
-- Add compile-tested examples.
-- Test the package from a clean consumer project (section 38).
-- Document supported React versions.
-- Document browser support and SSR behavior (SSR: section 38).
-- Mark experimental APIs clearly.
-- Use semantic versioning and a changelog.
+- Until 1.0, a minor version can change the API; versions follow semantic versioning and `CHANGELOG.md` lists each change.
+- The packages are tested from a clean consumer project (section 38).
+- React 18 and 19 are supported (section 37). Browser support is in the README; SSR is in section 38.
 
 ## 8. Core identity contract (GRID-004)
 
@@ -118,7 +114,7 @@ Framework-independent types live in `@niano/gridly-core` and are exported from i
 - **Cell address** is `{ rowId: string; columnId: string }`. Cells are never identified by a persistent row index: sorting and filtering change visual positions but must not change identity. `isSameCell(a, b)` compares structurally.
 - **Stable row ID** is supplied by `getRowId(row, index)` when provided; otherwise the documented default is `gridly-row-<ingestIndex>`, where `ingestIndex` is the row's position when data enters Gridly. The ID is captured once and does not follow sorting or filtering.
 - **Validation behavior**: a row ID must be a non-empty string without leading or trailing whitespace (whitespace-only rejected). A violating `getRowId` throws `RowIdContractError` at ingest time, before rendering or mutation; the error names the offending index. Column IDs follow the same rules.
-- **Columns** must expose a stable `id`; visual order, hiding and reordering never change it. `meta` is the extension point for framework features (for example `editable` flags layered by the React integration). `accessorKey` (optional) is the plain object-key accessor aligned with the TanStack V9 form; when absent the column ID names the field. `equals(a, b)` (optional) says when two values of the column are the same, for values such as arrays; the default is `Object.is`.
+- **Columns** must expose a stable `id`; visual order, hiding and reordering never change it. `meta` is the extension point for framework features (for example `editable` flags layered by the React integration). `accessorKey` (optional) is the plain object key of the value; when absent the column ID names the field. `equals(a, b)` (optional) says when two values of the column are the same, for values such as arrays; the default is `Object.is`.
 - **Rows** expose `{ id, data }` where `data` is consumer-owned; Gridly never mutates it.
 
 ## 9. Core data update contract (GRID-005)
@@ -211,6 +207,19 @@ Focus is owned by the Gridly React interaction layer, tracked by stable `{ rowId
 - Movement (`up`/`down`/`left`/`right`) translates visible positions back to stable IDs and clamps at grid edges without wrapping; it returns null when the active cell is not visible.
 - Sorting that reorders visible rows keeps focus pinned to its identity; removing or filtering the focused row, or hiding its column, loses focus (resets to null). Controlled/uncontrolled ownership is documented in section 26.
 
+## 16. Cell and range selection contract (GRID-013)
+
+The selection has one owner: `cellSelection`, as ranges of corners kept by row and column ID.
+
+- Click (mouseDown) a cell selects it (`class="gridly-cell-selected"`); dragging across cells extends the range; Shift-click keeps the anchor fixed; Ctrl/Cmd adds a range, or takes a selected cell out, as in a spreadsheet.
+- **Dragging past the visible cells (#62):** while the button is held near or beyond an edge, the grid scrolls in that direction, faster further out, and the range follows. The anchor may leave the DOM. Inside the grid only a move of at least 12 px towards the edge counts, so selecting sideways along the last visible row does not scroll. Releasing the button, the window losing focus, or a new `data`, `sorting` or `columnFilters` value stops it.
+- Keyboard extend: Shift+Arrow, and Shift with the jump keys of section 17, extends the active range's focus corner keeping its anchor, guarded against IME composition and scoped to the grid root so inputs elsewhere are not hijacked.
+- Selection and focus have separate owners. Mouse presses, arrow keys and Enter update both; a range selection, Shift+Arrow or a controlled value can still make them differ.
+- **Semantics (GRID-024):** the `<table>` has `role="grid"`, `aria-multiselectable` and `aria-rowcount` (header plus displayed rows); rows have `role="row"` and `aria-rowindex`; cells have `role="gridcell"` and `aria-selected`. The grid's accessible name comes from the `aria-label` and `aria-labelledby` props of `Grid` (both strings), which are set on the `<table>`. `aria-labelledby` is an element ID and wins over `aria-label`, as in HTML. With neither, the table has no accessible name: Gridly adds no default text, because any default would be wrong for most apps and would read the same for every grid on a page.
+- **Native text selection is off on data cells** (inline `user-select: none`), so a drag highlights cells and not their text. It works without the stylesheet. Editors and filter inputs keep normal text selection; a cell renderer can set `user-select: text` on its own content.
+- Sorting/filtering/column reorder keep corners pinned by stable IDs and recompute what sits between; hiding a corner column makes the range inert until reshown. A new `data` array resets the selection, except after a drag to fill (section 28) and when rows arrive from a server (section 50). `Grid` has no prop to turn this off; a controlled `cellSelection` can reject the reset. Controlled/uncontrolled ownership is documented in section 26.
+
+
 ## 17. Keyboard navigation contract (GRID-014)
 
 Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belong to GRID-015):
@@ -224,7 +233,7 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 - F2 opens the editor of the active cell when the cell is editable; on other cells it does nothing.
 - Keys already handled by a control (`preventDefault()`), and keys from portals such as a menu opened from a cell, are ignored.
 - Enter on a focused button or link (sort control, cell renderer content) is left to that control.
-- Enter moves focus down one row and Shift+Enter up (spreadsheet-style; in an open editor see section 18); Escape clears focus and resets cell selection (`table.resetCellSelection(true)`); Tab/Shift+Tab move from cell to cell (see below).
+- Enter moves focus down one row and Shift+Enter up (spreadsheet-style; in an open editor see section 18); Escape clears focus and the cell selection; Tab/Shift+Tab move from cell to cell (see below).
 - **Tab on a cell** goes one column right, Shift+Tab one column left, and on to the next or previous row at the end of one, as in a spreadsheet. The cell reached becomes active and selected. Past the last cell, or before the first, Tab leaves the grid. To leave from any other cell, press Escape, then Tab. A control that a cell renderer put in the cell is reached first. With pages, the last cell of the page is the last one.
 - Shift+Arrow extends selection (GRID-013 contract) and takes precedence over focus movement.
 - With nothing selected, Shift+Arrow starts the range at the active cell. The grid scrolls to show the extended edge (#62); the active cell stays where it is.
@@ -235,19 +244,26 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 
 - Double-clicking an editable column cell mounts one editor inside that cell only (`td class="gridly-cell-editing"`); non-editable columns never open an editor. `GridColumnDef.editable` opts in (default false); `renderEditor` takes precedence over the built-in `editor` kind (custom editor contract in section 25); otherwise `editor` picks one of the ten built-in types (section 42), and a column without one uses the number editor for numeric values and text for the rest.
 - **Locks per row:** `editable` can be a function of the row, `editable: (row) => row.status !== "closed"`. A cell it returns anything but `true` for is locked, everywhere: it opens no editor, and paste, cut, Delete, fill and replace skip it. One rule covers them all. The function runs for every edit and is not called on a column that sets `true`. A column with a function counts as editable, so the grid is a form (section 36) also when every row is locked. Locked cells have no look of their own; use `cell` to show the state.
-- Exactly one React Hook Form session per active editing cell (`react-hook-form` 7.94.0, which accepts React 18 and 19); no form instance is created for any other cell.
+- One editor exists at a time, mounted only in the cell being edited; no form state is created for any other cell.
 - **Enter and Tab move on, as in a spreadsheet.** In a built-in editor, Enter saves and goes one row down, Shift+Enter up, Tab one column right and Shift+Tab left. The cell reached becomes active and selected, with no editor open. Tab goes on to the next row after the last column. Past the last row, or the last cell for Tab, the edit is saved and the cell stays; Tab does not leave the table from an editor, only from a cell. An invalid value keeps the editor open on Enter; Tab saves it with its mark and moves. In a long text, Shift+Enter is a new line. The neighbour is taken from before the save, so a row that the edit sorts or filters away does not take the focus with it. Escape, a pointer and custom editors (`renderEditor`) do not move. In a date or date-time field, Tab first goes through the field's own parts, as the browser does, and moves on from the last one.
-- Enter commits the edited value; the Grid builds immutable next data (row object cloned, field via `accessorKey` falling back to column ID) and calls the optional `onDataChange(nextData)` prop; editor closes. Escape cancels without calling `onDataChange`; blur (Tab included) saves the typed value, valid or not (section 31).
+- Enter saves the value into the form's draft (section 30), as a copy of the row with the field changed (`accessorKey`, else the column ID); the editor closes. Escape cancels and writes nothing; blur (Tab included) saves the typed value, valid or not (section 31).
 - Editing is separate from focus and selection: the editing cell carries `gridly-cell-editing`, not `gridly-cell-active`/`gridly-cell-selected`; grid-level shortcuts skip text inputs so editor keys are never hijacked.
 - Double-click, F2, typing a character on the active cell, or the key that starts an IME composition opens the editor and moves focus into it; touch also opens it (section 40). Enter and Escape that belong to an IME composition do not commit or cancel the editor (section 40).
 - Double-click or F2 opens the editor and moves focus into it. After a commit or cancel, focus returns to the cell (or goes on to the next one, see above), unless the user had already moved focus elsewhere. If the edit filters its own row out, focus goes to the tab stop.
-- Without a form (a read-only `Grid`): commits still close the editor but are not persisted; the consumer owns the data source (controlled mode).
+
+## 19. Editor parsing and validation contract (GRID-016)
+
+- Column-level contract: `GridColumnDef.schema` overrides default editor validation. It is typed as `GridColumnSchema`, the structural `safeParse(value) => { success, error?: { issues: [{ message }] } }` shape that Zod 4 schemas satisfy, so any validator with that shape works and `@niano/gridly` never imports Zod. `validate(value, row) => string | null` plain override takes precedence; otherwise defaults are built in (text accepts strings; number accepts finite numbers; select accepts an option or empty; checkbox accepts booleans (section 39); the other types are in section 42; the messages match Zod 4's, e.g. `Invalid input: expected number, received string`). Zod is needed only if you pass a Zod `schema` (install `zod` 3.25 or 4 yourself, section 37).
+- Enter does not save an invalid value: the editor stays open with an accessible error (`role="alert"`, `aria-live="polite"`, input `aria-invalid`) inside the cell. Typing clears the error. Tab and blur save the value and mark it (section 31).
+- **Rules across a row:** `validate` gets the row as second argument, with the new value already in it, so a rule can compare cells: `validate: (value, row) => (String(value) < row.start ? "Ends before it starts" : null)`. A validator that declares the second parameter also runs again for its own cell when another cell of the row changes, although nobody touched it. Gridly reads that from the function's `length`, so name the parameter without a default value.
+- Number parsing: non-numeric input reports "Invalid number"; empty clears to `undefined` (rejected by `z.number()` unless a schema allows it).
+- `@niano/gridly-core` imports no validator; validation is in `@niano/gridly`.
 
 ## 20. Clipboard copy and cut contract (GRID-017)
 
 - Ctrl+C (or Cmd+C) copies the current cell selection as TSV through core `serializeTsv`; selection regions join with a blank line between disjoint rectangles; null values serialize as empty cells. Each cell type writes text that a paste reads back as the same value: a formatted number is written as a plain number (section 42).
 - **With nothing selected,** as after an edit, a paste or an undo, copy, cut, Delete and Backspace act on the active cell, by key and from the right-click menu (section 53), and the fill handle is on it. Without an active cell they do nothing.
-- Ctrl+X (Cmd+X) cut semantics: copy, then clear every selected editable cell to the empty value of its type (`""`, `false` in a `checkbox` column, `[]` in a `multiselect`) in one immutable next-data commit through `onDataChange`; the selection resets after a successful cut. Clipboard failure aborts the cut (no data cleared) and shows an accessible error (`role="alert"` cleared after 3s).
+- Ctrl+X (Cmd+X) cut semantics: copy, then clear every selected editable cell to the empty value of its type (`""`, `false` in a `checkbox` column, `[]` in a `multiselect`) in one edit of the draft and one undo step; the selection resets after a successful cut. Clipboard failure aborts the cut (no data cleared) and shows an accessible error (`role="alert"` cleared after 3s).
 - Clipboard permission failures fall back gracefully: `navigator.clipboard.writeText` when available, legacy `document.execCommand("copy")` otherwise; failures surface the error instead of throwing.
 - Browser APIs are touched only inside handlers, never during module initialization; grid shortcuts skip text inputs and IME composition (GRID-014 guards).
 
@@ -263,39 +279,17 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 - Cells in read-only columns and cells a row locks are skipped, and the other values keep their position; if every target is read-only, the paste is rejected with an error.
 - Pasted rows beyond the last row and columns beyond the last column are dropped. With `pasteOverflow="addRows"` and a `createRow`, the grid adds rows for the ones past the end (section 41). It never adds columns and never wraps.
 - Every pasted value is converted before the write (by the column's cell type, sections 39 and 42, inferred from the cell's value in the original data when `editor` is not set, as in the editor; blank text is not a number). Invalid values are written anyway and reported as errors by the form (section 31); no paste is rejected for its values.
-- The whole paste commits as one immutable next-data change through `onDataChange` and is one undo step (section 27).
+- The whole paste is one edit of the draft and one undo step (section 27).
 
 ## 22. Sorting and filtering contract (GRID-019)
 
-- Sorting and filtering use verified TanStack V9 feature slots: `rowSortingFeature`/`columnFilteringFeature` with `sortedRowModel: createSortedRowModel()`, `filteredRowModel: createFilteredRowModel()`, default `sortFns`/`filterFns`.
+- Sorting and filtering are Gridly's own row model (`packages/react/src/rowModel/`), over the rows of `data`. `manualSorting`, `manualFiltering` and `useGridServerData` leave them to a server (section 50).
 - **Several columns:** a click on a header sorts by that column alone. Shift+click adds the column to the sort, and each further Shift+click takes its next direction, then takes it out. Every sorted header then shows its place (1, 2, ...). For touch and keyboard, the column menu has "Add to sort" once another column sorts. `sorting` lists the columns in order of importance.
 - **Order:** dates sort by day, a multi-select by its labels, empty cells of those types first. Other columns sort by the raw value.
 - The header control is a `<button>` that toggles column sorting; `aria-sort` on the `<th>` reflects ascending/descending and an `aria-hidden` indicator shows an up, down or two-way arrow icon; `GridColumnDef.filterable` columns have a filter in their column menu (section 43).
 - When filters hide every row of non-empty `data`, the body shows a single "No matching rows" row. The text is `labels.grid.noMatchingRows` (section 48).
 - Virtualization already connects to the final displayed row model, so sorted/filtered rows render through the same virtual range; stable row IDs survive reorder/filter (identity never follows visual position).
-- Focus edge: when the active cell's row is filtered out the focus layer clears automatically (GRID-012 contract); selection corners stay pinned by stable IDs across sorts (V9).
-
-## 19. Editor parsing and validation contract (GRID-016)
-
-- Column-level contract: `GridColumnDef.schema` overrides default editor validation. It is typed as `GridColumnSchema`, the structural `safeParse(value) => { success, error?: { issues: [{ message }] } }` shape that Zod 4 schemas satisfy, so any validator with that shape works and `@niano/gridly` never imports Zod. `validate(value, row) => string | null` plain override takes precedence; otherwise defaults are built in (text accepts strings; number accepts finite numbers; select accepts an option or empty; checkbox accepts booleans (section 39); the other types are in section 42; the messages match Zod 4's, e.g. `Invalid input: expected number, received string`). Zod is needed only if you pass a Zod `schema` (install `zod` 3.25 or 4 yourself, section 37).
-- Invalid values are never committed: Enter with an invalid parsed value shows an accessible error (`role="alert"`, `aria-live="polite"`, input `aria-invalid`) inside the editing cell; the editor stays open and `onDataChange` is not called. Typing clears the error; a valid Enter commits through the data boundary.
-- **Rules across a row:** `validate` gets the row as second argument, with the new value already in it, so a rule can compare cells: `validate: (value, row) => (String(value) < row.start ? "Ends before it starts" : null)`. A validator that declares the second parameter also runs again for its own cell when another cell of the row changes, although nobody touched it. Gridly reads that from the function's `length`, so name the parameter without a default value.
-- Number parsing: non-numeric input reports "Invalid number"; empty clears to `undefined` (rejected by `z.number()` unless a schema allows it).
-- Core engine stays independent of Zod and RHF UI details: `packages/core` has no zod/react-hook-form imports (grep verified); validation lives in the React editor layer.
-
-## 16. Cell and range selection contract (GRID-013)
-
-The selection has one owner: `cellSelection`, as ranges of corners kept by row and column ID.
-
-- Click (mouseDown) a cell selects it (`class="gridly-cell-selected"`); dragging across cells extends the range; Shift-click keeps the anchor fixed; Ctrl/Cmd adds a range, or takes a selected cell out, as in a spreadsheet.
-- **Dragging past the visible cells (#62):** while the button is held near or beyond an edge, the grid scrolls in that direction, faster further out, and the range follows. The anchor may leave the DOM. Inside the grid only a move of at least 12 px towards the edge counts, so selecting sideways along the last visible row does not scroll. Releasing the button, the window losing focus, or a new `data`, `sorting` or `columnFilters` value stops it.
-- Keyboard extend: Shift+Arrow, and Shift with the jump keys of section 17, extends the active range's focus corner keeping its anchor (`table.extendCellSelection`), guarded against IME composition and scoped to the grid root so inputs elsewhere are not hijacked.
-- Selection and focus remain distinct owners: V9 owns selection; the Gridly interaction layer owns the active cell. Mouse presses, arrow keys and Enter update both; a range selection, Shift+Arrow or a controlled value can still make them differ.
-- **Semantics (GRID-024):** the `<table>` has `role="grid"`, `aria-multiselectable` and `aria-rowcount` (header plus displayed rows); rows have `role="row"` and `aria-rowindex`; cells have `role="gridcell"` and `aria-selected`. The grid's accessible name comes from the `aria-label` and `aria-labelledby` props of `Grid` (both strings), which are set on the `<table>`. `aria-labelledby` is an element ID and wins over `aria-label`, as in HTML. With neither, the table has no accessible name: Gridly adds no default text, because any default would be wrong for most apps and would read the same for every grid on a page.
-- **Native text selection is off on data cells** (inline `user-select: none`), so a drag highlights cells and not their text. It works without the stylesheet. Editors and filter inputs keep normal text selection; a cell renderer can set `user-select: text` on its own content.
-- Sorting/filtering/column reorder keep corners pinned by stable ids and recompute what sits between (V9); hiding a corner column makes the range inert until reshown. A new `data` array resets the selection (V9 default), except after a drag to fill (section 28). `Grid` has no prop to turn this off; a controlled `cellSelection` can reject the reset. Controlled/uncontrolled ownership is documented in section 26.
-
-Row IDs stable; sorting/filtering later issues reorder without changing identity. Playground homepage imports `Grid` through package exports (`@niano/gridly` ".") and renders sample data SSR (verified: Name/Age headers plus Alpha/Beta/Gamma rows in prerendered HTML).
+- Focus edge: when the active cell's row is filtered out the focus layer clears automatically (GRID-012 contract); selection corners stay pinned by stable IDs across sorts.
 
 ## 23. CSV import and export contract (GRID-020)
 
@@ -576,13 +570,13 @@ Public types exported from `@niano/gridly`:
 
 - `{ value: unknown; row: TData; rowId: string; columnId: string; column: GridColumnMeta; error: string | null; commit: (value: unknown) => void; cancel: () => void }`.
 - The editor mounts only after a double-click, F2, typing on the active cell or a second tap (section 40), in an editable cell of a column with `renderEditor`; only one editor exists at a time, inside `td.gridly-cell-editing` with a `[data-gridly-editor]` wrapper and `className="gridly-editor-form"`.
-- `commit(value)` runs validation in this order: `column.validate` → `column.schema` (Zod) → built-in default (`column.editor` kind, inferring number/text from the original value). Custom editors pass the final typed value; the built-in string/number parsing of `EditorCell` does not run for them.
-- Valid `commit` builds immutable next data (field via `accessorKey` falling back to column id), calls `onDataChange(nextData)` when provided, and closes the editor. Without `onDataChange` the editor still closes without persisting (controlled consumer data).
-- Invalid `commit` does not call `onDataChange`; the editor stays open, `context.error` becomes the validation message, and Gridly renders an accessible `<span role="alert" aria-live="polite" className="gridly-editor-error">`. A later valid `commit` or `cancel` clears the error. Re-rendering the editor on error replaces the previous content, so editors should be controlled/stateless enough to preserve input or manage draft state in a component.
-- `cancel()` closes the editor without calling `onDataChange`.
+- `commit(value)` runs validation in this order: `column.validate` → `column.schema` (Zod) → built-in default (`column.editor` kind, inferring number/text from the original value). Custom editors pass the final typed value; the text parsing of the built-in editors does not run for them.
+- A valid `commit` writes the value to the draft (field via `accessorKey`, else the column ID) and closes the editor.
+- An invalid `commit` writes nothing; the editor stays open, `context.error` becomes the validation message, and Gridly renders an accessible `<span role="alert" aria-live="polite" className="gridly-editor-error">`. A later valid `commit` or `cancel` clears the error. Re-rendering the editor on error replaces the previous content, so editors should be controlled/stateless enough to preserve input or manage draft state in a component.
+- `cancel()` closes the editor and writes nothing.
 - The custom editor owns its internal keyboard/blur behavior (Enter/Escape/Tab, focus management) and must call `commit`/`cancel` itself. Grid-level shortcuts (arrows, Enter, Escape, clipboard) ignore any keydown originating inside `[data-gridly-editor]`, so inputs, comboboxes and buttons inside the editor (including portals triggered from it) are not hijacked.
 - If a custom editor does not focus itself while mounting, Gridly focuses its first focusable control. Gridly tracks focus through portals, so a commit from a popup also returns focus to the cell.
-- The editor renderer is a render function; return a component element if hooks are needed. No internal stores, TanStack instances or Gridly state setters are exposed.
+- The editor renderer is a render function; return a component element if hooks are needed. No internal stores or Gridly state setters are exposed.
 
 ### Example (playground)
 
@@ -642,12 +636,12 @@ Public state types exported from `@niano/gridly`:
 
 - **Controlled mode:** Gridly reads the prop as the only writable truth, never writes an internal copy for that domain, and calls the matching callback with the complete proposed next value. If the consumer rejects the proposal (does not change the prop) or delays the update, the rendered UI remains on the controlled prop value.
 - **Uncontrolled mode:** Gridly updates internal state immediately and also calls the matching callback to report the new value. `default*` values seed only the initial render and later prop changes to `default*` are ignored.
-- **Callbacks:** always receive the resolved next immutable value, never an updater function. Gridly resolves TanStack V9 per-slice updaters internally and never mutates consumer-provided arrays, ranges, or rows.
+- **Callbacks:** always receive the resolved next immutable value, never an updater function. Gridly never mutates consumer-provided arrays, ranges, or rows.
 - **Mode changes:** presence of the controlled prop determines ownership. Switching a domain from controlled to uncontrolled (or back) during the same mount is not supported; remount the Grid when switching modes.
 - **Active cell edge:** uncontrolled focus that becomes invisible (row filtered/removed or column hidden) resets to `null` and reports `onActiveCellChange(null)`. A controlled `activeCell` that is not visible renders no active cell and is not auto-corrected or reported during render; consumer interaction can still propose a new value.
-- **Selection reset edge:** TanStack V9's data-change selection reset becomes an `onCellSelectionChange` proposal; a controlled consumer may accept or reject it.
-- **Source data (controlled-only initially):** `data` + `onDataChange` already form a consumer-authoritative boundary with no internal writable copy and no uncontrolled data mode. Committed edits build immutable `nextData` and call `onDataChange`; the editor closes even when the consumer does not update `data`, and the Grid keeps rendering the previous rows until the prop changes.
-- **Editing session:** the open editor and validation error remain Gridly-internal (uncontrolled) and are not part of the initial controlled domains.
+- **Selection reset edge:** clearing the selection for a new `data` array (section 16) is an `onCellSelectionChange` proposal; a controlled consumer may accept or reject it.
+- **Source data:** there is no uncontrolled data mode. `data` is yours; the draft of edits belongs to the form (section 36). `useGridForm` takes `initialData` and holds both (section 30).
+- **Editing session:** the open editor and validation error remain Gridly-internal (uncontrolled) and are not controllable.
 
 ### Controlled example (sorting and filtering)
 
@@ -701,7 +695,7 @@ function ControlledGrid({ users, columns }: Props) {
 
 - Ctrl/Cmd+Z undoes. Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo. The usual guards apply: text inputs, open editors and IME composition keep the browser's own undo.
 - One editor commit, one cut, one clear, one paste, one fill, one "Replace all" and one row action are each one step. Sorting, filtering and selection are not recorded.
-- Undo and redo build immutable next data and call `onDataChange`, like any other edit. Without `onDataChange` nothing is recorded and the shortcuts do nothing. Values are not validated again.
+- Undo and redo write to the draft, like any other edit. A read-only grid records nothing, and the shortcuts do nothing. Values are not validated again.
 - Discard (`form.reset()` without rows) is one step too: one undo brings every changed cell, added row and deleted row back, and redo discards again (section 30). The undo and redo shortcuts also work while the focus is on a button of the toolbar, where Discard leaves it.
 - Rows that were added, duplicated or deleted come and go in the same history (section 41). The grid goes to the row that came back, or to the neighbour of the one that left.
 - Cells are found by row and column ID in all of `data`, so a step also reaches rows hidden by a filter. Afterwards the selection resets and the top-left visible cell of the step becomes active.
@@ -723,7 +717,7 @@ function ControlledGrid({ users, columns }: Props) {
 - **Never a series:** text such as "Item 1", `datetime` values, and `select` and `checkbox` columns. Copied values keep their type.
 - **Rows:** the fill follows the current visual order and leaves rows hidden by a filter alone. Source cells are never written.
 - **Rules:** read-only and locked cells are skipped without shifting the pattern. Values are not converted; invalid ones are kept and reported as errors by the form (section 31).
-- **Commit:** releasing the pointer calls `onDataChange` once and makes one undo step. The source and filled cells become the selection; the active cell stays. If the fill changes a column that is sorted or filtered, rows can move, so the selection resets instead.
+- **Commit:** releasing the pointer writes to the draft once and makes one undo step. The source and filled cells become the selection; the active cell stays. If the fill changes a column that is sorted or filtered, rows can move, so the selection resets instead.
 - **Cancel:** Escape, a cancelled pointer, the window losing focus, or a new `data`, `sorting` or `columnFilters` value ends the drag and changes nothing. Pass a stable `data` array, not one built on every render.
 - **Accessibility:** the handle needs a pointer and is hidden from assistive technology. Keyboard users can copy and paste instead.
 
@@ -905,14 +899,15 @@ This is what an install from npm contains. Each package sets `publishConfig.acce
 
 | Package | Entry points | Ships |
 |---|---|---|
-| `@niano/gridly` | `.` | `dist/` (JavaScript and `.d.ts`), `README.md` |
+| `@niano/gridly` | `.` | `dist/` (JavaScript, and `.d.ts` for the public API), `README.md` |
 | `@niano/gridly-core` | `.` | `dist/`, `README.md` |
 | `@niano/gridly-themes` | `./styles.css`, `./shadcn.css` | `src/styles.css`, `src/shadcn.css`, `README.md` |
 
-- **Module format: ESM only.** `exports` has an `import` condition and no `require`, so a CommonJS `require("@niano/gridly")` fails; use `import`, or a bundler. Declarations are `.d.ts` files next to the JavaScript, listed under the `types` condition (first, so TypeScript finds it). They resolve under `moduleResolution` `Bundler` (the playground) and `NodeNext` (`tests/package-contract.test.ts`); `Node16` and the legacy `node10` are not tested.
+- **Module format: ESM only.** `exports` has an `import` condition and no `require`, so a CommonJS `require("@niano/gridly")` fails; use `import`, or a bundler. Declarations are `.d.ts` files next to the JavaScript, for what the entry point reaches, listed under the `types` condition (first, so TypeScript finds it). They resolve under `moduleResolution` `Bundler` (the playground) and `NodeNext` (`tests/package-contract.test.ts`); `Node16` and the legacy `node10` are not tested.
+- **No source maps.** The sources are not published. The JavaScript is not minified; its comments are removed, and the doc comments of the public types stay in the declarations. `tests/size-budget.test.ts` limits the sizes.
 - **Only the entry points are importable.** `exports` blocks deep imports such as `@niano/gridly/dist/...`. `@niano/gridly`'s runtime API is `Grid`, `GridErrorList`, `useGridForm`, `useGridServerData`, `exportCsv`, `importCsv`, `csvParsers` and `defaultLabels`, plus types; a test keeps it that way. `@niano/gridly-core` is the engine `@niano/gridly` builds on; use it directly only for headless data, selection and history logic.
 - **CSS entry point:** `import "@niano/gridly-themes/styles.css"` once in the app, as in section 2. It is a plain stylesheet, so any bundler that handles CSS imports works. It is the only side effect: `@niano/gridly` and `@niano/gridly-core` are marked `"sideEffects": false` and tree-shake, and `@niano/gridly-themes` marks only `**/*.css`.
-- **React is a peer.** `@niano/gridly` needs `react` and `react-dom` `^18.0.0 || ^19.0.0` from the app (CI runs the package tests and a type check on both) and bundles neither (the build only compiles TypeScript, so no copy of React can end up in `dist/`). `react-dom` is a peer because the grid imports `flushSync` from it. Everything else the package imports (`@niano/gridly-core`, React Hook Form) is a regular dependency, and a test checks that every package imported from `dist/` is declared.
+- **React is a peer.** `@niano/gridly` needs `react` and `react-dom` `^18.0.0 || ^19.0.0` from the app (CI runs the package tests and a type check on both) and bundles neither (the build only compiles TypeScript, so no copy of React can end up in `dist/`). `react-dom` is a peer because the grid imports `flushSync` from it. Everything else the package imports (only `@niano/gridly-core`) is a regular dependency, and a test checks that every package imported from `dist/` is declared.
 - **Zod is an optional peer** (`zod` `^3.25.0 || ^4`, `peerDependenciesMeta.zod.optional`). `@niano/gridly` has no runtime or type import of Zod: `GridColumnDef.schema` takes anything with the `safeParse` shape (`GridColumnSchema`). An app that only uses `validate` functions or the editor defaults installs no Zod; an app that passes a Zod schema installs `zod` itself, so there is one Zod copy and no version mismatch. (Breaking install change: before this, `zod` came with the package.) The range includes Zod 3.25+ because only `safeParse` is called; a Zod 3.25.76 schema was checked to type-check against `GridColumnSchema` (strict, `exactOptionalPropertyTypes`) and to return the expected `issues[0].message`. Default messages for built-in checks follow Zod 4's wording. Tests check the peer metadata and that `dist` never imports `zod`.
 
 ## 38. Installing outside the monorepo, SSR and import constraints (GRID-029)
@@ -939,7 +934,7 @@ This section describes the plain `select`, the browser's own drop-down. `searcha
 
 **Select.** `editor: "select"` with `options: readonly GridSelectOption[]`. An option is a string, a number, or `{ value: string | number; label?: string }`; the cell holds the value, never the label. Without a `cell` renderer the cell shows the label of the option, or the raw value when no option has it.
 
-- Editor: a native `<select class="gridly-editor-input gridly-editor-select" aria-label="Cell editor">` with one option per entry, after a first option for no choice when the column accepts one (see "Empty choice" below). Enter saves the chosen value; Escape cancels; choosing with the pointer saves at once; leaving the select (Tab, click elsewhere) saves a changed value and cancels an unchanged one. It does not use a React Hook Form session. An invalid value (for example from a `validate` rule) keeps the editor open with the usual alert.
+- Editor: a native `<select class="gridly-editor-input gridly-editor-select" aria-label="Cell editor">` with one option per entry, after a first option for no choice when the column accepts one (see "Empty choice" below). Enter saves the chosen value; Escape cancels; choosing with the pointer saves at once; leaving the select (Tab, click elsewhere) saves a changed value and cancels an unchanged one.. An invalid value (for example from a `validate` rule) keeps the editor open with the usual alert.
 - Empty choice: the list starts with `No selection` (value `""`) when the column accepts `""`, which the default validation does. The editor asks the column's `validate`, `schema` or default once, when it opens. A column that rejects `""` has no such entry; if its cell is empty, the closed select shows a `Select…` placeholder that cannot be chosen. An option of your own with the value `""`, such as `{ value: "", label: "Unassigned" }`, replaces the built-in entry, at its place in `options` and with its label, which the cell then also shows for `""`.
 - Default validation: the value is one of the options (strict equality, so `3` is not `"3"`), or empty (`""`, `null`, `undefined`: no choice). The message is `Invalid option: expected one of a|b|c`. Use `validate` or `schema` to make a choice required; they take precedence as everywhere (section 19).
 - Copy writes the value, not the label. Paste and CSV import read text as a value, else a label, else either ignoring case and surrounding blanks (`prepareCellValue` with the paste parse); empty text is no choice. Text no option has is written anyway and reported by the form as an invalid cell, like any rejected paste. Cut and Delete write `""`. Fill copies values unchanged.

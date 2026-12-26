@@ -33,8 +33,8 @@ describe("landing page", () => {
     render(createElement(Home));
     expect(headline().textContent).toBe("A React grid you can edit");
     expect(screen.getByRole("link", { name: "Get started" }).getAttribute("href")).toBe("/docs");
-    expect(screen.getByRole("link", { name: "Try 10,000 rows" }).getAttribute("href")).toBe(
-      "/playground",
+    expect(screen.getByRole("link", { name: "Try 1,000,000 rows" }).getAttribute("href")).toBe(
+      "/playground?rows=1000000",
     );
     for (const page of docsPages) {
       const links = screen.getAllByRole("link", { name: page.label });
