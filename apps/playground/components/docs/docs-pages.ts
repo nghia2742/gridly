@@ -73,8 +73,16 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         label: "Keyboard shortcuts",
         icon: "keyboard",
         sections: [
-          { id: "move-and-select", title: "Move and select", keywords: "arrow tab enter shift home end page select all" },
-          { id: "edit", title: "Edit", keywords: "F2 enter escape space checkbox typing delete backspace" },
+          {
+            id: "move-and-select",
+            title: "Move and select",
+            keywords: "arrow tab enter shift home end page select all",
+          },
+          {
+            id: "edit",
+            title: "Edit",
+            keywords: "F2 enter escape space checkbox typing delete backspace",
+          },
           {
             id: "clipboard-and-history",
             title: "Clipboard and history",
@@ -105,15 +113,28 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         icon: "columns",
         sections: [
           { id: "how-to-use-it", title: "How to use it", keywords: "example demo try" },
-          { id: "widths", title: "Widths", keywords: "resize width minWidth maxWidth columnSizing fit to content autosize" },
+          {
+            id: "widths",
+            title: "Widths",
+            keywords: "resize width minWidth maxWidth columnSizing fit to content autosize",
+          },
           { id: "pinning", title: "Pinning", keywords: "freeze sticky columnPinning left right" },
           { id: "order", title: "Order", keywords: "reorder move drag columnOrder" },
-          { id: "hiding", title: "Hiding", keywords: "hide show columnVisibility hideable checklist" },
-          { id: "options", title: "Options", keywords: "width minWidth pinnable sortable filterable" },
+          {
+            id: "hiding",
+            title: "Hiding",
+            keywords: "hide show columnVisibility hideable checklist",
+          },
+          {
+            id: "options",
+            title: "Options",
+            keywords: "width minWidth pinnable sortable filterable",
+          },
           {
             id: "good-to-know",
             title: "Good to know",
-            keywords: "column menu dots header groups wide grids columnVirtualization columnOverscan keep the layout save state",
+            keywords:
+              "column menu dots header groups wide grids columnVirtualization columnOverscan keep the layout save state",
           },
         ],
       },
@@ -123,12 +144,37 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         icon: "types",
         sections: [
           { id: "how-to-use-it", title: "How to use it", keywords: "editor editable options" },
-          { id: "the-types", title: "The types", keywords: "text number select checkbox date datetime time currency money percent link url email multi-select tags long text gallery" },
-          { id: "select-and-checkbox", title: "Select and checkbox", keywords: "space toggle dropdown options choice label value keys" },
-          { id: "pasted-dates-and-amounts", title: "Pasted dates and amounts", keywords: "dateOrder dmy mdy ambiguous currency symbol locale separator percent" },
-          { id: "need-another-cell-type", title: "Need another cell type?", keywords: "request issue custom renderEditor" },
-          { id: "options", title: "Options", keywords: "editor options searchable format locale dateOrder" },
-          { id: "good-to-know", title: "Good to know", keywords: "paste cut csv import stored value yes no true false required" },
+          {
+            id: "the-types",
+            title: "The types",
+            keywords:
+              "text number select checkbox date datetime time currency money percent link url email multi-select tags long text gallery",
+          },
+          {
+            id: "select-and-checkbox",
+            title: "Select and checkbox",
+            keywords: "space toggle dropdown options choice label value keys",
+          },
+          {
+            id: "pasted-dates-and-amounts",
+            title: "Pasted dates and amounts",
+            keywords: "dateOrder dmy mdy ambiguous currency symbol locale separator percent",
+          },
+          {
+            id: "need-another-cell-type",
+            title: "Need another cell type?",
+            keywords: "request issue custom renderEditor",
+          },
+          {
+            id: "options",
+            title: "Options",
+            keywords: "editor options searchable format locale dateOrder",
+          },
+          {
+            id: "good-to-know",
+            title: "Good to know",
+            keywords: "paste cut csv import stored value yes no true false required",
+          },
         ],
       },
       {
@@ -138,8 +184,16 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         sections: [
           { id: "how-to-use-it", title: "How to use it", keywords: "cell renderEditor commit" },
           { id: "cell-rendering", title: "Cell rendering", keywords: "cell context renderer" },
-          { id: "custom-editor-lifecycle", title: "Custom editor lifecycle", keywords: "renderEditor commit cancel" },
-          { id: "example-a-date-editor", title: "Example: a date editor", keywords: "date picker calendar input renderEditor" },
+          {
+            id: "custom-editor-lifecycle",
+            title: "Custom editor lifecycle",
+            keywords: "renderEditor commit cancel",
+          },
+          {
+            id: "example-a-date-editor",
+            title: "Example: a date editor",
+            keywords: "date picker calendar input renderEditor",
+          },
           { id: "options", title: "Options", keywords: "cell renderEditor editable validate" },
           { id: "good-to-know", title: "Good to know", keywords: "context fields shortcuts" },
         ],
@@ -154,11 +208,31 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         label: "Editing",
         icon: "edit",
         sections: [
-          { id: "how-to-use-it", title: "How to use it", keywords: "editable editor onSubmit save" },
-          { id: "column-editors", title: "Column editors", keywords: "editable text number select checkbox F2 double-click typing touch" },
-          { id: "commit-and-cancel", title: "Commit and cancel", keywords: "enter escape tab blur save onSubmit" },
-          { id: "lock-some-rows", title: "Lock some rows", keywords: "editable function row read-only closed permission" },
-          { id: "options", title: "Options", keywords: "editable editor validate actions renderActions" },
+          {
+            id: "how-to-use-it",
+            title: "How to use it",
+            keywords: "editable editor onSubmit save",
+          },
+          {
+            id: "column-editors",
+            title: "Column editors",
+            keywords: "editable text number select checkbox F2 double-click typing touch",
+          },
+          {
+            id: "commit-and-cancel",
+            title: "Commit and cancel",
+            keywords: "enter escape tab blur save onSubmit",
+          },
+          {
+            id: "lock-some-rows",
+            title: "Lock some rows",
+            keywords: "editable function row read-only closed permission",
+          },
+          {
+            id: "options",
+            title: "Options",
+            keywords: "editable editor validate actions renderActions",
+          },
           { id: "good-to-know", title: "Good to know" },
         ],
       },
@@ -168,9 +242,21 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         icon: "select",
         sections: [
           { id: "how-to-use-it", title: "How to use it", keywords: "clipboard excel" },
-          { id: "active-cell-and-selection", title: "Active cell and selection", keywords: "focus range shift ctrl click drag touch tap long press" },
-          { id: "copy-cut-and-paste", title: "Copy, cut and paste", keywords: "excel tsv spreadsheet" },
-          { id: "read-the-state-in-your-app", title: "Read the state in your app", keywords: "activeCell cellSelection controlled" },
+          {
+            id: "active-cell-and-selection",
+            title: "Active cell and selection",
+            keywords: "focus range shift ctrl click drag touch tap long press",
+          },
+          {
+            id: "copy-cut-and-paste",
+            title: "Copy, cut and paste",
+            keywords: "excel tsv spreadsheet",
+          },
+          {
+            id: "read-the-state-in-your-app",
+            title: "Read the state in your app",
+            keywords: "activeCell cellSelection controlled",
+          },
           { id: "options", title: "Options", keywords: "activeCell cellSelection" },
           { id: "good-to-know", title: "Good to know", keywords: "https clipboard rules" },
         ],
@@ -181,10 +267,22 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         icon: "fill",
         sections: [
           { id: "how-to-use-it", title: "How to use it" },
-          { id: "drag-to-fill", title: "Drag to fill", keywords: "handle repeat pattern autofill series count" },
+          {
+            id: "drag-to-fill",
+            title: "Drag to fill",
+            keywords: "handle repeat pattern autofill series count",
+          },
           { id: "undo-and-redo", title: "Undo and redo", keywords: "history ctrl z y" },
-          { id: "when-your-app-changes-the-data", title: "When your app changes the data", keywords: "conflict reject history" },
-          { id: "start-with-an-empty-history", title: "Start with an empty history", keywords: "key reset" },
+          {
+            id: "when-your-app-changes-the-data",
+            title: "When your app changes the data",
+            keywords: "conflict reject history",
+          },
+          {
+            id: "start-with-an-empty-history",
+            title: "Start with an empty history",
+            keywords: "key reset",
+          },
           { id: "options", title: "Options", keywords: "canUndo canRedo" },
           { id: "good-to-know", title: "Good to know" },
         ],
@@ -195,13 +293,22 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         icon: "plus",
         sections: [
           { id: "how-to-use-it", title: "How to use it", keywords: "createRow" },
-          { id: "paste-past-the-last-row", title: "Paste past the last row", keywords: "pasteOverflow addRows clip excel" },
-          { id: "save-the-rows", title: "Save the rows", keywords: "onSubmit addedRows deletedRows ids server temporary setRowId" },
+          {
+            id: "paste-past-the-last-row",
+            title: "Paste past the last row",
+            keywords: "pasteOverflow addRows clip excel",
+          },
+          {
+            id: "save-the-rows",
+            title: "Save the rows",
+            keywords: "onSubmit addedRows deletedRows ids server temporary setRowId",
+          },
           { id: "options", title: "Options", keywords: "createRow pasteOverflow rowMenu setRowId" },
           {
             id: "good-to-know",
             title: "Good to know",
-            keywords: "sort filter errors undo limits drag addRows insertRow duplicateRow deleteRows phone sort filter errors undo limits drag",
+            keywords:
+              "sort filter errors undo limits drag addRows insertRow duplicateRow deleteRows phone sort filter errors undo limits drag",
           },
         ],
       },
@@ -216,13 +323,27 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         icon: "sort",
         sections: [
           { id: "how-to-use-it", title: "How to use it", keywords: "sortable filterable" },
-          { id: "sorting", title: "Sorting", keywords: "sortable ascending descending several columns multi shift" },
-          { id: "filtering", title: "Filtering", keywords: "filterable contains equals greater between before after empty checklist filterKind condition" },
-          { id: "options", title: "Options", keywords: "sortable filterable filterKind filterChoices manualSorting" },
+          {
+            id: "sorting",
+            title: "Sorting",
+            keywords: "sortable ascending descending several columns multi shift",
+          },
+          {
+            id: "filtering",
+            title: "Filtering",
+            keywords:
+              "filterable contains equals greater between before after empty checklist filterKind condition",
+          },
+          {
+            id: "options",
+            title: "Options",
+            keywords: "sortable filterable filterKind filterChoices manualSorting",
+          },
           {
             id: "good-to-know",
             title: "Good to know",
-            keywords: "row identity getRowId controlled uncontrolled defaultSorting defaultColumnFilters",
+            keywords:
+              "row identity getRowId controlled uncontrolled defaultSorting defaultColumnFilters",
           },
         ],
       },
@@ -232,7 +353,11 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         icon: "search",
         sections: [
           { id: "how-to-use-it", title: "How to use it", keywords: "search ctrl f" },
-          { id: "move-through-matches", title: "Move through matches", keywords: "next previous enter escape find bar" },
+          {
+            id: "move-through-matches",
+            title: "Move through matches",
+            keywords: "next previous enter escape find bar",
+          },
           { id: "replace", title: "Replace", keywords: "replace all" },
           { id: "options", title: "Options", keywords: "find" },
           { id: "good-to-know", title: "Good to know", keywords: "match case whole cell" },
@@ -244,7 +369,11 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         icon: "checkbox",
         sections: [
           { id: "how-to-use-it", title: "How to use it", keywords: "renderSelectionActions" },
-          { id: "select-rows", title: "Select rows", keywords: "checkbox bulk action rowSelection selectableRows renderSelectionActions" },
+          {
+            id: "select-rows",
+            title: "Select rows",
+            keywords: "checkbox bulk action rowSelection selectableRows renderSelectionActions",
+          },
           { id: "options", title: "Options", keywords: "selectableRows rowSelection" },
           {
             id: "good-to-know",
@@ -259,7 +388,11 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         icon: "score",
         sections: [
           { id: "how-to-use-it", title: "How to use it", keywords: "summary" },
-          { id: "kinds-of-total", title: "Kinds of total", keywords: "summary sum average min max count footer" },
+          {
+            id: "kinds-of-total",
+            title: "Kinds of total",
+            keywords: "summary sum average min max count footer",
+          },
           { id: "your-own-total", title: "Your own total", keywords: "summary function" },
           { id: "options", title: "Options", keywords: "summary format" },
           { id: "good-to-know", title: "Good to know", keywords: "filtered rows server" },
@@ -276,14 +409,27 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         icon: "status",
         sections: [
           { id: "how-to-use-it", title: "How to use it", keywords: "validate rules required" },
-          { id: "validation-order", title: "Validation order", keywords: "validate schema zod error precedence" },
-          { id: "compare-two-cells", title: "Compare two cells", keywords: "validate row cross-field start end date" },
-          { id: "check-a-column", title: "Check on a server", keywords: "validateAsync unique username server async batch abort signal race" },
+          {
+            id: "validation-order",
+            title: "Validation order",
+            keywords: "validate schema zod error precedence",
+          },
+          {
+            id: "compare-two-cells",
+            title: "Compare two cells",
+            keywords: "validate row cross-field start end date",
+          },
+          {
+            id: "check-a-column",
+            title: "Check on a server",
+            keywords: "validateAsync unique username server async batch abort signal race",
+          },
           { id: "options", title: "Options", keywords: "validate schema validateAsync" },
           {
             id: "good-to-know",
             title: "Good to know",
-            keywords: "paste cut fill server errors source zod built-in defaults number empty editor pending cells isValidating pendingCells failed check",
+            keywords:
+              "paste cut fill server errors source zod built-in defaults number empty editor pending cells isValidating pendingCells failed check",
           },
         ],
       },
@@ -292,14 +438,42 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         label: "Forms and errors",
         icon: "form",
         sections: [
-          { id: "how-to-use-it", title: "How to use it", keywords: "onSubmit useGridForm gridProps" },
-          { id: "changed-cells", title: "Changed cells", keywords: "changes isDirty diff dirty reset markers useGridForm" },
-          { id: "invalid-values-stay", title: "Invalid values stay", keywords: "paste fill keep errors" },
-          { id: "the-error-list", title: "The error list", keywords: "GridErrorList errors goToCell focus scroll" },
-          { id: "submit-all-changes", title: "Submit all changes", keywords: "onSubmit submit save isSubmitting changedRows server errors reject 422" },
-          { id: "submit-outcomes", title: "Submit outcomes", keywords: "submitted partial blocked rejected failed busy unchanged status" },
+          {
+            id: "how-to-use-it",
+            title: "How to use it",
+            keywords: "onSubmit useGridForm gridProps",
+          },
+          {
+            id: "changed-cells",
+            title: "Changed cells",
+            keywords: "changes isDirty diff dirty reset markers useGridForm",
+          },
+          {
+            id: "invalid-values-stay",
+            title: "Invalid values stay",
+            keywords: "paste fill keep errors",
+          },
+          {
+            id: "the-error-list",
+            title: "The error list",
+            keywords: "GridErrorList errors goToCell focus scroll",
+          },
+          {
+            id: "submit-all-changes",
+            title: "Submit all changes",
+            keywords: "onSubmit submit save isSubmitting changedRows server errors reject 422",
+          },
+          {
+            id: "submit-outcomes",
+            title: "Submit outcomes",
+            keywords: "submitted partial blocked rejected failed busy unchanged status",
+          },
           { id: "options", title: "Options", keywords: "actions renderActions initialData limit" },
-          { id: "good-to-know", title: "Good to know", keywords: "reset discard draft goToCell classes renderActions own bar" },
+          {
+            id: "good-to-know",
+            title: "Good to know",
+            keywords: "reset discard draft goToCell classes renderActions own bar",
+          },
         ],
       },
       {
@@ -308,9 +482,22 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         icon: "upload",
         sections: [
           { id: "how-to-use-it", title: "How to use it", keywords: "persistDraft saved others" },
-          { id: "save-only-some-rows", title: "Save only some rows", keywords: "partial save saved others errors savedRowIds unsavedRowIds refuse whole row rowErrors" },
-          { id: "keep-a-draft-over-a-reload", title: "Keep a draft over a reload", keywords: "persistDraft localStorage autosave restore refresh security sign out" },
-          { id: "options", title: "Options", keywords: "persistDraft version storage onError warnOnLeave" },
+          {
+            id: "save-only-some-rows",
+            title: "Save only some rows",
+            keywords:
+              "partial save saved others errors savedRowIds unsavedRowIds refuse whole row rowErrors",
+          },
+          {
+            id: "keep-a-draft-over-a-reload",
+            title: "Keep a draft over a reload",
+            keywords: "persistDraft localStorage autosave restore refresh security sign out",
+          },
+          {
+            id: "options",
+            title: "Options",
+            keywords: "persistDraft version storage onError warnOnLeave",
+          },
           {
             id: "good-to-know",
             title: "Good to know",
@@ -329,10 +516,26 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         icon: "download",
         sections: [
           { id: "how-to-use-it", title: "How to use it", keywords: "useGridServerData getRows" },
-          { id: "what-your-server-answers", title: "What your server answers", keywords: "rowCount totals sorting filters offset limit unique sql" },
-          { id: "edit-and-save", title: "Edit and save", keywords: "formOptions conflicts draft submit" },
-          { id: "without-the-hook", title: "Without the hook", keywords: "manualSorting manualFiltering filterChoices react query" },
-          { id: "limits", title: "Limits", keywords: "select all find export csv ssr rows maximum" },
+          {
+            id: "what-your-server-answers",
+            title: "What your server answers",
+            keywords: "rowCount totals sorting filters offset limit unique sql",
+          },
+          {
+            id: "edit-and-save",
+            title: "Edit and save",
+            keywords: "formOptions conflicts draft submit",
+          },
+          {
+            id: "without-the-hook",
+            title: "Without the hook",
+            keywords: "manualSorting manualFiltering filterChoices react query",
+          },
+          {
+            id: "limits",
+            title: "Limits",
+            keywords: "select all find export csv ssr rows maximum",
+          },
           { id: "options", title: "Options", keywords: "pageSize queryKey refresh retry" },
           {
             id: "good-to-know",
@@ -346,9 +549,21 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         label: "Pages",
         icon: "book",
         sections: [
-          { id: "how-to-use-it", title: "How to use it", keywords: "pagination pager defaultPagination pageSize" },
-          { id: "what-covers-all-pages", title: "What covers all pages", keywords: "paste undo errors save draft select all pagination" },
-          { id: "your-own-bar", title: "Your own bar", keywords: "renderPagination onPaginationChange controlled url" },
+          {
+            id: "how-to-use-it",
+            title: "How to use it",
+            keywords: "pagination pager defaultPagination pageSize",
+          },
+          {
+            id: "what-covers-all-pages",
+            title: "What covers all pages",
+            keywords: "paste undo errors save draft select all pagination",
+          },
+          {
+            id: "your-own-bar",
+            title: "Your own bar",
+            keywords: "renderPagination onPaginationChange controlled url",
+          },
           { id: "options", title: "Options", keywords: "pageSizeOptions rows per page" },
           { id: "good-to-know", title: "Good to know", keywords: "server scroll virtual" },
         ],
@@ -359,9 +574,21 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         icon: "download",
         sections: [
           { id: "how-to-use-it", title: "How to use it", keywords: "exportCsv importCsv" },
-          { id: "export-and-import-helpers", title: "Export and import helpers", keywords: "exportCsv importCsv file" },
-          { id: "typed-import", title: "Typed import", keywords: "csvParsers parsers number boolean date convert" },
-          { id: "options", title: "Options", keywords: "includeHeader hasHeaderRow parsers columnVisibility" },
+          {
+            id: "export-and-import-helpers",
+            title: "Export and import helpers",
+            keywords: "exportCsv importCsv file",
+          },
+          {
+            id: "typed-import",
+            title: "Typed import",
+            keywords: "csvParsers parsers number boolean date convert",
+          },
+          {
+            id: "options",
+            title: "Options",
+            keywords: "includeHeader hasHeaderRow parsers columnVisibility",
+          },
           { id: "good-to-know", title: "Good to know", keywords: "result errors" },
         ],
       },
@@ -376,12 +603,36 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         icon: "sliders",
         sections: [
           { id: "how-to-use-it", title: "How to use it", keywords: "toolbar actions bar" },
-          { id: "choose-the-buttons", title: "Choose the buttons", keywords: "toolbar list default exportCsv find columns separator" },
-          { id: "add-your-own-button", title: "Add your own button", keywords: "custom button GridToolbarItem render icon" },
-          { id: "on-a-narrow-grid", title: "On a narrow grid", keywords: "responsive collapse phone overflow three dots" },
-          { id: "ticked-rows", title: "Ticked rows", keywords: "bulk delete duplicate renderSelectionActions selectableRows" },
-          { id: "right-click-menu", title: "Right-click menu", keywords: "context menu rowMenu copy paste insert delete row" },
-          { id: "with-your-own-form", title: "With your own form", keywords: "useGridForm gridProps" },
+          {
+            id: "choose-the-buttons",
+            title: "Choose the buttons",
+            keywords: "toolbar list default exportCsv find columns separator",
+          },
+          {
+            id: "add-your-own-button",
+            title: "Add your own button",
+            keywords: "custom button GridToolbarItem render icon",
+          },
+          {
+            id: "on-a-narrow-grid",
+            title: "On a narrow grid",
+            keywords: "responsive collapse phone overflow three dots",
+          },
+          {
+            id: "ticked-rows",
+            title: "Ticked rows",
+            keywords: "bulk delete duplicate renderSelectionActions selectableRows",
+          },
+          {
+            id: "right-click-menu",
+            title: "Right-click menu",
+            keywords: "context menu rowMenu copy paste insert delete row",
+          },
+          {
+            id: "with-your-own-form",
+            title: "With your own form",
+            keywords: "useGridForm gridProps",
+          },
           { id: "options", title: "Options", keywords: "toolbar rowMenu renderActions actions" },
           { id: "good-to-know", title: "Good to know" },
         ],
@@ -393,10 +644,22 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         sections: [
           { id: "how-to-use-it", title: "How to use it", keywords: "height" },
           { id: "height", title: "Height", keywords: "height vh percent container 400" },
-          { id: "rows", title: "Rows", keywords: "virtualization overscan rowHeight 10,000 performance" },
-          { id: "loading-and-empty", title: "Loading and empty", keywords: "loading skeleton placeholder emptyState no data" },
+          {
+            id: "rows",
+            title: "Rows",
+            keywords: "virtualization overscan rowHeight 10,000 performance",
+          },
+          {
+            id: "loading-and-empty",
+            title: "Loading and empty",
+            keywords: "loading skeleton placeholder emptyState no data",
+          },
           { id: "server-rendering", title: "Server rendering", keywords: "ssr hydration next.js" },
-          { id: "options", title: "Options", keywords: "height rowHeight overscan loading emptyState" },
+          {
+            id: "options",
+            title: "Options",
+            keywords: "height rowHeight overscan loading emptyState",
+          },
           { id: "good-to-know", title: "Good to know" },
         ],
       },
@@ -406,9 +669,21 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         icon: "theme",
         sections: [
           { id: "how-to-use-it", title: "How to use it", keywords: "css stylesheet tokens" },
-          { id: "light-and-dark-mode", title: "Light and dark mode", keywords: "dark light mode theme prefers-color-scheme night toggle" },
-          { id: "shadcn-ui", title: "Use with shadcn/ui", keywords: "shadcn tailwind design tokens css background primary" },
-          { id: "selected-tokens", title: "Selected tokens", keywords: "variables color custom properties" },
+          {
+            id: "light-and-dark-mode",
+            title: "Light and dark mode",
+            keywords: "dark light mode theme prefers-color-scheme night toggle",
+          },
+          {
+            id: "shadcn-ui",
+            title: "Use with shadcn/ui",
+            keywords: "shadcn tailwind design tokens css background primary",
+          },
+          {
+            id: "selected-tokens",
+            title: "Selected tokens",
+            keywords: "variables color custom properties",
+          },
           { id: "options", title: "Options", keywords: "className data-gridly-theme" },
           {
             id: "good-to-know",
@@ -423,8 +698,17 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         icon: "language",
         sections: [
           { id: "how-to-use-it", title: "How to use it", keywords: "labels vietnamese" },
-          { id: "the-groups", title: "The groups", keywords: "labels i18n localization language defaultLabels menu filter find form rows errors cells" },
-          { id: "dates-and-amounts", title: "Dates and amounts", keywords: "locale currency separator format" },
+          {
+            id: "the-groups",
+            title: "The groups",
+            keywords:
+              "labels i18n localization language defaultLabels menu filter find form rows errors cells",
+          },
+          {
+            id: "dates-and-amounts",
+            title: "Dates and amounts",
+            keywords: "locale currency separator format",
+          },
           { id: "options", title: "Options", keywords: "labels locale dateOrder" },
           { id: "good-to-know", title: "Good to know", keywords: "limits browser date field csv" },
         ],
@@ -435,9 +719,17 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         icon: "person",
         sections: [
           { id: "how-to-use-it", title: "How to use it", keywords: "aria-label" },
-          { id: "what-screen-readers-get", title: "What screen readers get", keywords: "aria role grid rowcount colcount invalid busy" },
+          {
+            id: "what-screen-readers-get",
+            title: "What screen readers get",
+            keywords: "aria role grid rowcount colcount invalid busy",
+          },
           { id: "touch", title: "Touch", keywords: "tap long press swipe mobile phone tablet" },
-          { id: "input-methods", title: "Input methods", keywords: "ime composition vietnamese telex japanese chinese" },
+          {
+            id: "input-methods",
+            title: "Input methods",
+            keywords: "ime composition vietnamese telex japanese chinese",
+          },
           { id: "what-is-not-tested", title: "What is not tested", keywords: "limits devices" },
           { id: "options", title: "Options", keywords: "aria-label" },
           {
@@ -460,7 +752,8 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
           {
             id: "props",
             title: "Grid props",
-            keywords: "data columns getRowId className overscan columnVirtualization columnOverscan rowHeight onSubmit actions",
+            keywords:
+              "data columns getRowId className overscan columnVirtualization columnOverscan rowHeight onSubmit actions",
           },
           {
             id: "columns",
@@ -473,7 +766,11 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
             keywords: "GridCellContext GridEditorContext",
           },
           { id: "state-types", title: "State types", keywords: "GridSortingState CellAddress" },
-          { id: "csv", title: "CSV helpers", keywords: "exportCsv importCsv csvParsers columnVisibility" },
+          {
+            id: "csv",
+            title: "CSV helpers",
+            keywords: "exportCsv importCsv csvParsers columnVisibility",
+          },
           {
             id: "forms",
             title: "Forms",
