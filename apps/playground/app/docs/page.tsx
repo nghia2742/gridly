@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AnnotatedSample, type SampleNote } from "@/components/docs/annotated-sample";
+import { CodeBlock } from "@/components/docs/code-block";
 import { DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
 import { FirstEdits } from "@/components/docs/first-edits";
 import { GuideMap } from "@/components/docs/guide-map";
 import { InstallCommand } from "@/components/docs/install-command";
+import { DemoTabs } from "@/components/docs/demo-tabs";
+import { firstEditsCode } from "@/components/demos/demo-code";
 
 export const metadata: Metadata = {
   title: "Getting started",
@@ -33,6 +36,39 @@ const columns: GridColumnDef<Member>[] = [
 type Props = { members: Member[] };
 
 export function MembersGrid({ members }: Props) {
+  return (
+    <Grid
+      data={members}
+      columns={columns}
+      getRowId={(row) => row.id}
+      onSubmit={({ changedRows }) => {
+        console.log(changedRows); // your API call
+      }}
+    />
+  );
+}`;
+
+const viteCreateCode = `npm create vite@latest my-grid -- --template react-ts --no-interactive
+cd my-grid
+npm install
+npm install @niano/gridly @niano/gridly-themes`;
+
+const viteAppCode = `import { Grid, type GridColumnDef } from "@niano/gridly";
+import "@niano/gridly-themes/styles.css";
+
+type Member = { id: string; name: string; score: number };
+
+const columns: GridColumnDef<Member>[] = [
+  { id: "name", header: "Name", editable: true },
+  { id: "score", header: "Score", editable: true, editor: "number" },
+];
+
+const members: Member[] = [
+  { id: "1", name: "Ada", score: 92 },
+  { id: "2", name: "Lin", score: 78 },
+];
+
+export default function App() {
   return (
     <Grid
       data={members}
@@ -98,7 +134,7 @@ function Hero() {
         >
           Open in StackBlitz
         </a>
-        <span className="text-sm">React 19, ESM only. Add zod if you use Zod schemas.</span>
+        <span className="text-sm">React 18 or 19, ESM only. Add zod if you use Zod schemas.</span>
       </p>
     </header>
   );
@@ -108,13 +144,39 @@ export default function DocsGettingStartedPage() {
   return (
     <DocsPage header={<Hero />}>
       <DocsSection title="Try it">
-        <FirstEdits />
+        <DemoTabs
+          label="Your first edits"
+          title="scores.tsx"
+          code={firstEditsCode}
+        >
+          <FirstEdits />
+        </DemoTabs>
       </DocsSection>
 
       <DocsSection title="Render your first grid">
         <AnnotatedSample title={quickStartTitle} code={quickStartCode} notes={notes} />
         <p>
           No <code>editable</code> column? Then the grid is a read-only table.
+        </p>
+      </DocsSection>
+
+      <DocsSection title="Use with Vite" id="vite">
+        <p>
+          Gridly needs no Vite plugin or setting. Create a React and TypeScript app and install the
+          two packages.
+        </p>
+        <CodeBlock title="terminal" code={viteCreateCode} />
+        <p>
+          Replace <code>src/App.tsx</code> with this file.
+        </p>
+        <CodeBlock title="src/App.tsx" code={viteAppCode} />
+        <p>
+          Then delete the line <code>import &apos;./index.css&apos;</code> from{" "}
+          <code>src/main.tsx</code>, because the template&apos;s styles center the text in the cells.
+          Run <code>npm run dev</code>.
+        </p>
+        <p className="text-sm text-muted-foreground">
+          Checked with Node 22.24, Vite 8.4, React 19.3 and TypeScript 7.1.
         </p>
       </DocsSection>
 
@@ -140,16 +202,18 @@ export default function DocsGettingStartedPage() {
               </>,
             ],
             [
-              "Rules across fields",
+              "Search and filters",
               <>
-                A validation rule sees one value, not the row. Check those in <code>onSubmit</code>.
+                They look at the rows you pass in <code>data</code>, or your server does it with{" "}
+                <Link href="/docs/server-data">server data</Link>. There is no filter over all
+                columns at once; use <Link href="/docs/find">find</Link>.
               </>,
             ],
             [
               "Copy and cut",
               "Need HTTPS or localhost; elsewhere they fall back to an older browser command that can fail. Paste works on any page.",
             ],
-            ["Not included", "Row grouping, formulas and a built-in date editor."],
+            ["Not included", "Row grouping, formulas and moving rows by dragging."],
             ["Touch and input methods", "Tested by emulation, not on real devices."],
             [
               "Version 0.x",

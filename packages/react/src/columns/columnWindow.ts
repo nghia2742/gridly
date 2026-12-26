@@ -53,7 +53,7 @@ export function scrollLeftForColumn(
   columnId: string,
   view: { scrollLeft: number; clientWidth: number },
 ): number {
-  let start = 0;
+  let start = layout.leadingWidth;
   for (const column of layout.columns) {
     if (column.id !== columnId) {
       start += column.width;

@@ -25,7 +25,9 @@ export type {
   BatchResult,
 } from "./data/batch.js";
 export { applyBatch } from "./data/batch.js";
-export type { CellChange, Transaction } from "./data/transaction.js";
+export type { EditsRejectReason, EditsResult, GridEdits, RowInsertion } from "./data/rowEdits.js";
+export { applyEdits } from "./data/rowEdits.js";
+export type { CellChange, RowPlacement, Transaction } from "./data/transaction.js";
 export { invertTransaction, applyTransaction } from "./data/transaction.js";
 export type { HistoryStep } from "./history/history.js";
 export { TransactionHistory } from "./history/history.js";

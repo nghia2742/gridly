@@ -14,9 +14,17 @@ test.beforeEach(async ({ page }) => {
 const cell = (page: Page, row: number, column: number) =>
   page.locator(`tbody tr[data-index="${row}"] td`).nth(column);
 const errors = (page: Page) => page.locator(".gridly-error-list-item");
-const bar = (page: Page) => page.locator("p.mr-auto[role=status]");
+const bar = (page: Page) => page.locator("#try-it .gridly-toolbar-status");
 
-/** Moves focus with Tab (or Shift+Tab for the toolbar above the grid) until the focused element matches `selector` and, if given, has that text. */
+/** Save from the keyboard: the bar above the grid is one Tab stop, and End goes to Save. */
+async function pressSave(page: Page) {
+  await tabTo(page, "[role=toolbar] button", undefined, "Shift+Tab");
+  await page.keyboard.press("End");
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeFocused();
+  await page.keyboard.press("Enter");
+}
+
+/** Moves focus with Tab (or Shift+Tab for the bar above the grid) until the focused element matches `selector` and, if given, has that text. */
 async function tabTo(page: Page, selector: string, text?: string, key = "Tab", limit = 40) {
   for (let step = 0; step < limit; step++) {
     const found = await page.evaluate(
@@ -67,11 +75,10 @@ test("Phase 2 exit: paste a block with errors, go to each error, fix it and save
   await expect(cell(page, 0, COL.stock)).toHaveText("7");
   await expect(cell(page, 1, COL.stock)).toHaveText("9");
 
-  await tabTo(page, "button", "Save", "Shift+Tab");
-  await page.keyboard.press("Enter");
-  await expect(bar(page)).toContainText("Saved.");
+  await pressSave(page);
+  await expect(bar(page)).toContainText("Saved");
   // The saved rows are the new original: nothing is left to save and the values stay.
-  await expect(bar(page)).toHaveText("No changes · Saved.");
+  await expect(bar(page)).toHaveText("No changes · Saved");
   await expect(cell(page, 2, COL.stock)).toHaveText("20");
   await expect(cell(page, 0, COL.stock)).toHaveText("7");
 });
@@ -89,9 +96,8 @@ test("an error in a row the filter hides still blocks the save and can be reache
   await expect(page.getByText("Green tea")).toHaveCount(0);
   await page.keyboard.press("Escape");
 
-  await tabTo(page, "button", "Save", "Shift+Tab");
-  await page.keyboard.press("Enter");
-  await expect(bar(page)).toContainText("Fix the errors first.");
+  await pressSave(page);
+  await expect(bar(page)).toContainText("Fix the errors first");
 
   await tabTo(page, ".gridly-error-list-item");
   await page.keyboard.press("Enter");
@@ -114,9 +120,8 @@ test("a server error lands on its cell and clears once the value is fixed", asyn
   await pasteAt(page, 4, COL.price, "150");
   await expect(errors(page)).toHaveCount(0);
 
-  await tabTo(page, "button", "Save", "Shift+Tab");
-  await page.keyboard.press("Enter");
-  await expect(bar(page)).toContainText("The server rejected some cells.");
+  await pressSave(page);
+  await expect(bar(page)).toContainText("Some cells were rejected");
   await expect(errors(page)).toHaveCount(1);
   await expect(errors(page).first()).toContainText("The server allows up to $100");
 
@@ -125,9 +130,8 @@ test("a server error lands on its cell and clears once the value is fixed", asyn
   await typeInto(page, "99");
   await expect(errors(page)).toHaveCount(0);
 
-  await tabTo(page, "button", "Save", "Shift+Tab");
-  await page.keyboard.press("Enter");
-  await expect(bar(page)).toContainText("Saved.");
+  await pressSave(page);
+  await expect(bar(page)).toContainText("Saved");
 });
 
 test("the Undo and Redo buttons step through edits through form.undo and form.redo", async ({

@@ -1,0 +1,40 @@
+/**
+ * Texts of the built-in cell types: validation messages and the few words their
+ * cells and editors show. `labels.ts` offers them as the `cells` group. They are
+ * apart from it because the CSV helpers need them without React.
+ */
+export const defaultCellLabels = {
+  invalidValue: "Invalid value",
+  invalidNumber: "Invalid number",
+  invalidBoolean: "Invalid boolean",
+  /** A value of the wrong JavaScript type, such as text in a number cell. */
+  invalidType: (expected: string, received: string) =>
+    `Invalid input: expected ${expected}, received ${received}`,
+  invalidOption: (values: readonly string[]) =>
+    `Invalid option: expected one of ${values.join("|")}`,
+  /** For the types with long lists: a searchable select and a multi-select. */
+  unknownOption: (value: string) => `Not an option: ${value}`,
+  invalidDate: "Invalid date",
+  invalidDateTime: "Invalid date and time",
+  /** `01/02/2026` in a column without `dateOrder`. */
+  ambiguousDate: "Ambiguous date: use YYYY-MM-DD",
+  dateTimeWithZone: "Use a date and time without a time zone",
+  invalidLink: "Invalid link",
+  invalidEmail: "Invalid email address",
+  /** Tooltip of a link and an email address. */
+  openLink: "Ctrl+click or Ctrl+Enter to open",
+  /** Placeholder of the search field of a list of options. */
+  search: "Search…",
+  /** Accessible name of the list of options. */
+  options: "Options",
+  noOptions: "No matches",
+};
+
+export type CellLabels = typeof defaultCellLabels;
+
+/** What a value is, as validation messages name it. */
+export function describeValue(value: unknown): string {
+  if (value === null) return "null";
+  if (typeof value === "number") return Number.isFinite(value) ? "number" : String(value);
+  return typeof value === "object" ? (Array.isArray(value) ? "array" : "object") : typeof value;
+}

@@ -4,7 +4,7 @@ import { useState, type ClipboardEvent, type KeyboardEvent, type SyntheticEvent 
 import type { GridForm } from "@niano/gridly";
 import { FormDemo, type Product } from "@/components/demos/form-demo";
 import { Keys } from "@/components/keys";
-import { shortcutOf } from "@/components/docs/gestures";
+import { shortcutOf, toolOf } from "@/components/docs/gestures";
 import { TaskChecklist, type ChecklistTask } from "@/components/docs/task-checklist";
 import { Button } from "@/components/ui/button";
 
@@ -154,18 +154,16 @@ export function BulkEditTour() {
         if (inGrid(event)) setGesture("edit");
       }}
       onPasteCapture={handlePaste}
-      // Buttons outside the grid, such as Undo, do not count as the reader's edit.
+      // Buttons, such as Undo in the toolbar, do not count as the reader's edit.
       onClickCapture={(event) => {
         if (!inGrid(event)) setGesture("other");
+        if (toolOf(event.target) === "discard") setDiscards((count) => count + 1);
       }}
     >
       <FormDemo
         errorList
-        submit
         asyncSku
-        undoRedo
         onSaved={() => setSaves((count) => count + 1)}
-        onDiscard={() => setDiscards((count) => count + 1)}
         aside={(form) => (
           <Checklist form={form} gesture={gesture} saves={saves} discards={discards} />
         )}

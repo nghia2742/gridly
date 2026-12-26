@@ -32,4 +32,13 @@ describe("diffRows", () => {
     ];
     expect(diffRows(base, current, columns)).toEqual([]);
   });
+
+  it("compares with the column's own `equals`", () => {
+    const list = (...tags: string[]) => [{ id: "x", data: { tags } }];
+    const same = (a: unknown, b: unknown) => String(a) === String(b);
+    const tags = [{ id: "tags", equals: same }];
+    expect(diffRows(list("a", "b"), list("a", "b"), tags)).toEqual([]);
+    expect(diffRows(list("a", "b"), list("a"), tags)).toHaveLength(1);
+    expect(diffRows(list("a"), list("a"), [{ id: "tags" }])).toHaveLength(1);
+  });
 });

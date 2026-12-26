@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type KeyboardEvent } from "react";
+import { useLabels } from "../labels.js";
 import { EDITOR_STYLE, EditorError } from "./EditorError.js";
 import type { PreparedValue } from "../editing/cellValue.js";
 import type { NormalizedOption } from "../editing/options.js";
@@ -87,6 +88,7 @@ export interface SelectEditorProps extends ChoiceEditorProps {
  */
 export function SelectEditor(props: SelectEditorProps) {
   const { options, initial, prepare } = props;
+  const labels = useLabels().editor;
   const ownEmpty = options.some((option) => option.value === "");
   // Asked once, when the editor opens: a column that rejects "" cannot be cleared.
   const [clearable] = useState(() => !ownEmpty && prepare("").ok);
@@ -114,7 +116,7 @@ export function SelectEditor(props: SelectEditorProps) {
         className="gridly-editor-input gridly-editor-select"
         value={String(value)}
         autoFocus
-        aria-label="Cell editor"
+        aria-label={labels.cellEditor}
         aria-invalid={error !== null}
         onPointerDown={() => {
           pointer.current = true;
@@ -131,11 +133,11 @@ export function SelectEditor(props: SelectEditorProps) {
         }}
         onBlur={() => handleBlur(value)}
       >
-        {clearable ? <option value="">No selection</option> : null}
+        {clearable ? <option value="">{labels.noSelection}</option> : null}
         {/* Without it the browser would show the first option as if it were chosen. */}
         {!clearable && !ownEmpty && value === "" ? (
           <option value="" disabled hidden>
-            Select…
+            {labels.select}
           </option>
         ) : null}
         {known ? null : <option value={String(value)}>{String(value)}</option>}
@@ -156,6 +158,7 @@ export function SelectEditor(props: SelectEditorProps) {
  */
 export function CheckboxEditor(props: ChoiceEditorProps) {
   const { initial } = props;
+  const labels = useLabels().editor;
   const [checked, setChecked] = useState(initial === true);
   const { error, setError, handleKeyDown, handleBlur } = useChoiceEditor({
     ...props,
@@ -176,7 +179,7 @@ export function CheckboxEditor(props: ChoiceEditorProps) {
         className="gridly-editor-input gridly-editor-checkbox"
         checked={checked}
         autoFocus
-        aria-label="Cell editor"
+        aria-label={labels.cellEditor}
         aria-invalid={error !== null}
         onChange={(event) => {
           setChecked(event.target.checked);

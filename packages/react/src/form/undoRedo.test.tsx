@@ -100,10 +100,10 @@ describe("form.undo and form.redo", () => {
     expect(latest.form.canRedo).toBe(false);
   });
 
-  it("keeps the history through reset, and skips a step that no longer fits", async () => {
+  it("keeps the history through new rows, and skips a step that no longer fits", async () => {
     showForm();
     await edit(0, 0, "Avocado");
-    act(() => latest.form.reset());
+    act(() => latest.form.reset([...products]));
     expect(name(0)).toBe("Apple");
     expect(latest.form.canUndo).toBe(true);
     expect(run(() => latest.form.undo())).toEqual({ status: "empty" });

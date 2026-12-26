@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { LineIcon } from "@/components/line-icon";
 import { Button } from "@/components/ui/button";
 import { openStackblitz } from "./open-stackblitz";
@@ -20,26 +21,35 @@ export function CodeActions({
   onShowCodeChange: (show: boolean) => void;
 }) {
   const note = stackblitzNote(settings, version);
+  const noteId = useId();
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-2 py-1">
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="secondary" onClick={() => onShowCodeChange(!showCode)}>
-          <LineIcon name={showCode ? "rows" : "code"} />
-          {showCode ? "Show table" : "Show code"}
-        </Button>
-        <Button
-          type="button"
-          variant="secondary"
-          onClick={() => openStackblitz(stackblitzProject(settings, version))}
-        >
-          <LineIcon name="external" />
-          Open in StackBlitz
-        </Button>
-      </div>
-      <p className="text-sm text-muted-foreground">
-        StackBlitz opens this setup as a real project, in a new tab.
-        {note !== null ? ` ${note}` : ""}
-      </p>
-    </div>
+    <>
+      <Button
+        type="button"
+        variant="secondary"
+        className="max-sm:gap-1.5 max-sm:px-2"
+        onClick={() => onShowCodeChange(!showCode)}
+      >
+        <LineIcon name={showCode ? "rows" : "code"} />
+        {showCode ? "Show table" : "Show code"}
+      </Button>
+      <Button
+        type="button"
+        variant="secondary"
+        className="max-sm:gap-1.5 max-sm:px-2"
+        aria-label="Open in StackBlitz, in a new tab"
+        aria-describedby={note === null ? undefined : noteId}
+        title="Opens this setup as a real project"
+        onClick={() => openStackblitz(stackblitzProject(settings, version))}
+      >
+        StackBlitz
+        <LineIcon name="external" className="max-sm:hidden" />
+      </Button>
+      {note === null ? null : (
+        <p id={noteId} className="w-full text-[0.8125rem] text-muted-foreground">
+          {note}
+        </p>
+      )}
+    </>
   );
 }

@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
+import { type ReactNode } from "react";
 import Link from "next/link";
 import { AnnotatedSample } from "@/components/docs/annotated-sample";
-import { CodeBlock } from "@/components/docs/code-block";
-import { Details } from "@/components/docs/details";
-import { DemoCaption, DocsPage, DocsSection } from "@/components/docs/docs-page";
-import { Keys } from "@/components/keys";
+import { DemoTabs } from "@/components/docs/demo-tabs";
+import { DocsPage, DocsSection } from "@/components/docs/docs-page";
+import { GoodToKnow, HowToUse, Options, TopDemo } from "@/components/docs/frame";
 import {
   GridSketch,
   type GridSketchProps,
@@ -22,47 +21,14 @@ import {
   SelectList,
 } from "@/components/docs/sketch-parts";
 import { DirectoryGridDemo } from "@/components/demos/directory-grid";
+import { statusCellCode } from "@/components/demos/demo-code";
+import { Keys } from "@/components/keys";
 
 export const metadata: Metadata = {
-  title: "Custom cells and editors",
-  description: "Typed Gridly cell renderers and renderEditor custom editors.",
+  title: "Custom cells",
+  description:
+    "Typed Gridly cell renderers and renderEditor custom editors.",
 };
-
-const cellCode = `import type { GridColumnDef } from "@niano/gridly";
-
-type Member = { id: string; status: "active" | "pending" | "paused" };
-
-const statuses = ["active", "pending", "paused"] as const;
-
-const columns: GridColumnDef<Member>[] = [
-  {
-    id: "status",
-    accessorKey: "status",
-    header: "Status",
-    editable: true,
-    validate: (value) =>
-      statuses.includes(value as (typeof statuses)[number])
-        ? null
-        : "Choose a status",
-    cell: ({ value, rowId, isActive, isSelected }) => (
-      <StatusBadge
-        value={String(value)}
-        rowId={rowId}
-        active={isActive}
-        selected={isSelected}
-      />
-    ),
-    renderEditor: ({ value, row, error, commit, cancel }) => (
-      <StatusEditor
-        value={String(value)}
-        row={row}
-        error={error}
-        onCommit={commit}
-        onCancel={cancel}
-      />
-    ),
-  },
-];`;
 
 const dateCode = `import { useRef } from "react";
 import type { GridColumnDef, GridEditorContext } from "@niano/gridly";
@@ -225,7 +191,7 @@ const lifeSteps = [
     title: "commit(value)",
     caption: (
       <>
-        A value that passes the <Link href="/docs/editing#validation-order">validation order</Link>{" "}
+        A value that passes the <Link href="/docs/validation#validation-order">validation order</Link>{" "}
         goes to the draft and the editor closes.
       </>
     ),
@@ -264,93 +230,134 @@ const lifeSteps = [
 
 export default function CustomCellsDocsPage() {
   return (
-    <DocsPage
-      title="Custom cells and editors"
-      lead={
-        <>
-          Draw cells with <code>cell</code> and edit them with <code>renderEditor</code>. Gridly
-          keeps focus, selection, keys and validation.
-        </>
-      }
-    >
-      <DocsSection title="Try it">
-        <DemoCaption>
-          Double-click Status: a custom badge and menu. Gridly needs no shadcn/ui or Tailwind.
-        </DemoCaption>
-        <DirectoryGridDemo />
-      </DocsSection>
+    <DocsPage title="Custom cells" lead="Draw a cell and edit it with your own components.">
+      <TopDemo hint="Double-click Status: a custom badge and menu. No shadcn/ui or Tailwind needed.">
+        <DemoTabs label="Custom cells" title="members.tsx" code={statusCellCode}>
+          <DirectoryGridDemo toolbar />
+        </DemoTabs>
+      </TopDemo>
+
+      <HowToUse
+        steps={[
+          {
+            text: (
+              <>
+                Return your content from <code>cell</code>.
+              </>
+            ),
+          },
+          {
+            text: (
+              <>
+                For your own control, add <code>editable</code> and <code>renderEditor</code>. Call{" "}
+                <code>commit(value)</code> to save and <code>cancel()</code> to close.
+              </>
+            ),
+          },
+          {
+            text: (
+              <>
+                Put rules in <code>validate</code> or <code>schema</code>. Paste and fill never open
+                your editor.
+              </>
+            ),
+          },
+        ]}
+      />
 
       <DocsSection title="Cell rendering">
-        <PictureList columns={2} items={cellPictures} />
         <p>
-          <code>cell</code> gets plain data and flags, never table internals. Its output sits inside
-          Gridly&apos;s <code>&lt;td&gt;</code>. Return a component element if you need hooks.
+          <code>cell</code> gets plain data and flags. Its output sits inside Gridly&apos;s{" "}
+          <code>&lt;td&gt;</code>. Return a component element if you need hooks.
         </p>
-        <Details summary="Cell context fields">
-          <div className="table-scroll table-stack">
-            <table>
-              <thead>
-                <tr>
-                  <th>Cell context</th>
-                  <th>Type</th>
-                  <th>Meaning</th>
-                </tr>
-              </thead>
-              <tbody>
-                {contextTable.map(([name, type, meaning]) => (
-                  <tr key={name}>
-                    <td>
-                      <code>{name}</code>
-                    </td>
-                    <td>
-                      <code>{type}</code>
-                    </td>
-                    <td>{meaning}</td>
-                  </tr>
-                ))}
-                <tr>
-                  <td>
-                    <code>isActive</code> / <code>isSelected</code>
-                  </td>
-                  <td>
-                    <code>boolean</code>
-                  </td>
-                  <td>Focus and selection flags.</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </Details>
+        <PictureList columns={2} items={cellPictures} />
       </DocsSection>
 
       <DocsSection title="Custom editor lifecycle">
         <p>
-          <code>renderEditor</code> needs <code>editable: true</code> and replaces the built-in
-          editor. It gets the cell context without the flags, plus <code>error</code>,{" "}
-          <code>commit</code> and <code>cancel</code>.
+          It gets the cell context without the flags, plus <code>error</code>, <code>commit</code>{" "}
+          and <code>cancel</code>. Handle <Keys>Enter</Keys>, <Keys>Escape</Keys>, <Keys>Tab</Keys>{" "}
+          and blur yourself.
         </p>
         <PictureList columns={2} ordered items={lifeSteps} />
-        <p>
-          <strong>Handle these yourself:</strong> <Keys>Enter</Keys>, <Keys>Escape</Keys>,{" "}
-          <Keys>Tab</Keys> and blur. Grid shortcuts ignore keys pressed inside the editor, portals
-          too.
-        </p>
-        <CodeBlock title="columns.tsx" code={cellCode} />
-        <p>
-          The editor has the size of its cell; larger content overflows. Paste and fill skip it, so
-          put rules in <code>validate</code> or <code>schema</code>. Built-in editors:{" "}
-          <Link href="/docs/editing">Editing &amp; validation</Link> and{" "}
-          <Link href="/docs/choice-editors">Select &amp; checkbox</Link>.
-        </p>
       </DocsSection>
 
       <DocsSection title="Example: a date editor">
         <p>
-          There is no built-in date editor yet. The <Link href="/playground">playground</Link> uses
-          this one for Start date.
+          Gridly has a built-in <Link href="/docs/cell-types">date type</Link>. This shows how to
+          write such an editor.
         </p>
         <AnnotatedSample title="date-editor.tsx" code={dateCode} notes={dateNotes} />
       </DocsSection>
+
+      <Options
+        head="Column field"
+        rows={[
+          ["cell", "Draws the cell at rest.", "The value as text"],
+          ["renderEditor", "Your editor. It replaces the built-in one.", "Built-in editor"],
+          ["editable", "Needed for renderEditor.", "Off"],
+          [
+            <code key="n">validate, schema</code>,
+            <>
+              The rules that <code>commit</code> and paste run.{" "}
+              <Link href="/docs/validation">Validation</Link>
+            </>,
+            "Editor kind decides",
+          ],
+        ]}
+      />
+
+      <GoodToKnow
+        items={[
+          {
+            question: "What does the cell context hold?",
+            answer: (
+              <div className="table-scroll table-stack">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Field</th>
+                      <th>Type</th>
+                      <th>Meaning</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {contextTable.map(([name, type, meaning]) => (
+                      <tr key={name}>
+                        <td>
+                          <code>{name}</code>
+                        </td>
+                        <td>
+                          <code>{type}</code>
+                        </td>
+                        <td>{meaning}</td>
+                      </tr>
+                    ))}
+                    <tr>
+                      <td>
+                        <code>isActive, isSelected</code>
+                      </td>
+                      <td>
+                        <code>boolean</code>
+                      </td>
+                      <td>Focus and selection flags.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            ),
+          },
+          {
+            question: "Do grid shortcuts fire inside my editor?",
+            answer:
+              "No. Keys pressed inside the editor are ignored by the grid, also in menus it opens elsewhere on the page.",
+          },
+          {
+            question: "Can the editor be larger than its cell?",
+            answer: "It has the size of its cell. Larger content overflows.",
+          },
+        ]}
+      />
     </DocsPage>
   );
 }

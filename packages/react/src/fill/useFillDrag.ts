@@ -30,7 +30,8 @@ export function useFillDrag(getElements: () => GridElements | null, cancelOn: De
   const start = (
     event: PointerEvent<HTMLElement>,
     source: RangeBounds,
-    onFill: (target: RangeBounds) => void,
+    /** `switched`: Ctrl or Cmd was held on release, which swaps copy and series. */
+    onFill: (target: RangeBounds, switched: boolean) => void,
   ) => {
     const elements = getElements();
     const view = event.currentTarget.ownerDocument.defaultView;
@@ -66,7 +67,7 @@ export function useFillDrag(getElements: () => GridElements | null, cancelOn: De
       if (released.pointerId !== pointerId) return;
       move(released);
       finish();
-      if (current !== null) onFill(current);
+      if (current !== null) onFill(current, released.ctrlKey || released.metaKey);
     };
     const abandon = (abandoned: globalThis.PointerEvent) => {
       if (abandoned.pointerId === pointerId) finish();

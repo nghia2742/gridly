@@ -33,7 +33,7 @@ describe("Grid without editable columns", () => {
     fireEvent.mouseDown(cell(0, 0));
     fireEvent.mouseUp(cell(0, 0));
     expect(document.querySelector(".gridly-fill-handle")).toBeNull();
-    expect(document.querySelector(".gridly-form-actions")).toBeNull();
+    expect(document.querySelector(".gridly-toolbar")).toBeNull();
     expect(document.querySelector(".gridly-error-list")).toBeNull();
   });
 
@@ -56,7 +56,7 @@ describe("Grid with editable columns", () => {
     fireEvent.keyDown(input, { key: "Enter" });
     await waitFor(() => expect(screen.getByText(/1 changed cell/)).toBeTruthy());
     await act(async () => {
-      fireEvent.click(screen.getByText("Save changes"));
+      fireEvent.click(screen.getByText("Save"));
     });
     expect(onSubmit).toHaveBeenCalledTimes(1);
     const calls = onSubmit.mock.calls as unknown as [{ changes: unknown[] }][];
@@ -89,7 +89,7 @@ describe("Grid with editable columns", () => {
 
   it("can hide the default bar", () => {
     render(createElement(Grid<Row>, { data: rows, columns: editable, getRowId, actions: false }));
-    expect(document.querySelector(".gridly-form-actions")).toBeNull();
+    expect(document.querySelector(".gridly-toolbar")).toBeNull();
     expect(document.querySelector(".gridly-error-list")).toBeNull();
   });
 
@@ -103,7 +103,7 @@ describe("Grid with editable columns", () => {
       }),
     );
     expect(screen.getByText("custom 0")).toBeTruthy();
-    expect(document.querySelector(".gridly-form-actions")).toBeNull();
+    expect(document.querySelector(".gridly-toolbar")).toBeNull();
   });
 
   it("starts again from a new data array", async () => {
@@ -128,7 +128,7 @@ describe("Grid with a form you run yourself", () => {
     }
     render(createElement(Harness));
     expect(screen.getByText("TEA-001")).toBeTruthy();
-    expect(document.querySelector(".gridly-form-actions")).toBeNull();
+    expect(document.querySelector(".gridly-toolbar")).toBeNull();
   });
 });
 
@@ -152,7 +152,7 @@ describe("the save message", () => {
     };
     await edit("One");
     await act(async () => {
-      fireEvent.click(screen.getByText("Save changes"));
+      fireEvent.click(screen.getByText("Save"));
     });
     await waitFor(() => expect(screen.getByText(/Saved/)).toBeTruthy());
     await edit("Two");

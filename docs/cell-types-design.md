@@ -1,49 +1,39 @@
-# Cell types: design note for future types
+# Cell types: design note
 
-Status: proposal, not implemented. Gridly ships `text`, `number`, `select` and `checkbox`. What users see is described on the Cell types docs page and in `docs/API.md` sections 19, 23 and 39.
+Status: implemented. Every built-in type is one definition in `packages/react/src/cellTypes/`. What users see is described on the Cell types docs page and in `docs/API.md` sections 19, 23, 39 and 42.
 
-## Today
+## How it works
 
-One type's behaviour is spread over several files, each branching on the `editor` kind:
-
-| Behaviour | Where |
-|---|---|
-| Which type a cell is, default validation | `packages/react/src/components/columnValidate.ts` (`cellKind`, `defaultColumnValidate`) |
-| Reading typed or pasted text | `packages/react/src/editing/cellValue.ts` (`prepareCellValue`), `editing/options.ts` (`parseOption`, `parseBoolean`) |
-| Editors | `packages/react/src/components/EditorCell.tsx`, `ChoiceEditors.tsx`, chosen in `GridCore.tsx` |
-| Cell display | `builtInContent` in `GridCore.tsx` |
-| Keys (typing opens, Space toggles) | `GridCore.tsx` (`handleKeyDown`, `toggleCheckbox`) |
-| Paste | `packages/react/src/clipboard/paste.ts` |
-| Copy and cut (cut writes `false` for a checkbox, else `""`) | `packages/react/src/clipboard/clipboard.ts` |
-| CSV import and export | `packages/react/src/csv/csv.ts` (`convertCell`, `cellText`) |
-| Error text for invalid numbers | `packages/react/src/form/useGridForm.ts` (`validationErrors`) |
-
-Adding a type means finding and editing all of them.
-
-## Proposal
-
-One internal definition per type, looked up by `editor`:
+`cellTypeOf(column, value)` in `cellTypes/index.ts` looks a type up by the `editor` of the column. Editing, clipboard, CSV, the form, sorting, filters and find all read the definition (`CellType` in `cellTypes/types.ts`):
 
 | Member | Job |
 |---|---|
-| `parse(text, column)` | Text from the editor, paste or CSV to a value, or a failure with a message |
-| `format(value, column)` | What the cell shows |
-| `toText(value, column)` | What copy and CSV export write; must read back with `parse` |
-| `validate(value, column)` | The default rule; `validate` and `schema` of the column still come first |
-| `empty` | What cut writes |
-| `equals(a, b)` | Whether a value changed |
+| `valueKind` | How values behave for filters and sorting: text, number, date, datetime, list or boolean |
+| `parse` | Text from the editor, paste or CSV to a value, or a failure with a message |
+| `format` | What the cell shows |
+| `toText` | What copy and CSV export write; `parse` reads it back as the same value |
+| `validate` | The default rule; `validate` and `schema` of the column come first |
+| `empty` | What cut and Delete write |
+| `equals` | Whether a value changed, when `Object.is` is not enough |
+| `compare` | The sort order, when it cannot be worked out from the values |
 | `Editor` | The built-in editor component |
 
-Editor behaviour that differs by key (checkbox toggles with Space, text and number start typing) becomes flags on the definition. `writeEdits` stays the only write path, and it still does not validate.
+`writeEdits` in `GridCore.tsx` stays the only write path for cells, and it still does not validate.
 
-## Migration order
+## Decisions
 
-1. Move the four existing types onto definitions with no behaviour change; the current tests must pass unchanged.
-2. Add `date`, stored as `"YYYY-MM-DD"` text so it compares, sorts and serializes like a string. It is on the roadmap.
-3. Add further types as chosen by requests from the [cell type form](https://github.com/nghia2742/gridly/issues/new?template=cell_type_request.yml) (label `cell-type`), most thumbs-up first.
+- **Dates are text**, `"YYYY-MM-DD"`. They compare, sort and serialize like a string, and no time zone can move them to another day.
+- **A multi-select stores an array**, so it needs `equals`. Core takes a comparison per column (`packages/core/src/data/diff.ts`, `packages/core/src/history/replay.ts`).
+- **Currency and percent are not types.** They are the `format` of a number, because the row holds a plain number either way.
 
-Multi-select would store an array, so it needs `equals`: `packages/core/src/data/diff.ts` and `packages/core/src/history/replay.ts` compare with `Object.is`, which reports two equal arrays as different. Core would have to accept a comparison per column before such a type can ship.
+## Adding a type
+
+1. Write the definition in `cellTypes/` and register it in `cellTypes/index.ts`.
+2. Add its name to `GridEditorKind`, its messages to `labels.cells`, and new `gridly-*` classes to `tests/themes-contract.test.ts`.
+3. Document it in `docs/API.md` section 42 and on the Cell types page.
+
+New types are chosen by requests from the [cell type form](https://github.com/nghia2742/gridly/issues/new?template=cell_type_request.yml) (label `cell-type`), most thumbs-up first.
 
 ## Public API
 
-The definition stays internal until the built-in types and `date` have proven its shape. `renderEditor` remains the public extension point.
+The definition is internal. `renderEditor` and `cell` remain the public extension points.

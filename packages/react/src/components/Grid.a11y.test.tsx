@@ -303,7 +303,7 @@ describe("keyboard entry and editing", () => {
     expect(document.activeElement).toBe(cell("User 1"));
   });
 
-  it("edits with F2 and Enter, then returns focus to the cell", async () => {
+  it("edits with F2 and Enter, then moves to the cell below", async () => {
     render(createElement(EditableGrid));
     act(() => cell("User 0").focus());
     press("ArrowDown");
@@ -313,9 +313,9 @@ describe("keyboard entry and editing", () => {
     fireEvent.change(editor, { target: { value: "Renamed" } });
     press("Enter");
     await waitFor(() => expect(screen.queryByLabelText("Cell editor")).toBeNull());
-    expect(document.activeElement).toBe(cell("Renamed"));
-    press("ArrowDown");
     expect(document.activeElement).toBe(cell("User 2"));
+    press("ArrowUp");
+    expect(document.activeElement).toBe(cell("Renamed"));
   });
 
   it("returns focus after Escape, and ignores F2 on read-only cells", () => {
@@ -351,7 +351,7 @@ describe("keyboard entry and editing", () => {
     fireEvent.change(screen.getByLabelText("Cell editor"), { target: { value: "Gone" } });
     press("Enter");
     await waitFor(() => expect(screen.queryByLabelText("Cell editor")).toBeNull());
-    expect(document.activeElement).toBe(cell("User 0"));
+    expect(document.activeElement).toBe(cell("User 2"));
   });
 
   it("focuses a custom editor's first control and returns focus, also from a portal", () => {

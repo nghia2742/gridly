@@ -2,19 +2,24 @@ import Link from "next/link";
 import { Glyph, type GlyphName } from "@/components/glyph";
 
 const guides: Array<{ href: string; need: string; guide: string; glyph: GlyphName }> = [
-  { href: "/docs/selection-clipboard", need: "Paste from Excel", guide: "Selection and clipboard", glyph: "clipboard" },
-  { href: "/docs/validation", need: "Reject bad values", guide: "Validation examples", glyph: "check" },
+  { href: "/docs/selection-clipboard", need: "Paste from Excel", guide: "Copy, paste and selection", glyph: "clipboard" },
+  { href: "/docs/validation", need: "Reject bad values", guide: "Validation", glyph: "check" },
+  { href: "/docs/rows", need: "Add and delete rows", guide: "Add and delete rows", glyph: "rows" },
+  { href: "/docs/sorting-filtering", need: "Sort and filter", guide: "Sort and filter", glyph: "sliders" },
+  { href: "/docs/find", need: "Find and replace text", guide: "Find and replace", glyph: "sliders" },
+  { href: "/docs/saving", need: "Keep unsaved changes safe", guide: "Saving and drafts", glyph: "form" },
+  { href: "/docs/server-data", need: "Load rows from a server", guide: "Server data", glyph: "sliders" },
   { href: "/docs/columns", need: "Pin, resize or hide columns", guide: "Columns", glyph: "resize" },
-  { href: "/docs/sizing", need: "Fit the grid in a page", guide: "Size and scrolling", glyph: "rows" },
   { href: "/docs/theming", need: "Match your brand", guide: "Theming", glyph: "theme" },
-  { href: "/docs/accessibility", need: "Support touch and screen readers", guide: "Touch and accessibility", glyph: "select" },
+  { href: "/docs/translation", need: "Use another language", guide: "Translation", glyph: "form" },
+  { href: "/docs/accessibility", need: "Support touch and screen readers", guide: "Accessibility", glyph: "select" },
 ];
 
 /** Guides listed by what the reader wants to do. The first one is the main path. */
 export function GuideMap() {
   return (
     <nav aria-label="Guides" className="@container mt-1">
-<ul className="grid gap-2 @lg:grid-cols-2 @3xl:grid-cols-3">
+      <ul className="grid gap-2 @lg:grid-cols-2 @3xl:grid-cols-3">
       <li className="@lg:col-span-2">
         <Link href="/docs/bulk-edit" className="guide-card guide-card--main cell-corner">
           <Glyph name="form" scale={2} />
@@ -45,6 +50,6 @@ export function GuideMap() {
         </li>
       ))}
     </ul>
-</nav>
+    </nav>
   );
 }

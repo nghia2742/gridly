@@ -4,7 +4,12 @@ import type { GridColumn } from "../types/column.js";
 import type { GridRow } from "../types/row.js";
 
 /** Reason a data update was rejected. */
-export type UpdateRejectReason = "unknown-row" | "unknown-column" | "invalid-address";
+export type UpdateRejectReason =
+  | "unknown-row"
+  | "unknown-column"
+  | "invalid-address"
+  /** A transaction inserts a row whose ID is already in the data. */
+  | "duplicate-row";
 
 /** Outcome of a rejected update. Input data is never touched. */
 export interface RejectedUpdate {
@@ -90,7 +95,12 @@ export function updateCells<TData>(
   columns: GridColumn[],
 ):
   | (UpdatedRows<TData> & { previous: unknown[] })
-  | (RejectedUpdate & { /** Index of the rejected write. */ index: number }) {
+  | {
+      status: "rejected";
+      reason: Exclude<UpdateRejectReason, "duplicate-row">;
+      /** Index of the rejected write. */
+      index: number;
+    } {
   const indexById = new Map<RowId, number>();
   rows.forEach((row, index) => {
     if (!indexById.has(row.id)) indexById.set(row.id, index);

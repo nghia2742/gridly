@@ -1,83 +1,51 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CodeBlock } from "@/components/docs/code-block";
-import { Details } from "@/components/docs/details";
-import { DemoCaption, DocsPage, DocsSection } from "@/components/docs/docs-page";
+import { GoodToKnow, HowToUse, Options, TopDemo } from "@/components/docs/frame";
+import { DocsPage, DocsSection } from "@/components/docs/docs-page";
 import { GridSketch } from "@/components/docs/grid-sketch";
 import { PictureList } from "@/components/docs/picture-list";
 import { StateOwner } from "@/components/docs/state-drawing";
 import { DirectoryGridDemo } from "@/components/demos/directory-grid";
+import { DemoTabs } from "@/components/docs/demo-tabs";
+import { controlledCode } from "@/components/demos/demo-code";
 
 export const metadata: Metadata = {
-  title: "Controlled and uncontrolled state",
+  title: "Controlled state",
   description:
     "Keep Gridly focus, selection, sorting, filters and column layout in your own state.",
 };
 
-const controlledCode = `import { useState } from "react";
-import {
-  Grid,
-  type GridColumnDef,
-  type GridColumnFiltersState,
-  type GridSortingState,
-} from "@niano/gridly";
+const controlledSorting = `const [sorting, setSorting] = useState<GridSortingState>([]);
 
-type Member = { id: string; name: string };
+<Grid
+  data={rows}
+  columns={columns}
+  getRowId={(row) => row.id}
+  sorting={sorting}
+  onSortingChange={setSorting}
+/>`;
 
-const columns: GridColumnDef<Member>[] = [
-  { id: "name", accessorKey: "name", header: "Name", filterable: true },
-];
-
-export function MembersGrid({ rows }: { rows: Member[] }) {
-  const [sorting, setSorting] = useState<GridSortingState>([]);
-  const [columnFilters, setColumnFilters] =
-    useState<GridColumnFiltersState>([]);
-
-  return (
-    <Grid
-      data={rows}
-      columns={columns}
-      getRowId={(row) => row.id}
-      sorting={sorting}
-      onSortingChange={setSorting}
-      columnFilters={columnFilters}
-      onColumnFiltersChange={setColumnFilters}
-    />
-  );
-}`;
-
-const uncontrolledCode = `<Grid
+const startingSorting = `<Grid
   data={rows}
   columns={columns}
   getRowId={(row) => row.id}
   defaultSorting={[{ id: "name", desc: true }]}
-  defaultColumnFilters={[{ id: "name", value: "Ma" }]}
-  defaultActiveCell={{ rowId: "m1", columnId: "name" }}
-  onActiveCellChange={(next) => console.log("focus", next)}
 />`;
 
-const domains = [
-  ["Active cell", "activeCell", "defaultActiveCell", "onActiveCellChange", "null"],
-  ["Cell selection", "cellSelection", "defaultCellSelection", "onCellSelectionChange", "[]"],
-  ["Sorting", "sorting", "defaultSorting", "onSortingChange", "[]"],
-  ["Column filters", "columnFilters", "defaultColumnFilters", "onColumnFiltersChange", "[]"],
-  ["Column widths", "columnSizing", "defaultColumnSizing", "onColumnSizingChange", "{}"],
-  [
-    "Pinned columns",
-    "columnPinning",
-    "defaultColumnPinning",
-    "onColumnPinningChange",
-    "{ left: [], right: [] }",
-  ],
-  ["Column order", "columnOrder", "defaultColumnOrder", "onColumnOrderChange", "[]"],
-  [
-    "Column visibility",
-    "columnVisibility",
-    "defaultColumnVisibility",
-    "onColumnVisibilityChange",
-    "{}",
-  ],
-];
+/** Each state, what it is and what it starts as. */
+const states = [
+  ["activeCell", "The cell with focus.", "null"],
+  ["cellSelection", "The selected cells.", "[]"],
+  ["rowSelection", "The ticked rows.", "[]"],
+  ["pagination", "The page and its size.", "No pages"],
+  ["sorting", "The sorted columns.", "[]"],
+  ["columnFilters", "The column filters.", "[]"],
+  ["columnSizing", "The column widths.", "{}"],
+  ["columnPinning", "The pinned columns.", "{ left: [], right: [] }"],
+  ["columnOrder", "The column order.", "[]"],
+  ["columnVisibility", "The hidden columns.", "{}"],
+] as const;
 
 const ownerPictures = [
   {
@@ -122,84 +90,118 @@ const ownerPictures = [
 export default function ControlledStateDocsPage() {
   return (
     <DocsPage
-      title="Controlled and uncontrolled state"
-      lead="Eight kinds of grid state can live in your app or in the grid."
+      title="Controlled state"
+      lead="Keep sorting, selection, filters and columns in your app, or let the grid keep them."
     >
-      <DocsSection title="Try it">
-        <DemoCaption>
-          This grid&apos;s state lives in the page. Use the grid and watch the line below.
-        </DemoCaption>
-        <DirectoryGridDemo showInspector />
-      </DocsSection>
+      <TopDemo hint="Select cells, sort or filter a column, and watch the line below the grid.">
+        <DemoTabs label="Controlled state" title="controlled.tsx" code={controlledCode}>
+          <DirectoryGridDemo showInspector />
+        </DemoTabs>
+      </TopDemo>
 
-      <DocsSection title="State domains and props">
+      <HowToUse
+        steps={[
+          {
+            text: (
+              <>
+                To keep a state in your app, pass its value and its callback.{" "}
+                <strong>Set a new value, never mutate the old one.</strong>
+              </>
+            ),
+            code: <CodeBlock title="controlled.tsx" code={controlledSorting} />,
+          },
+          {
+            text: (
+              <>
+                To set only the start, pass the <code>default*</code> prop. The grid is in charge
+                afterwards.
+              </>
+            ),
+            code: <CodeBlock title="uncontrolled.tsx" code={startingSorting} />,
+          },
+          {
+            text: (
+              <>
+                Every state in <a href="#options">Options</a> works like this: <code>sorting</code>,{" "}
+                <code>defaultSorting</code> and <code>onSortingChange</code>.
+              </>
+            ),
+          },
+        ]}
+      />
+
+      <DocsSection title="Who owns the state" anchors={["state-domains-and-props", "examples"]}>
         <PictureList columns={2} items={ownerPictures} />
-        <div className="table-scroll table-stack text-sm">
-          <table>
-            <thead>
-              <tr>
-                <th>Domain, default</th>
-                <th>Controlled prop, initial prop, callback</th>
-              </tr>
-            </thead>
-            <tbody>
-              {domains.map(([domain, controlled, initial, callback, fallback]) => (
-                <tr key={domain}>
-                  <td>
-                    {domain} <code className="font-normal whitespace-nowrap">{fallback}</code>
-                  </td>
-                  <td>
-                    <span className="flex flex-wrap gap-x-3 gap-y-0.5">
-                      <code>{controlled}</code>
-                      <code>{initial}</code>
-                      <code>{callback}</code>
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p>
-          A controlled prop wins when defined, even <code>null</code> or <code>[]</code>, and its{" "}
-          <code>default*</code> prop is ignored.
-        </p>
-        <p>
-          Callbacks get the complete next value, never an updater function.{" "}
-          <strong>Do not mutate arrays or ranges.</strong>
-        </p>
       </DocsSection>
 
-      <DocsSection title="Examples">
-        <p>Sorting and filters in your state:</p>
-        <CodeBlock title="controlled.tsx" code={controlledCode} />
-        <p>Starting values only, with the grid in charge afterwards:</p>
-        <CodeBlock title="uncontrolled.tsx" code={uncontrolledCode} />
-      </DocsSection>
+      <Options
+        head="State"
+        rows={states.map(([name, does, fallback]) => [
+          name,
+          does,
+          <code key={name}>{fallback}</code>,
+        ])}
+      />
 
-      <DocsSection title="Edge cases">
-        <p>
-          A mounted grid cannot switch a prop between controlled and uncontrolled. Give it a new{" "}
-          <code>key</code>.
-        </p>
-        <p>
-          Your app always owns <code>data</code>. An editable grid keeps edits as a{" "}
-          <Link href="/docs/forms">draft</Link> for <code>onSubmit</code>; pass new{" "}
-          <code>data</code>, such as the saved rows, to start from it.
-        </p>
-        <p>The open editor and undo history cannot be controlled.</p>
-        <Details summary="Active cell and selection after a change">
-          <p>
-            An uncontrolled active cell that is filtered out, removed or hidden becomes{" "}
-            <code>null</code> and is reported. A controlled one is not shown and not corrected.
-          </p>
-          <p className="mt-2">
-            New <code>data</code> proposes an empty selection through{" "}
-            <code>onCellSelectionChange</code>; a controlled selection stays unless you accept it. A
-            drag to fill keeps its selection, unless it changes a sorted or filtered column.
-          </p>
-        </Details>
-      </DocsSection>
+      <GoodToKnow
+        items={[
+          {
+            question: "Which wins, the prop or its default?",
+            id: "edge-cases",
+            answer: (
+              <>
+                The controlled prop, whenever it is defined, even as <code>null</code> or{" "}
+                <code>[]</code>. Its <code>default*</code> prop is then ignored.
+              </>
+            ),
+          },
+          {
+            question: "What does a callback get?",
+            answer: "The complete next value, never an updater function.",
+          },
+          {
+            question: "Can a grid switch between controlled and uncontrolled?",
+            answer: (
+              <>
+                Not while it is mounted. Give it a new <code>key</code>.
+              </>
+            ),
+          },
+          {
+            question: "Can the data be uncontrolled?",
+            answer: (
+              <>
+                No, your app always owns <code>data</code>. An editable grid keeps edits as a{" "}
+                <Link href="/docs/forms">draft</Link> for <code>onSubmit</code>. Pass new{" "}
+                <code>data</code>, such as the saved rows, to start from it.
+              </>
+            ),
+          },
+          {
+            question: "Can I control the open editor or undo history?",
+            answer: "No.",
+          },
+          {
+            question: "What if the active cell is filtered out, removed or hidden?",
+            answer: (
+              <>
+                An uncontrolled one becomes <code>null</code> and is reported. A controlled one is
+                not shown and not corrected.
+              </>
+            ),
+          },
+          {
+            question: "What happens to the selection when the data changes?",
+            answer: (
+              <>
+                The grid proposes an empty one through <code>onCellSelectionChange</code>. A
+                controlled selection stays unless you accept it. A drag to fill keeps its selection,
+                unless it changes a sorted or filtered column.
+              </>
+            ),
+          },
+        ]}
+      />
     </DocsPage>
   );
 }
