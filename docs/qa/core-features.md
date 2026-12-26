@@ -2,7 +2,7 @@
 
 What Gridly promises its users, and the test that proves it. A change that makes a line untrue is a regression, unless Niano approved it. How to use this file: `docs/agents/qa.md`.
 
-Last checked in full: 2026-12-26, with the 0.3.0 branch at `c32ac1f` (before release). 1,405 unit tests and 134 journeys passed in Chromium. Firefox and WebKit run in CI.
+Last checked in full: 2026-12-26, with the 0.3.0 branch at `189c7cf` (before release). 1,470 unit tests and 145 journeys passed in Chromium. Firefox and WebKit run in CI.
 
 `tests/qa-ledger.test.ts` checks that every proof below exists and runs.
 
@@ -29,6 +29,7 @@ Last checked in full: 2026-12-26, with the 0.3.0 branch at `c32ac1f` (before rel
 | Promise | Proof |
 |---|---|
 | Copy writes text a spreadsheet reads | `e2e/clipboard.spec.ts › copy puts a range on the clipboard as tab-separated text` |
+| Copy takes the active cell after an edit, never older text | `e2e/toolbar.spec.ts › copy takes the edited cell, although the edit left nothing selected` |
 | Cut copies and clears | `e2e/clipboard.spec.ts › cut copies the cell and clears it` |
 | A block from a spreadsheet fills several cells | `e2e/clipboard.spec.ts › a block copied from a spreadsheet fills several cells in one step` |
 | All 13 demo columns, of every cell type, paste back the value they copied | `e2e/core-features.spec.ts › every cell type pastes the value it copied` |
@@ -36,6 +37,14 @@ Last checked in full: 2026-12-26, with the 0.3.0 branch at `c32ac1f` (before rel
 | A paste longer than the page goes on to the next | `e2e/pagination.spec.ts › a paste continues on the next page, and one undo takes it back` |
 | The fill handle copies one value down | `e2e/history.spec.ts › a drag on the fill handle copies a value down and undoes in one step` |
 | Filling 10 and 20 goes on with 30 | `e2e/core-features.spec.ts › filling two numbers counts on` |
+
+## Menu bar and right-click menu
+
+| Promise | Proof |
+|---|---|
+| The bar shrinks in a narrow window and grows back | `e2e/toolbar.spec.ts › labels and buttons come back when the window grows again` |
+| Ticked rows get their own bar | `e2e/toolbar.spec.ts › ticked rows have the bar to themselves` |
+| The right-click menu copies and pastes | `e2e/toolbar.spec.ts › the right-click menu copies and pastes a cell` |
 
 ## Undo
 

@@ -9,9 +9,8 @@ import {
   setClipboard,
 } from "./helpers";
 
-// Promises of docs/qa/core-features.md where several features meet, and known bugs of
-// docs/qa/findings.md. A known bug is marked test.fail: once it is fixed the test reports
-// "expected to fail", and the mark has to go.
+// Promises of docs/qa/core-features.md where several features meet. A known bug of
+// docs/qa/findings.md is marked test.fail until it is fixed.
 test.use({ permissions: ["clipboard-read", "clipboard-write"] });
 
 const rowsOf = (page: Page, grid: string) =>
@@ -75,7 +74,10 @@ test("filling two numbers counts on", async ({ page }) => {
 
 test("undoing every step gives the first table back", async ({ page }) => {
   await openRows(page);
-  const before = await rowsOf(page, "Items").allInnerTexts();
+  // The active cell holds the fill handle, which can add a line break to its text.
+  const table = async () =>
+    (await rowsOf(page, "Items").allInnerTexts()).map((row) => row.split(/\s+/).join(" "));
+  const before = await table();
   const sortByName = page
     .getByRole("grid", { name: "Items" })
     .getByRole("button", { name: /^Name/ });
@@ -97,7 +99,7 @@ test("undoing every step gives the first table back", async ({ page }) => {
   // Ascending, descending, not sorted.
   await sortByName.first().click();
   await sortByName.first().click();
-  await expect.poll(() => rowsOf(page, "Items").allInnerTexts()).toEqual(before);
+  await expect.poll(table).toEqual(before);
 });
 
 test("undo and redo follow a new row to its real ID", async ({ page }) => {
@@ -136,7 +138,7 @@ test("an exported CSV imports as the same table", async ({ page }) => {
   await expect.poll(() => page.locator("tbody tr[data-index]").allInnerTexts()).toEqual(before);
 });
 
-// F-001: the active cell keeps its frame, but copy, cut and Delete find nothing selected.
+// F-001: these leave nothing selected, and the active cell has to do.
 for (const [name, act, text] of [
   [
     "an edit",
@@ -157,7 +159,7 @@ for (const [name, act, text] of [
     "Green tea",
   ],
 ] as const) {
-  test.fail(`F-001: after ${name}, Ctrl+C copies the active cell`, async ({ page }) => {
+  test(`after ${name}, Ctrl+C copies the active cell`, async ({ page }) => {
     await openRows(page);
     await setClipboard(page, "old");
     await at(page, "Items", 0, 1).click();
