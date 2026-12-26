@@ -24,6 +24,7 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 - **`GridSubmitOutcome` has a new status, `"partial"`,** and `GridEditorKind` has more members. A `switch` or `Record` that lists every one of them needs the new ones to compile. You only get `"partial"` when your `onSubmit` returns `saved`.
 - **`columnId` of a `GridServerError` is optional now.** Code that reads it from that type has to allow `undefined`.
 - **`reset(nextData)` while a submit runs** keeps `nextData` as the original rows. Before, the submitted rows replaced them when the submit ended.
+- **Discard can be undone.** `reset()` without rows is now one undo step, so `canUndo` is true after it and Ctrl/Cmd+Z brings the changes back. Call `reset(nextData)` when they must not come back.
 - **`reset()` while a submit runs** no longer leaves the saved edits behind as reversed changes. The rows your server saved become the original rows. The Discard button is disabled while the form saves.
 - **New `data` on `Grid` during or after a save** no longer drops what is still unsaved. The new rows appear when the save ends, and refused edits stay with their errors. Without a save, new `data` still starts the form again.
 

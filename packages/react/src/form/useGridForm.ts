@@ -21,6 +21,7 @@ import {
   type GridFormBinding,
   type GridNavigator,
 } from "./binding.js";
+import { discardStep } from "./discardStep.js";
 import { cellTypeOf } from "../cellTypes/index.js";
 import { mergeLabels, type GridLabelOverrides, type GridLabels } from "../labels.js";
 import { AsyncChecks, type ColumnChecks } from "./asyncChecks.js";
@@ -306,7 +307,8 @@ export interface GridForm<TData> {
   /** Whether there is an undone edit to redo. */
   canRedo: boolean;
   /**
-   * Drops the draft, also a stored one. With `nextData`, also makes those rows
+   * Drops the draft, also a stored one; without `nextData`, one `undo` brings it back.
+   * With `nextData`, also makes those rows
    * the new original data. While a submit runs, what it sent can still be saved:
    * those rows are then the original data, and the rest of the draft stays dropped.
    */
@@ -489,6 +491,14 @@ export function useFormEngine<TData>({
   const reset = useCallback(
     (nextData?: TData[]) => {
       if (nextData !== undefined && (isWaiting() || hasNewKey())) return takeRows(nextData);
+      // A plain discard of changes is one undo step. Not while a submit can still save them.
+      let step;
+      if (nextData === undefined && !submitting.current && !isWaiting() && !hasNewKey()) {
+        const draft = currentDraft();
+        if (draft.changes.length + draft.addedIds.length + draft.deletedIds.length > 0) {
+          step = discardStep(store.current, draft, latest.current.getRowId);
+        }
+      }
       const nextBase = nextData ?? store.current.base;
       const hasNewRows = nextBase !== store.current.base;
       wasReset.current = submitting.current;
@@ -497,8 +507,12 @@ export function useFormEngine<TData>({
       if (hasNewRows) waitingRows.current = null;
       startFrom(nextBase);
       discarded(hasNewRows);
+      if (step !== undefined) {
+        history.commit(step);
+        historyChanged();
+      }
     },
-    [startFrom, isWaiting, hasNewKey, takeRows, discarded],
+    [startFrom, isWaiting, hasNewKey, takeRows, discarded, currentDraft, history],
   );
 
   const [checkVersion, checksSettled] = useReducer((version: number) => version + 1, 0);

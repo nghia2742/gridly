@@ -1295,3 +1295,54 @@ describe("manual sorting and filtering without the hook", () => {
     await waitFor(() => expect(condition()).toBe(before));
   });
 });
+
+describe("undoing a discard with server rows", () => {
+  const createRow = () => ({ id: "new", name: "", qty: 0, kind: "" });
+
+  it("brings edited, added and deleted rows back", async () => {
+    const server = fakeServer(50);
+    await show(server, { form: { createRow } });
+    await edit(3, 0, "Mine");
+    act(() => void now.form.deleteRows(["r5"]));
+    act(() => void now.form.addRows());
+    act(() => now.form.reset());
+    await settle();
+    expect(now.form.isDirty).toBe(false);
+    let outcome;
+    act(() => {
+      outcome = now.form.undo();
+    });
+    expect(outcome).toEqual({ status: "applied" });
+    expect(now.form.changes).toMatchObject([{ rowId: "r3", next: "Mine" }]);
+    expect(now.form.addedRows).toHaveLength(1);
+    expect(now.form.deletedRows).toMatchObject([{ id: "r5" }]);
+  });
+
+  it("writes nothing over a value the server changed meanwhile", async () => {
+    const server = fakeServer(50);
+    await show(server);
+    await edit(3, 0, "Mine");
+    act(() => now.form.reset());
+    Object.assign(server.rows[3]!, { name: "Theirs" });
+    act(() => now.data.refresh());
+    await settle();
+    let outcome;
+    act(() => {
+      outcome = now.form.undo();
+    });
+    expect(outcome).toEqual({ status: "conflict" });
+    expect(text(3)).toBe("Theirs");
+    expect(now.form.changes).toEqual([]);
+  });
+
+  it("changes nothing when the row is not loaded any more", async () => {
+    const server = fakeServer(1000);
+    await show(server);
+    await edit(3, 0, "Mine");
+    act(() => now.form.reset());
+    fireEvent.change(filterInput(), { target: { value: "Item 5" } });
+    await settle();
+    act(() => void now.form.undo());
+    expect(now.form.data).toHaveLength(now.data.rows.length);
+  });
+});
