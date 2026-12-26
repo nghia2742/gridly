@@ -71,7 +71,7 @@ export function filterChoices(
   ];
 }
 
-/** The values checked for a filter value. A plain string checks every value that contains it. */
+/** The values checked for a filter value. A plain string checks every choice whose value or label contains it. */
 export function checkedChoices(
   filter: unknown,
   choices: readonly FilterChoice[],
@@ -79,7 +79,10 @@ export function checkedChoices(
   if (typeof filter === "string" && filter !== "") {
     const wanted = filter.toLowerCase();
     return choices
-      .filter(({ value }) => value !== null && String(value).toLowerCase().includes(wanted))
+      .filter(
+        ({ value, label }) =>
+          value !== null && `${String(value)}\n${label}`.toLowerCase().includes(wanted),
+      )
       .map(({ value }) => value);
   }
   return isFilterCondition(filter) && filter.operator === "anyOf" ? filter.values : [];

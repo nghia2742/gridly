@@ -1,4 +1,6 @@
-import type { GridColumnFiltersState } from "../components/types.js";
+import type { GridColumnFiltersState, GridColumnMeta } from "../components/types.js";
+import { normalizeOptions, optionLabel } from "../editing/options.js";
+import { filterKind } from "./filterKind.js";
 import type { GridFilterChoiceValue, GridFilterCondition, GridFilterOperator } from "./types.js";
 
 const OPERATORS: Record<GridFilterOperator, true> = {
@@ -61,29 +63,60 @@ function holds(
   };
 }
 
-function equalTo(value: string | number): (cell: unknown) => boolean {
-  if (typeof value === "number") return (cell) => toNumber(cell) === value;
-  const wanted = toText(value);
-  return (cell) => toText(cell) === wanted;
+/**
+ * The texts a cell is searched by, in lower case: its value and, for a column with options, the
+ * label it shows, for an array also the label of each entry.
+ */
+function textReader(column: GridColumnMeta | undefined): (cell: unknown) => string[] {
+  if (column?.editor !== "select" && column?.editor !== "multiselect") {
+    return (cell) => [toText(cell)];
+  }
+  const options = normalizeOptions(column.options);
+  const labels = new Map(options.map(({ value }) => [value, toText(optionLabel(options, value))]));
+  const labelOf = (value: unknown) => labels.get(value as string) ?? toText(value);
+  return (cell) => {
+    if (!Array.isArray(cell)) return [toText(cell), labelOf(cell)];
+    const shown = cell.map(labelOf);
+    return [toText(cell), ...shown, shown.join(", ")];
+  };
 }
 
-/** Turns a condition into the test for one cell value. Text is compared without case. */
-export function conditionTest(condition: GridFilterCondition): (cell: unknown) => boolean {
+function equalTo(value: string | number, column: GridColumnMeta | undefined) {
+  if (typeof value === "number") return (cell: unknown) => toNumber(cell) === value;
+  // A day matches every time on it, in a column of dates. Elsewhere it is text like any other.
+  if (toDay(value) === value && column !== undefined && filterKind(column, undefined) === "date") {
+    return (cell: unknown) => toDay(cell) === value;
+  }
+  const wanted = toText(value);
+  const texts = textReader(column);
+  return (cell: unknown) => texts(cell).includes(wanted);
+}
+
+/**
+ * Turns a condition into the test for one cell value. Text is compared without case. The column
+ * says whether text is a date, and which labels its values are shown with.
+ */
+export function conditionTest(
+  condition: GridFilterCondition,
+  column?: GridColumnMeta,
+): (cell: unknown) => boolean {
   switch (condition.operator) {
     case "contains":
     case "notContains": {
       const wanted = toText(condition.value);
       const keep = condition.operator === "contains";
-      return (cell) => toText(cell).includes(wanted) === keep;
+      const texts = textReader(column);
+      return (cell) => texts(cell).some((text) => text.includes(wanted)) === keep;
     }
     case "startsWith": {
       const wanted = toText(condition.value);
-      return (cell) => toText(cell).startsWith(wanted);
+      const texts = textReader(column);
+      return (cell) => texts(cell).some((text) => text.startsWith(wanted));
     }
     case "equals":
-      return equalTo(condition.value);
+      return equalTo(condition.value, column);
     case "notEquals": {
-      const equal = equalTo(condition.value);
+      const equal = equalTo(condition.value, column);
       return (cell) => !equal(cell);
     }
     case "greaterThan":

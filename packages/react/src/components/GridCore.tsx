@@ -124,7 +124,8 @@ import { buildRowWindow } from "../server/rowWindow.js";
 import { readServerBinding, type GridServerBinding } from "../server/types.js";
 import { useSelectionScroll } from "../drag/useSelectionScroll.js";
 import { filterChoices } from "../filter/choices.js";
-import { conditionTest, isFilterCondition, withFilter } from "../filter/condition.js";
+import { withFilter } from "../filter/condition.js";
+import { columnFilterFn } from "../filter/filterFn.js";
 import { filterKind } from "../filter/filterKind.js";
 import { isFindShortcut } from "../find/FindBar.js";
 import { useFind } from "../find/useFind.js";
@@ -276,18 +277,6 @@ function focusJump(event: React.KeyboardEvent): FocusJump | undefined {
     default:
       return undefined;
   }
-}
-
-/** How a column's filter value is applied; other values keep TanStack's own choice. */
-function columnFilterFn(value: unknown) {
-  // Typed text has to match numbers too, not only strings.
-  if (typeof value === "string") return { filterFn: "includesString" };
-  if (!isFilterCondition(value)) return {};
-  const test = conditionTest(value);
-  const filterFn = (row: { getValue: (id: string) => unknown }, id: string) =>
-    test(row.getValue(id));
-  // TanStack would drop the filter as empty by the rules of the function it replaces.
-  return { filterFn: Object.assign(filterFn, { autoRemove: () => false }) };
 }
 
 /**
@@ -553,7 +542,7 @@ export function GridCore<TData extends RowData>({
         id: column.id,
         header: column.header,
         enableSorting: column.sortable !== false,
-        ...columnFilterFn(columnFilters.find(({ id }) => id === column.id)?.value),
+        ...columnFilterFn(columnFilters.find(({ id }) => id === column.id)?.value, column),
         ...columnSort(column),
       }) as ColumnDef<typeof features, RowData, unknown>,
   );
@@ -2192,6 +2181,7 @@ export function GridCore<TData extends RowData>({
         {...(column.filterable === true && {
           filter: {
             kind: noChoices ? "text" : kind,
+            column,
             value: columnFilters.find(({ id }) => id === columnId)?.value,
             onChange: (value) =>
               setColumnFilters((filters) => withFilter(filters, columnId, value)),
