@@ -728,7 +728,7 @@ function ProductsForm({ products }: { products: Product[] }) {
 - **`isDirty`** is true with any changed cell, added row or deleted row.
 - **`errors`** lists `{ rowId, columnId, message, source }` for cells whose value is invalid (section 31), cells `validateAsync` rejected (section 35) and cells `onSubmit` rejected (section 34).
 - **`rowErrors`** lists `{ rowId, message }` for rows `onSubmit` refused as a whole (section 34).
-- **`restoredDraft`** says what came back after a reload (section 49), and **`conflicts`** which edited cells also changed on the server (section 50).
+- **`restoredDraft`** says what came back after a reload (section 49), and **`conflicts`** which edited cells also changed on the server, with **`rowConflicts`** for whole rows (section 50).
 - **`gridProps.form`** connects the grid to the form (section 31). Its contents are not public API.
 - **`undo()`, `redo()`, `canUndo` and `canRedo`** are described in section 27.
 - **`reset()`** drops the draft. `reset(nextData)` also makes `nextData` the new original data. Undo history is not cleared; a step that no longer fits the data is skipped as in section 27.
@@ -1153,7 +1153,8 @@ const form = useGridForm({ ...orders.formOptions, columns, onSubmit: save });
 - **Result** (`GridServerData`): `gridProps`, `formOptions`, `rows` (loaded so far, as the server sent them), `rowCount` (`null` before the first answer), `loading`, `error`, `sorting`, `columnFilters`, `retry()` and `refresh()`. `refresh` loads the rows in view again and keeps unsaved edits.
 - **Failures:** when `getRows` rejects, the grid shows "Some rows could not be loaded" with a "Try again" button (`gridly-load-failure`). It does not try again by itself.
 - **Editing:** edited rows stay in the draft while the user scrolls, sorts and filters, loaded or not. Added rows stand at the end until they are saved. After a submit that saved something, the rows in view load again.
-- **`form.conflicts`** (`GridCellConflict`: a `GridCellChange` with `server`) lists edited cells of loaded rows whose value also changed on the server. The edit is kept, and a submit sends it: your server decides which one wins.
+- **`form.conflicts`** (`GridCellConflict`: a `GridCellChange` with `server`) lists edited cells whose value also changed on the server, as far as the server has sent the row since. The edit is kept, and a submit sends it: your server decides which one wins.
+- **`form.rowConflicts`** (`GridRowConflict[]`) is the same for whole rows. `{ kind: "deleted-row-changed", rowId, server }`: the user deleted a row that has other values on the server now; `server` is that row, and `form.deletedRows` has it as the user saw it. `{ kind: "edited-row-deleted", rowId }`: the user edited a row that is not on the server any more. The second is only known while every row is loaded, without filters and `queryKey`. In a larger table the grid cannot tell a deleted row from one that is not loaded, so let `onSubmit` return an error for a row your server does not have.
 - **`submission`:** `changes`, `changedRows`, `addedRows` and `deletedRows` are complete. `data` has only the loaded and the edited rows.
 
 Without the hook, for a read-only table whose pages you load yourself:

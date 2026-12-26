@@ -1,4 +1,5 @@
-import { useLabels } from "../labels.js";
+import { useLabels, type GridLabels } from "../labels.js";
+import type { GridRowConflict } from "./useServerForm.js";
 
 /** Widths of the grey bars, so that the rows do not look like a solid block. */
 const BAR_WIDTHS = ["72%", "48%", "84%", "60%", "40%"];
@@ -47,4 +48,17 @@ export function LoadFailure({ onRetry }: { onRetry: () => void }) {
       </button>
     </div>
   );
+}
+
+/** What the summary of a form says about `form.rowConflicts`. */
+export function rowConflictTexts(
+  conflicts: readonly GridRowConflict<unknown>[],
+  labels: GridLabels["server"],
+): string[] {
+  const deletedHere = conflicts.filter(({ kind }) => kind === "deleted-row-changed").length;
+  const deletedThere = conflicts.length - deletedHere;
+  return [
+    deletedHere > 0 ? labels.deletedRowsChanged(deletedHere) : "",
+    deletedThere > 0 ? labels.editedRowsDeleted(deletedThere) : "",
+  ].filter((text) => text !== "");
 }

@@ -108,12 +108,13 @@ export function useGridServerData<TData extends object>({
       new ServerStore<TData>({ getRows, getRowId }, pageSize, key, {
         sorting,
         filters: columnFilters,
+        searched: queryKey !== "",
       }),
   );
   store.options = { getRows, getRowId };
   // Before the browser paints, so the old rows are never seen under the new sort.
   useLayoutEffect(() => {
-    store.setQuery(key, { sorting, filters: columnFilters });
+    store.setQuery(key, { sorting, filters: columnFilters, searched: queryKey !== "" });
   }, [store, key]);
   useEffect(() => {
     store.start();

@@ -57,7 +57,11 @@ const form = useGridForm({ ...orders.formOptions, columns, onSubmit: save });
 return <Grid {...form.gridProps} />;`;
 
 const conflictCode = `form.conflicts;
-// [{ rowId: "o7", columnId: "price", previous: 40, next: 45, server: 42 }]`;
+// [{ rowId: "o7", columnId: "price", previous: 40, next: 45, server: 42 }]
+
+form.rowConflicts;
+// [{ kind: "deleted-row-changed", rowId: "o8", server: { id: "o8", price: 42 } },
+//  { kind: "edited-row-deleted", rowId: "o9" }]`;
 
 const manualCode = `const [sorting, setSorting] = useState<GridSortingState>([]);
 const [filters, setFilters] = useState<GridColumnFiltersState>([]);
@@ -182,6 +186,12 @@ export default function ServerDataDocsPage() {
           values. A save still sends the edit, so your server decides which one wins.
         </p>
         <CodeBlock title="conflicts" code={conflictCode} />
+        <p>
+          <code>form.rowConflicts</code> is for whole rows: the user deleted a row that someone else
+          changed, or edited a row that someone else deleted. Gridly only knows that a row was
+          deleted while all rows are loaded, without filters. For larger tables, return an error for
+          that row when you save.
+        </p>
         <ul>
           <li>
             <code>changes</code>, <code>changedRows</code>, <code>addedRows</code> and{" "}

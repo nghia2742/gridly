@@ -516,6 +516,106 @@ describe("the draft", () => {
     expect(text(3)).toBe("Theirs");
   });
 
+  it("reports a deleted row that changed on the server, until the deletion is undone", async () => {
+    const server = fakeServer(300);
+    await show(server);
+    act(() => void now.form.deleteRows(["r3", "r4"]));
+    server.rows = server.rows.map((row) => (row.id === "r3" ? { ...row, name: "Theirs" } : row));
+    act(() => now.data.refresh());
+    await settle();
+    // What was deleted is still the row the user saw, so the server can compare it.
+    expect(now.form.deletedRows.map(({ name }) => name)).toEqual(["Item 3", "Item 4"]);
+    expect(now.form.rowConflicts).toEqual([
+      { kind: "deleted-row-changed", rowId: "r3", server: server.rows[3] },
+    ]);
+    expect(now.form.conflicts).toEqual([]);
+    act(() => void now.form.undo());
+    expect(now.form.rowConflicts).toEqual([]);
+    expect(text(3)).toBe("Theirs");
+  });
+
+  it("reports an edited row that is gone from the server once every row is loaded", async () => {
+    const server = fakeServer(50);
+    await show(server);
+    await edit(3, 0, "Mine");
+    server.rows = server.rows.filter(({ id }) => id !== "r3");
+    // A filter that leaves the row out says nothing about it.
+    fireEvent.change(filterInput(), { target: { value: "Item 4" } });
+    await settle();
+    expect(now.form.rowConflicts).toEqual([]);
+    fireEvent.change(filterInput(), { target: { value: "" } });
+    await settle();
+    const gone = [{ kind: "edited-row-deleted", rowId: "r3" }];
+    expect(now.form.rowConflicts).toEqual(gone);
+    expect(now.form.changes).toHaveLength(1);
+    // Known is known, also while a filter is set.
+    fireEvent.change(filterInput(), { target: { value: "Item 4" } });
+    await settle();
+    expect(now.form.rowConflicts).toEqual(gone);
+    act(() => now.form.reset());
+    expect(now.form.rowConflicts).toEqual([]);
+  });
+
+  it("does not take a row that is only not loaded, or not searched for, for a deleted one", async () => {
+    const server = fakeServer(300);
+    const { query } = await show(server);
+    await edit(3, 0, "Mine");
+    await scrollTo(250);
+    act(() => now.data.refresh());
+    await settle();
+    expect(now.data.rows.some(({ id }) => id === "r3")).toBe(false);
+    expect(now.form.rowConflicts).toEqual([]);
+    server.rows = server.rows.slice(100, 150);
+    query("search");
+    await settle();
+    expect(now.data.rows).toHaveLength(50);
+    expect(now.form.rowConflicts).toEqual([]);
+  });
+
+  it("remembers a conflict while its row is filtered away, and forgets it with the save", async () => {
+    const server = fakeServer(300);
+    await show(server, { form: { onSubmit: () => {} } });
+    await edit(3, 0, "Mine");
+    Object.assign(server.rows[3]!, { name: "Theirs" });
+    act(() => now.data.refresh());
+    await settle();
+    expect(now.form.conflicts).toHaveLength(1);
+    fireEvent.change(filterInput(), { target: { value: "Item 5" } });
+    await settle();
+    expect(now.form.conflicts).toMatchObject([{ rowId: "r3", server: "Theirs" }]);
+    await act(() => now.form.submit());
+    expect(now.form.conflicts).toEqual([]);
+  });
+
+  it("says in the summary of `Grid` what happened to whole rows", async () => {
+    const server = fakeServer(50);
+    function Harness() {
+      const data = useGridServerData<Item>({ getRows: server.getRows, getRowId: (row) => row.id });
+      now.data = data;
+      return (
+        <Grid<Item>
+          {...data.gridProps}
+          columns={itemColumns}
+          onSubmit={() => {}}
+          createRow={() => ({ id: "new", name: "", qty: 0, kind: "" })}
+        />
+      );
+    }
+    render(<Harness />);
+    await settle();
+    await edit(3, 0, "Mine");
+    fireEvent.contextMenu(at(5)!);
+    fireEvent.click(screen.getByRole("menuitem", { name: /Delete/ }));
+    server.rows = server.rows
+      .filter(({ id }) => id !== "r3")
+      .map((row) => (row.id === "r5" ? { ...row, qty: 99 } : row));
+    act(() => now.data.refresh());
+    await settle();
+    const summary = document.querySelector(".gridly-form-summary")!.textContent;
+    expect(summary).toContain("1 deleted row changed on the server");
+    expect(summary).toContain("1 edited row was deleted on the server");
+  });
+
   it("drops edits on reset and takes the server's rows", async () => {
     const server = fakeServer(1000);
     await show(server);

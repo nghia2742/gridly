@@ -211,6 +211,11 @@ export const defaultLabels = {
       count === 1 ? "Add row at the end" : `Add ${count.toLocaleString("en-US")} rows at the end`,
     conflicts: (count: number) =>
       `${count.toLocaleString("en-US")} ${count === 1 ? "cell" : "cells"} also changed on the server`,
+    /** Rows of `form.rowConflicts`, by which side deleted them. */
+    deletedRowsChanged: (count: number) =>
+      `${count.toLocaleString("en-US")} deleted ${count === 1 ? "row" : "rows"} changed on the server`,
+    editedRowsDeleted: (count: number) =>
+      `${count.toLocaleString("en-US")} edited ${count === 1 ? "row was" : "rows were"} deleted on the server`,
   },
   view: {
     loading: "Loading…",

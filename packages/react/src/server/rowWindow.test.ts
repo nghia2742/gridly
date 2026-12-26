@@ -9,6 +9,7 @@ const view = (positions: number[], rowCount: number | null): ServerView => ({
   ids: positions.map((position) => `r${position}`),
   rows: [],
   totals: undefined,
+  filtered: false,
   loading: false,
   failure: null,
 });

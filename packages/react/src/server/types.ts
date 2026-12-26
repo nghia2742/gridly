@@ -38,6 +38,8 @@ export interface ServerView<TData = unknown> {
   /** A new array only when other rows arrived. */
   rows: TData[];
   totals: Readonly<Record<string, unknown>> | undefined;
+  /** Whether a filter or a search can leave rows out, so that a missing row may still exist. */
+  filtered: boolean;
   loading: boolean;
   /** The first request that failed and was not tried again. */
   failure: { error: unknown } | null;

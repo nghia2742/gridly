@@ -12,7 +12,11 @@ export interface ServerStoreOptions<TData> {
 interface Query {
   sorting: GridSortingState;
   filters: GridColumnFiltersState;
+  /** Something else than the filters can leave rows out, such as a search box. */
+  searched?: boolean;
 }
+
+const isFiltered = ({ filters, searched }: Query) => filters.length > 0 || searched === true;
 
 interface Block<TData> {
   rows: readonly TData[];
@@ -78,6 +82,7 @@ export class ServerStore<TData> {
       ids: [],
       rows: [],
       totals: undefined,
+      filtered: isFiltered(query),
       loading: true,
       failure: null,
     };
@@ -329,6 +334,7 @@ export class ServerStore<TData> {
         rows.push(block.rows[offset] as TData);
       });
     }
-    return { version: this.version, rowCount, totals, positions, ids, rows };
+    const filtered = isFiltered(this.query);
+    return { version: this.version, rowCount, totals, filtered, positions, ids, rows };
   }
 }
