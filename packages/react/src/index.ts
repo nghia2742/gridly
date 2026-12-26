@@ -24,6 +24,7 @@ export type {
   GridSort,
   GridSortingState,
   GridSummaryKind,
+  GridValidate,
 } from "./components/types.js";
 export type {
   GridFilterChoiceValue,
