@@ -60,10 +60,13 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 - **Copy, cut, Delete and Backspace after an edit, a paste or an undo** no longer do nothing on the cell that has the frame.
 - **Enter in a filter field** closes the column menu. The same key press used to open it again.
 - **Shift+Enter on a header in Firefox** adds the column to the sort. It used to sort by that column alone.
+- **The right-click menu in large tables** opened slowly, the more rows the longer. It no longer asks every cell whether it is selected.
 
 ### Changed
 
 - **Double-clicking the edge of a header** fits the column to its content when it still has its first width. After a resize it goes back to that width, as before.
+- **The playground's settings are beside the table** from 1024 px wide, in three tabs: Table, Features and Server. On a narrower screen they start closed, above it.
+- **The playground starts with Select rows on,** and a line under the table says what a right-click on a cell does, or on a touch screen what a ticked row does.
 
 ## [0.2.0] - 2026-12-25
 

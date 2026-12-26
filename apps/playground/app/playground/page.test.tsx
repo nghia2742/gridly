@@ -23,7 +23,11 @@ beforeAll(() => {
 const header = "Name,Email,Role,Team,Location,Status,Score,Salary,Start date,Remote,Phone,Notes";
 const inspector = () => document.querySelector("aside dl")?.textContent;
 const firstRow = () =>
-  Array.from(document.querySelectorAll("tr.gridly-row:has(td)")[0]?.querySelectorAll("td") ?? []);
+  Array.from(
+    document
+      .querySelectorAll("tr.gridly-row:has(td)")[0]
+      ?.querySelectorAll<HTMLElement>("td.gridly-cell") ?? [],
+  );
 const cellAt = (index: number) => firstRow()[index] as HTMLElement;
 
 function importFile(text: string) {

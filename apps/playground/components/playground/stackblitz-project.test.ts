@@ -142,19 +142,28 @@ describe("the StackBlitz project", () => {
       expect(code("0.3.0")).toContain(text);
       expect(code("0.2.0")).not.toContain(text);
     }
+    // Row selection is on by default, so the reader did not change it.
     expect(stackblitzNote({ ...defaultSettings, ...change }, "0.2.0")).toBe(
-      "Row selection, totals, and pages need Gridly 0.3.0.",
+      "Totals and pages need Gridly 0.3.0.",
     );
     expect(stackblitzNote({ ...defaultSettings, ...change }, "0.3.0")).toBeNull();
   });
 
   it.each([
-    [{ selectRows: true }, "Row selection needs Gridly 0.3.0."],
     [{ totals: true }, "Totals need Gridly 0.3.0."],
     [{ pages: true }, "Pages need Gridly 0.3.0."],
-    [{ selectRows: true, totals: true }, "Row selection and totals need Gridly 0.3.0."],
+    [{ totals: true, pages: true }, "Totals and pages need Gridly 0.3.0."],
   ])("says what %o needs, in the right number", (change, note) => {
     expect(stackblitzNote({ ...defaultSettings, ...change }, "0.2.0")).toBe(note);
+  });
+
+  it("selects rows by default, in the code for the versions that can", () => {
+    expect(setupCode(defaultSettings)["App.tsx"]).toContain("selectableRows");
+    expect(setupCode({ ...defaultSettings, selectRows: false })["App.tsx"]).not.toContain(
+      "selectableRows",
+    );
+    expect(app({}, "0.2.0")).not.toContain("selectableRows");
+    expect(stackblitzNote(defaultSettings, "0.2.0")).toBeNull();
   });
 
   it("adds number columns up to the chosen count", () => {
@@ -194,7 +203,7 @@ const others: Omit<PlaygroundSettings, "inspector" | "code"> = {
   hideable: false,
   rowActions: false,
   find: false,
-  selectRows: true,
+  selectRows: false,
   totals: true,
   pages: true,
   rowHeight: 44,

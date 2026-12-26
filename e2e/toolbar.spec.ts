@@ -37,13 +37,14 @@ for (const width of [1280, 820, 600, 375]) {
 test("labels and buttons come back when the window grows again", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await expect(button(page, "More")).toBeVisible();
-  await page.setViewportSize({ width: 1280, height: 800 });
+  // Wide enough for every label with the settings beside the table.
+  await page.setViewportSize({ width: 1440, height: 800 });
   await expect(button(page, "More")).toHaveCount(0);
   await expect(button(page, "Reset table")).toHaveText("Reset table");
 });
 
 test("ticked rows have the bar to themselves", async ({ page }) => {
-  await page.goto("/playground?selectRows=1&rows=100");
+  await page.goto("/playground?rows=100");
   await page
     .getByRole("checkbox", { name: /^Select row / })
     .first()

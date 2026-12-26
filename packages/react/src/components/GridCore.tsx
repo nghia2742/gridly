@@ -83,6 +83,7 @@ import type {
 } from "../toolbar/types.js";
 import {
   blockOfCells,
+  canClear,
   clearEdits,
   copySelection,
   cutSelection,
@@ -1762,7 +1763,7 @@ export function GridCore<TData extends RowData>({
           onCopyHeaders: then(() => copyCells(true)),
           ...(editable && {
             edit: {
-              disabled: clearEdits(actionCells(), columns).length === 0,
+              disabled: !canClear(actionCells(), columns),
               onCut: then(cutCells),
               onPaste: then(() => void pasteFromClipboard()),
               onClear: then(clearCells),

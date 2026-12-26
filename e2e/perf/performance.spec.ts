@@ -200,7 +200,7 @@ test("benchmark", async ({ page, browser }) => {
     return timed(
       p,
       `document.querySelector('th[data-column-id="name"] .gridly-header-sort').click()`,
-      `document.querySelector('tbody tr[data-index="0"] td').innerText !== ${JSON.stringify(before)}`,
+      `document.querySelector('tbody tr[data-index="0"] td.gridly-cell').innerText !== ${JSON.stringify(before)}`,
       "tbody",
     );
   });
@@ -210,7 +210,7 @@ test("benchmark", async ({ page, browser }) => {
     return timed(
       p,
       `document.querySelector('th[data-column-id="salary"] .gridly-header-sort').click()`,
-      `document.querySelectorAll('tbody tr[data-index="0"] td')[${COL.salary}].innerText !== ${JSON.stringify(before)}`,
+      `document.querySelectorAll('tbody tr[data-index="0"] td.gridly-cell')[${COL.salary}].innerText !== ${JSON.stringify(before)}`,
       "tbody",
     );
   });
@@ -245,7 +245,7 @@ test("benchmark", async ({ page, browser }) => {
     return timed(
       p,
       () => input.press("Enter"),
-      `document.querySelectorAll('tbody tr[data-index="3"] td')[${COL.role}].innerText === 'Benchmark'`,
+      `document.querySelectorAll('tbody tr[data-index="3"] td.gridly-cell')[${COL.role}].innerText === 'Benchmark'`,
       "tbody",
     );
   };
@@ -303,7 +303,7 @@ test("benchmark", async ({ page, browser }) => {
       return timed(
         p,
         `document.querySelector('th[data-column-id="name"] .gridly-header-sort').click()`,
-        `document.querySelector('tbody tr[data-index="0"] td').innerText !== ${JSON.stringify(before)}`,
+        `document.querySelector('tbody tr[data-index="0"] td.gridly-cell').innerText !== ${JSON.stringify(before)}`,
         "tbody",
       );
     },
