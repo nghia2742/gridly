@@ -8,6 +8,8 @@ import { OrderFlow } from "@/components/docs/order-flow";
 import { BeforeAfter, PictureList } from "@/components/docs/picture-list";
 import { CellInput, CellMessage, messageWidth } from "@/components/docs/sketch-parts";
 import { DirectoryGridDemo } from "@/components/demos/directory-grid";
+import { DemoTabs } from "@/components/docs/demo-tabs";
+import { directoryCode } from "@/components/demos/demo-code";
 
 export const metadata: Metadata = {
   title: "Editing and validation",
@@ -215,7 +217,13 @@ export default function EditingDocsPage() {
         <DemoCaption>
           Double-click a cell or press <Keys>F2</Keys>. Try a one-letter name.
         </DemoCaption>
-        <DirectoryGridDemo />
+        <DemoTabs
+          label="Editing"
+          title="directory.tsx"
+          code={directoryCode}
+        >
+          <DirectoryGridDemo />
+        </DemoTabs>
       </DocsSection>
 
       <DocsSection title="Column editors">

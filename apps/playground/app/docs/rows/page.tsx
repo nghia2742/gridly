@@ -7,28 +7,14 @@ import { DemoCaption, DocsPage, DocsSection, DocsTable } from "@/components/docs
 import { GridSketch, type SketchCell } from "@/components/docs/grid-sketch";
 import { BeforeAfter, PictureList } from "@/components/docs/picture-list";
 import { Keys } from "@/components/keys";
+import { DemoTabs } from "@/components/docs/demo-tabs";
+import { addRowsCode } from "@/components/demos/demo-code";
 
 export const metadata: Metadata = {
   title: "Add and delete rows",
   description:
     "Let users add, insert, duplicate and delete rows in Gridly, paste past the last row, and save it all in one submit.",
 };
-
-const createCode = `const form = useGridForm<Item>({
-  initialData: items,
-  columns,
-  getRowId: (row) => row.id,
-  // A new row, with an ID that no other row has.
-  createRow: () => ({ id: crypto.randomUUID(), name: "", stock: 0, price: 0 }),
-  onSubmit: save,
-});
-
-return (
-  <>
-    <button onClick={() => form.addRows()}>Add row</button>
-    <Grid {...form.gridProps} />
-  </>
-);`;
 
 const saveCode = `async function save({ changedRows, addedRows, deletedRows }) {
   const response = await fetch("/api/items", {
@@ -124,14 +110,19 @@ export default function RowsDocsPage() {
           Add a row and save: the empty name is an error. Fill it in and save again, and the row gets
           its real ID. Right-click a cell for more.
         </DemoCaption>
-        <AddRowsDemo />
+        <DemoTabs
+          label="Add and delete rows"
+          title="items-form.tsx"
+          code={addRowsCode}
+        >
+          <AddRowsDemo />
+        </DemoTabs>
       </DocsSection>
 
       <DocsSection title="Let users add rows">
         <p>
           Give the form a <code>createRow</code> function. Without it no row can be added.
         </p>
-        <CodeBlock title="items-form.tsx" code={createCode} />
         <DocsTable
           head={["Call", "What it does"]}
           rows={[

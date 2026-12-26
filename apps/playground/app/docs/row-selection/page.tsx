@@ -4,26 +4,14 @@ import { OrdersDemo } from "@/components/demos/orders-demo";
 import { CodeBlock } from "@/components/docs/code-block";
 import { DemoCaption, DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
 import { Keys } from "@/components/keys";
+import { DemoTabs } from "@/components/docs/demo-tabs";
+import { rowSelectionCode } from "@/components/demos/demo-code";
 
 export const metadata: Metadata = {
   title: "Row selection and totals",
   description:
     "Checkboxes to select rows, a bar for bulk actions, and a row with totals at the bottom of the grid.",
 };
-
-const selectionCode = `<Grid
-  {...form.gridProps}
-  renderSelectionActions={({ rowIds, clear }) => (
-    <button
-      onClick={() => {
-        form.deleteRows(rowIds);
-        clear();
-      }}
-    >
-      Delete
-    </button>
-  )}
-/>`;
 
 const stateCode = `const [selected, setSelected] = useState<GridRowSelectionState>([]);
 
@@ -62,7 +50,13 @@ export default function RowSelectionDocsPage() {
         <DemoCaption>
           Tick a few rows and delete them, or change a price. The totals follow.
         </DemoCaption>
-        <OrdersDemo />
+        <DemoTabs
+          label="Row selection and totals"
+          title="orders.tsx"
+          code={rowSelectionCode}
+        >
+          <OrdersDemo />
+        </DemoTabs>
       </DocsSection>
 
       <DocsSection title="Select rows">
@@ -70,7 +64,6 @@ export default function RowSelectionDocsPage() {
           <code>renderSelectionActions</code> adds the checkboxes and a bar for your buttons. The bar
           shows how many rows are selected.
         </p>
-        <CodeBlock title="orders-grid.tsx" code={selectionCode} />
         <ul>
           <li>
             Click a box, or press <Keys>Shift + Space</Keys> on a cell. <Keys>Shift</Keys> and a

@@ -7,30 +7,14 @@ import { DemoCaption, DocsPage, DocsSection, DocsTable } from "@/components/docs
 import { GridSketch, type GridSketchProps } from "@/components/docs/grid-sketch";
 import { BeforeAfter, PictureList } from "@/components/docs/picture-list";
 import { ErrorLines, ServerBox, Stack } from "@/components/docs/sketch-parts";
+import { DemoTabs } from "@/components/docs/demo-tabs";
+import { savingCode } from "@/components/demos/demo-code";
 
 export const metadata: Metadata = {
   title: "Saving",
   description:
     "Save the good rows of a Gridly form when others are refused, keep a draft over a page reload, and ask before the page is left.",
 };
-
-const partialCode = `<Grid
-  data={products}
-  columns={columns}
-  getRowId={(row) => row.id}
-  onSubmit={async ({ changedRows }) => {
-    const response = await fetch("/api/products", {
-      method: "PATCH",
-      body: JSON.stringify(changedRows),
-    });
-    if (!response.ok) throw new Error("Save failed");
-
-    // [{ rowId: "r2", columnId: "price", message: "Up to $100" },
-    //  { rowId: "r4", message: "Someone is counting this product" }]
-    const { errors } = await response.json();
-    return { errors, saved: "others" };
-  }}
-/>`;
 
 const outcomeCode = `const outcome = await form.submit();
 
@@ -117,7 +101,13 @@ export default function SavingDocsPage() {
           Change the price of Green tea to 5, of Black tea to 150, and the name of Glass cup. Save:
           one row is saved and two are refused. Then reload the page. The two edits are still there.
         </DemoCaption>
-        <SavingDemo />
+        <DemoTabs
+          label="Saving"
+          title="products.tsx"
+          code={savingCode}
+        >
+          <SavingDemo />
+        </DemoTabs>
         <p className="text-sm text-muted-foreground">
           The pretend server forgets what it saved when you reload. The draft is kept in this
           browser until you save or discard it.
@@ -131,7 +121,6 @@ export default function SavingDocsPage() {
           error.
         </p>
         <PictureList items={partialPicture} />
-        <CodeBlock title="products.tsx" code={partialCode} />
         <DocsTable
           head={["You return", "What is saved"]}
           rows={[

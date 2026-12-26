@@ -14,6 +14,8 @@ import { Keys } from "@/components/keys";
 import { GridSketch, type GridSketchProps } from "@/components/docs/grid-sketch";
 import { CellInput, Chevron } from "@/components/docs/sketch-parts";
 import { GITHUB_REPO_URL } from "@/lib/github";
+import { DemoTabs } from "@/components/docs/demo-tabs";
+import { cellTypesCode } from "@/components/demos/demo-code";
 
 export const metadata: Metadata = {
   title: "Cell types",
@@ -432,7 +434,13 @@ export default function CellTypesDocsPage() {
           Select a cell and edit it. Paste <code>abc</code> into Score to see a bad value stay.
           Scroll right for the other types.
         </DemoCaption>
-        <CellTypesDemo />
+        <DemoTabs
+          label="Cell types"
+          title="all-types.tsx"
+          code={cellTypesCode}
+        >
+          <CellTypesDemo />
+        </DemoTabs>
       </DocsSection>
 
       <DocsSection title="Choose a type">

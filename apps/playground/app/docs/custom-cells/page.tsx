@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { AnnotatedSample } from "@/components/docs/annotated-sample";
-import { CodeBlock } from "@/components/docs/code-block";
 import { Details } from "@/components/docs/details";
 import { DemoCaption, DocsPage, DocsSection } from "@/components/docs/docs-page";
 import { Keys } from "@/components/keys";
@@ -22,47 +21,13 @@ import {
   SelectList,
 } from "@/components/docs/sketch-parts";
 import { DirectoryGridDemo } from "@/components/demos/directory-grid";
+import { DemoTabs } from "@/components/docs/demo-tabs";
+import { statusCellCode } from "@/components/demos/demo-code";
 
 export const metadata: Metadata = {
   title: "Custom cells and editors",
   description: "Typed Gridly cell renderers and renderEditor custom editors.",
 };
-
-const cellCode = `import type { GridColumnDef } from "@niano/gridly";
-
-type Member = { id: string; status: "active" | "pending" | "paused" };
-
-const statuses = ["active", "pending", "paused"] as const;
-
-const columns: GridColumnDef<Member>[] = [
-  {
-    id: "status",
-    accessorKey: "status",
-    header: "Status",
-    editable: true,
-    validate: (value) =>
-      statuses.includes(value as (typeof statuses)[number])
-        ? null
-        : "Choose a status",
-    cell: ({ value, rowId, isActive, isSelected }) => (
-      <StatusBadge
-        value={String(value)}
-        rowId={rowId}
-        active={isActive}
-        selected={isSelected}
-      />
-    ),
-    renderEditor: ({ value, row, error, commit, cancel }) => (
-      <StatusEditor
-        value={String(value)}
-        row={row}
-        error={error}
-        onCommit={commit}
-        onCancel={cancel}
-      />
-    ),
-  },
-];`;
 
 const dateCode = `import { useRef } from "react";
 import type { GridColumnDef, GridEditorContext } from "@niano/gridly";
@@ -277,7 +242,13 @@ export default function CustomCellsDocsPage() {
         <DemoCaption>
           Double-click Status: a custom badge and menu. Gridly needs no shadcn/ui or Tailwind.
         </DemoCaption>
-        <DirectoryGridDemo />
+        <DemoTabs
+          label="Custom cells"
+          title="members.tsx"
+          code={statusCellCode}
+        >
+          <DirectoryGridDemo />
+        </DemoTabs>
       </DocsSection>
 
       <DocsSection title="Cell rendering">
@@ -335,7 +306,6 @@ export default function CustomCellsDocsPage() {
           <Keys>Tab</Keys> and blur. Grid shortcuts ignore keys pressed inside the editor, portals
           too.
         </p>
-        <CodeBlock title="columns.tsx" code={cellCode} />
         <p>
           The editor has the size of its cell; larger content overflows. Paste and fill skip it, so
           put rules in <code>validate</code> or <code>schema</code>. Built-in editors:{" "}

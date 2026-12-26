@@ -3,34 +3,14 @@ import Link from "next/link";
 import { TranslationDemo } from "@/components/demos/translation-demo";
 import { CodeBlock } from "@/components/docs/code-block";
 import { DemoCaption, DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
+import { DemoTabs } from "@/components/docs/demo-tabs";
+import { translationCode } from "@/components/demos/demo-code";
 
 export const metadata: Metadata = {
   title: "Texts and translation",
   description:
     "Replace or translate every text of the grid with labels, and set how dates and amounts look.",
 };
-
-const labelsCode = `import { Grid, type GridLabelOverrides } from "@niano/gridly";
-
-// Outside the component, so it stays the same object.
-const vietnamese: GridLabelOverrides = {
-  menu: { hide: "Ẩn cột", pin: "Ghim" },
-  form: {
-    save: "Lưu thay đổi",
-    discard: "Bỏ thay đổi",
-    // A text with a value in it is a function.
-    changedCells: (count) => \`\${count} ô đã sửa\`,
-  },
-  cells: { invalidNumber: "Số không hợp lệ" },
-};
-
-<Grid
-  labels={vietnamese}
-  data={rows}
-  columns={columns}
-  getRowId={(row) => row.id}
-  onSubmit={save}
-/>;`;
 
 const formCode = `const form = useGridForm({ initialData, columns, getRowId, labels: vietnamese });
 
@@ -73,14 +53,19 @@ export default function TranslationDocsPage() {
         <DemoCaption>
           Switch the language, then open a column menu, edit a price or press Ctrl/Cmd + F.
         </DemoCaption>
-        <TranslationDemo />
+        <DemoTabs
+          label="Translation"
+          title="orders-grid.tsx"
+          code={translationCode}
+        >
+          <TranslationDemo />
+        </DemoTabs>
       </DocsSection>
 
       <DocsSection title="Replace the texts">
         <p>
           Pass <code>labels</code> with only the texts you want to change. The rest stays English.
         </p>
-        <CodeBlock title="orders-grid.tsx" code={labelsCode} />
         <p>
           Do you run the form yourself? Pass the same object to <code>useGridForm</code> and to the
           error list, because the form writes the error messages.

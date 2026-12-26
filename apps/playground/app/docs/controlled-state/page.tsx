@@ -7,44 +7,14 @@ import { GridSketch } from "@/components/docs/grid-sketch";
 import { PictureList } from "@/components/docs/picture-list";
 import { StateOwner } from "@/components/docs/state-drawing";
 import { DirectoryGridDemo } from "@/components/demos/directory-grid";
+import { DemoTabs } from "@/components/docs/demo-tabs";
+import { controlledCode } from "@/components/demos/demo-code";
 
 export const metadata: Metadata = {
   title: "Controlled and uncontrolled state",
   description:
     "Keep Gridly focus, selection, sorting, filters and column layout in your own state.",
 };
-
-const controlledCode = `import { useState } from "react";
-import {
-  Grid,
-  type GridColumnDef,
-  type GridColumnFiltersState,
-  type GridSortingState,
-} from "@niano/gridly";
-
-type Member = { id: string; name: string };
-
-const columns: GridColumnDef<Member>[] = [
-  { id: "name", accessorKey: "name", header: "Name", filterable: true },
-];
-
-export function MembersGrid({ rows }: { rows: Member[] }) {
-  const [sorting, setSorting] = useState<GridSortingState>([]);
-  const [columnFilters, setColumnFilters] =
-    useState<GridColumnFiltersState>([]);
-
-  return (
-    <Grid
-      data={rows}
-      columns={columns}
-      getRowId={(row) => row.id}
-      sorting={sorting}
-      onSortingChange={setSorting}
-      columnFilters={columnFilters}
-      onColumnFiltersChange={setColumnFilters}
-    />
-  );
-}`;
 
 const uncontrolledCode = `<Grid
   data={rows}
@@ -130,7 +100,13 @@ export default function ControlledStateDocsPage() {
         <DemoCaption>
           This grid&apos;s state lives in the page. Use the grid and watch the line below.
         </DemoCaption>
-        <DirectoryGridDemo showInspector />
+        <DemoTabs
+          label="Controlled state"
+          title="controlled.tsx"
+          code={controlledCode}
+        >
+          <DirectoryGridDemo showInspector />
+        </DemoTabs>
       </DocsSection>
 
       <DocsSection title="State domains and props">
@@ -172,9 +148,10 @@ export default function ControlledStateDocsPage() {
       </DocsSection>
 
       <DocsSection title="Examples">
-        <p>Sorting and filters in your state:</p>
-        <CodeBlock title="controlled.tsx" code={controlledCode} />
-        <p>Starting values only, with the grid in charge afterwards:</p>
+        <p>
+          The Code tab of <a href="#try-it">Try it</a> keeps the state in your page. This passes
+          starting values only, with the grid in charge afterwards:
+        </p>
         <CodeBlock title="uncontrolled.tsx" code={uncontrolledCode} />
       </DocsSection>
 

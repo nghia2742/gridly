@@ -14,6 +14,8 @@ import {
 } from "@/components/docs/sizing-drawings";
 import { LoadingDemo } from "@/components/demos/loading-demo";
 import { SizingDemo } from "@/components/demos/sizing-demo";
+import { DemoTabs } from "@/components/docs/demo-tabs";
+import { heightSwitchCode, loadingCode } from "@/components/demos/demo-code";
 
 export const metadata: Metadata = {
   title: "Size and scrolling",
@@ -119,14 +121,6 @@ const serverSteps = [
   },
 ];
 
-const loadingCode = `<Grid
-  data={orders ?? []}
-  columns={columns}
-  getRowId={(row) => row.id}
-  loading={orders === undefined}
-  emptyState={<p>No orders yet.</p>}
-/>`;
-
 export default function SizingDocsPage() {
   return (
     <DocsPage
@@ -135,7 +129,13 @@ export default function SizingDocsPage() {
     >
       <DocsSection title="Try it">
         <DemoCaption>Choose a height. The grid mounts as many rows as fit, plus a few.</DemoCaption>
-        <SizingDemo />
+        <DemoTabs
+          label="Grid height"
+          title="people.tsx"
+          code={heightSwitchCode}
+        >
+          <SizingDemo />
+        </DemoTabs>
       </DocsSection>
 
       <DocsSection title="Height">
@@ -171,8 +171,13 @@ export default function SizingDocsPage() {
           While <code>loading</code> is <code>true</code> and there is no data, the grid shows grey
           placeholder rows. <code>emptyState</code> is what an empty grid shows.
         </p>
-        <LoadingDemo />
-        <CodeBlock title="orders.tsx" code={loadingCode} />
+        <DemoTabs
+          label="Loading and empty"
+          title="orders.tsx"
+          code={loadingCode}
+        >
+          <LoadingDemo />
+        </DemoTabs>
         <p>
           With data on screen, the rows stay while you load again. Pass <code>loading={"{false}"}</code>{" "}
           when you are done, so screen readers hear both. When filters hide every row, the grid says

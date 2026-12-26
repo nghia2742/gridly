@@ -7,6 +7,8 @@ import { Keys } from "@/components/keys";
 import { GridSketch, type GridSketchProps, type SketchCell } from "@/components/docs/grid-sketch";
 import { PictureList } from "@/components/docs/picture-list";
 import { DirectoryGridDemo } from "@/components/demos/directory-grid";
+import { DemoTabs } from "@/components/docs/demo-tabs";
+import { namedDirectoryCode } from "@/components/demos/demo-code";
 
 export const metadata: Metadata = {
   title: "Touch and accessibility",
@@ -217,7 +219,13 @@ export default function AccessibilityDocsPage() {
         <DemoCaption>
           Tap a cell, then tap it again to edit. Or press <Keys>Tab</Keys> and use the arrow keys.
         </DemoCaption>
-        <DirectoryGridDemo />
+        <DemoTabs
+          label="Member directory"
+          title="directory.tsx"
+          code={namedDirectoryCode}
+        >
+          <DirectoryGridDemo />
+        </DemoTabs>
       </DocsSection>
 
       <DocsSection title="Name the grid">

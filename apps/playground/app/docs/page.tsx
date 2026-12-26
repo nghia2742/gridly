@@ -5,6 +5,8 @@ import { DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
 import { FirstEdits } from "@/components/docs/first-edits";
 import { GuideMap } from "@/components/docs/guide-map";
 import { InstallCommand } from "@/components/docs/install-command";
+import { DemoTabs } from "@/components/docs/demo-tabs";
+import { firstEditsCode } from "@/components/demos/demo-code";
 
 export const metadata: Metadata = {
   title: "Getting started",
@@ -108,7 +110,13 @@ export default function DocsGettingStartedPage() {
   return (
     <DocsPage header={<Hero />}>
       <DocsSection title="Try it">
-        <FirstEdits />
+        <DemoTabs
+          label="Your first edits"
+          title="scores.tsx"
+          code={firstEditsCode}
+        >
+          <FirstEdits />
+        </DemoTabs>
       </DocsSection>
 
       <DocsSection title="Render your first grid">

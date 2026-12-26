@@ -7,43 +7,17 @@ import { DemoCaption, DocsPage, DocsSection, DocsTable } from "@/components/docs
 import { PictureList } from "@/components/docs/picture-list";
 import { ThemeGrid } from "@/components/docs/theme-drawing";
 import { DirectoryGridDemo } from "@/components/demos/directory-grid";
+import { DemoTabs } from "@/components/docs/demo-tabs";
+import {
+  colorModeGridCode,
+  themeCssCode,
+  themedGridCode,
+} from "@/components/demos/demo-code";
 
 export const metadata: Metadata = {
   title: "Theming",
   description: "Optional Gridly stylesheet, semantic classes and CSS custom properties.",
 };
-
-const themeCssCode = `.my-grid {
-  --gridly-color-bg: #f3fbf7;
-  --gridly-color-text: #0f2a22;
-  --gridly-color-header-bg: #0f2a22;
-  --gridly-color-header-text: #f0fdf9;
-  --gridly-color-selection-bg: #99f6e4;
-  --gridly-color-active-ring: #0f766e;
-  --gridly-spacing-cell-x: 1rem;
-  --gridly-border-radius: 8px;
-}`;
-
-const themeUsageCode = `import "@niano/gridly-themes/styles.css";
-import "./my-grid.css";
-import { Grid, type GridColumnDef } from "@niano/gridly";
-
-type Member = { id: string; name: string };
-
-const columns: GridColumnDef<Member>[] = [
-  { id: "name", accessorKey: "name", header: "Name" },
-];
-
-export function ThemedGrid({ rows }: { rows: Member[] }) {
-  return (
-    <Grid
-      className="my-grid"
-      data={rows}
-      columns={columns}
-      getRowId={(row) => row.id}
-    />
-  );
-}`;
 
 const shadcnCode = `import "./globals.css"; // your shadcn/ui tokens
 import "@niano/gridly-themes/styles.css";
@@ -151,17 +125,23 @@ export default function ThemingDocsPage() {
     >
       <DocsSection title="Try it">
         <DemoCaption>Switch the theme. Only class names and CSS properties change.</DemoCaption>
-        <DirectoryGridDemo showThemeToggle />
+        <DemoTabs
+          label="Custom theme"
+          files={[
+            { title: "themed-grid.tsx", code: themedGridCode },
+            { title: "my-grid.css", code: themeCssCode },
+          ]}
+        >
+          <DirectoryGridDemo showThemeToggle />
+        </DemoTabs>
       </DocsSection>
 
       <DocsSection title="Import and override">
         <PictureList items={themePictures} />
         <p>
           Import <code>@niano/gridly-themes/styles.css</code>. Set tokens on <code>:root</code>, a
-          wrapper or your <code>className</code>. Styles stay under Gridly class names.
+          wrapper or your <code>className</code>. Styles stay under Gridly class names. The Code tab above has a theme of its own.
         </p>
-        <CodeBlock title="my-grid.css" code={themeCssCode} />
-        <CodeBlock title="themed-grid.tsx" code={themeUsageCode} />
         <p>
           You can also style classes such as <code>gridly-cell-selected</code>:{" "}
           <Link href="/docs/api#styling">all classes</Link>.
@@ -198,7 +178,13 @@ export default function ThemingDocsPage() {
         <DemoCaption>
           Choose a palette for this grid only. &quot;Follow page&quot; uses the header toggle.
         </DemoCaption>
-        <DirectoryGridDemo showModeToggle />
+        <DemoTabs
+          label="Light and dark mode"
+          title="mode-grid.tsx"
+          code={colorModeGridCode}
+        >
+          <DirectoryGridDemo showModeToggle />
+        </DemoTabs>
         <p>For your own switch, put the choice on the root:</p>
         <CodeBlock title="theme-switch.ts" code={colorModeToggleCode} />
         <p>

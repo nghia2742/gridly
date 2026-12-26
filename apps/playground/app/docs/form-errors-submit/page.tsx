@@ -9,6 +9,8 @@ import { GridSketch, type GridSketchProps, type SketchMark } from "@/components/
 import { BeforeAfter, PictureList } from "@/components/docs/picture-list";
 import { ErrorLines, ServerBox, Stack } from "@/components/docs/sketch-parts";
 import { FormDemo } from "@/components/demos/form-demo";
+import { DemoTabs } from "@/components/docs/demo-tabs";
+import { errorFormCode } from "@/components/demos/demo-code";
 
 export const metadata: Metadata = {
   title: "Errors and submit",
@@ -209,7 +211,13 @@ export default function FormErrorsSubmitDocsPage() {
           Type <code>abc</code> into Stock, click its entry below, fix and Save. The pretend server
           refuses prices over $100.
         </DemoCaption>
-        <FormDemo errorList submit />
+        <DemoTabs
+          label="Errors and submit"
+          title="product-form.tsx"
+          code={errorFormCode}
+        >
+          <FormDemo errorList submit />
+        </DemoTabs>
       </DocsSection>
 
       <DocsSection title="The error list">

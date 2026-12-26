@@ -8,40 +8,13 @@ import { GridSketch, type GridSketchProps } from "@/components/docs/grid-sketch"
 import { BeforeAfter, PictureList } from "@/components/docs/picture-list";
 import { Chevron, SelectList } from "@/components/docs/sketch-parts";
 import { ChoiceEditorsDemo } from "@/components/demos/choice-editors-demo";
+import { DemoTabs } from "@/components/docs/demo-tabs";
+import { choiceCode } from "@/components/demos/demo-code";
 
 export const metadata: Metadata = {
   title: "Select and checkbox editors",
   description: "Gridly's built-in select and checkbox editors, their keys, validation and paste.",
 };
-
-const taskColumnsCode = `const columns: GridColumnDef<Task>[] = [
-  { id: "title", header: "Task", editable: true },
-  {
-    id: "status",
-    header: "Status",
-    editable: true,
-    editor: "select",
-    // A string is its own label; { value, label } shows another text.
-    options: [
-      "open",
-      { value: "in-progress", label: "In progress" },
-      "done",
-    ],
-  },
-  {
-    id: "priority",
-    header: "Priority",
-    editable: true,
-    editor: "select",
-    // Numbers are values too: the cell holds 1, 2 or 3, never the label.
-    options: [
-      { value: 1, label: "High" },
-      { value: 2, label: "Medium" },
-      { value: 3, label: "Low" },
-    ],
-  },
-  { id: "done", header: "Done", editable: true, editor: "checkbox" },
-];`;
 
 const validateCode = `{
   id: "status",
@@ -211,7 +184,13 @@ export default function ChoiceEditorsDocsPage() {
           Double-click a Status cell for its list. Select a Done cell and press <Keys>Space</Keys>{" "}
           to tick it.
         </DemoCaption>
-        <ChoiceEditorsDemo />
+        <DemoTabs
+          label="Select and checkbox"
+          title="tasks.tsx"
+          code={choiceCode}
+        >
+          <ChoiceEditorsDemo />
+        </DemoTabs>
       </DocsSection>
 
       <DocsSection title="Columns">
@@ -221,7 +200,6 @@ export default function ChoiceEditorsDocsPage() {
           <Link href="/docs/cell-types">cell types</Link> are side by side on one page.
         </p>
         <PictureList columns={2} items={cellPictures} />
-        <CodeBlock title="columns.tsx" code={taskColumnsCode} />
         <p>
           A custom <code>cell</code> or <code>renderEditor</code> still wins.
         </p>
