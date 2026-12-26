@@ -2070,7 +2070,6 @@ export function GridCore<TData extends RowData>({
               );
             })}
           </colgroup>
-          find.measure() -
           <thead ref={headerRef} className="gridly-header">
             {hasGroups ? (
               <HeaderGroupRow
