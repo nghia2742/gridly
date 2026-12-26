@@ -35,13 +35,24 @@ describe("changelog page", () => {
 
   it("shows the demo video of a release that has one", () => {
     const { container } = renderPage(file);
-    const video = screen.getByLabelText<HTMLVideoElement>("Gridly 0.2.0 demo");
-    expect(video.closest("section")?.id).toBe("v0.2.0");
-    expect(video.preload).toBe("none");
-    expect(container.querySelectorAll("video")).toHaveLength(1);
-    for (const file of ["gridly-0.2.0.mp4", "gridly-0.2.0-poster.webp", "gridly-0.2.0.en.vtt"]) {
-      expect(existsSync(join(process.cwd(), "apps/playground/public/changelog", file))).toBe(true);
+    const videos = [...container.querySelectorAll("video")];
+    expect(videos.map((video) => video.getAttribute("aria-label"))).toEqual([
+      "Gridly 0.3.0 demo",
+      "Gridly 0.2.0 demo",
+    ]);
+    expect(videos.every((video) => video.preload === "none")).toBe(true);
+    for (const version of ["0.2.0", "0.3.0"]) {
+      for (const suffix of [".mp4", "-poster.webp", ".en.vtt"]) {
+        const path = `apps/playground/public/changelog/gridly-${version}${suffix}`;
+        expect(existsSync(join(process.cwd(), path))).toBe(true);
+      }
     }
+  });
+
+  it("keeps the 0.3.0 video with its release once it is out", () => {
+    renderPage(["## [Unreleased]", "- Later", "## [0.3.0] - 2027-01-05", "- New"].join("\n"));
+    const video = screen.getByLabelText("Gridly 0.3.0 demo");
+    expect(video.closest("section")?.id).toBe("v0.3.0");
   });
 
   it("dates a release, links it to GitHub and marks what is not released", () => {
