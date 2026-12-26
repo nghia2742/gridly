@@ -211,7 +211,7 @@ export default function RowsDocsPage() {
           <li>Rows cannot be dragged to another place.</li>
         </ul>
         <p>
-          Every option and result: <Link href="/docs/api#grid-props">API reference</Link>.
+          Every option and result: <Link href="/docs/api#props">API reference</Link>.
         </p>
       </DocsSection>
     </DocsPage>

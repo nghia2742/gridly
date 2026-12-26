@@ -19,6 +19,7 @@ This file is the entry point for agent instructions. Read only the rule files re
 | React UI, rendering, editing, keyboard/clipboard, styling, a11y | `docs/agents/react-ui.md` |
 | Public API shape, exports, controlled/uncontrolled contracts, compatibility | `docs/agents/public-api.md` |
 | Unit/integration/E2E test expectations | `docs/agents/testing.md` |
+| Testing a feature in the browser, regression, UI/UX review, core features that must not change | `docs/agents/qa.md` |
 | CI/release/packaging, dependency policy, definition of done, workflow gates | `docs/agents/release.md` |
 | Git branches, commits, push, PR and merge approval | `docs/agents/git-workflow.md` |
 
