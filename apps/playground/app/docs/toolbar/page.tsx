@@ -37,7 +37,7 @@ const selectionCode = `<Grid
   columns={columns}
   getRowId={(row) => row.id}
   onSubmit={save}
-  // Your buttons in place of Duplicate and Delete.
+  // Your buttons in place of Duplicate and Delete. Copy stays.
   renderSelectionActions={({ rowIds, clear }) => (
     <button onClick={() => archive(rowIds).then(clear)}>Archive</button>
   )}
@@ -79,8 +79,8 @@ export default function ToolbarDocsPage() {
           {
             text: (
               <>
-                Make a column <code>editable</code>: the bar and the menu are there. A read-only grid
-                takes <code>toolbar</code> and <code>rowMenu</code>.
+                Make a column <code>editable</code>: the bar and the menu are there. A read-only
+                grid takes <code>toolbar</code> and <code>rowMenu</code>.
               </>
             ),
           },
@@ -103,7 +103,10 @@ export default function ToolbarDocsPage() {
         <DocsTable
           head={["Entry", "What it is"]}
           rows={[
-            [<code key="e">&quot;undo&quot;, &quot;redo&quot;</code>, "Undo and redo. Needs a form."],
+            [
+              <code key="e">&quot;undo&quot;, &quot;redo&quot;</code>,
+              "Undo and redo. Needs a form.",
+            ],
             [<code key="e">&quot;addRow&quot;</code>, "Adds a row at the end. Needs createRow."],
             [<code key="e">&quot;find&quot;</code>, "Opens find and replace."],
             [<code key="e">&quot;columns&quot;</code>, "The list of columns, to hide and show."],
@@ -123,8 +126,8 @@ export default function ToolbarDocsPage() {
 
       <DocsSection title="Add your own button">
         <p>
-          Put an object in the list: <code>{"{ id, label, icon?, onSelect, disabled? }"}</code> for a
-          button, <code>{"{ id, render }"}</code> for any other control.
+          Put an object in the list: <code>{"{ id, label, icon?, onSelect, disabled? }"}</code> for
+          a button, <code>{"{ id, render }"}</code> for any other control.
         </p>
         <CodeBlock title="toolbar.tsx" code={buttonCode} />
       </DocsSection>
@@ -146,8 +149,9 @@ export default function ToolbarDocsPage() {
 
       <DocsSection title="Ticked rows">
         <p>
-          While rows are ticked, the bar shows their number, Duplicate (with <code>createRow</code>)
-          and Delete. See <Link href="/docs/row-selection">Select rows</Link>.
+          While rows are ticked, the bar shows their number, Copy, Duplicate (with{" "}
+          <code>createRow</code>) and Delete. Rows hidden by a filter are left alone. See{" "}
+          <Link href="/docs/row-selection">Select rows</Link>.
         </p>
         <CodeBlock title="orders.tsx" code={selectionCode} />
       </DocsSection>
@@ -162,6 +166,7 @@ export default function ToolbarDocsPage() {
           rows={[
             ["Cut, Copy, Paste, Clear contents", "In an editable grid. Read-only: Copy."],
             ["Copy with headers", "Always."],
+            ["Open link", "On a link or email cell with a value."],
             ["Filter by the value, Clear filter", "On a filterable column."],
             ["Insert above or below, Duplicate row", "With createRow."],
             ["Delete row", "With a form."],
@@ -172,19 +177,15 @@ export default function ToolbarDocsPage() {
 
       <DocsSection title="With your own form">
         <p>
-          A grid that gets <code>gridProps</code> has no bar until you pass <code>toolbar</code>. Add
-          the <Link href="/docs/forms">error list</Link> yourself.
+          A grid that gets <code>gridProps</code> has no bar until you pass <code>toolbar</code>.
+          Add the <Link href="/docs/forms">error list</Link> yourself.
         </p>
         <CodeBlock title="orders.tsx" code={ownFormCode} />
       </DocsSection>
 
       <Options
         rows={[
-          [
-            "toolbar",
-            "true, false, or a list of entries.",
-            "On for a grid that runs its form",
-          ],
+          ["toolbar", "true, false, or a list of entries.", "On for a grid that runs its form"],
           [
             "rowMenu",
             "true, false, or ({ rowIds, columnId }) => your items.",
@@ -208,8 +209,8 @@ export default function ToolbarDocsPage() {
             question: "Where do the height and class names go?",
             answer: (
               <>
-                The bar, the grid and the pager share one frame, which gets <code>className</code>. A{" "}
-                <code>height</code> in pixels is the grid without the bar. A text such as{" "}
+                The bar, the grid and the pager share one frame, which gets <code>className</code>.
+                A <code>height</code> in pixels is the grid without the bar. A text such as{" "}
                 <code>&quot;100%&quot;</code> is the whole frame.
               </>
             ),

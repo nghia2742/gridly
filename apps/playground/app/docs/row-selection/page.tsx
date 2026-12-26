@@ -10,8 +10,7 @@ import { Keys } from "@/components/keys";
 
 export const metadata: Metadata = {
   title: "Select rows",
-  description:
-    "Checkboxes to select rows, and a bar for bulk actions.",
+  description: "Checkboxes to select rows, and a bar for bulk actions.",
 };
 
 const stateCode = `const [selected, setSelected] = useState<GridRowSelectionState>([]);
@@ -27,7 +26,7 @@ const stateCode = `const [selected, setSelected] = useState<GridRowSelectionStat
 export default function RowSelectionDocsPage() {
   return (
     <DocsPage title="Select rows" lead="Let users tick rows and act on them.">
-      <TopDemo hint="Tick a few rows: the bar offers Delete. The totals follow.">
+      <TopDemo hint="Tick a few rows: the bar offers Copy and Delete. The totals follow.">
         <DemoTabs label="Select rows" title="orders.tsx" code={rowSelectionCode}>
           <OrdersDemo />
         </DemoTabs>
@@ -70,7 +69,11 @@ export default function RowSelectionDocsPage() {
       <Options
         rows={[
           ["renderSelectionActions", "({ rowIds, clear }) => your buttons.", "Duplicate, Delete"],
-          ["selectableRows", "The checkbox column, on or off by itself.", "Off, on with a prop here"],
+          [
+            "selectableRows",
+            "The checkbox column, on or off by itself.",
+            "Off, on with a prop here",
+          ],
           [<code key="n">rowSelection, defaultRowSelection</code>, "The selected row IDs.", "[]"],
           ["onRowSelectionChange", "Gets the next IDs.", "None"],
         ]}
@@ -92,8 +95,9 @@ export default function RowSelectionDocsPage() {
             question: "Are selected rows the same as selected cells?",
             answer: (
               <>
-                No. For cells see <Link href="/docs/selection-clipboard">Copy, paste and selection</Link>.
-                Copy, paste, fill and CSV skip the checkbox column.
+                No. For cells see{" "}
+                <Link href="/docs/selection-clipboard">Copy, paste and selection</Link>. Copy,
+                paste, fill and CSV skip the checkbox column.
               </>
             ),
           },
