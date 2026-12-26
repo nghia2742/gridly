@@ -176,7 +176,7 @@ test("dragging a selection to the right edge scrolls and selects unmounted colum
   await page.mouse.move(box.x + box.width - 8, start.y + 10, { steps: 6 });
   await expect
     .poll(() => scroller(page).evaluate((element) => element.scrollLeft), { timeout: 10_000 })
-    .toBeGreaterThan(600);
+    .toBeGreaterThan(900);
   await page.mouse.up();
   const selected = page.locator("td.gridly-cell-selected");
   const indexes = await selected.evaluateAll((cells) =>

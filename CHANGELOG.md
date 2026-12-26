@@ -60,6 +60,7 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 ### Changed
 
 - **Double-clicking the edge of a header** fits the column to its content when it still has its first width. After a resize it goes back to that width, as before.
+- **The playground's settings are beside the table** from 1024 px wide, in three tabs: Table, Features and Server. On a narrower screen they start closed, above it.
 
 ## [0.2.0] - 2026-12-25
 

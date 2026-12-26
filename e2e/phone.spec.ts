@@ -78,8 +78,23 @@ test("the playground shows its table on the first screen, with the settings clos
   const table = (await page.locator(".gridly-grid").boundingBox())!;
   expect(table.y).toBeLessThan(700);
 
-  await page.getByText("Settings", { exact: true }).tap();
+  const settings = page.getByRole("button", { name: "Settings", exact: true });
+  await expect(settings).toHaveAttribute("aria-expanded", "false");
+  await settings.tap();
+  await expect(settings).toHaveAttribute("aria-expanded", "true");
   await expect(rows).toBeVisible();
+});
+
+test("the buttons above the table fit a 360 px phone on one line", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/playground");
+  const tops = [];
+  for (const name of ["Settings", "Show code", /^Open in StackBlitz/]) {
+    const button = page.getByRole("button", { name, exact: typeof name === "string" });
+    tops.push((await button.boundingBox())!.y);
+  }
+  expect(new Set(tops).size).toBe(1);
+  expect(await sticksOut(page)).toEqual([]);
 });
 
 test("Show code takes the place of the table, which comes back with its rows", async ({ page }) => {

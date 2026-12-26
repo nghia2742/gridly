@@ -1,19 +1,28 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
-// In a low window the settings start closed, so more rows are on the first screen.
+// From 1024px wide the settings start open beside the table, below that closed above it.
 test.use({ viewport: { width: 1366, height: 720 } });
 
-test("a low window starts with the settings closed and the rows in view", async ({ page }) => {
+const settingsPanel = (page: Page) => page.getByRole("group", { name: "Playground settings" });
+const showSettings = (page: Page) => page.getByRole("button", { name: "Settings", exact: true });
+const hideSettings = (page: Page) => page.getByRole("button", { name: "Hide settings" });
+
+test("a low wide window starts with the settings beside the table and the rows in view", async ({
+  page,
+}) => {
   const errors: string[] = [];
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text());
   });
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/playground?rows=100");
-  const settings = page.locator("details").filter({ hasText: "Settings" });
-  await expect(settings).not.toHaveAttribute("open");
   // The setting from the address applies all the same.
   await expect(page.getByRole("grid", { name: "People" })).toHaveAttribute("aria-rowcount", "101");
+  await expect(settingsPanel(page)).toBeVisible();
+  await expect(showSettings(page)).toBeHidden();
+  const panel = (await settingsPanel(page).boundingBox())!;
+  const table = (await page.locator(".gridly-grid").boundingBox())!;
+  expect(panel.x + panel.width).toBeLessThan(table.x);
   await expect(page.getByRole("gridcell", { name: "Maya Chen", exact: true })).toBeInViewport();
   // The first cell of each row: a whole row is wider than the table.
   const rows = page.getByRole("row").filter({ has: page.getByRole("gridcell") });
@@ -23,37 +32,83 @@ test("a low window starts with the settings closed and the rows in view", async 
   expect(errors).toEqual([]);
 });
 
-test("the server's page hides the settings in a low window, so nothing jumps", async ({
-  browser,
-  baseURL,
-}) => {
-  const context = await browser.newContext({
-    javaScriptEnabled: false,
-    viewport: { width: 1366, height: 720 },
+for (const [width, open] of [
+  [1366, true],
+  [1024, true],
+  [1023, false],
+  [820, false],
+] as const) {
+  test(`the server's page has the settings ${open ? "open" : "closed"} at ${width}px, so nothing jumps`, async ({
+    browser,
+    baseURL,
+  }) => {
+    const context = await browser.newContext({
+      javaScriptEnabled: false,
+      viewport: { width, height: 720 },
+    });
+    const page = await context.newPage();
+    await page.goto(`${baseURL}/playground`);
+    await expect(page.getByRole("tab", { name: "Features" })).toBeVisible({ visible: open });
+    await expect(showSettings(page)).toBeVisible({ visible: !open });
+    if (!open) await expect(showSettings(page)).toHaveAttribute("aria-expanded", "false");
+    await context.close();
   });
-  const page = await context.newPage();
-  await page.goto(`${baseURL}/playground`);
-  await expect(page.getByRole("tab", { name: "Features" })).toBeHidden();
-  await page.setViewportSize({ width: 1366, height: 800 });
-  await expect(page.getByRole("tab", { name: "Features" })).toBeVisible();
-  await context.close();
+}
+
+test("until a choice is made, the width decides", async ({ page }) => {
+  await page.goto("/playground?rows=100");
+  await expect(settingsPanel(page)).toBeVisible();
+  await page.setViewportSize({ width: 820, height: 720 });
+  await expect(settingsPanel(page)).toBeHidden();
+  await expect(showSettings(page)).toHaveAttribute("aria-expanded", "false");
 });
 
 test("the choice made about the settings survives a resize", async ({ page }) => {
   await page.goto("/playground?rows=100");
-  const settings = page.locator("details").filter({ hasText: "Settings" });
-  await expect(settings).not.toHaveAttribute("open");
-  await settings.locator("summary").click();
-  await expect(settings).toHaveAttribute("open");
-  await page.setViewportSize({ width: 1366, height: 600 });
-  await expect(settings).toHaveAttribute("open");
+  await expect(page.getByRole("grid")).toHaveAttribute("aria-rowcount", "101");
+  await hideSettings(page).click();
+  await expect(settingsPanel(page)).toBeHidden();
+  await expect(showSettings(page)).toBeFocused();
+  await expect(showSettings(page)).toHaveAttribute("aria-expanded", "false");
+  await page.setViewportSize({ width: 820, height: 720 });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(settingsPanel(page)).toBeHidden();
+
+  await showSettings(page).press("Enter");
+  await expect(hideSettings(page)).toBeFocused();
+  await page.setViewportSize({ width: 820, height: 720 });
+  await expect(settingsPanel(page)).toBeVisible();
+  await expect(showSettings(page)).toHaveAttribute("aria-expanded", "true");
 });
 
-test("a later resize does not close the settings", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
+test("below 1024px the button opens the settings above the table and keeps the focus", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 820, height: 1000 });
   await page.goto("/playground?rows=100");
-  const settings = page.locator("details").filter({ hasText: "Settings" });
-  await expect(settings).toHaveAttribute("open");
-  await page.setViewportSize({ width: 1366, height: 720 });
-  await expect(settings).toHaveAttribute("open");
+  await expect(page.getByRole("grid")).toHaveAttribute("aria-rowcount", "101");
+  await showSettings(page).click();
+  await expect(showSettings(page)).toBeFocused();
+  await expect(showSettings(page)).toHaveAttribute("aria-expanded", "true");
+  await expect(hideSettings(page)).toBeHidden();
+  const panel = (await settingsPanel(page).boundingBox())!;
+  const table = (await page.locator(".gridly-grid").boundingBox())!;
+  expect(panel.y + panel.height).toBeLessThan(table.y);
+  await showSettings(page).click();
+  await expect(settingsPanel(page)).toBeHidden();
+});
+
+test("Show table works under the settings and above the table", async ({ page }) => {
+  await page.goto("/playground?rows=100&code=1");
+  const code = page.getByLabel("App.tsx");
+  await expect(code).toBeVisible();
+  // Under the settings.
+  await page.getByRole("button", { name: "Show table" }).click();
+  await expect(code).toHaveCount(0);
+  await page.getByRole("button", { name: "Show code" }).click();
+  // Above the table, with the settings hidden.
+  await hideSettings(page).click();
+  await page.getByRole("button", { name: "Show table" }).click();
+  await expect(code).toHaveCount(0);
+  await expect(page.getByRole("grid")).toBeVisible();
 });

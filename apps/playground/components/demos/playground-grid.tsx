@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import {
   Grid,
   GridErrorList,
@@ -22,6 +23,7 @@ import {
   type GridToolbarItem,
 } from "@niano/gridly";
 import { LineIcon } from "@/components/line-icon";
+import { Button } from "@/components/ui/button";
 import { GridInspector } from "@/components/demos/grid-inspector";
 import {
   addExtraValues,
@@ -141,48 +143,90 @@ function FormHost({
   return children(form);
 }
 
-/** Where the settings start open: from the tablet width up, in a window 800 px high or more. */
-const ROOM_FOR_SETTINGS = "(min-width: 40rem) and (min-height: 800px)";
-
 /**
- * The settings start closed on a phone and in a low window, so the table is on the first
- * screen; until React knows the size, CSS hides them there. Decided once: a later resize
- * changes nothing.
+ * Settings beside what they change. From 1024px they start open, left of the table; below that
+ * they start closed, above it. Until someone opens or closes them, CSS alone decides.
  */
-function SettingsDetails({ children }: { children: ReactNode }) {
+function Workbench({
+  settings,
+  actions,
+  children,
+}: {
+  settings: (hide: ReactNode) => ReactNode;
+  actions: ReactNode;
+  children: ReactNode;
+}) {
   const [open, setOpen] = useState<boolean | null>(null);
-  const details = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    const room = window.matchMedia(ROOM_FOR_SETTINGS).matches;
-    // A click before React was ready has closed the element: it asked for the other state.
-    setOpen(details.current?.open === false ? !room : room);
-  }, []);
-  return (
-    <details
-      ref={details}
-      open={open ?? true}
-      onToggle={(event) => {
-        if (open !== null) setOpen(event.currentTarget.open);
-      }}
-      className="group rounded-lg bg-secondary px-4 py-3 sm:px-5"
+  const panelId = useId();
+  const showButton = useRef<HTMLButtonElement>(null);
+  const hideButton = useRef<HTMLButtonElement>(null);
+
+  /**
+   * Opens or closes, and moves the focus to the control that undoes it. From 1024px the
+   * pressed one is gone by then; below that the arrow is not shown and focus stays put.
+   */
+  const show = (next: boolean) => {
+    flushSync(() => setOpen(next));
+    (next ? hideButton : showButton).current?.focus();
+  };
+
+  const hide = (
+    <button
+      ref={hideButton}
+      type="button"
+      aria-label="Hide settings"
+      aria-controls={panelId}
+      title="Hide settings"
+      onClick={() => show(false)}
+      className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground hover:bg-background hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring max-lg:hidden"
     >
-      <summary className="flex cursor-pointer items-center gap-2 text-sm font-semibold select-none">
-        <LineIcon name="sliders" />
-        Settings
-        <LineIcon
-          name="chevron"
-          className={cn(
-            "ml-auto transition-transform group-open:rotate-180",
-            open === null && "max-sm:rotate-0! [@media(height<800px)]:rotate-0!",
-          )}
-        />
-      </summary>
+      <LineIcon name="chevron" className="rotate-90" />
+    </button>
+  );
+  return (
+    <div className="flex min-w-0 flex-col gap-2 lg:flex-row lg:flex-wrap">
       <div
-        className={cn("pt-4 pb-1", open === null && "max-sm:hidden [@media(height<800px)]:hidden")}
+        className={cn(
+          "flex flex-wrap gap-2 max-sm:gap-1.5 max-sm:[&>button]:flex-auto lg:w-full",
+          open !== false && "lg:hidden",
+        )}
       >
+        <Button
+          ref={showButton}
+          type="button"
+          variant="secondary"
+          className="max-sm:gap-1.5 max-sm:px-2"
+          // Untouched, this button only shows below 1024px, where the settings are closed.
+          aria-expanded={open ?? false}
+          aria-controls={panelId}
+          // For the same reason a first press always opens.
+          onClick={() => show(open !== true)}
+        >
+          <LineIcon name="sliders" />
+          Settings
+          <LineIcon
+            name="chevron"
+            className={open ? "rotate-180 lg:-rotate-90" : "lg:-rotate-90"}
+          />
+        </Button>
+        {actions}
+      </div>
+      <div
+        id={panelId}
+        className={cn(
+          "flex-col gap-4 rounded-lg bg-secondary p-3 lg:sticky lg:top-(--header-height) lg:min-h-[34.8rem] lg:w-[20rem] lg:shrink-0 lg:self-start",
+          open === null ? "hidden lg:flex" : open ? "flex" : "hidden",
+        )}
+      >
+        {settings(hide)}
+        <div className="mt-auto flex flex-wrap gap-2 max-lg:hidden [&>button]:flex-1 [&>button]:bg-background">
+          {actions}
+        </div>
+      </div>
+      <div className="flex min-w-0 flex-col gap-2 lg:flex-1 [&>section>*:first-child]:mt-0">
         {children}
       </div>
-    </details>
+    </div>
   );
 }
 
@@ -360,7 +404,7 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
     {
       id: "reset",
       label: "Reset table",
-      icon: <LineIcon name="rows" />,
+      icon: <LineIcon name="restart" />,
       onSelect: resetTable,
     },
   ];
@@ -478,16 +522,19 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-2">
-      <SettingsDetails>
-        <SettingsPanel settings={settings} onChange={changeSettings} />
-      </SettingsDetails>
-      <CodeActions
-        settings={settings}
-        version={gridlyVersion}
-        showCode={settings.code}
-        onShowCodeChange={(code) => changeSettings({ code })}
-      />
+    <Workbench
+      settings={(hide) => (
+        <SettingsPanel settings={settings} onChange={changeSettings} action={hide} />
+      )}
+      actions={
+        <CodeActions
+          settings={settings}
+          version={gridlyVersion}
+          showCode={settings.code}
+          onShowCodeChange={(code) => changeSettings({ code })}
+        />
+      }
+    >
       {settings.code ? <SetupCode settings={settings} /> : null}
       {settings.csv ? (
         <input
@@ -512,6 +559,6 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
       >
         {body}
       </FormHost>
-    </div>
+    </Workbench>
   );
 }
