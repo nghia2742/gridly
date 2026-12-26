@@ -16,12 +16,13 @@ const onCell = (toggle: (extend: boolean) => void) => ({
   },
 });
 
-/** Header checkbox: every row the filters leave. */
+/** Header checkbox: every row the filters leave, or those of the page. */
 export function SelectAllCell({
   shown,
   rowSpan,
   disabled,
   inputRef,
+  label,
   onToggle,
 }: {
   shown: RowSelection["shown"];
@@ -29,9 +30,9 @@ export function SelectAllCell({
   disabled: boolean;
   // Not `RefObject`: the types of React 18 and 19 disagree on it.
   inputRef: { readonly current: HTMLInputElement | null };
+  label: string;
   onToggle: () => void;
 }) {
-  const labels = useLabels().rowSelection;
   // `indeterminate` exists only as a property, and the browser clears it on each click.
   const markPartial = () => {
     if (inputRef.current !== null) inputRef.current.indeterminate = shown === "some";
@@ -53,7 +54,7 @@ export function SelectAllCell({
         ref={inputRef as Ref<HTMLInputElement>}
         type="checkbox"
         className="gridly-select-box"
-        aria-label={labels.selectAll}
+        aria-label={label}
         checked={shown === "all"}
         disabled={disabled}
         onChange={() => {

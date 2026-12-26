@@ -45,6 +45,7 @@ Gridly is young (0.x) and lacks features a mature suite has; read [Known limitat
 - **Sorting, filters and find.** Sort by several columns, filter by text, number, date or a checklist, and find and replace with Ctrl/Cmd+F.
 - **Column menus.** Resize, fit, pin, reorder and group columns; wide grids mount only the columns in view.
 - **Row selection and totals.** A checkbox per row for bulk actions, and a sum, average or count at the bottom.
+- **Pages.** Split the rows into pages. Changes and errors on every page stay in one draft, and a long paste continues on the next page.
 - **CSV import and export.** Typed import with per-column parsers.
 - **Hide and show columns** from the column menu or your own state.
 - **Ten cell types.** Text, long text, number (also currency and percent), date, date and time, select with search, multi-select, checkbox, link and email, or your own.

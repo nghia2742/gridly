@@ -186,6 +186,24 @@ export const defaultLabels = {
         ? "No rows selected"
         : `${count.toLocaleString("en-US")} ${count === 1 ? "row" : "rows"} selected`,
   },
+  pagination: {
+    title: "Pages",
+    pageSize: "Rows per page",
+    range: (first: number, last: number, count: number) =>
+      `${first.toLocaleString("en-US")}–${last.toLocaleString("en-US")} of ${count.toLocaleString("en-US")}`,
+    page: (page: number, count: number) =>
+      `Page ${page.toLocaleString("en-US")} of ${count.toLocaleString("en-US")}`,
+    first: "First page",
+    previous: "Previous page",
+    next: "Next page",
+    last: "Last page",
+    errorsElsewhere: (count: number) =>
+      `${count.toLocaleString("en-US")} ${count === 1 ? "error" : "errors"} on other pages`,
+    selectAll: (count: number) => `Select all ${count.toLocaleString("en-US")} rows`,
+    selectPage: "Select all rows on this page",
+    pastedElsewhere: (count: number) =>
+      `${count.toLocaleString("en-US")} ${count === 1 ? "row" : "rows"} pasted on other pages`,
+  },
   summary: {
     row: "Totals",
     sum: "Sum",

@@ -24,6 +24,7 @@ import CustomCellsDocsPage from "./custom-cells/page.js";
 import ControlledStateDocsPage from "./controlled-state/page.js";
 import RowsDocsPage from "./rows/page.js";
 import RowSelectionDocsPage from "./row-selection/page.js";
+import PaginationDocsPage from "./pagination/page.js";
 import TranslationDocsPage from "./translation/page.js";
 import CsvDocsPage from "./csv/page.js";
 import ThemingDocsPage from "./theming/page.js";
@@ -76,6 +77,7 @@ const docsPages: Array<[string, string, ComponentType]> = [
   ["/docs/rows", "Add and delete rows", RowsDocsPage],
   ["/docs/sorting-filtering", "Sorting, filtering and find", SortingFilteringDocsPage],
   ["/docs/row-selection", "Row selection and totals", RowSelectionDocsPage],
+  ["/docs/pagination", "Pages", PaginationDocsPage],
   ["/docs/csv", "CSV import and export", CsvDocsPage],
   ["/docs/bulk-edit", "Build a bulk-edit table", BulkEditDocsPage],
   ["/docs/forms", "Bulk-edit forms", FormsDocsPage],

@@ -24,6 +24,8 @@ export interface RowSelection {
   toggle: (rowId: string, extend?: boolean) => void;
   /** Selects the shown rows, or deselects them when all are selected. Filtered-out rows stay as they are. */
   toggleShown: () => void;
+  /** Selects these rows too, also when they are not shown. */
+  add: (rowIds: readonly string[]) => void;
   clear: () => void;
   /** Rows got other IDs and stay selected. */
   rename: (ids: ReadonlyMap<string, string>) => void;
@@ -123,6 +125,7 @@ export function useRowSelection({
       change(shownIds, shown !== "all");
       if (shown !== "all" && loaded?.complete === false) loaded.onLimited(shownIds.length);
     },
+    add: (ids) => change(ids, true),
     clear: () => {
       lastToggled.current = null;
       setState(NO_ROWS);

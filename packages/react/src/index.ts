@@ -11,6 +11,8 @@ export type {
   GridColumnMeta,
   GridEditorKind,
   GridNumberFormat,
+  GridPaginationContext,
+  GridPaginationState,
   GridSelectOption,
   GridColumnOrderState,
   GridColumnPinningState,
