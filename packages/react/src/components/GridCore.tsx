@@ -153,6 +153,7 @@ import {
   openCellLink,
   scrollCellIntoView,
   scrollColumnIntoView,
+  stickyHeight,
 } from "../focus/domFocus.js";
 import { useActiveCell } from "../focus/useActiveCell.js";
 import { historyShortcut } from "../state/historyShortcut.js";
@@ -914,17 +915,33 @@ export function GridCore<TData>({
     else focusCell(cell);
   };
 
+  /** Above the height cap, brings a row that is mounted far from the view into it. */
+  const revealFarRow = (cell: HTMLTableCellElement): boolean => {
+    if (!rowScroller.capped()) return false;
+    const row = cell.parentElement as HTMLElement;
+    return rowScroller.reveal(
+      Number(row.dataset.position ?? row.dataset.index),
+      stickyHeight(headerRef.current) + find.measure() + stickyHeight(footerRef.current),
+    );
+  };
+
   const revealCell = (cell: HTMLTableCellElement) => {
-    if (scrollRef.current) {
-      scrollCellIntoView(
-        scrollRef.current,
-        headerRef.current,
-        cell,
-        layout.pinnedWidth,
-        find.measure(),
-        footerRef.current,
-      );
+    const container = scrollRef.current;
+    if (container === null) return;
+    if (revealFarRow(cell)) {
+      if (cell.dataset.pinned === undefined) {
+        scrollColumnIntoView(container, cell, layout.pinnedWidth);
+      }
+      return;
     }
+    scrollCellIntoView(
+      container,
+      headerRef.current,
+      cell,
+      layout.pinnedWidth,
+      find.measure(),
+      footerRef.current,
+    );
   };
 
   /** Opens the page a row is on, when it is another one. */
@@ -1241,6 +1258,8 @@ export function GridCore<TData>({
   ): void => {
     // Containment leaves out portals rendered inside the cell.
     if (focusingCell.current || !event.currentTarget.contains(event.target)) return;
+    // The browser scrolled to where the cell stands, which far from the view is not its place.
+    revealFarRow(event.currentTarget);
     // Returning to the window refocuses a dismissed cell; that is not a new visit.
     if (sameCell(address, activeCell) || sameCell(address, dismissedCell)) return;
     setDismissedCell(null);

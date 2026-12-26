@@ -1,5 +1,15 @@
 import { flushSync } from "react-dom";
 import { createOffsets, mountedIndexes, visibleRange, type Offsets } from "./offsets.js";
+import {
+  JUMP,
+  MAX_HEIGHT,
+  offsetOf,
+  placed,
+  recentred,
+  scrolled,
+  type Reach,
+  type Scroll,
+} from "./scale.js";
 import { observeViewport } from "./viewport.js";
 
 /** A row to mount: `start` is where it stands in the element, `index` among all rows. */
@@ -34,6 +44,9 @@ interface Measured {
   size: number;
 }
 
+/** Longest time without a scroll event after which the position is recentred. */
+const IDLE = 200;
+
 /** Frames a jump to a row keeps correcting itself while rows are measured. */
 const SETTLE_FRAMES = 20;
 
@@ -46,7 +59,7 @@ export function createRowWindow(initialHeight: number, render: () => void) {
   let element: HTMLElement | null = null;
   let height = initialHeight;
   let width = 0;
-  let scroll = 0;
+  let scroll: Scroll = { top: 0, shift: 0 };
   let backward = false;
   let offsets: Offsets = createOffsets(0, 0);
   let layout: readonly unknown[] = [];
@@ -55,7 +68,15 @@ export function createRowWindow(initialHeight: number, render: () => void) {
   const measured = new Map<string, Measured>();
   const seen = new WeakSet<Element>();
   let rows: ResizeObserver | null = null;
+  let idle: ReturnType<typeof setTimeout> | undefined;
   let settling = 0;
+
+  const excess = () => Math.max(0, offsets.total - MAX_HEIGHT);
+  const reach = (): Reach => ({
+    // Read only when it matters: it asks the browser for a layout.
+    maxTop: element === null ? 0 : Math.max(0, element.scrollHeight - element.clientHeight),
+    excess: excess(),
+  });
 
   const rebuild = () => {
     offsets = createOffsets(options.count, options.rowHeight);
@@ -79,8 +100,10 @@ export function createRowWindow(initialHeight: number, render: () => void) {
 
   /** The rows to mount, where each stands, and the height they stand in. */
   const compute = () => {
-    const total = offsets.total;
-    range = visibleRange(offsets, scroll, height);
+    const max = excess();
+    if (scroll.shift > max) scroll = { top: scroll.top, shift: max };
+    const total = offsets.total - max;
+    range = visibleRange(offsets, offsetOf(scroll), height);
     if (range === null) return { items: [] as RowItem[], total, range };
     const { count, overscan, pinned } = options;
     const items: RowItem[] = mountedIndexes(range, overscan, count, pinned).map((index) => ({
@@ -88,13 +111,44 @@ export function createRowWindow(initialHeight: number, render: () => void) {
       start: offsets.startOf(index),
       size: offsets.sizeOf(index),
     }));
+    if (max > 0) place(items, total, range, overscan);
     return { items, total, range };
   };
 
+  /** Below the cap nothing moves; above it, pinned rows far away are kept inside the area. */
+  const place = (
+    items: RowItem[],
+    total: number,
+    shown: { startIndex: number; endIndex: number },
+    overscan: number,
+  ) => {
+    const first = items.findIndex((item) => item.index >= shown.startIndex - overscan);
+    for (const item of items) item.start = Math.max(0, item.start - scroll.shift);
+    for (let at = first - 1; at >= 0; at -= 1) {
+      const item = items[at]!;
+      item.start = Math.max(0, Math.min(item.start, items[at + 1]!.start - item.size));
+    }
+    let after = 0;
+    for (let at = items.length - 1; at >= 0; at -= 1) {
+      const item = items[at]!;
+      if (item.index <= shown.endIndex + overscan) break;
+      after += item.size;
+      item.start = Math.min(item.start, total - after);
+    }
+    for (let at = 1; at < items.length; at += 1) {
+      const above = items[at - 1]!;
+      items[at]!.start = Math.max(items[at]!.start, above.start + above.size);
+    }
+  };
+
   /** Whether another range of rows is in view than the one rendered. */
-  const moved = (): boolean => {
-    const next = visibleRange(offsets, scroll, height);
-    return next?.startIndex !== range?.startIndex || next?.endIndex !== range?.endIndex;
+  const moved = (before: Scroll): boolean => {
+    const next = visibleRange(offsets, offsetOf(scroll), height);
+    return (
+      before.shift !== scroll.shift ||
+      next?.startIndex !== range?.startIndex ||
+      next?.endIndex !== range?.endIndex
+    );
   };
 
   const write = (top: number) => {
@@ -103,25 +157,45 @@ export function createRowWindow(initialHeight: number, render: () => void) {
     else element.scrollTop = top;
   };
 
+  /** Scrolls so that this offset among all rows is at the top of the view. */
   const scrollToOffset = (offset: number) => {
-    const next = Math.max(0, offset);
-    backward = next < scroll;
+    const next = excess() > 0 ? placed(offset, reach()) : { top: Math.max(0, offset), shift: 0 };
+    backward = next.top + next.shift < offsetOf(scroll);
     scroll = next;
-    write(next);
+    write(next.top);
     // The browser can round or clamp what was written.
-    if (element !== null) scroll = element.scrollTop;
+    if (element !== null) scroll = { top: element.scrollTop, shift: next.shift };
+  };
+
+  const recentre = () => {
+    const next = recentred(scroll, reach());
+    if (next === undefined) return;
+    scrollToOffset(offsetOf(scroll));
+    render();
   };
 
   const onScroll = () => {
     if (element === null) return;
+    const before = scroll;
     const top = element.scrollTop;
+    if (excess() > 0) {
+      const room = reach();
+      scroll = scrolled(before, top, room);
+      // Scrolling, not a drag of the scrollbar: make room before an end of the element is met.
+      if (top !== before.top && Math.abs(top - before.top) <= JUMP) {
+        if (recentred(scroll, room) !== undefined) scrollToOffset(offsetOf(scroll));
+      }
+    } else scroll = { top, shift: 0 };
     // Our own write reports itself too.
-    if (top !== scroll) {
-      backward = top < scroll;
+    if (top !== before.top) {
+      backward = offsetOf(scroll) < offsetOf(before);
       settling += 1;
     }
-    scroll = top;
-    if (moved()) flushSync(render);
+    if (excess() > 0) {
+      clearTimeout(idle);
+      idle = setTimeout(recentre, IDLE);
+    }
+    if (moved(before)) flushSync(render);
   };
 
   const onResize = () => {
@@ -147,11 +221,13 @@ export function createRowWindow(initialHeight: number, render: () => void) {
     if (size === before) return false;
     // A row above the view that changes height must not move what is in view.
     const start = offsets.startOf(position);
-    const above = first ? start < scroll : start + before <= scroll && !backward;
+    const offset = offsetOf(scroll);
+    const above = first ? start < offset : start + before <= offset && !backward;
     offsets.setSize(position, size);
     if (above) {
-      write(scroll + size - before);
-      if (element !== null) scroll = element.scrollTop;
+      const top = scroll.top + size - before;
+      write(top);
+      if (element !== null) scroll = { top: element.scrollTop, shift: scroll.shift };
     }
     return true;
   };
@@ -182,10 +258,11 @@ export function createRowWindow(initialHeight: number, render: () => void) {
 
   const attach = (node: HTMLElement) => {
     element = node;
-    scroll = node.scrollTop;
+    scroll = { top: node.scrollTop, shift: 0 };
     const stop = observeViewport(node, onScroll, onResize);
     return () => {
       stop();
+      clearTimeout(idle);
       settling += 1;
       element = null;
     };
@@ -195,7 +272,7 @@ export function createRowWindow(initialHeight: number, render: () => void) {
   const offsetFor = (index: number, align: "start" | "center" | "end"): number => {
     const start = offsets.startOf(index);
     const size = offsets.sizeOf(index);
-    const max = element === null ? 0 : Math.max(0, element.scrollHeight - element.clientHeight);
+    const max = Math.max(0, reach().maxTop + excess());
     const wanted =
       align === "center"
         ? start + (size - height) / 2
@@ -214,8 +291,9 @@ export function createRowWindow(initialHeight: number, render: () => void) {
     let edge: "start" | "center" | "end" = "center";
     if (align === "auto") {
       const start = offsets.startOf(index);
-      if (start + offsets.sizeOf(index) >= scroll + height) edge = "end";
-      else if (start <= scroll) edge = "start";
+      const offset = offsetOf(scroll);
+      if (start + offsets.sizeOf(index) >= offset + height) edge = "end";
+      else if (start <= offset) edge = "start";
       else return;
     }
     scrollToOffset(offsetFor(index, edge));
@@ -228,7 +306,7 @@ export function createRowWindow(initialHeight: number, render: () => void) {
     const settle = () => {
       if (run !== settling || element === null || index >= offsets.count) return;
       const wanted = offsetFor(index, edge);
-      if (Math.abs(wanted - scroll) > 1) {
+      if (Math.abs(wanted - offsetOf(scroll)) > 1) {
         scrollToOffset(wanted);
         render();
         still = 0;
@@ -239,13 +317,33 @@ export function createRowWindow(initialHeight: number, render: () => void) {
     view?.requestAnimationFrame(settle);
   };
 
+  /**
+   * Above the cap a row far from the view does not stand where it is among all rows, so scrolling
+   * by its box would go elsewhere. Scrolls such a row into view and says so; `chrome` is the
+   * height the header and other fixed parts cover.
+   */
+  const reveal = (position: number, chrome: number): boolean => {
+    if (element === null || excess() === 0 || range === null) return false;
+    const { overscan } = options;
+    if (position >= range.startIndex - overscan && position <= range.endIndex + overscan) {
+      return false;
+    }
+    const start = offsets.startOf(position);
+    const view = Math.max(0, height - chrome);
+    scrollToOffset(start < offsetOf(scroll) ? start : start + offsets.sizeOf(position) - view);
+    render();
+    return true;
+  };
+
   return {
     update,
     compute,
     attach,
     measure,
     scrollToIndex,
+    reveal,
     height: () => height,
+    capped: () => excess() > 0,
     /** Rows got new IDs; their heights stay theirs. */
     rename: (ids: ReadonlyMap<string, string>) => {
       for (const entry of measured.values()) entry.id = ids.get(entry.id) ?? entry.id;

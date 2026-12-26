@@ -188,6 +188,8 @@ Initial props (editing, selection, sorting, clipboard and controlled-state props
 
 Row virtualization (GRID-011): only visible rows plus overscan are in the DOM; the virtual range connects to the final displayed row model (sorted and filtered), so sorting/filtering re-maps stable row IDs to new visual positions without identity changes. Row keys are stable row IDs; `aria-hidden` spacer rows carry scroll offsets inside `tbody`. The first render (SSR and hydration) shows the same visible window, assuming the pixel `height` (400px for a CSS string).
 
+Very tall tables: browsers stop laying out an element somewhere past 17 million pixels, about 500,000 rows of 35px. Above 15,000,000px of rows the grid keeps the scroll height at that and places the rows itself, so every row stays reachable. Wheel, touch, keys and dragging a selection still move by real pixels; dragging the scrollbar jumps in proportion to the whole table. `scrollTop` of the scroll container is then not the distance in pixels to the first row. Below that height nothing differs.
+
 Column virtualization: with it on, the grid windows the horizontal axis too. Per row, only the scrolling columns in view plus `columnOverscan` on each side are in the DOM. The rest are replaced by one `aria-hidden` `gridly-spacer` cell (and `<col>`) per run of skipped columns, as wide as the run, so mounted cells keep their position and `table-layout: fixed`, the `minWidth` and the scroll width are unchanged. The rules:
 
 - **Pinned columns are always mounted**, left and right, and their sticky `left`/`right` offsets come from the layout, not from the DOM, so they stay right while the other columns scroll.

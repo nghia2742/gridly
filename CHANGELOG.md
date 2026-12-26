@@ -4,6 +4,10 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Fixed
+
+- **Tables taller than the browser allows,** about 500,000 rows of 35px in Firefox and 950,000 in Chrome, can be scrolled to the last row.
+
 ### Changed
 
 - **Large tables sort, filter and edit much faster.** Gridly has its own row model and its own virtualization, and no longer depends on `@tanstack/react-table` or `@tanstack/react-virtual`. The public API is the same.
