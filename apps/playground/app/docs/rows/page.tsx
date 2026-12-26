@@ -8,7 +8,6 @@ import { GridSketch, type SketchCell } from "@/components/docs/grid-sketch";
 import { BeforeAfter, PictureList } from "@/components/docs/picture-list";
 import { AddRowsDemo } from "@/components/demos/add-rows-demo";
 import { addRowsCode } from "@/components/demos/demo-code";
-import { Keys } from "@/components/keys";
 
 export const metadata: Metadata = {
   title: "Add and delete rows",
@@ -106,7 +105,7 @@ export default function RowsDocsPage() {
       title="Add and delete rows"
       lead="Let users add, copy and remove rows. One save sends everything."
     >
-      <TopDemo hint="Add a row and save: the empty name is an error. Fill it in and save again. Right-click a cell for more.">
+      <TopDemo hint="Add a row and save: the empty name is an error. Right-click a cell to insert, duplicate or delete rows.">
         <DemoTabs label="Add and delete rows" title="items-form.tsx" code={addRowsCode}>
           <AddRowsDemo />
         </DemoTabs>
@@ -117,8 +116,9 @@ export default function RowsDocsPage() {
           {
             text: (
               <>
-                Pass <code>createRow</code>: it makes a new row with its own ID. To{" "}
-                <code>Grid</code>, or to <code>useGridForm</code>.
+                Pass <code>createRow</code>: it makes a new row with its own ID. The bar gets Add row,
+                and the <Link href="/docs/toolbar#right-click-menu">right-click menu</Link> inserts and
+                duplicates.
               </>
             ),
           },
@@ -131,39 +131,6 @@ export default function RowsDocsPage() {
           },
         ]}
       />
-
-      <DocsSection title="Let users add rows">
-        <p>Each call is one undo step. Without <code>createRow</code> no row can be added.</p>
-        <DocsTable
-          head={["Call", "What it does"]}
-          rows={[
-            [<code key="call">form.addRows(3)</code>, "Adds rows at the end. One when you give no number."],
-            [
-              <code key="call">{'form.insertRow({ after: "7" })'}</code>,
-              <>
-                Adds a row next to another. <code>before</code> works too.
-              </>,
-            ],
-            [
-              <code key="call">{'form.duplicateRow("7")'}</code>,
-              "Adds a copy below the row, with a new ID.",
-            ],
-            [
-              <code key="call">{'form.deleteRows(["7", "8"])'}</code>,
-              <>
-                Deletes rows. Works without <code>createRow</code>.
-              </>,
-            ],
-          ]}
-        />
-      </DocsSection>
-
-      <DocsSection title="The row menu">
-        <p>
-          With <code>createRow</code>, a right-click on a cell inserts, duplicates or deletes the
-          selected rows. <Keys>Shift + F10</Keys> or the menu key does it too.
-        </p>
-      </DocsSection>
 
       <DocsSection title="Paste past the last row">
         <p>
@@ -185,13 +152,43 @@ export default function RowsDocsPage() {
         rows={[
           ["createRow", "Makes a new row with an ID no other row has.", "No adding"],
           ["pasteOverflow", '"addRows" adds rows for a paste that is too long.', '"clip"'],
-          ["rowMenu", "The menu on a right-click.", "On, with createRow"],
+          ["rowMenu", "The right-click menu, and your own items in it.", "On when editable"],
           ["setRowId", "(row, rowId) => newRow, when the ID is not simply one field.", "Found by itself"],
         ]}
       />
 
       <GoodToKnow
         items={[
+          {
+            question: "How do I add or delete rows from my code?",
+            id: "let-users-add-rows",
+            answer: (
+              <>
+                <p>
+                  With <Link href="/docs/forms">your own form</Link>. Each call is one undo step.
+                </p>
+                <DocsTable
+                  head={["Call", "What it does"]}
+                  rows={[
+                    [<code key="c">form.addRows(3)</code>, "Adds rows at the end. One by default."],
+                    [
+                      <code key="c">{'form.insertRow({ after: "7" })'}</code>,
+                      <>
+                        Adds a row next to another. <code>before</code> works too.
+                      </>,
+                    ],
+                    [<code key="c">{'form.duplicateRow("7")'}</code>, "Adds a copy below, with a new ID."],
+                    [
+                      <code key="c">{'form.deleteRows(["7", "8"])'}</code>,
+                      <>
+                        Deletes rows. Works without <code>createRow</code>.
+                      </>,
+                    ],
+                  ]}
+                />
+              </>
+            ),
+          },
           {
             question: "When are required cells marked?",
             answer: "A new row starts without errors. Cells nobody filled in are marked when the user saves.",
@@ -217,8 +214,9 @@ export default function RowsDocsPage() {
             question: "How do phone users add or delete rows?",
             answer: (
               <>
-                A long press selects cells, so there is no row menu. Give them buttons, or{" "}
-                <Link href="/docs/row-selection#select-rows">checkboxes with an action</Link>.
+                With Add row in the bar, and{" "}
+                <Link href="/docs/row-selection">tick boxes</Link> to delete. A long press selects
+                cells, so there is no right-click menu.
               </>
             ),
           },

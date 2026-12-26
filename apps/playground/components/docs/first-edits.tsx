@@ -11,10 +11,9 @@ import {
   type Member,
 } from "@/components/docs/demo-members";
 import { Keys } from "@/components/keys";
-import { shortcutOf } from "@/components/docs/gestures";
+import { shortcutOf, toolOf } from "@/components/docs/gestures";
 import { TaskChecklist, type ChecklistTask } from "@/components/docs/task-checklist";
 import { TourLayout } from "@/components/docs/tour-layout";
-import { LineIcon } from "@/components/line-icon";
 import { Button } from "@/components/ui/button";
 
 const SAMPLE_SCORES = ["71", "84", "90"];
@@ -98,12 +97,6 @@ export function FirstEdits() {
     form.goToCell(firstScore);
   };
 
-  const undo = () => {
-    // The undone rows arrive through `handleDataChange` as well.
-    gesture.current = "other";
-    if (form.undo().status === "applied") finish("undo");
-  };
-
   const reset = () => {
     form.reset();
     setDone(new Set());
@@ -156,10 +149,16 @@ export function FirstEdits() {
           className="site-ui-fragment min-w-0 bg-background p-2"
           onKeyDownCapture={handleKey}
           onPointerDownCapture={handlePointer}
+          // The toolbar's Undo counts as taking it back; its Redo counts for nothing.
+          onClickCapture={(event) => {
+            const tool = toolOf(event.target);
+            if (tool !== null) gesture.current = tool === "undo" ? "undo" : "other";
+          }}
           onPasteCapture={() => (gesture.current = "paste")}
         >
           <Grid<Member>
             {...form.gridProps}
+            toolbar={["undo", "redo"]}
             onDataChange={handleDataChange}
             aria-label="Member scores"
             className="demo-grid"
@@ -172,15 +171,9 @@ export function FirstEdits() {
         </div>
       }
       actions={
-        <>
-          <Button type="button" variant="secondary" disabled={!form.canUndo} onClick={undo}>
-            <LineIcon name="undo" />
-            Undo
-          </Button>
-          <Button type="button" variant="secondary" onClick={reset}>
-            Start over
-          </Button>
-        </>
+        <Button type="button" variant="secondary" onClick={reset}>
+          Start over
+        </Button>
       }
     />
   );

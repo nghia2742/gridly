@@ -49,32 +49,6 @@ function Marked({ attribute, ...sketch }: GridSketchProps & { attribute: string 
   );
 }
 
-const namePicture = [
-  {
-    title: "Heading names it",
-    caption: "Or use aria-label for a name only screen readers get.",
-    wide: true,
-    art: (
-      <div className="flex items-stretch gap-2">
-        {/* The line from the heading to the grid it names. */}
-        <svg
-          width="20"
-          height="104"
-          viewBox="0 0 20 104"
-          fill="none"
-          className="mt-2.5 stroke-primary"
-        >
-          <path d="M20 1H2v80h16M13 76l5 5-5 5" strokeWidth="2" />
-        </svg>
-        <div className="flex flex-col gap-2">
-          <strong className="text-base leading-6">Team members</strong>
-          <GridSketch columns={nameTeam} rows={people} />
-        </div>
-      </div>
-    ),
-  },
-];
-
 const readerPictures = [
   {
     title: "Sorted header",
@@ -241,15 +215,7 @@ export default function AccessibilityDocsPage() {
         ]}
       />
 
-      <DocsSection title="Name the grid">
-        <p>
-          A name lets screen readers tell grids apart. <code>aria-labelledby</code> wins over{" "}
-          <code>aria-label</code>.
-        </p>
-        <PictureList items={namePicture} />
-      </DocsSection>
-
-      <DocsSection title="What screen readers get">
+      <DocsSection title="What screen readers get" anchors={["name-the-grid"]}>
         <p>
           A <code>grid</code> with real row positions and counts. Changed and invalid cells differ by
           shape, not only color.

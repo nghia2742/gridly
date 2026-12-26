@@ -1,6 +1,6 @@
 "use client";
 
-import { Grid, useGridForm, type GridColumnDef } from "@niano/gridly";
+import { Grid, type GridColumnDef } from "@niano/gridly";
 import { getOrderId, orderColumns, orders, type Order } from "@/components/demos/orders";
 
 const columns: GridColumnDef<Order>[] = orderColumns.map((column) => {
@@ -18,11 +18,13 @@ const columns: GridColumnDef<Order>[] = orderColumns.map((column) => {
 
 /** A count, a sum, an average and a total of your own. */
 export function TotalsDemo() {
-  const form = useGridForm<Order>({ initialData: orders, columns, getRowId: getOrderId });
   return (
     <div data-ui className="site-ui-fragment min-w-0 bg-background p-2">
       <Grid<Order>
-        {...form.gridProps}
+        data={orders}
+        columns={columns}
+        getRowId={getOrderId}
+        onSubmit={() => {}}
         aria-label="Orders with totals"
         className="demo-grid"
         height={400}

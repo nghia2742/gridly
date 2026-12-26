@@ -97,6 +97,7 @@ export function DirectoryGridDemo({
   showThemeToggle = false,
   showModeToggle = false,
   showInspector = false,
+  toolbar = false,
   className,
 }: {
   defaultCustomTheme?: boolean;
@@ -104,6 +105,8 @@ export function DirectoryGridDemo({
   /** Adds Page, Light and Dark buttons that force the palette of this grid only. */
   showModeToggle?: boolean;
   showInspector?: boolean;
+  /** The grid's own bar with Undo, Discard and Save. */
+  toolbar?: boolean;
   className?: string;
 }) {
   const [rows, setRows] = useState<Member[]>(initialMembers);
@@ -180,7 +183,7 @@ export function DirectoryGridDemo({
         onSortingChange={setSorting}
         columnFilters={columnFilters}
         onColumnFiltersChange={setColumnFilters}
-        actions={false}
+        {...(toolbar ? { onSubmit: ({ data }) => setRows(data) } : { actions: false })}
       />
     </div>
   );

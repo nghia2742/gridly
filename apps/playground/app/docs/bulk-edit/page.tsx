@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AnnotatedSample } from "@/components/docs/annotated-sample";
 import { BulkEditTour } from "@/components/docs/bulk-edit-tour";
+import { TopDemo } from "@/components/docs/frame";
 import { CodeBlock } from "@/components/docs/code-block";
-import { DemoCaption, DocsPage, DocsSection } from "@/components/docs/docs-page";
-import { Keys } from "@/components/keys";
+import { DocsPage, DocsSection } from "@/components/docs/docs-page";
 import { GridSketch, type GridSketchProps } from "@/components/docs/grid-sketch";
 import { PictureList } from "@/components/docs/picture-list";
 import { ErrorLines, ServerBox, Stack } from "@/components/docs/sketch-parts";
@@ -18,42 +18,18 @@ import {
 export const metadata: Metadata = {
   title: "Build your first table",
   description:
-    "Step by step: a product table users paste into, fix errors in and save once, built with useGridForm, GridErrorList and async validation.",
+    "Step by step: a product table users paste into, fix errors in and save once, built with one Grid component and async validation.",
 };
 
-const formCode = `import { Grid, useGridForm } from "@niano/gridly";
+const gridCode = `import { Grid } from "@niano/gridly";
 import { columns, getRowId, type Product } from "./columns";
 
 export function ProductTable({ products }: { products: Product[] }) {
-  const form = useGridForm({
-    initialData: products,
-    columns,
-    getRowId,
-  });
-
-  return <Grid {...form.gridProps} />;
-}`;
-
-const errorListCode = `import { Grid, GridErrorList, useGridForm } from "@niano/gridly";
-import { columns, getRowId, type Product } from "./columns";
-
-export function ProductTable({ products }: { products: Product[] }) {
-  const form = useGridForm({
-    initialData: products,
-    columns,
-    getRowId,
-  });
-
-  return (
-    <>
-      <Grid {...form.gridProps} />
-      <GridErrorList form={form} />
-    </>
-  );
+  return <Grid data={products} columns={columns} getRowId={getRowId} />;
 }`;
 
 const submitCode = `import {
-  useGridForm,
+  Grid,
   type GridSubmission,
   type GridSubmitResult,
 } from "@niano/gridly";
@@ -72,27 +48,12 @@ async function save({
 }
 
 // In your component:
-const form = useGridForm({
-  initialData: products,
-  columns,
-  getRowId,
-  onSubmit: save,
-});
-
-// In your button's handler:
-const outcome = await form.submit();`;
-
-const undoCode = `const form = useGridForm({ initialData: products, columns, getRowId });
-
-<button disabled={!form.canUndo} onClick={() => form.undo()}>
-  Undo
-</button>
-<button disabled={!form.canRedo} onClick={() => form.redo()}>
-  Redo
-</button>
-
-// undo() and redo() return { status }:
-// "applied" | "empty" | "conflict" | "unmounted"`;
+<Grid
+  data={products}
+  columns={columns}
+  getRowId={getRowId}
+  onSubmit={save}
+/>;`;
 
 const asyncCode = `const checkSkus: GridAsyncValidate<Product> = async (
   cells,
@@ -185,13 +146,9 @@ export default function BulkEditWalkthroughPage() {
   return (
     <DocsPage
       title="Build your first table"
-      lead="Users paste a block, fix errors and save once. Five steps, all from @niano/gridly."
+      lead="Users paste a block, fix errors and save once. Four steps, all from @niano/gridly."
     >
-      <DocsSection title="Try it">
-        <DemoCaption>
-          The table you will build, with two more rules and a price format. The pretend server
-          refuses prices over $100.
-        </DemoCaption>
+      <TopDemo hint="This is the table you will build. The pretend server refuses prices over $100.">
         <DemoTabs
           label="Bulk-edit table"
           files={[
@@ -202,7 +159,7 @@ export default function BulkEditWalkthroughPage() {
         >
           <BulkEditTour />
         </DemoTabs>
-      </DocsSection>
+      </TopDemo>
 
       <DocsSection title="Step 1: Describe the columns">
         <p>Define columns once, outside the component.</p>
@@ -238,20 +195,17 @@ export default function BulkEditWalkthroughPage() {
         />
       </DocsSection>
 
-      <DocsSection title="Step 2: Run the form">
+      <DocsSection title="Step 2: Render the grid" anchors={["step-3-list-the-errors"]}>
         <p>
-          Spread <code>gridProps</code> onto <code>Grid</code>: edits go to a{" "}
-          <Link href="/docs/forms">draft</Link>, invalid values stay as errors.
+          Editable columns make the grid a <Link href="/docs/forms">form</Link>: edits go to a draft,
+          the <Link href="/docs/toolbar">bar</Link> has Undo, Discard and Save, and every error is
+          listed under the grid.
         </p>
-        <CodeBlock title="product-table.tsx" code={formCode} />
-      </DocsSection>
-
-      <DocsSection title="Step 3: List the errors">
+        <CodeBlock title="product-table.tsx" code={gridCode} />
         <PictureList items={errorPicture} />
-        <CodeBlock title="product-table.tsx" code={errorListCode} />
       </DocsSection>
 
-      <DocsSection title="Step 4: Save once">
+      <DocsSection title="Step 3: Save once" anchors={["step-4-save-once"]}>
         <PictureList columns={2} items={savePictures} />
         <AnnotatedSample
           title="save.ts"
@@ -281,7 +235,7 @@ export default function BulkEditWalkthroughPage() {
         />
       </DocsSection>
 
-      <DocsSection title="Step 5: Check on the server">
+      <DocsSection title="Step 4: Check on the server" anchors={["step-5-check-on-the-server"]}>
         <p>
           <code>validateAsync</code> checks what only a server knows, such as a unique SKU.
         </p>
@@ -319,13 +273,6 @@ export default function BulkEditWalkthroughPage() {
             },
           ]}
         />
-      </DocsSection>
-
-      <DocsSection title="Undo and redo buttons">
-        <p>
-          <Keys>Ctrl/Cmd + Z</Keys> already works in the grid. Buttons use the same history.
-        </p>
-        <CodeBlock title="undo-redo.tsx" code={undoCode} />
       </DocsSection>
 
       <DocsSection title="Large pastes">

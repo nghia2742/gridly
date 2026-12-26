@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { type CSSProperties } from "react";
 import Link from "next/link";
 import { CodeBlock } from "@/components/docs/code-block";
 import { DemoTabs } from "@/components/docs/demo-tabs";
@@ -74,37 +73,6 @@ const tokens = [
   ["--gridly-border-radius", "Corner radius of the Grid root, inputs and header controls"],
 ];
 
-/** The override of `themeCssCode`, for the drawing of it. */
-const customTokens = {
-  "--gridly-color-bg": "#f3fbf7",
-  "--gridly-color-text": "#0f2a22",
-  "--gridly-color-header-bg": "#ccfbf1",
-  "--gridly-color-header-text": "#0f2a22",
-  "--gridly-color-selection-bg": "#99f6e4",
-  "--gridly-color-active-ring": "#0f766e",
-  "--gridly-color-fill-handle": "#0f766e",
-  "--gridly-color-active-bg": "color-mix(in oklab, #0f766e 6%, #f3fbf7)",
-  "--gridly-border-radius": "8px",
-} as CSSProperties;
-
-const themePictures = [
-  {
-    title: "Default, light",
-    caption: "Import the stylesheet once.",
-    art: <ThemeGrid theme="light" />,
-  },
-  {
-    title: "Your tokens",
-    caption: "The override below. No !important needed.",
-    art: <ThemeGrid theme="light" style={customTokens} />,
-  },
-  {
-    title: "Dark",
-    caption: "Built in. It follows the system.",
-    art: <ThemeGrid theme="dark" />,
-  },
-];
-
 const tokenPicture = [
   {
     title: "Token map",
@@ -157,14 +125,6 @@ export default function ThemingDocsPage() {
         ]}
       />
 
-      <DocsSection title="Import and override">
-        <p>
-          Styles stay under Gridly class names, such as <code>gridly-cell-selected</code>. See{" "}
-          <Link href="/docs/api#styling">all classes</Link>.
-        </p>
-        <PictureList items={themePictures} />
-      </DocsSection>
-
       <DocsSection title="Light and dark mode">
         <p>Set the mode for the whole page or for one grid.</p>
         <DocsTable
@@ -206,7 +166,11 @@ export default function ThemingDocsPage() {
         <CodeBlock title="layout.tsx" code={shadcnCode} />
       </DocsSection>
 
-      <DocsSection title="Selected tokens">
+      <DocsSection title="Selected tokens" anchors={["import-and-override"]}>
+        <p>
+          Styles stay under Gridly class names, such as <code>gridly-cell-selected</code>. See{" "}
+          <Link href="/docs/api#styling">all classes</Link>.
+        </p>
         <PictureList items={tokenPicture} />
         <ol className="max-w-none! pl-7! text-base!">
           {tokens.map(([name, purpose]) => (

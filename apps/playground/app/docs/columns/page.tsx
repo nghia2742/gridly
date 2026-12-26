@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CodeBlock } from "@/components/docs/code-block";
-import { ColumnMenuSketch } from "@/components/docs/column-menu-sketch";
 import { DemoTabs } from "@/components/docs/demo-tabs";
 import { DocsPage, DocsSection } from "@/components/docs/docs-page";
 import { GoodToKnow, HowToUse, Options, TopDemo } from "@/components/docs/frame";
@@ -84,15 +83,6 @@ const [name, team, score] = nameTeamScore as [
   GridSketchProps["columns"][number],
 ];
 
-const menuPicture = [
-  {
-    title: "Column menu",
-    caption: "The dots open it. Disallowed settings are left out.",
-    wide: true,
-    art: <ColumnMenuSketch view="settings" />,
-  },
-];
-
 const widthPictures = [
   {
     title: "Drag the edge",
@@ -105,21 +95,7 @@ const widthPictures = [
         pointer={[-1, 0, 1, 0.55]}
       />
     ),
-  },
-  {
-    title: "Last one stretches",
-    caption: "Spare room goes to the last column not pinned right.",
-    art: (
-      <GridSketch
-        columns={[
-          { label: "Name", width: 56 },
-          { label: "Team", width: 56 },
-          { label: "Score", width: 132 },
-        ]}
-        rows={rows}
-        arrow={{ from: [1, 2, 0.35], to: [1, 2, 0.95] }}
-      />
-    ),
+    wide: true,
   },
 ];
 
@@ -164,21 +140,7 @@ const orderPictures = [
         pointer={[-1, 1, 0.15, 0.6]}
       />
     ),
-  },
-  {
-    title: "Pins keep sides",
-    caption: "Moving never pins or unpins. The menu can move columns too.",
-    art: (
-      <GridSketch
-        columns={[
-          { ...name, pinned: true, width: 72 },
-          { ...team, pinned: true, width: 72 },
-          score,
-        ]}
-        rows={rows}
-        arrow={{ from: [3, 0, 0.5], to: [3, 1, 0.5], both: true }}
-      />
-    ),
+    wide: true,
   },
 ];
 
@@ -193,11 +155,7 @@ const hidePictures = [
         arrow={{ from: [1, 0, 0.6], to: [1, 2, 0.35] }}
       />
     ),
-  },
-  {
-    title: "Bring it back",
-    caption: "Press its eye under All columns. One always stays.",
-    art: <ColumnMenuSketch view="columns" />,
+    wide: true,
   },
 ];
 
@@ -236,7 +194,7 @@ const columnCode = `const columns: GridColumnDef<Member>[] = [
 export default function ColumnsDocsPage() {
   return (
     <DocsPage title="Columns" lead="Sort, filter, pin, move, hide and resize from each header menu.">
-      <TopDemo hint="Name is pinned left and Status right. Scroll sideways, then try the three tasks.">
+      <TopDemo hint="Name is pinned left and Status right. Try the three tasks.">
         <DemoTabs label="Columns" title="people.tsx" code={columnsDemoCode}>
           <ColumnsDemo />
         </DemoTabs>
@@ -244,7 +202,9 @@ export default function ColumnsDocsPage() {
 
       <HowToUse
         steps={[
-          { text: "Give each column an id and a header. Every setting is then on." },
+          {
+            text: "Give each column an id and a header. The dots in a header then open every setting.",
+          },
           {
             text: "Set widths, or turn a setting off, on the column.",
             code: <CodeBlock title="columns.tsx" code={columnCode} />,
@@ -252,14 +212,12 @@ export default function ColumnsDocsPage() {
         ]}
       />
 
-      <DocsSection title="Column menu">
-        <p>The dots in a header open it. A setting you turn off is left out.</p>
-        <PictureList items={menuPicture} />
-      </DocsSection>
-
-      <DocsSection title="Widths">
-        <p>Drag the edge of a header. Double-click the edge, or choose Fit to content.</p>
-        <PictureList columns={2} items={widthPictures} />
+      <DocsSection title="Widths" anchors={["column-menu"]}>
+        <p>
+          Drag the edge of a header, or double-click it to fit the content. Spare room goes to the
+          last column not pinned right.
+        </p>
+        <PictureList items={widthPictures} />
       </DocsSection>
 
       <DocsSection title="Pinning">
@@ -272,41 +230,17 @@ export default function ColumnsDocsPage() {
       <DocsSection title="Order">
         <p>
           Drag a header, or use the Move arrows in the menu. Keys, copy, paste and fill follow the
-          screen order.
+          screen order. Moving never pins or unpins.
         </p>
-        <PictureList columns={2} items={orderPictures} />
-      </DocsSection>
-
-      <DocsSection title="Header groups">
-        <p>
-          Columns next to each other with the same <code>group</code> share a name above their
-          headers. See it on <Link href="/docs/row-selection">Select rows</Link>.
-        </p>
-        <CodeBlock title="columns.tsx" code={groupCode} />
+        <PictureList items={orderPictures} />
       </DocsSection>
 
       <DocsSection title="Hiding">
         <p>
-          Hide column is in the menu. All columns brings one back. Hidden columns are skipped by
+          Hide column is in the menu, and All columns brings one back. Hidden columns are skipped by
           keys, copy, paste and fill.
         </p>
-        <PictureList columns={2} items={hidePictures} />
-      </DocsSection>
-
-      <DocsSection title="Wide grids">
-        <p>
-          From 30 shown columns, only the columns in view are drawn. Try 10,000 rows by 120 columns
-          in the <Link href="/playground?columns=120">playground</Link>.
-        </p>
-        <PictureList items={widePictures} />
-      </DocsSection>
-
-      <DocsSection title="Keep the layout in your app">
-        <p>
-          Order, widths, pins and visibility are plain objects and arrays. Save them with the
-          user&apos;s settings. See <Link href="/docs/controlled-state">Controlled state</Link>.
-        </p>
-        <CodeBlock title="members-grid.tsx" code={layoutCode} />
+        <PictureList items={hidePictures} />
       </DocsSection>
 
       <Options
@@ -337,6 +271,45 @@ export default function ColumnsDocsPage() {
 
       <GoodToKnow
         items={[
+          {
+            question: "How do I put one name above several columns?",
+            id: "header-groups",
+            answer: (
+              <>
+                <p>
+                  Columns next to each other with the same <code>group</code> share a name above
+                  their headers. See it on <Link href="/docs/row-selection">Select rows</Link>.
+                </p>
+                <CodeBlock title="columns.tsx" code={groupCode} />
+              </>
+            ),
+          },
+          {
+            question: "How do I save the layout with the user's settings?",
+            id: "keep-the-layout-in-your-app",
+            answer: (
+              <>
+                <p>
+                  Order, widths, pins and visibility are plain objects and arrays. See{" "}
+                  <Link href="/docs/controlled-state">Controlled state</Link>.
+                </p>
+                <CodeBlock title="members-grid.tsx" code={layoutCode} />
+              </>
+            ),
+          },
+          {
+            question: "What happens with very many columns?",
+            id: "wide-grids",
+            answer: (
+              <>
+                <p>
+                  From 30 shown columns, only the columns in view are drawn. Try 10,000 rows by 120
+                  columns in the <Link href="/playground?columns=120">playground</Link>.
+                </p>
+                <PictureList items={widePictures} />
+              </>
+            ),
+          },
           {
             question: "Do widths follow the content?",
             answer:

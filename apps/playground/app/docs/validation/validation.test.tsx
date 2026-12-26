@@ -66,7 +66,9 @@ function example(name: string) {
   };
   const errors = () => within(scope.getByRole("region", { name: "Current errors" }));
   const summary = () => errors().getByRole("status").textContent ?? "";
-  return { root, scope, cell, open, type, errors, summary };
+  /** What the grid's own bar says, such as the result of a save. */
+  const bar = () => root.querySelector(".gridly-toolbar-status")?.textContent ?? "";
+  return { root, scope, cell, open, type, errors, summary, bar };
 }
 
 describe("validation examples page", () => {
@@ -146,7 +148,7 @@ describe("validation examples page", () => {
       configurable: true,
     });
     render(<ValidationDocsPage />);
-    const { scope, cell, errors, summary } = example("Paste, cut and fill example");
+    const { scope, cell, errors, summary, bar } = example("Paste, cut and fill example");
 
     fireEvent.click(cell(0, 0));
     fireEvent.paste(cell(0, 0), { clipboardData: { getData: () => pasteSample } });
@@ -162,7 +164,7 @@ describe("validation examples page", () => {
     await waitFor(() => expect(summary()).toContain("4 errors"));
 
     fireEvent.click(scope.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(summary()).toContain("Save blocked"));
+    await waitFor(() => expect(bar()).toContain("Fix the errors first"));
   });
 
   it("marks a cell pending, then shows the async result", async () => {
@@ -177,10 +179,10 @@ describe("validation examples page", () => {
 
   it("shows the cells the server rejects", async () => {
     render(<ValidationDocsPage />);
-    const { scope, cell, type, errors, summary } = example("Server errors example");
+    const { scope, cell, type, errors, bar } = example("Server errors example");
     type(1, 1, "150");
     fireEvent.click(scope.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(summary()).toContain("The server rejected some cells."), slow);
+    await waitFor(() => expect(bar()).toContain("Some cells were rejected"), slow);
     expect(cell(1, 1).getAttribute("aria-invalid")).toBe("true");
     expect(errors().getByText("server")).toBeTruthy();
     expect(errors().getByText("Row 2, Price: The server allows up to 100")).toBeTruthy();

@@ -37,6 +37,7 @@ import SavingDocsPage from "./saving/page.js";
 import ServerDataDocsPage from "./server-data/page.js";
 import ValidationDocsPage from "./validation/page.js";
 import CompareDocsPage from "./compare/page.js";
+import ToolbarDocsPage from "./toolbar/page.js";
 import SizingDocsPage from "./sizing/page.js";
 import AccessibilityDocsPage from "./accessibility/page.js";
 import CellTypesDocsPage from "./cell-types/page.js";
@@ -84,6 +85,7 @@ const docsPages: Array<[string, string, ComponentType]> = [
   ["/docs/server-data", "Server data", ServerDataDocsPage],
   ["/docs/pagination", "Pages", PaginationDocsPage],
   ["/docs/csv", "CSV", CsvDocsPage],
+  ["/docs/toolbar", "Menu bar and menus", ToolbarDocsPage],
   ["/docs/sizing", "Size and scrolling", SizingDocsPage],
   ["/docs/theming", "Theming", ThemingDocsPage],
   ["/docs/translation", "Translation", TranslationDocsPage],

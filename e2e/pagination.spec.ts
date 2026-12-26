@@ -43,8 +43,8 @@ test("changes on two pages are saved together", async ({ page }) => {
   await cell(0, 1).click();
   await pasteEvent(page, "Third");
   await expect(page.getByText("2 changed")).toBeVisible();
-  await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.getByText("Saved 2 cells.")).toBeVisible();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.locator(".gridly-toolbar-status")).toContainText("Saved");
 });
 
 test("goes to an error on another page", async ({ page }) => {
