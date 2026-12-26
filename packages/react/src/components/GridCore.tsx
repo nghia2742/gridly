@@ -35,8 +35,9 @@ import {
   useState,
 } from "react";
 import {
+  isValidRowId,
   rangeBounds,
-  replayHistory,
+  replayData,
   resolveRowId,
   TransactionHistory,
   type BatchCellEdit,
@@ -121,11 +122,11 @@ import { useColumnResize } from "../columns/useColumnResize.js";
 import {
   hasEffect,
   toCoreColumns,
-  toCoreRows,
   writeCells,
   type NewRow,
   type SourceRow,
 } from "../data/writeCells.js";
+import { changedBetween, recordEdit, rowIndexOf, type RowIndex } from "../data/rowIndex.js";
 import { createHeldRowModel, sameValue, useHeldRows, type HeldRowsMeta } from "../rows/heldRows.js";
 import type { GridRowsOutcome } from "../rows/newRows.js";
 import { keyHint, RowMenu } from "../rows/RowMenu.js";
@@ -528,6 +529,17 @@ export function GridCore<TData extends RowData>({
   // Default row IDs (no consumer getRowId) are captured per row object at first
   // sight so reordering the same rows never changes their identities.
   const rowIdCache = useRef(new WeakMap<object, string>());
+  const [defaultRowId] = useState(() => (row: TData, index: number): string => {
+    const cache = rowIdCache.current;
+    const known = cache.get(row as object);
+    if (known !== undefined) return known;
+    const resolved = resolveRowId(row, index);
+    cache.set(row as object, resolved);
+    return resolved;
+  });
+  const readRowId = getRowId ?? defaultRowId;
+  /** IDs of the rows of `data` by position, and back; the form keeps the same ones. */
+  const dataIndex = () => rowIndexOf(data, readRowId);
   const [sorting, setSorting] = useControllableState<GridSortingState>({
     value: sortingProp,
     defaultValue: defaultSorting ?? [],
@@ -671,14 +683,9 @@ export function GridCore<TData extends RowData>({
     onCellSelectionChange: setCellSelection,
     onColumnVisibilityChange: setColumnVisibility,
     getRowId: (row: RowData, index: number) => {
-      const resolved = resolveRowId(row as TData, index, getRowId);
-      if (getRowId === undefined) {
-        const cache = rowIdCache.current;
-        const key = row as object;
-        if (!cache.has(key)) cache.set(key, resolved);
-        return cache.get(key) ?? resolved;
-      }
-      return resolved;
+      const id = dataIndex().idAt(index);
+      // Throws for an unusable ID.
+      return isValidRowId(id) ? id : resolveRowId(row as TData, index, getRowId);
     },
   });
 
@@ -688,8 +695,11 @@ export function GridCore<TData extends RowData>({
   const allRows = table.getPrePaginatedRowModel().rows;
   const bounds = page === null ? null : pageBounds(page, allRows.length);
   const pageStart = bounds?.start ?? 0;
-  /** Place of every row among `allRows`. */
-  const rowPlaces = useMemo(() => new Map(allRows.map((row, index) => [row.id, index])), [allRows]);
+  /** Place of every row among `allRows`; made when first asked for, not on every edit. */
+  const rowPlaces = useMemo(() => {
+    let places: Map<string, number> | undefined;
+    return () => (places ??= new Map(allRows.map((row, index) => [row.id, index])));
+  }, [allRows]);
   const columnIds = table
     .getHeaderGroups()
     .flatMap((group) => group.headers.map((header) => header.column.id));
@@ -805,20 +815,31 @@ export function GridCore<TData extends RowData>({
   const history = (formState?.history() as TransactionHistory<TData> | undefined) ?? ownHistory;
 
   /**
-   * Every source row in `data` order. A form has them also before they are rendered: an undo
+   * The row index of the source rows. A form has them also before they are rendered: an undo
    * can follow a row action in the same event.
    */
-  const sourceRows = (): SourceRow<TData>[] =>
-    (formState?.rows.current() as SourceRow<TData>[] | undefined) ??
-    table.getCoreRowModel().rows.map((row) => ({ id: row.id, original: row.original as TData }));
+  const sourceIndex = (): RowIndex<TData> =>
+    (formState?.rows.current() as RowIndex<TData> | undefined) ?? dataIndex();
+
+  /** Says where the rows with these IDs are, so that finding them does not take all IDs. */
+  const noteRows = (index: RowIndex<TData>, edits: readonly { rowId: string }[]) => {
+    const { rowsById } = table.getCoreRowModel();
+    for (const { rowId } of edits) {
+      const row = rowsById[rowId];
+      if (row !== undefined) index.note(row.index);
+    }
+  };
 
   /** Hands next data to the consumer. Replaced row objects keep their default row IDs. */
-  const proposeData = (rows: SourceRow<TData>[], nextData: TData[]) => {
+  const proposeData = (rows: RowIndex<TData>, nextData: TData[]) => {
     if (getRowId === undefined) {
-      rows.forEach((row, index) => {
+      const keep = (index: number) => {
         const next = nextData[index];
-        if (next !== row.original) rowIdCache.current.set(next as object, row.id);
-      });
+        if (next !== rows.data[index]) rowIdCache.current.set(next as object, rows.idAt(index));
+      };
+      const touched = changedBetween(rows.data, nextData);
+      if (touched !== null) touched.forEach(keep);
+      else for (let index = 0; index < rows.data.length; index += 1) keep(index);
     }
     onDataChange?.(nextData);
   };
@@ -829,7 +850,8 @@ export function GridCore<TData extends RowData>({
     keepSelection = false,
     newRows: NewRow<TData>[] = [],
   ): boolean => {
-    const rows = sourceRows();
+    const rows = sourceIndex();
+    noteRows(rows, edits);
     const result = writeCells(rows, columns, edits, { insert: { rows: newRows } });
     if (result === null) return false;
     if (onDataChange === undefined) return true;
@@ -976,7 +998,7 @@ export function GridCore<TData extends RowData>({
 
   /** Opens the page a row is on, when it is another one. */
   const openPageOf = (rowId: string) => {
-    const place = rowPlaces.get(rowId);
+    const place = rowPlaces().get(rowId);
     if (bounds === null || place === undefined) return;
     if (place >= bounds.start && place < bounds.end) return;
     const { pageSize } = bounds;
@@ -1434,7 +1456,7 @@ export function GridCore<TData extends RowData>({
   /** Cell `form.goToCell` asked for while clearing the filters that hid its row. */
   const pendingGoTo = useRef<CellAddress | null>(null);
   const isVisible = (address: CellAddress) =>
-    rowPlaces.has(address.rowId) && focusOrders.columnIds.includes(address.columnId);
+    rowPlaces().has(address.rowId) && focusOrders.columnIds.includes(address.columnId);
   const goToCell = (address: CellAddress): boolean => {
     if (isVisible(address)) {
       goToVisibleCell(address);
@@ -1466,7 +1488,7 @@ export function GridCore<TData extends RowData>({
       columns.some((column) => column.id === address.columnId);
     if (!known) return false;
     const columnHidden = !focusOrders.columnIds.includes(address.columnId);
-    const rowHidden = !rowPlaces.has(address.rowId);
+    const rowHidden = !rowPlaces().has(address.rowId);
     const clearFilters = rowHidden && columnFilters.length > 0;
     // A row hidden without filters cannot be shown from here.
     if (rowHidden && !clearFilters) return false;
@@ -1539,13 +1561,13 @@ export function GridCore<TData extends RowData>({
     for (const step of [history.peek("undo"), history.peek("redo")]) {
       for (const { address } of step?.changes ?? []) rowIds.add(address.rowId);
     }
-    const inData = new Set(sourceRows().map(({ id }) => id));
+    const source = sourceIndex();
     return {
       // A deleted row whose place is not known any more would move all rows after it.
       has: (id) =>
         rowIds.has(id) ||
         (selectableRows && rowSelection.isSelected(id)) ||
-        (hasOriginal?.(id) === true && !inData.has(id)),
+        (hasOriginal?.(id) === true && source.indexOf(id) === -1),
       ranges: cellSelection.map((range) => [range.anchorRowId, range.focusRowId]),
     };
   };
@@ -1844,8 +1866,9 @@ export function GridCore<TData extends RowData>({
 
   /** Undo or redo one step, then go to the top-left visible cell it changed. */
   const stepHistory = (direction: HistoryDirection): GridHistoryOutcome => {
-    const rows = sourceRows();
-    const step = replayHistory(history, direction, toCoreRows(rows), toCoreColumns(columns));
+    const rows = sourceIndex();
+    noteRows(rows, history.peek(direction)?.changes.map(({ address }) => address) ?? []);
+    const step = replayData(history, direction, rows, toCoreColumns(columns));
     // Skipped and dropped entries change what can be undone, too.
     formState?.historyChanged();
     if (step.status === "empty") return { status: "empty" };
@@ -1853,7 +1876,8 @@ export function GridCore<TData extends RowData>({
       reportError(direction === "undo" ? labels.grid.undoConflict : labels.grid.redoConflict);
       return { status: "conflict" };
     }
-    const nextData = step.rows.map((row) => row.data);
+    const nextData = step.data;
+    if (step.touched !== null) recordEdit(rows, nextData, step.touched);
     proposeData(rows, nextData);
     const { insertedRows = [], deletedRows = [] } = step.transaction;
     if (insertedRows.length > 0 || deletedRows.length > 0) {
@@ -1958,10 +1982,7 @@ export function GridCore<TData extends RowData>({
       // A block longer than the page goes on over the next pages.
       orders: { rowIds: allRows.map((row) => row.id), columnIds },
       columns,
-      displayedRows: allRows.map((row) => ({
-        id: row.id,
-        original: row.original as TData,
-      })),
+      displayedRows: allRows as unknown as SourceRow<TData>[],
       write: (edits, newRows = []) => {
         if (bounds !== null) {
           const shown = new Set(focusOrders.rowIds);
@@ -2601,7 +2622,7 @@ export function GridCore<TData extends RowData>({
       target,
       columnIds,
       columns,
-      displayedRows: displayedRows.map((row) => ({ id: row.id, original: row.original as TData })),
+      displayedRows: displayedRows as unknown as SourceRow<TData>[],
       write: (edits) => writeEdits(edits, !rowsMayMove),
       policy,
       switched,
@@ -2925,7 +2946,7 @@ export function GridCore<TData extends RowData>({
       ? []
       : (formState?.errorCells ?? [])
           .flatMap((cell) => {
-            const place = rowPlaces.get(cell.rowId);
+            const place = rowPlaces().get(cell.rowId);
             return place === undefined || (place >= bounds.start && place < bounds.end)
               ? []
               : [{ rowId: cell.rowId, columnId: cell.columnId, place }];
@@ -2980,6 +3001,7 @@ export function GridCore<TData extends RowData>({
       />
     );
 
+  const shownIndex = dataIndex();
   const rootClasses = ["gridly-grid", framed ? undefined : className].filter(Boolean).join(" ");
   /** With a toolbar, a height such as "100%" is that of the toolbar and the grid together. */
   const fills = framed && typeof height === "string";
@@ -3315,6 +3337,8 @@ export function GridCore<TData extends RowData>({
               const rowIndex =
                 rowWindow === null ? virtualItem.index : rowWindow.indexAt(virtualItem.index);
               const row = rowIndex === undefined ? undefined : displayedRows[rowIndex];
+              // What acts on a row in view asks for it by ID.
+              if (row !== undefined) shownIndex.note(row.index);
               // A pinned row can sit apart from the visible window, so there may
               // be a gap (and a spacer) before any row, not just the first.
               const gap = virtualItem.start - (virtualItems[position - 1]?.end ?? 0);

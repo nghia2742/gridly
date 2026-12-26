@@ -106,7 +106,14 @@ export function pasteTsv<TData>(deps: {
   if (deps.lastRow !== undefined && anchorRow + matrix.length - 1 > deps.lastRow) {
     return { ok: false, error: labels.server.notLoaded };
   }
-  const originals = new Map(displayedRows.map((row) => [row.id, row.original]));
+  // `displayedRows` is normally in the order of `orders.rowIds`; a map only when it is not.
+  let byId: Map<string, TData> | undefined;
+  const originalOf = (rowId: string, index: number): TData | undefined => {
+    const row = displayedRows[index];
+    if (row?.id === rowId) return row.original;
+    byId ??= new Map(displayedRows.map((entry) => [entry.id, entry.original]));
+    return byId.get(rowId);
+  };
   const columnsById = new Map(columns.map((column) => [column.id, column]));
   const edits: BatchCellEdit[] = [];
   const added: { row: TData; created: TData }[] = [];
@@ -115,7 +122,7 @@ export function pasteTsv<TData>(deps: {
     const rowId = orders.rowIds[anchorRow + i];
     if (rowId === undefined && newRows === undefined) return;
     const created = rowId === undefined ? newRows?.create() : undefined;
-    const original = (rowId === undefined ? created : originals.get(rowId)) as
+    const original = (rowId === undefined ? created : originalOf(rowId, anchorRow + i)) as
       Record<string, unknown> | undefined;
     const filled: Record<string, unknown> = {};
     cells.forEach((cell, j) => {
