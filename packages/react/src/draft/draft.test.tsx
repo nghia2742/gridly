@@ -309,7 +309,7 @@ describe("Grid with persistDraft", () => {
     error.mockRestore();
     expect(container.textContent).toContain("Apricot");
     expect(screen.getByText("1 changed cell · Unsaved changes restored")).toBeTruthy();
-    fireEvent.click(screen.getByText("Discard changes"));
+    fireEvent.click(screen.getByText("Discard"));
     expect(screen.getByText("No changes")).toBeTruthy();
     expect(stored()).toBeNull();
     container.remove();
@@ -333,7 +333,7 @@ describe("Grid with persistDraft", () => {
     const data = [{ id: "p1", name: "Alien", qty: 1 }];
     render(createElement(Grid<Product>, { ...props, data }));
     expect(screen.getByText("No changes · 1 unsaved change could not be restored")).toBeTruthy();
-    fireEvent.click(screen.getByText("Discard changes"));
+    fireEvent.click(screen.getByText("Discard"));
     expect(screen.getByText("No changes")).toBeTruthy();
     expect(stored()).toBeNull();
   });

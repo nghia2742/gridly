@@ -7,7 +7,7 @@ const DRAFT = "gridly-draft:docs-saving";
 const NAME = 1;
 const PRICE = 3;
 
-const bar = (page: Page) => page.locator(".gridly-form-summary");
+const bar = (page: Page) => page.locator(".gridly-toolbar-status");
 const errors = (page: Page) => page.getByRole("region", { name: "Errors" });
 const storedDraft = (page: Page) => page.evaluate((key) => localStorage.getItem(key), DRAFT);
 
@@ -23,7 +23,7 @@ test("saves the good rows, keeps the refused ones, and restores them after a rel
   await editCell(page, 1, PRICE, "150");
   await editCell(page, 3, NAME, "Tea glass");
   await expect(bar(page)).toContainText("3 changed cells");
-  await page.getByRole("button", { name: "Save changes" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
 
   await expect(bar(page)).toContainText("2 changed cells");
   await expect(cell(page, 0, PRICE)).not.toHaveClass(/gridly-cell-changed/);
@@ -44,7 +44,7 @@ test("saves the good rows, keeps the refused ones, and restores them after a rel
 
   // A price the server takes: the row of the glass cup is all that is left.
   await editCell(page, 1, PRICE, "15");
-  await page.getByRole("button", { name: "Save changes" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(bar(page)).toContainText("1 changed cell");
   await expect(cell(page, 1, PRICE)).not.toHaveClass(/gridly-cell-changed/);
 });

@@ -1,15 +1,15 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mod } from "./helpers";
 
-// Find and replace on /docs/sorting-filtering, where Status is a select.
+// Find and replace on /docs/find, where Status is a select.
 const at = (page: Page, row: number, column: number) =>
   page
-    .getByRole("grid", { name: "Orders to filter" })
+    .getByRole("grid", { name: "Orders to search" })
     .locator(`tbody tr[data-index="${row}"] td`)
     .nth(column);
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/docs/sorting-filtering");
+  await page.goto("/docs/find");
   await expect(at(page, 0, 0)).toBeVisible();
   await at(page, 0, 0).click();
   await page.keyboard.press(mod("f"));

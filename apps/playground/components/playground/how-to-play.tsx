@@ -167,13 +167,10 @@ const groups: Array<{ id: string; label: string; steps: Step[] }> = [
       {
         id: "save",
         title: "Save once",
-        text: "Fix the errors, then Save changes sends everything.",
+        text: "Fix the errors, then Save sends everything.",
         art: (
           <Stack>
-            <ActionBar
-              summary="2 changed cells"
-              buttons={[{ label: "Save changes", primary: true }]}
-            />
+            <ActionBar summary="2 changed cells" buttons={[{ label: "Save", primary: true }]} />
             {table({ text: "92", mark: "changed" }, { text: "80", mark: "changed" })}
           </Stack>
         ),
@@ -187,17 +184,17 @@ const total = groups.reduce((sum, group) => sum + group.steps.length, 0);
 /** The rest of what there is to try, each with its docs page. */
 const more: Array<[string, string]> = [
   ["Add and delete rows", "/docs/rows"],
-  ["Find and replace", "/docs/sorting-filtering#find-and-replace"],
+  ["Find and replace", "/docs/find"],
   ["Select rows", "/docs/row-selection"],
   ["Pages", "/docs/pagination"],
   ["Dates, money and links", "/docs/cell-types"],
   ["Resize columns", "/docs/columns#widths"],
-  ["Select and checkbox cells", "/docs/choice-editors"],
+  ["Select and checkbox cells", "/docs/cell-types#columns"],
   ["Touch", "/docs/accessibility#touch"],
   ["CSV", "/docs/csv"],
   ["Virtual rows", "/docs/sizing#rows"],
   ["Settings as props", "/docs/api#props"],
-  ["Async checks", "/docs/async-validation"],
+  ["Async checks", "/docs/validation#check-a-column"],
 ];
 
 function Title({ number, title, done }: { number: number; title: string; done: boolean }) {

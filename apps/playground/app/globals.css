@@ -933,6 +933,31 @@ body:has(.playground-page) {
   background: color-mix(in srgb, var(--primary) 8%, var(--card));
 }
 
+/*
+ * The marks of the Compare page. The "on" pair is for the navy Gridly column. The reduced motion
+ * rule is here because .headline-cell-word outranks utility classes.
+ */
+.grid-compare {
+  --compare-yes: #1a7f4b;
+  --compare-no: #c4362b;
+  --compare-partly: #8a6100;
+  --compare-yes-on: #4fd18b;
+  --compare-no-on: #ff9b92;
+}
+
+.dark .grid-compare {
+  --compare-yes: #4fc283;
+  --compare-no: #f97770;
+  --compare-partly: #e0b04a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grid-compare * {
+    animation: none;
+    transition: none;
+  }
+}
+
 .docs-prose {
   max-width: 860px;
 }

@@ -35,7 +35,7 @@ export default function KeyboardDocsPage() {
         <ShortcutList title="In an open editor" items={shortcuts.editor} />
         <p>
           A custom editor decides what its keys do. See{" "}
-          <Link href="/docs/custom-cells">Custom cells &amp; editors</Link>.
+          <Link href="/docs/custom-cells">Custom cells</Link>.
         </p>
       </DocsSection>
 
@@ -46,7 +46,7 @@ export default function KeyboardDocsPage() {
       <DocsSection title="Find and replace">
         <ShortcutList items={shortcuts.find} />
         <p>
-          More: <Link href="/docs/sorting-filtering#find-and-replace">Find and replace</Link>.
+          More: <Link href="/docs/find">Find and replace</Link>.
         </p>
       </DocsSection>
 

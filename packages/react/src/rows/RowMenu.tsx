@@ -1,142 +1,165 @@
-import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { Icon } from "../columns/icons.js";
 import { useLabels } from "../labels.js";
+import { Menu, type MenuEntry } from "../toolbar/Menu.js";
+import type { GridToolbarButton } from "../toolbar/types.js";
 
-/** Smallest space between the menu and the edge of the window, in pixels. */
-const GAP = 4;
+/** The shortcut with `key` as this device writes it. Only call it in the browser. */
+export function keyHint(key: string): string {
+  return /Mac|iPhone|iPad|iPod/.test(navigator.platform) ? `⌘ ${key}` : `Ctrl ${key}`;
+}
 
 export interface RowMenuProps {
   /** Where the menu opens, in viewport coordinates. */
   at: { x: number; y: number };
-  /** Number of rows the actions are for. */
-  count: number;
-  /** Number of rows an insert adds. */
-  insertCount: number;
-  /** New rows have no other place than the end, as with rows from a server. */
-  addsAtEnd?: boolean;
-  onInsert: (side: "above" | "below") => void;
-  onDuplicate: () => void;
-  onDelete: () => void;
+  cells: {
+    onCopy: () => void;
+    onCopyHeaders: () => void;
+    /** Absent in a read-only grid; `disabled` when no selected cell can change. */
+    edit?: {
+      disabled: boolean;
+      onCut: () => void;
+      onPaste: () => void;
+      onClear: () => void;
+    };
+  };
+  /** `value` is what the cell shows; null to clear the column's filter. */
+  filter: { value: string | null; onSelect: () => void } | undefined;
+  /** Absent when no rows can be added. */
+  insert:
+    | {
+        /** Number of rows the actions are for. */
+        count: number;
+        /** Number of rows an insert adds. */
+        insertCount: number;
+        /** New rows have no other place than the end, as with rows from a server. */
+        addsAtEnd: boolean;
+        onInsert: (side: "above" | "below") => void;
+        onDuplicate: () => void;
+      }
+    | undefined;
+  remove: { count: number; onSelect: () => void } | undefined;
+  /** Items of the consumer. */
+  extra: readonly GridToolbarButton[];
   /** `returnFocus` is false when the user moved on to something else. */
   onClose: (returnFocus: boolean) => void;
 }
 
-/** The menu a right-click on a cell opens, with the actions for its rows. */
+/** The menu a right-click on a cell opens: the clipboard, the filter and the row actions. */
 export function RowMenu({
   at,
-  count,
-  insertCount,
-  addsAtEnd = false,
-  onInsert,
-  onDuplicate,
-  onDelete,
+  cells: { onCopy, onCopyHeaders, edit },
+  filter,
+  insert,
+  remove,
+  extra,
   onClose,
 }: RowMenuProps): ReactNode {
-  const { rows: labels, server: serverLabels } = useLabels();
-  const menuRef = useRef<HTMLDivElement>(null);
-  const latest = useRef(onClose);
-  latest.current = onClose;
-
-  const items = (): HTMLElement[] =>
-    Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
-
-  const place = () => {
-    const menu = menuRef.current;
-    if (menu === null) return;
-    const { clientWidth, clientHeight } = menu.ownerDocument.documentElement;
-    const { width, height } = menu.getBoundingClientRect();
-    menu.style.left = `${Math.max(GAP, Math.min(at.x, clientWidth - width - GAP))}px`;
-    menu.style.top = `${Math.max(GAP, Math.min(at.y, clientHeight - height - GAP))}px`;
+  const { rows: labels, filter: filterLabels, server: serverLabels } = useLabels();
+  const copy: MenuEntry = {
+    id: "copy",
+    label: labels.copy,
+    icon: <Icon name="copy" />,
+    hint: keyHint("C"),
+    onSelect: onCopy,
   };
-
-  useLayoutEffect(() => {
-    const menu = menuRef.current;
-    // Same as the column menu: the top layer keeps it clear of the scroll container.
-    if (menu !== null && typeof menu.showPopover === "function") {
-      menu.popover = "manual";
-      menu.showPopover();
-    }
-  }, []);
-  useLayoutEffect(() => {
-    place();
-    items()[0]?.focus({ preventScroll: true });
-  }, [at.x, at.y]);
-
-  useEffect(() => {
-    const doc = menuRef.current?.ownerDocument;
-    const view = doc?.defaultView;
-    if (!doc || !view) return;
-    const listeners = new AbortController();
-    const { signal } = listeners;
-    doc.addEventListener(
-      "pointerdown",
-      (event) => {
-        if (!menuRef.current?.contains(event.target as Node)) latest.current(false);
-      },
-      { signal, capture: true },
-    );
-    view.addEventListener("resize", () => latest.current(true), { signal });
-    return () => listeners.abort();
-  }, []);
-
-  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    // Grid shortcuts must not act on keys pressed in the menu.
-    event.stopPropagation();
-    const all = items();
-    const current = all.indexOf(event.target as HTMLElement);
-    const next = {
-      ArrowDown: (current + 1) % all.length,
-      ArrowUp: (current - 1 + all.length) % all.length,
-      Home: 0,
-      End: all.length - 1,
-    }[event.key];
-    if (next !== undefined) {
-      event.preventDefault();
-      all[next]?.focus({ preventScroll: true });
-    } else if (event.key === "Escape" || event.key === "Tab") {
-      event.preventDefault();
-      onClose(true);
-    }
-  };
-
-  const item = (label: string, onSelect: () => void) => (
-    <button
-      type="button"
-      role="menuitem"
-      tabIndex={-1}
-      className="gridly-column-menu-item"
-      onClick={onSelect}
-    >
-      {label}
-    </button>
-  );
+  const quick: MenuEntry[] = edit
+    ? [
+        {
+          id: "cut",
+          label: labels.cut,
+          icon: <Icon name="cut" />,
+          hint: keyHint("X"),
+          disabled: edit.disabled,
+          onSelect: edit.onCut,
+        },
+        copy,
+        {
+          id: "paste",
+          label: labels.paste,
+          icon: <Icon name="paste" />,
+          hint: keyHint("V"),
+          disabled: edit.disabled,
+          onSelect: edit.onPaste,
+        },
+      ]
+    : [];
+  const cellGroup: MenuEntry[] = [
+    ...(edit ? [] : [copy]),
+    {
+      id: "copyHeaders",
+      label: labels.copyHeaders,
+      icon: <Icon name="copyHeaders" />,
+      onSelect: onCopyHeaders,
+    },
+    ...(edit
+      ? [
+          {
+            id: "clear",
+            label: labels.clear,
+            icon: <Icon name="clearCells" />,
+            hint: "Del",
+            disabled: edit.disabled,
+            onSelect: edit.onClear,
+          },
+        ]
+      : []),
+    ...(filter
+      ? [
+          {
+            id: "filter",
+            label: filter.value === null ? filterLabels.clear : labels.filterBy(filter.value),
+            icon: <Icon name="filter" />,
+            onSelect: filter.onSelect,
+          },
+        ]
+      : []),
+  ];
+  const insertEntry = (side: "above" | "below", label: string): MenuEntry => ({
+    id: side,
+    label,
+    icon: <Icon name={side === "above" ? "insertAbove" : "insertBelow"} />,
+    onSelect: () => insert?.onInsert(side),
+  });
+  const rowGroup: MenuEntry[] = insert
+    ? [
+        ...(insert.addsAtEnd
+          ? [insertEntry("below", serverLabels.addAtEnd(insert.insertCount))]
+          : [
+              insertEntry("above", labels.insertAbove(insert.insertCount)),
+              insertEntry("below", labels.insertBelow(insert.insertCount)),
+            ]),
+        {
+          id: "duplicate",
+          label: labels.duplicate(insert.count),
+          icon: <Icon name="duplicate" />,
+          onSelect: insert.onDuplicate,
+        },
+      ]
+    : [];
   return (
-    <div
-      ref={menuRef}
-      role="menu"
-      aria-label={labels.menu}
-      className="gridly-column-menu gridly-row-menu"
-      style={{ position: "fixed", right: "auto", bottom: "auto", margin: 0, zIndex: 10 }}
-      onKeyDown={handleKeyDown}
-      // The menu key fires this again once the menu has the focus.
-      onContextMenu={(event) => {
-        event.preventDefault();
-        event.stopPropagation();
-      }}
-      onBlur={(event) => {
-        const next = event.relatedTarget;
-        if (next instanceof Node && !event.currentTarget.contains(next)) onClose(false);
-      }}
-    >
-      {addsAtEnd ? (
-        item(serverLabels.addAtEnd(insertCount), () => onInsert("below"))
-      ) : (
-        <>
-          {item(labels.insertAbove(insertCount), () => onInsert("above"))}
-          {item(labels.insertBelow(insertCount), () => onInsert("below"))}
-        </>
-      )}
-      {item(labels.duplicate(count), onDuplicate)}
-      {item(labels.delete(count), onDelete)}
-    </div>
+    <Menu
+      at={at}
+      label={labels.menu}
+      className="gridly-row-menu"
+      quick={quick}
+      groups={[
+        cellGroup,
+        rowGroup,
+        extra.map((item) => ({ ...item, id: `own:${item.id}`, disabled: item.disabled === true })),
+        remove
+          ? [
+              {
+                id: "delete",
+                label: labels.delete(remove.count),
+                icon: <Icon name="trash" />,
+                danger: true,
+                onSelect: remove.onSelect,
+              },
+            ]
+          : [],
+      ]}
+      onClose={onClose}
+    />
   );
 }

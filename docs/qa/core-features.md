@@ -61,7 +61,7 @@ Last checked in full: 2026-12-26, with the 0.3.0 branch at `c32ac1f` (before rel
 | Promise | Proof |
 |---|---|
 | Errors block the save, and each can be reached and fixed | `e2e/bulk-edit.spec.ts › Phase 2 exit: paste a block with errors, go to each error, fix it and save once` |
-| Discard puts the first values back | `e2e/form.spec.ts › Discard changes puts the original values back` |
+| Discard puts the first values back | `e2e/form.spec.ts › Discard puts the original values back` |
 | Good rows are saved, refused ones stay, and a reload keeps them | `e2e/saving.spec.ts › saves the good rows, keeps the refused ones, and restores them after a reload` |
 | Changes on several pages are saved together | `e2e/pagination.spec.ts › changes on two pages are saved together` |
 | Edits to server rows survive scrolling and sorting | `e2e/server-data.spec.ts › scrolls far, edits, sorts, comes back and submits` |

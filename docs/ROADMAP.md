@@ -42,6 +42,7 @@ GRID-031 to GRID-038 are done. The forms are documented in `docs/API.md` section
 ### 0.3.0: a whole table as a form
 Requested by the owner. All of it is in `docs/API.md`.
 - Rows: add, insert, duplicate and delete, a row menu, and paste past the last row (done; section 41).
+- A toolbar that shrinks to the width of the grid, and a fuller right-click menu (done; sections 52 and 53).
 - Cell types (done; section 42), locks per row and `validate` with the row (done; sections 18 and 19).
 - Filters by type, sorting by several columns, find and replace (done; sections 43 and 44).
 - Row selection, totals, header groups, fit to content, loading and empty states (done; sections 29 and 45 to 47).

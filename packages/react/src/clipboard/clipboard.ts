@@ -40,8 +40,11 @@ export function selectionToTsv(
   return selectionText(table, columns)?.tsv ?? null;
 }
 
-/** The TSV text of the selection, and the numbers in it by row and column of that text. */
-function selectionText(table: ClipboardTable, columns: readonly GridColumnMeta[]) {
+/**
+ * The TSV text of the selection, and the numbers in it by row and column of that text. With
+ * `headers`, each range starts with a line of the header texts of its columns.
+ */
+function selectionText(table: ClipboardTable, columns: readonly GridColumnMeta[], headers = false) {
   if (table.getSelectedCellCount() === 0) return null;
   const regions = table.getSelectedCellRangesData() ?? [];
   if (regions.length === 0) return null;
@@ -68,6 +71,14 @@ function selectionText(table: ClipboardTable, columns: readonly GridColumnMeta[]
       );
       return cells.map(({ value, type, column }) => type.toText(value, column));
     });
+    if (headers) {
+      const width = region[0]?.length ?? 0;
+      const names = shown
+        .slice(first, first + width)
+        .map((column) => (typeof column?.header === "string" ? column.header : (column?.id ?? "")));
+      rows.unshift(names);
+      numbers.splice(numbers.length - region.length, 0, []);
+    }
     parts.push(serializeTsv(rows));
   });
   return { tsv: parts.join("\n\n"), numbers };
@@ -77,8 +88,9 @@ function selectionText(table: ClipboardTable, columns: readonly GridColumnMeta[]
 export async function copySelection(
   table: ClipboardTable,
   columns: readonly GridColumnMeta[],
+  headers = false,
 ): Promise<boolean> {
-  const copied = selectionText(table, columns);
+  const copied = selectionText(table, columns, headers);
   if (copied === null) return false;
   const { tsv, numbers } = copied;
   const clipboard = typeof navigator !== "undefined" ? navigator.clipboard : undefined;

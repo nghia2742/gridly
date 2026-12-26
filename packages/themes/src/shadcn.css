@@ -66,6 +66,9 @@
 .gridly-form-button-primary:not(gridly-none):where(
     :not(:is([data-gridly-theme], .light):not(:root) *)
   ),
+.gridly-toolbar-save:not(gridly-none):where(
+    :not([aria-disabled="true"], :is([data-gridly-theme], .light):not(:root) *)
+  ),
 .gridly-resize-size:not(gridly-none):where(:not(:is([data-gridly-theme], .light):not(:root) *)) {
   color: var(--primary-foreground);
 }

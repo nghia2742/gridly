@@ -101,7 +101,7 @@ export const columnFeatures: Array<[BooleanSetting, string]> = [
 
 /** The switches of the whole grid, above those of the columns. */
 export const gridFeatures: Array<[BooleanSetting, string, string]> = [
-  ["rowActions", "Add and delete rows", "Also right-click a cell"],
+  ["rowActions", "Add rows", "Also right-click a cell"],
   ["find", "Find and replace", "Ctrl/Cmd+F in the table"],
   ["selectRows", "Select rows", "A checkbox before each row"],
   ["totals", "Totals", "Average score and salary"],

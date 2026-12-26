@@ -9,52 +9,17 @@ import { GridSketch, type GridSketchProps } from "@/components/docs/grid-sketch"
 import { PictureList } from "@/components/docs/picture-list";
 import { ErrorLines, ServerBox, Stack } from "@/components/docs/sketch-parts";
 import { DemoTabs } from "@/components/docs/demo-tabs";
-import { bulkEditCode } from "@/components/demos/demo-code";
+import {
+  bulkEditCode,
+  checkSkusCode,
+  productColumnsCode,
+} from "@/components/demos/demo-code";
 
 export const metadata: Metadata = {
-  title: "Build a bulk-edit table",
+  title: "Build your first table",
   description:
     "Step by step: a product table users paste into, fix errors in and save once, built with useGridForm, GridErrorList and async validation.",
 };
-
-const columnsCode = `"use client";
-
-import type { GridColumnDef } from "@niano/gridly";
-
-export type Product = {
-  id: string;
-  sku: string;
-  name: string;
-  stock: number;
-  price: number;
-};
-
-export const columns: GridColumnDef<Product>[] = [
-  {
-    id: "sku",
-    header: "SKU",
-    editable: true,
-    filterable: true,
-    validate: (value) =>
-      /^[A-Z]{3}-\\d{3}$/.test(String(value))
-        ? null
-        : "Use the form ABC-123",
-  },
-  { id: "name", header: "Name", editable: true, filterable: true },
-  {
-    id: "stock",
-    header: "Stock",
-    editable: true,
-    editor: "number",
-    validate: (value) =>
-      Number.isInteger(value) && Number(value) >= 0
-        ? null
-        : "Stock must be a whole number from 0",
-  },
-  { id: "price", header: "Price", editable: true, editor: "number" },
-];
-
-export const getRowId = (row: Product) => row.id;`;
 
 const formCode = `import { Grid, useGridForm } from "@niano/gridly";
 import { columns, getRowId, type Product } from "./columns";
@@ -151,24 +116,6 @@ const skuColumn: GridColumnDef<Product> = {
   editable: true,
   validateAsync: checkSkus,
 };`;
-const checkSkusCode = `import type { GridAsyncValidate } from "@niano/gridly";
-import type { Product } from "./columns";
-
-export const checkSkus: GridAsyncValidate<Product> = async (
-  cells,
-  { signal },
-) => {
-  const response = await fetch("/api/skus/check", {
-    method: "POST",
-    body: JSON.stringify(cells.map((cell) => cell.value)),
-    signal,
-  });
-  const taken: boolean[] = await response.json();
-  return cells.map((_, index) =>
-    taken[index] ? "This SKU is already in use" : null,
-  );
-};`;
-
 const productColumns: GridSketchProps["columns"] = [
   { label: "SKU", width: 84 },
   { label: "Stock", width: 64, align: "right" },
@@ -237,7 +184,7 @@ const savePictures = [
 export default function BulkEditWalkthroughPage() {
   return (
     <DocsPage
-      title="Build a bulk-edit table"
+      title="Build your first table"
       lead="Users paste a block, fix errors and save once. Five steps, all from @niano/gridly."
     >
       <DocsSection title="Try it">
@@ -249,7 +196,7 @@ export default function BulkEditWalkthroughPage() {
           label="Bulk-edit table"
           files={[
             { title: "product-table.tsx", code: bulkEditCode },
-            { title: "columns.tsx", code: columnsCode },
+            { title: "columns.tsx", code: productColumnsCode },
             { title: "check-skus.ts", code: checkSkusCode },
           ]}
         >
@@ -261,7 +208,7 @@ export default function BulkEditWalkthroughPage() {
         <p>Define columns once, outside the component.</p>
         <AnnotatedSample
           title="columns.ts"
-          code={columnsCode}
+          code={productColumnsCode}
           notes={[
             {
               title: "Allow edits",
@@ -320,7 +267,7 @@ export default function BulkEditWalkthroughPage() {
               body: (
                 <>
                   Return <code>errors</code> to show them on their cells.{" "}
-                  <Link href="/docs/form-errors-submit">Errors &amp; submit</Link>
+                  <Link href="/docs/forms">Forms and errors</Link>
                 </>
               ),
               at: ["status === 422", "}"],
@@ -347,7 +294,7 @@ export default function BulkEditWalkthroughPage() {
               body: (
                 <>
                   Cells show as pending until it returns.{" "}
-                  <Link href="/docs/async-validation">Async validation</Link>
+                  <Link href="/docs/validation#check-a-column">Server checks</Link>
                 </>
               ),
               at: "const checkSkus",

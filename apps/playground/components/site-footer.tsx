@@ -23,8 +23,8 @@ const columns = [
   {
     title: "Guides",
     links: [
-      { href: "/docs/editing", label: "Editing & validation" },
-      { href: "/docs/selection-clipboard", label: "Selection & clipboard" },
+      { href: "/docs/editing", label: "Editing" },
+      { href: "/docs/selection-clipboard", label: "Copy and paste" },
       { href: "/docs/controlled-state", label: "Controlled state" },
     ],
   },
