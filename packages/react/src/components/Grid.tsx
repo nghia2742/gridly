@@ -7,11 +7,12 @@ import {
   useGridForm,
   type GridForm,
   type GridSubmission,
+  type GridSubmitOutcome,
   type GridSubmitResult,
   type UseGridFormOptions,
 } from "../form/useGridForm.js";
 import { isEditableColumn } from "../columns/editable.js";
-import { LabelsContext, mergeLabels, useLabels } from "../labels.js";
+import { LabelsContext, mergeLabels, useLabels, type GridLabels } from "../labels.js";
 import { GridCore } from "./GridCore.js";
 
 type CoreProps<TData> = Parameters<typeof GridCore<TData & object>>[0];
@@ -26,8 +27,9 @@ type SharedProps<TData> = Omit<CoreProps<TData>, "data" | "getRowId" | "onDataCh
 interface FormModeProps<TData> {
   /**
    * Called when the user saves, with every change, once no cell has an error.
-   * Return or resolve `{ errors }` to reject cells, or `{ ids }` with the real
-   * IDs of added rows; throw to report a failure.
+   * Return or resolve `{ errors }` to reject cells or rows, with `saved` when
+   * the other rows were saved anyway, or `{ ids }` with the real IDs of added
+   * rows; throw to report a failure.
    */
   onSubmit?: (
     submission: GridSubmission<TData>,
@@ -38,6 +40,10 @@ interface FormModeProps<TData> {
   pasteOverflow?: UseGridFormOptions<TData>["pasteOverflow"];
   /** Returns the row with another ID. Only needed when the ID is not simply one field. */
   setRowId?: UseGridFormOptions<TData>["setRowId"];
+  /** Keeps the draft in browser storage, as plain text, so that it survives a reload. */
+  persistDraft?: UseGridFormOptions<TData>["persistDraft"];
+  /** Lets the browser ask before the page is left with unsaved changes. Default false. */
+  warnOnLeave?: UseGridFormOptions<TData>["warnOnLeave"];
   /** Show the bar with the changed-cell count, Discard, Save and the error list. Default true. */
   actions?: boolean;
   /** Replaces the default bar. Receives the form that `Grid` runs. */
@@ -56,6 +62,9 @@ interface ExternalFormProps<TData> {
   createRow?: undefined;
   pasteOverflow?: undefined;
   setRowId?: undefined;
+  /** Also options of your `useGridForm`. */
+  persistDraft?: undefined;
+  warnOnLeave?: undefined;
   actions?: undefined;
   renderActions?: undefined;
 }
@@ -82,13 +91,16 @@ export function Grid<TData extends object>(props: GridProps<TData>): ReactNode {
     createRow,
     pasteOverflow,
     setRowId,
+    persistDraft,
+    warnOnLeave,
     actions,
     renderActions,
     form,
     onDataChange,
     ...view
   } = props;
-  void [onSubmit, createRow, pasteOverflow, setRowId, actions, renderActions, form, onDataChange];
+  void [onSubmit, createRow, pasteOverflow, setRowId, persistDraft, warnOnLeave];
+  void [actions, renderActions, form, onDataChange];
   return <GridCore<TData> {...(view as CoreProps<TData>)} />;
 }
 
@@ -100,6 +112,8 @@ function FormGrid<TData extends object>({
   createRow,
   pasteOverflow,
   setRowId,
+  persistDraft,
+  warnOnLeave,
   actions = true,
   renderActions,
   form: _form,
@@ -114,6 +128,8 @@ function FormGrid<TData extends object>({
     createRow,
     pasteOverflow,
     setRowId,
+    persistDraft,
+    warnOnLeave,
     ...(onSubmit !== undefined ? { onSubmit } : {}),
     ...(view.labels !== undefined ? { labels: view.labels } : {}),
   });
@@ -143,24 +159,47 @@ function FormGrid<TData extends object>({
 }
 
 function FormActions<TData>({ form }: { form: GridForm<TData> }): ReactNode {
-  const { form: labels, rows: rowLabels } = useLabels();
-  const [message, setMessage] = useState<string | null>(null);
+  const { form: labels, rows: rowLabels, draft: draftLabels } = useLabels();
+  const [message, setMessage] = useState<{ text: string } | null>(null);
+  /** The rows when the message appeared; null until it is on the page. */
+  const messageRows = useRef<TData[] | null>(null);
+  const say = (text: string) => {
+    messageRows.current = null;
+    setMessage({ text });
+  };
   const changed = form.changes.length;
   const added = form.addedRows.length;
   const deleted = form.deletedRows.length;
   // A message about the last save does not describe edits made after it.
+  // A partial save changes the counts itself, so it is the rows that tell an edit.
+  const { data, isDirty, restoredDraft } = form;
   useEffect(() => {
-    if (changed + added + deleted > 0) setMessage(null);
-  }, [changed, added, deleted]);
+    if (message === null) return;
+    messageRows.current ??= data;
+    if (messageRows.current !== data && isDirty) setMessage(null);
+  }, [message, data, isDirty]);
+  const dropped = restoredDraft?.dropped.length ?? 0;
+  const restored =
+    (restoredDraft?.cells ?? 0) +
+    (restoredDraft?.addedRows ?? 0) +
+    (restoredDraft?.deletedRows ?? 0);
+  const notes =
+    message !== null
+      ? [message.text]
+      : [
+          restored > 0 ? draftLabels.restored : "",
+          dropped > 0 ? draftLabels.dropped(dropped) : "",
+        ].filter((note) => note !== "");
   const parts = [
     changed > 0 ? labels.changedCells(changed) : "",
     added > 0 ? rowLabels.added(added) : "",
     deleted > 0 ? rowLabels.deleted(deleted) : "",
   ].filter((part) => part !== "");
-  const summary =
-    (parts.length === 0 ? labels.noChanges : parts.join(" · ")) +
-    (form.isValidating ? ` · ${labels.checking}` : "") +
-    (message !== null ? ` · ${message}` : "");
+  const summary = [
+    ...(parts.length === 0 ? [labels.noChanges] : parts),
+    ...(form.isValidating ? [labels.checking] : []),
+    ...notes,
+  ].join(" · ");
   return (
     <div className="gridly-form-actions">
       <p role="status" className="gridly-form-summary">
@@ -169,7 +208,7 @@ function FormActions<TData>({ form }: { form: GridForm<TData> }): ReactNode {
       <button
         type="button"
         className="gridly-form-button"
-        disabled={!form.isDirty}
+        disabled={!form.isDirty && restoredDraft === null}
         onClick={() => {
           form.reset();
           setMessage(null);
@@ -183,12 +222,21 @@ function FormActions<TData>({ form }: { form: GridForm<TData> }): ReactNode {
         disabled={form.isSubmitting}
         onClick={async () => {
           setMessage(null);
-          const outcome = await form.submit();
-          setMessage(labels[outcome.status]);
+          say(outcomeText(await form.submit(), labels));
         }}
       >
         {form.isSubmitting ? labels.saving : labels.save}
       </button>
     </div>
   );
+}
+
+function outcomeText(outcome: GridSubmitOutcome, labels: GridLabels["form"]): string {
+  if (outcome.status === "partial") {
+    return labels.partial(outcome.savedRowIds.length, outcome.unsavedRowIds.length);
+  }
+  if (outcome.status === "rejected" && outcome.errors.length === 0 && outcome.rowErrors) {
+    return labels.rejectedRows;
+  }
+  return labels[outcome.status];
 }

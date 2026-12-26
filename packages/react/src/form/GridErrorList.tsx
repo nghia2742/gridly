@@ -20,7 +20,7 @@ export interface GridErrorListProps<TData> {
 
 /**
  * Every error in a form, with a button per error that goes to its cell, also
- * when a filter hides its row. Errors are in data order, then column order.
+ * when a filter hides its row. Rejected rows come first; cells are in data order, then column order.
  */
 export function GridErrorList<TData>({
   form,
@@ -30,13 +30,16 @@ export function GridErrorList<TData>({
 }: GridErrorListProps<TData>): ReactNode {
   const inherited = useLabels();
   const labels = (overrides === undefined ? inherited : mergeLabels(overrides)).errors;
-  const { errors, data, gridProps } = form;
+  const { errors, rowErrors, data, gridProps } = form;
   const rowNumbers = new Map(data.map((row, index) => [gridProps.getRowId(row, index), index + 1]));
   const names = new Map(
     gridProps.columns.map((column) => [column.id, columnName(column.header, column.id)]),
   );
-  const shown = errors.slice(0, Math.max(0, limit));
-  const count = errors.length;
+  const most = Math.max(0, limit);
+  const shownRows = rowErrors.slice(0, most);
+  const shown = errors.slice(0, most - shownRows.length);
+  const count = rowErrors.length + errors.length;
+  const listed = shownRows.length + shown.length;
   return (
     <section
       className={["gridly-error-list", className].filter(Boolean).join(" ")}
@@ -45,8 +48,26 @@ export function GridErrorList<TData>({
       <p role="status" className="gridly-error-list-summary">
         {labels.count(count)}
       </p>
-      {shown.length > 0 ? (
+      {listed > 0 ? (
         <ul className="gridly-error-list-items">
+          {shownRows.map(({ rowId, message }, index) => (
+            <li key={JSON.stringify([rowId, null, index])}>
+              {rowNumbers.has(rowId) ? (
+                <button
+                  type="button"
+                  className="gridly-error-list-item"
+                  // To the first cell the grid can show.
+                  onClick={() =>
+                    void gridProps.columns.some(({ id }) => form.goToCell({ rowId, columnId: id }))
+                  }
+                >
+                  {labels.rowItem(rowNumbers.get(rowId) ?? "?", message)}
+                </button>
+              ) : (
+                labels.deletedRowItem(rowId, message)
+              )}
+            </li>
+          ))}
           {shown.map((error) => (
             <li key={JSON.stringify([error.rowId, error.columnId])}>
               <button
@@ -64,8 +85,8 @@ export function GridErrorList<TData>({
           ))}
         </ul>
       ) : null}
-      {count > shown.length ? (
-        <p className="gridly-error-list-more">{labels.more(count - shown.length)}</p>
+      {count > listed ? (
+        <p className="gridly-error-list-more">{labels.more(count - listed)}</p>
       ) : null}
     </section>
   );
