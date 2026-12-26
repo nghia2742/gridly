@@ -1,10 +1,11 @@
-import { useMemo, type ReactNode, type Ref } from "react";
+import type { ReactNode, Ref } from "react";
 import { builtInContent } from "../components/CellContent.js";
 import type { GridColumnMeta } from "../components/types.js";
 import type { ColumnSlot } from "../columns/columnWindow.js";
 import { pinStyle, type GridLayout } from "../columns/layout.js";
 import { useLabels } from "../labels.js";
-import { columnValues, summarize } from "./summarize.js";
+import type { RowView } from "../rowModel/view.js";
+import { useTotals } from "./useTotals.js";
 
 /** The totals below the rows, over the rows the filters leave. */
 export function SummaryRow({
@@ -19,8 +20,8 @@ export function SummaryRow({
   given,
   footerRef,
 }: {
-  /** The displayed rows. A new array when their values, order or filters change. */
-  rows: readonly { original: unknown }[];
+  /** The rows the filters leave, over all pages. */
+  rows: RowView;
   columns: readonly GridColumnMeta[];
   slots: readonly ColumnSlot[];
   layout: GridLayout;
@@ -37,39 +38,32 @@ export function SummaryRow({
   footerRef: Ref<HTMLTableSectionElement>;
 }) {
   const labels = useLabels();
-  const totals = useMemo(() => {
-    const data = rows.map((row) => row.original);
-    const byColumn = new Map<string, ReactNode>();
-    for (const column of columns) {
-      const { summary } = column;
-      if (summary === undefined) continue;
-      const isGiven = given !== undefined && Object.hasOwn(given, column.id);
-      if (typeof summary === "function") {
-        if (isGiven) {
-          byColumn.set(column.id, given[column.id] as ReactNode);
-          continue;
-        }
-        byColumn.set(column.id, (summary as (rows: unknown[]) => ReactNode)(data));
-        continue;
-      }
-      const total = isGiven ? given[column.id] : summarize(summary, columnValues(column, data));
-      if (total == null) continue;
-      const kind = labels.summary[summary];
-      byColumn.set(
-        column.id,
-        <span className="gridly-summary-content">
-          <span className="gridly-summary-kind">
-            {partial && !isGiven ? labels.server.loadedTotal(kind) : kind}{" "}
-          </span>
-          <span className="gridly-summary-value">
-            {/* A total looks like the values of its column; a count is only a number. */}
-            {summary === "count" ? String(total) : builtInContent(column, total, labels)}
-          </span>
-        </span>,
-      );
+  const raw = useTotals(rows, columns, given);
+  const totals = new Map<string, ReactNode>();
+  for (const column of columns) {
+    const { summary } = column;
+    if (summary === undefined) continue;
+    const isGiven = given !== undefined && Object.hasOwn(given, column.id);
+    const total = isGiven ? given[column.id] : raw.get(column.id);
+    if (typeof summary === "function") {
+      totals.set(column.id, total as ReactNode);
+      continue;
     }
-    return byColumn;
-  }, [rows, columns, labels, partial, given]);
+    if (total == null) continue;
+    const kind = labels.summary[summary];
+    totals.set(
+      column.id,
+      <span className="gridly-summary-content">
+        <span className="gridly-summary-kind">
+          {partial && !isGiven ? labels.server.loadedTotal(kind) : kind}{" "}
+        </span>
+        <span className="gridly-summary-value">
+          {/* A total looks like the values of its column; a count is only a number. */}
+          {summary === "count" ? String(total) : builtInContent(column, total, labels)}
+        </span>
+      </span>,
+    );
+  }
 
   return (
     <tfoot ref={footerRef} className="gridly-summary">

@@ -4,6 +4,8 @@ import { isCellEditable, isEditableColumn } from "../columns/editable.js";
 import type { GridColumnMeta } from "../components/types.js";
 import type { WriteEdits } from "../data/writeCells.js";
 import type { EditPolicy } from "../editing/cellValue.js";
+import { changedBetween } from "../data/rowIndex.js";
+import type { RowView } from "../rowModel/view.js";
 import type { GridLabels } from "../labels.js";
 import { cellTextReader, hasOwnCell, shownTextReader } from "./cellText.js";
 import { FindBar } from "./FindBar.js";
@@ -12,13 +14,14 @@ import {
   isNarrower,
   matchAfter,
   matchIndex,
+  updateMatches,
   type FindColumn,
   type FindOptions,
 } from "./matches.js";
 import { replaceInCell } from "./replace.js";
 
 interface FindGrid {
-  rows: readonly { id: string; original: unknown }[];
+  rows: RowView;
   /** Shown columns in display order. */
   columnIds: readonly string[];
   columns: readonly GridColumnMeta[];
@@ -95,6 +98,21 @@ export function useFind(grid: FindGrid): FindControl {
   /** Kept while the bar is open, because the readers remember dates they wrote out. */
   const readers = useRef<{ key: string; columns: FindColumn[] } | null>(null);
   if (!isOpen) readers.current = null;
+  /** The matches of before with the edited rows looked at again; null to search everything. */
+  const updated = (key: string, text: string, how: FindOptions): number[] | null => {
+    const before = last.current;
+    if (before === null || before.key !== key || before.text !== text || text === "") return null;
+    // The same rows in the same places.
+    if (before.rows.order !== rows.order || before.rows.count !== rows.count) return null;
+    const touched = changedBetween(before.rows.data, rows.data);
+    if (touched === null) return null;
+    const positions = touched.flatMap((source) => {
+      const position = rows.positionOfSource(source);
+      return position === -1 ? [] : [position];
+    });
+    const found = readers.current!.columns;
+    return updateMatches(before.matches, rows, found, text, how, positions);
+  };
   const search = (text: string, how: FindOptions): number[] => {
     const key = JSON.stringify([how.matchCase, how.wholeCell, shownKey]);
     const same = last.current?.rows === rows && last.current.key === key ? last.current : null;
@@ -108,7 +126,8 @@ export function useFind(grid: FindGrid): FindControl {
       readers.current = { key: shownKey, columns: readable };
     }
     const within = same !== null && isNarrower(same.text, text, how) ? same.matches : undefined;
-    const matches = findMatches(rows, readers.current.columns, text, how, within);
+    const matches =
+      updated(key, text, how) ?? findMatches(rows, readers.current.columns, text, how, within);
     last.current = { rows, key, text, matches };
     return matches;
   };
@@ -117,16 +136,19 @@ export function useFind(grid: FindGrid): FindControl {
   const width = columnIds.length;
   const activeKey = (() => {
     if (!isOpen || activeCell === null) return -1;
-    const row = rows.findIndex(({ id }) => id === activeCell.rowId);
+    const row = rows.positionOf(activeCell.rowId);
     const column = columnIds.indexOf(activeCell.columnId);
     return row === -1 || column === -1 ? -1 : row * width + column;
   })();
   const current = matchIndex(matches, activeKey);
 
   const cellAt = (key: number) => {
-    const row = rows[Math.floor(key / width)];
+    const position = Math.floor(key / width);
+    const id = rows.idAt(position);
     const column = shown[key % width];
-    return row === undefined || column === undefined ? undefined : { row, column };
+    if (id === undefined || column === undefined) return undefined;
+    rows.note(position);
+    return { row: { id, original: rows.rowAt(position) }, column };
   };
   const goToMatch = (key: number | undefined) => {
     const cell = key === undefined ? undefined : cellAt(key);

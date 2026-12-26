@@ -10,7 +10,7 @@ import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { createElement, type ComponentProps } from "react";
 import { Grid } from "../components/Grid.js";
 import { GridCore } from "../components/GridCore.js";
-import { useGridForm, type GridFormApi } from "../form/useGridForm.js";
+import { useGridForm, type GridForm } from "../form/useGridForm.js";
 import type { GridCellSelectionState, GridColumnDef } from "../components/types.js";
 
 type Row = { id: string; a: string; b: number; c: string | null };
@@ -378,7 +378,7 @@ describe("the sort cycle of a header", () => {
 
 describe("rows added while sorted or filtered", () => {
   it("stand at the end until the sort or the filters change", () => {
-    let form: GridFormApi<Row> | undefined;
+    let form: GridForm<Row> | undefined;
     let made = 0;
     const getRowId = (row: Row) => row.id;
     function Host(props: Partial<Props>) {

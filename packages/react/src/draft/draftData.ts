@@ -5,7 +5,7 @@ import { rowIndexOf } from "../data/rowIndex.js";
 import { idRows, placeRows, type PlacedRow } from "../form/placeRows.js";
 import { isEmptyCell } from "../filter/isEmptyCell.js";
 import type { GridCellChange } from "../form/useGridForm.js";
-import { sameValue } from "../rows/heldRows.js";
+import { sameValue } from "../rowModel/values.js";
 import { decodeValue, encodeValue } from "./encodeValue.js";
 
 /** One change of a stored draft that did not go back into the form. */

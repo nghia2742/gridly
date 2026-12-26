@@ -1,0 +1,359 @@
+import { cellTypeOf } from "../cellTypes/index.js";
+import type { GridColumnMeta, GridSortingState } from "../components/types.js";
+import { valueReader } from "./values.js";
+
+/**
+ * Sorting of row indexes. Each sorted column is read once into one rank per row, and the rows
+ * are placed by rank. Values that do not compare consistently, such as `0` next to `null`, have
+ * no ranks; then the rows are sorted by comparing them in pairs.
+ */
+
+/** How the values of a column compare; `type`: by the text its cell type gives. */
+export type SortKind = "type" | "alphanumeric" | "text" | "datetime" | "basic";
+
+/** Rows the kind of a column, and the first direction of its header, are read from. */
+const SAMPLE = 10;
+
+export interface SortColumn {
+  id: string;
+  desc: boolean;
+  read: (row: unknown) => unknown;
+  kind: SortKind;
+  column: GridColumnMeta;
+}
+
+function autoKind(read: SortColumn["read"], sample: readonly unknown[]): SortKind {
+  let isString = false;
+  for (const row of sample) {
+    const value = read(row);
+    if (Object.prototype.toString.call(value) === "[object Date]") return "datetime";
+    if (typeof value === "string") {
+      isString = true;
+      if (/[0-9]/.test(value)) return "alphanumeric";
+    }
+  }
+  return isString ? "text" : "basic";
+}
+
+/** The sorted columns the grid can sort by, in order. `sample` are the first rows to sort. */
+export function sortColumns(
+  sorting: GridSortingState,
+  columns: readonly GridColumnMeta[],
+  sample: readonly unknown[],
+): SortColumn[] {
+  return sorting.flatMap(({ id, desc }) => {
+    const column = columns.find((entry) => entry.id === id);
+    if (column === undefined || (column as { sortable?: boolean }).sortable === false) return [];
+    const read = valueReader(column);
+    const kind =
+      cellTypeOf(column).sortText !== undefined ? "type" : autoKind(read, sample.slice(0, SAMPLE));
+    return [{ id, desc, read, kind, column }];
+  });
+}
+
+/** Whether a header first sorts from the largest value down. */
+export function sortsDescendingFirst(column: GridColumnMeta, sample: readonly unknown[]): boolean {
+  if (cellTypeOf(column).sortText !== undefined) return false;
+  const read = valueReader(column);
+  for (const row of sample.slice(0, SAMPLE)) {
+    const value = read(row);
+    if (value != null) return typeof value !== "string";
+  }
+  return true;
+}
+
+/** The sorting after a click on the header of a column; `multi` with Shift. */
+export function toggleSorting(
+  sorting: GridSortingState,
+  id: string,
+  descendingFirst: boolean,
+  multi: boolean,
+): GridSortingState {
+  const current = sorting.find((sort) => sort.id === id);
+  // First one direction, then the other, then no sort.
+  const desc = current === undefined ? descendingFirst : !current.desc;
+  const remove = current !== undefined && current.desc !== descendingFirst;
+  if (multi && sorting.length > 0) {
+    if (current === undefined) return [...sorting, { id, desc }];
+    if (remove) return sorting.filter((sort) => sort.id !== id);
+    return sorting.map((sort) => (sort.id === id ? { ...sort, desc } : sort));
+  }
+  return remove ? [] : [{ id, desc }];
+}
+
+function textOf(value: unknown): string {
+  if (typeof value === "string") return value;
+  return typeof value === "number" && Number.isFinite(value) ? String(value) : "";
+}
+
+const isDigit = (code: number) => code >= 48 && code <= 57;
+
+function chunkEnd(text: string, start: number): number {
+  const numeric = isDigit(text.charCodeAt(start));
+  let end = start + 1;
+  while (end < text.length && isDigit(text.charCodeAt(end)) === numeric) end += 1;
+  return end;
+}
+
+function chunksFrom(text: string, start: number): number {
+  let count = 0;
+  for (let index = start; index < text.length; index = chunkEnd(text, index)) count += 1;
+  return count;
+}
+
+const order = <T>(a: T, b: T): number => (a === b ? 0 : a > b ? 1 : -1);
+
+/** Text with numbers in it: "item 2" before "item 10". */
+export function compareAlphanumeric(a: string, b: string): number {
+  let ai = 0;
+  let bi = 0;
+  while (ai < a.length && bi < b.length) {
+    const numeric = isDigit(a.charCodeAt(ai));
+    if (numeric !== isDigit(b.charCodeAt(bi))) return numeric ? 1 : -1;
+    const aEnd = chunkEnd(a, ai);
+    const bEnd = chunkEnd(b, bi);
+    const [left, right] = [a.slice(ai, aEnd), b.slice(bi, bEnd)];
+    const result = numeric ? order(parseInt(left, 10), parseInt(right, 10)) : order(left, right);
+    if (result !== 0) return result;
+    ai = aEnd;
+    bi = bEnd;
+  }
+  return chunksFrom(a, ai) - chunksFrom(b, bi);
+}
+
+/** What two values of a column are compared as. */
+function resolved({ kind, column }: SortColumn): (value: unknown) => unknown {
+  if (kind === "alphanumeric" || kind === "text") return (value) => textOf(value).toLowerCase();
+  if (kind === "datetime") return (value) => (value instanceof Date ? value.getTime() : value);
+  if (kind === "basic") return (value) => value;
+  const sortText = cellTypeOf(column).sortText!;
+  return (value) => sortText(value, column);
+}
+
+/** Order of two rows by their places in `data`; equal rows keep the order of the data. */
+export function rowComparator(
+  data: readonly unknown[],
+  columns: readonly SortColumn[],
+): (a: number, b: number) => number {
+  const parts = columns.map((column) => {
+    const resolve = resolved(column);
+    const compare = column.kind === "alphanumeric" ? compareAlphanumeric : order;
+    const { read, desc } = column;
+    return (a: unknown, b: unknown) => {
+      const left = read(a);
+      const right = read(b);
+      let result: number;
+      // Cells without a value come last, and first in a descending sort.
+      if (left === undefined || right === undefined) {
+        result = left === right ? 0 : left === undefined ? 1 : -1;
+      } else result = compare(resolve(left) as string, resolve(right) as string);
+      return desc ? -result : result;
+    };
+  });
+  return (a, b) => {
+    const left = data[a];
+    const right = data[b];
+    for (const part of parts) {
+      const result = part(left, right);
+      if (result !== 0) return result;
+    }
+    return a - b;
+  };
+}
+
+/** What a column that compares plain values holds, which says whether they have ranks. */
+export interface Held {
+  number: boolean;
+  zero: boolean;
+  boolean: boolean;
+  text: boolean;
+  blank: boolean;
+  nothing: boolean;
+  other: boolean;
+}
+
+export const nothingHeld = (): Held => ({
+  number: false,
+  zero: false,
+  boolean: false,
+  text: false,
+  blank: false,
+  nothing: false,
+  other: false,
+});
+
+/** Notes one value of a `basic` or `datetime` column. */
+export function hold(held: Held, column: SortColumn, value: unknown): void {
+  if (value === undefined) return;
+  if (column.kind === "datetime" && value instanceof Date) value = value.getTime();
+  if (typeof value === "number" && !Number.isNaN(value)) {
+    held.number = true;
+    if (value === 0) held.zero = true;
+  } else if (value === null) held.nothing = true;
+  else if (value === "") held.blank = true;
+  else if (typeof value === "boolean") held.boolean = true;
+  else if (typeof value === "string") held.text = true;
+  else held.other = true;
+}
+
+/** Whether the values noted compare as one order, however they are paired. */
+export function hasRanks(column: SortColumn, held: Held): boolean {
+  if (column.kind !== "basic" && column.kind !== "datetime") return true;
+  const { number, zero, boolean, text, blank, nothing, other } = held;
+  if (other) return false;
+  // Dates and numbers: an empty cell counts as 0.
+  if (column.kind === "datetime") return !boolean && !text;
+  if (boolean) return !(number || text || blank || nothing);
+  if (text) return !(number || nothing);
+  if (number) return !(blank && nothing) && !(zero && (blank || nothing));
+  return !(blank && nothing);
+}
+
+interface Ranks {
+  /** One per row to sort; equal values share it. */
+  of: Uint32Array;
+  count: number;
+}
+
+function numberRanks(keys: Float64Array, missing: Uint8Array): Ranks {
+  const sorted = keys.slice().sort();
+  let count = 0;
+  for (let index = 0; index < sorted.length; index += 1) {
+    if (index === 0 || sorted[index] !== sorted[count - 1]) sorted[count++] = sorted[index]!;
+  }
+  const of = new Uint32Array(keys.length);
+  for (let index = 0; index < keys.length; index += 1) {
+    if (missing[index] === 1) {
+      of[index] = count;
+      continue;
+    }
+    const key = keys[index]!;
+    let low = 0;
+    let high = count - 1;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (sorted[middle]! < key) low = middle + 1;
+      else high = middle;
+    }
+    of[index] = low;
+  }
+  return { of, count: count + 1 };
+}
+
+function textRanks(keys: (string | undefined)[], alphanumeric: boolean): Ranks {
+  const ids = new Map<string, number>();
+  const distinct: string[] = [];
+  const of = new Uint32Array(keys.length);
+  for (let index = 0; index < keys.length; index += 1) {
+    const key = keys[index];
+    if (key === undefined) continue;
+    let id = ids.get(key);
+    if (id === undefined) {
+      id = distinct.push(key) - 1;
+      ids.set(key, id);
+    }
+    of[index] = id;
+  }
+  const rankOf = new Uint32Array(distinct.length);
+  // Without a comparator the built-in sort compares code units, much faster.
+  distinct.sort(alphanumeric ? compareAlphanumeric : undefined);
+  let rank = 0;
+  for (let index = 0; index < distinct.length; index += 1) {
+    if (alphanumeric && index > 0) {
+      if (compareAlphanumeric(distinct[index - 1]!, distinct[index]!) !== 0) rank += 1;
+    } else rank = index;
+    rankOf[ids.get(distinct[index]!)!] = rank;
+  }
+  const count = distinct.length === 0 ? 0 : rank + 1;
+  for (let index = 0; index < keys.length; index += 1) {
+    of[index] = keys[index] === undefined ? count : rankOf[of[index]!]!;
+  }
+  return { of, count: count + 1 };
+}
+
+/** Ranks of one column over `rows`, or null when its values have none. */
+function columnRanks(
+  data: readonly unknown[],
+  rows: Uint32Array,
+  column: SortColumn,
+  held: Held,
+): Ranks | null {
+  const { read, kind } = column;
+  const values = new Array<unknown>(rows.length);
+  const numeric = kind === "basic" || kind === "datetime";
+  for (let index = 0; index < rows.length; index += 1) {
+    const value = read(data[rows[index]!]);
+    values[index] = value;
+    if (numeric) hold(held, column, value);
+  }
+  if (!hasRanks(column, held)) return null;
+  if (numeric && !held.text) {
+    const keys = new Float64Array(rows.length);
+    const missing = new Uint8Array(rows.length);
+    for (let index = 0; index < values.length; index += 1) {
+      const value = values[index];
+      if (value === undefined) missing[index] = 1;
+      // Adding 0 turns -0 into 0, which it equals.
+      else keys[index] = Number(value) + 0;
+    }
+    return numberRanks(keys, missing);
+  }
+  const resolve = resolved(column);
+  for (let index = 0; index < values.length; index += 1) {
+    if (values[index] !== undefined) values[index] = resolve(values[index]);
+  }
+  return textRanks(values as (string | undefined)[], kind === "alphanumeric");
+}
+
+/** Stable: rows of equal rank keep the order they have. */
+function place(from: Uint32Array, ranks: Ranks, desc: boolean): Uint32Array {
+  const { of, count } = ranks;
+  const starts = new Uint32Array(count);
+  for (let index = 0; index < of.length; index += 1) starts[of[index]!]! += 1;
+  let at = 0;
+  for (let step = 0; step < count; step += 1) {
+    const rank = desc ? count - 1 - step : step;
+    const size = starts[rank]!;
+    starts[rank] = at;
+    at += size;
+  }
+  const to = new Uint32Array(from.length);
+  for (let index = 0; index < from.length; index += 1) {
+    const row = from[index]!;
+    to[starts[of[row]!]!++] = row;
+  }
+  return to;
+}
+
+export interface Sorted {
+  /** Places in `data`, in the order shown. */
+  order: Uint32Array;
+  /** What each column holds; null when the rows were compared in pairs. */
+  held: Held[] | null;
+}
+
+/** Sorts `rows`, which are places in `data` in ascending order. */
+export function sortRows(
+  data: readonly unknown[],
+  rows: Uint32Array,
+  columns: readonly SortColumn[],
+): Sorted {
+  const held = columns.map(nothingHeld);
+  const ranks: Ranks[] = [];
+  for (let index = 0; index < columns.length; index += 1) {
+    const found = columnRanks(data, rows, columns[index]!, held[index]!);
+    if (found === null) {
+      const compare = rowComparator(data, columns);
+      return { order: Uint32Array.from(Array.from(rows).sort(compare)), held: null };
+    }
+    ranks.push(found);
+  }
+  // Places within `rows`, from the last column to the first, so that the first one leads.
+  let places = new Uint32Array(rows.length);
+  for (let index = 0; index < places.length; index += 1) places[index] = index;
+  for (let index = columns.length - 1; index >= 0; index -= 1) {
+    places = place(places, ranks[index]!, columns[index]!.desc) as typeof places;
+  }
+  for (let index = 0; index < places.length; index += 1) places[index] = rows[places[index]!]!;
+  return { order: places, held };
+}

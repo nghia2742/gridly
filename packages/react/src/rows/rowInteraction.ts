@@ -1,4 +1,5 @@
 import { useState, type KeyboardEvent, type MouseEvent } from "react";
+import type { RowView } from "../rowModel/view.js";
 
 /** The keys that open a context menu. */
 export function isMenuKey(event: KeyboardEvent): boolean {
@@ -27,15 +28,20 @@ export function hasOwnMenu(target: EventTarget): boolean {
 
 /** The row that takes the place of a deleted one: the next that stays, or else the previous. */
 export function neighbourRow(
-  rowIds: readonly string[],
+  rows: Pick<RowView, "count" | "idAt" | "positionOf">,
   rowId: string,
   removed: ReadonlySet<string>,
 ): string | null {
-  const index = rowIds.indexOf(rowId);
-  const stays = (id: string) => !removed.has(id);
-  return (
-    rowIds.slice(index + 1).find(stays) ?? rowIds.slice(0, index).reverse().find(stays) ?? null
-  );
+  const index = rows.positionOf(rowId);
+  for (let position = index + 1; position < rows.count; position += 1) {
+    const id = rows.idAt(position)!;
+    if (!removed.has(id)) return id;
+  }
+  for (let position = index - 1; position >= 0; position -= 1) {
+    const id = rows.idAt(position)!;
+    if (!removed.has(id)) return id;
+  }
+  return null;
 }
 
 /**

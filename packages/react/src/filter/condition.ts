@@ -22,7 +22,7 @@ const OPERATORS: Record<GridFilterOperator, true> = {
   notEmpty: true,
 };
 
-/** Whether a filter value is one of Gridly's conditions; other values are left to TanStack. */
+/** Whether a filter value is one of Gridly's conditions; other values are read by rowModel/filter.ts. */
 export function isFilterCondition(value: unknown): value is GridFilterCondition {
   if (typeof value !== "object" || value === null || !("operator" in value)) return false;
   return typeof value.operator === "string" && Object.hasOwn(OPERATORS, value.operator);

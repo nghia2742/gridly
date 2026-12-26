@@ -23,13 +23,19 @@ export interface FindColumn {
   shown?: ShownText | undefined;
 }
 
+/** Rows by position; a view of the grid's rows is one. */
+export interface SearchedRows {
+  count: number;
+  rowAt: (position: number) => unknown;
+}
+
 /**
  * Every matching cell, row by row, as `rowIndex * columns.length + columnIndex`. Plain numbers
  * keep a search with 200,000 matches cheap, and sorted for `matchAfter` and `matchIndex`.
  * `within` are the only cells to look at, when the others are known not to match.
  */
 export function findMatches(
-  rows: readonly { original: unknown }[],
+  rows: SearchedRows,
   columns: readonly FindColumn[],
   query: string,
   options: FindOptions,
@@ -39,8 +45,8 @@ export function findMatches(
   const pattern = findPattern(query, options);
   const tests = columns.map(({ field, toText, shown }) => {
     const read = shown?.canHold?.(query) === false ? undefined : shown?.read;
-    return (row: { original: unknown }) => {
-      const value = (row.original as Record<string, unknown>)[field];
+    return (row: unknown) => {
+      const value = (row as Record<string, unknown>)[field];
       const text = toText(value);
       if (text === "") return false;
       return pattern.test(text) || (read !== undefined && pattern.test(read(value)));
@@ -48,19 +54,50 @@ export function findMatches(
   });
   if (within !== undefined) {
     return within.filter((key) => {
-      const row = rows[Math.floor(key / columns.length)];
+      const row = rows.rowAt(Math.floor(key / columns.length));
       return row !== undefined && tests[key % columns.length]?.(row) === true;
     });
   }
   const matches: number[] = [];
   let key = 0;
-  for (const row of rows) {
+  for (let position = 0; position < rows.count; position += 1) {
+    const row = rows.rowAt(position);
     for (const test of tests) {
       if (test(row)) matches.push(key);
       key += 1;
     }
   }
   return matches;
+}
+
+/** The matches again after the rows at `positions` got other values. */
+export function updateMatches(
+  matches: readonly number[],
+  rows: SearchedRows,
+  columns: readonly FindColumn[],
+  query: string,
+  options: FindOptions,
+  positions: readonly number[],
+): number[] {
+  const width = columns.length;
+  const changed = [...positions].sort((a, b) => a - b);
+  const found = findMatches(
+    rows,
+    columns,
+    query,
+    options,
+    changed.flatMap((row) => columns.map((_, column) => row * width + column)),
+  );
+  const touched = new Set(changed);
+  const result: number[] = [];
+  let next = 0;
+  for (const key of matches) {
+    if (touched.has(Math.floor(key / width))) continue;
+    while (next < found.length && found[next]! < key) result.push(found[next++]!);
+    result.push(key);
+  }
+  while (next < found.length) result.push(found[next++]!);
+  return result;
 }
 
 /** Whether a cell can only match `next` when it matched `previous`: one letter more was typed. */

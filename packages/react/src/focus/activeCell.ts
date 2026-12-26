@@ -1,4 +1,5 @@
 import type { CellAddress } from "@niano/gridly-core";
+import type { RowView } from "../rowModel/view.js";
 
 /**
  * Active-cell focus algebra for the Gridly React interaction layer.
@@ -14,8 +15,8 @@ export type FocusDirection = "up" | "down" | "left" | "right";
 
 /** Visible orders used to translate between identity and visual positions. */
 export interface FocusOrders {
-  /** Visible row ids in display order (after sorting/filtering). */
-  rowIds: string[];
+  /** Visible rows in display order (after sorting/filtering). */
+  rows: Pick<RowView, "count" | "idAt" | "positionOf">;
   /** Visible column ids in display order (after hiding/reordering). */
   columnIds: string[];
 }
@@ -24,7 +25,7 @@ function positions(
   active: CellAddress,
   orders: FocusOrders,
 ): { rowIndex: number; columnIndex: number } | null {
-  const rowIndex = orders.rowIds.indexOf(active.rowId);
+  const rowIndex = orders.rows.positionOf(active.rowId);
   const columnIndex = orders.columnIds.indexOf(active.columnId);
   if (rowIndex === -1 || columnIndex === -1) return null;
   return { rowIndex, columnIndex };
@@ -59,11 +60,11 @@ export function moveFocus(
   let nextRow = current.rowIndex;
   let nextColumn = current.columnIndex;
   if (direction === "up") nextRow = Math.max(0, current.rowIndex - 1);
-  if (direction === "down") nextRow = Math.min(orders.rowIds.length - 1, current.rowIndex + 1);
+  if (direction === "down") nextRow = Math.min(orders.rows.count - 1, current.rowIndex + 1);
   if (direction === "left") nextColumn = Math.max(0, current.columnIndex - 1);
   if (direction === "right")
     nextColumn = Math.min(orders.columnIds.length - 1, current.columnIndex + 1);
-  const rowId = orders.rowIds[nextRow];
+  const rowId = orders.rows.idAt(nextRow);
   const columnId = orders.columnIds[nextColumn];
   if (rowId === undefined || columnId === undefined) return null;
   return { rowId, columnId };
@@ -83,7 +84,7 @@ export function stepFocus(
   if (!current) return null;
   const width = orders.columnIds.length;
   const next = current.rowIndex * width + current.columnIndex + (back ? -1 : 1);
-  const rowId = orders.rowIds[Math.floor(next / width)];
+  const rowId = orders.rows.idAt(Math.floor(next / width));
   const columnId = orders.columnIds[((next % width) + width) % width];
   if (rowId === undefined || columnId === undefined) return null;
   return { rowId, columnId };
@@ -109,7 +110,7 @@ export function jumpFocus(
 ): CellAddress | null {
   const current = positions(active, orders);
   if (!current) return null;
-  const lastRow = orders.rowIds.length - 1;
+  const lastRow = orders.rows.count - 1;
   const lastColumn = orders.columnIds.length - 1;
   let { rowIndex, columnIndex } = current;
   if (jump === "row-start" || jump === "grid-start") columnIndex = 0;
@@ -118,7 +119,7 @@ export function jumpFocus(
   if (jump === "column-end" || jump === "grid-end") rowIndex = lastRow;
   if (jump === "page-up") rowIndex = Math.max(0, rowIndex - page);
   if (jump === "page-down") rowIndex = Math.min(lastRow, rowIndex + page);
-  const rowId = orders.rowIds[rowIndex];
+  const rowId = orders.rows.idAt(rowIndex);
   const columnId = orders.columnIds[columnIndex];
   if (rowId === undefined || columnId === undefined) return null;
   return { rowId, columnId };

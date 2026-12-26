@@ -4,11 +4,15 @@ import { cellTextReader, shownTextReader } from "./cellText.js";
 import { findMatches, isNarrower, matchAfter, matchIndex, replaceMatches } from "./matches.js";
 
 const loose = { matchCase: false, wholeCell: false };
-const rows = [
+const view = (list: unknown[]) => ({
+  count: list.length,
+  rowAt: (position: number) => list[position],
+});
+const rows = view([
   { a: "One", b: 10 },
   { a: "stone", b: null },
   { a: "ONE", b: 1 },
-].map((original) => ({ original }));
+]);
 const columns = ["a", "b"].map((id) => ({ field: id, toText: cellTextReader({ id }) }));
 
 describe("findMatches", () => {
@@ -21,7 +25,7 @@ describe("findMatches", () => {
   });
 
   it("takes special characters literally, and letters outside ASCII without case", () => {
-    const row = [{ original: { a: "a.b (c) [d] {e}/$1|^", b: "Đà Nẵng" } }];
+    const row = view([{ a: "a.b (c) [d] {e}/$1|^", b: "Đà Nẵng" }]);
     for (const query of [".", "(c)", "[d]", "{e}/", "$1", "|^", "đÀ"]) {
       expect(findMatches(row, columns, query, loose), query).toHaveLength(1);
     }
@@ -32,7 +36,7 @@ describe("findMatches", () => {
 describe("the text a cell shows", () => {
   const find = (column: GridColumnMeta, value: unknown, query: string) =>
     findMatches(
-      [{ original: { v: value } }],
+      view([{ v: value }]),
       [{ field: "v", toText: cellTextReader(column), shown: shownTextReader(column) }],
       query,
       loose,

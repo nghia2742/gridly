@@ -2,13 +2,15 @@ import { parseTsv, type BatchCellEdit } from "@niano/gridly-core";
 import { isCellEditable } from "../columns/editable.js";
 import type { GridColumnMeta } from "../components/types.js";
 import type { NewRow, WriteCellsAndRows } from "../data/writeCells.js";
+import type { RowView } from "../rowModel/view.js";
 import { prepareCellValue, type EditPolicy } from "../editing/cellValue.js";
 import { defaultLabels, type GridLabels } from "../labels.js";
 import { cellTypeOf } from "../cellTypes/index.js";
 import { copiedNumbers } from "./copied.js";
 
 export interface PasteOrders {
-  rowIds: string[];
+  /** The rows in display order, on all pages. */
+  rows: Pick<RowView, "count" | "idAt" | "rowAt" | "positionOf"> & Partial<Pick<RowView, "note">>;
   columnIds: string[];
 }
 
@@ -81,7 +83,6 @@ export function pasteTsv<TData>(deps: {
   area?: PasteArea | undefined;
   orders: PasteOrders;
   columns: readonly GridColumnMeta[];
-  displayedRows: Array<{ id: string; original: TData }>;
   write: WriteCellsAndRows<TData>;
   policy: EditPolicy;
   labels?: GridLabels;
@@ -89,7 +90,7 @@ export function pasteTsv<TData>(deps: {
   /** Index after which rows are not loaded: a block that reaches past it is refused, not clipped. */
   lastRow?: number | undefined;
 }): PasteResult {
-  const { tsv, anchor, area, orders, columns, displayedRows, write, policy, newRows } = deps;
+  const { tsv, anchor, area, orders, columns, write, policy, newRows } = deps;
   const labels = deps.labels ?? defaultLabels;
   const parsed = parseTsv(tsv);
   if (parsed.length === 0) return { ok: true };
@@ -98,7 +99,7 @@ export function pasteTsv<TData>(deps: {
     parsed.map((row, i) => row.map((text, j) => ({ text, number: numbers?.[i]?.[j] }))),
     area,
   );
-  const anchorRow = orders.rowIds.indexOf(anchor.rowId);
+  const anchorRow = orders.rows.positionOf(anchor.rowId);
   const anchorColumn = orders.columnIds.indexOf(anchor.columnId);
   if (anchorRow === -1 || anchorColumn === -1) {
     return { ok: false, error: labels.grid.pasteHidden };
@@ -106,23 +107,17 @@ export function pasteTsv<TData>(deps: {
   if (deps.lastRow !== undefined && anchorRow + matrix.length - 1 > deps.lastRow) {
     return { ok: false, error: labels.server.notLoaded };
   }
-  // `displayedRows` is normally in the order of `orders.rowIds`; a map only when it is not.
-  let byId: Map<string, TData> | undefined;
-  const originalOf = (rowId: string, index: number): TData | undefined => {
-    const row = displayedRows[index];
-    if (row?.id === rowId) return row.original;
-    byId ??= new Map(displayedRows.map((entry) => [entry.id, entry.original]));
-    return byId.get(rowId);
-  };
   const columnsById = new Map(columns.map((column) => [column.id, column]));
   const edits: BatchCellEdit[] = [];
   const added: { row: TData; created: TData }[] = [];
   let skippedReadOnly = false;
   matrix.forEach((cells, i) => {
-    const rowId = orders.rowIds[anchorRow + i];
+    const rowId = orders.rows.idAt(anchorRow + i);
+    // Writing to the row finds it by its ID.
+    orders.rows.note?.(anchorRow + i);
     if (rowId === undefined && newRows === undefined) return;
     const created = rowId === undefined ? newRows?.create() : undefined;
-    const original = (rowId === undefined ? created : originalOf(rowId, anchorRow + i)) as
+    const original = (rowId === undefined ? created : orders.rows.rowAt(anchorRow + i)) as
       Record<string, unknown> | undefined;
     const filled: Record<string, unknown> = {};
     cells.forEach((cell, j) => {
