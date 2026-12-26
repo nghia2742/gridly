@@ -111,7 +111,7 @@ You need Node 22 or later. `corepack enable pnpm` installs the pnpm version the 
 
 Then open <http://localhost:3000>. The site has:
 
-- `/docs`: getting started, and guides to editing and validation, cell types, adding and deleting rows, selection and clipboard, fill and undo, columns, sorting, filtering and find, row selection and totals, custom cells and editors, bulk-edit forms, CSV, controlled state, sizing, touch and accessibility, translation, and theming.
+- `/docs`: getting started, and guides to editing and validation, cell types, adding and deleting rows, selection and clipboard, fill and undo, columns, sorting, filtering and find, row selection and totals, custom cells and editors, bulk-edit forms, saving, server data, CSV, controlled state, sizing, touch and accessibility, translation, and theming.
 - `/docs/keyboard`: every keyboard shortcut.
 - `/docs/compare`: how Gridly differs from TanStack Table, AG Grid and react-datasheet-grid, and when to pick another.
 - `/docs/api`: the API reference.
@@ -128,11 +128,11 @@ In the repository:
 
 ## Packages
 
-| Package                | What it is                                                           |
-| ---------------------- | -------------------------------------------------------------------- |
-| `@niano/gridly`        | The `Grid` component, `useGridForm`, `GridErrorList` and CSV helpers |
-| `@niano/gridly-core`   | Framework-independent data, selection, clipboard and history logic   |
-| `@niano/gridly-themes` | The optional default stylesheet, and one for shadcn/ui apps          |
+| Package                | What it is                                                                                |
+| ---------------------- | ----------------------------------------------------------------------------------------- |
+| `@niano/gridly`        | The `Grid` component, `useGridForm`, `useGridServerData`, `GridErrorList` and CSV helpers |
+| `@niano/gridly-core`   | Framework-independent data, selection, clipboard and history logic                        |
+| `@niano/gridly-themes` | The optional default stylesheet, and one for shadcn/ui apps                               |
 
 The packages are ESM only, and `react` and `react-dom` are peer dependencies. Gridly is built on [TanStack Table](https://tanstack.com/table) and [TanStack Virtual](https://tanstack.com/virtual).
 
@@ -151,7 +151,7 @@ The packages are ESM only, and `react` and `react-dom` are peer dependencies. Gr
 - **Copy and cut need the Clipboard API** (HTTPS or `localhost`), with a `document.execCommand("copy")` fallback. Paste uses the browser `paste` event and has no such limit.
 - **Columns are virtualized only past a threshold.** Column virtualization turns on automatically from 30 shown columns (`columnVirtualization`, `columnOverscan`); see `docs/API.md` section 14.
 - **Not built in:** row grouping, formulas, moving rows by dragging, and time zones in date cells. Use a custom editor for a type that is missing.
-- **Search covers what is loaded.** Find and the filters look at the rows in `data`. There is no filter over all columns at once.
+- **Search covers what is loaded.** Find looks at the rows in `data`, and so do the filters, unless your server filters with `useGridServerData`; see `docs/API.md` section 50. There is no filter over all columns at once.
 - **Zod is optional.** Install `zod` (3.25 or 4) only if you use `schema`.
 - **Test coverage:** automated end-to-end tests run in Chromium, Firefox and WebKit (Playwright's builds, not Safari). Paste through the browser's `paste` event is covered on all three; copy, cut and Ctrl/Cmd+V against the real clipboard on Chromium only. Touch and IME are covered by Chromium emulation only, not real devices or input methods. Not covered by automation: pasting from a real spreadsheet application, real touch devices and IME, and real Safari. A manual checklist is in [`docs/agents/testing.md`](docs/agents/testing.md).
 

@@ -15,7 +15,14 @@ const ROW_COUNT = 20_000;
 /** How long an answer takes, in milliseconds. */
 const LATENCY = 350;
 
-const customers = ["Maya Chen", "Jon Bell", "Priya Shah", "Luca Rossi", "Noor Haddad", "Sam Okafor"];
+const customers = [
+  "Maya Chen",
+  "Jon Bell",
+  "Priya Shah",
+  "Luca Rossi",
+  "Noor Haddad",
+  "Sam Okafor",
+];
 
 function createOrders(): ServerOrder[] {
   return Array.from({ length: ROW_COUNT }, (_, index) => ({
