@@ -1374,7 +1374,7 @@ export function GridCore<TData extends RowData>({
     return editable ? bounds : null;
   })();
 
-  const fillRange = (source: RangeBounds, target: RangeBounds) => {
+  const fillRange = (source: RangeBounds, target: RangeBounds, switched: boolean) => {
     const filledColumns = columnIds.slice(target.minColumnIndex, target.maxColumnIndex + 1);
     // New values in a sorted or filtered column can move rows, and the range
     // between the old corners would then cover other cells.
@@ -1386,6 +1386,7 @@ export function GridCore<TData extends RowData>({
       columns,
       displayedRows: displayedRows.map((row) => ({ id: row.id, original: row.original as TData })),
       write: (edits) => writeEdits(edits, !rowsMayMove),
+      switched,
       labels,
     });
     if (!result.ok) {
@@ -1960,8 +1961,8 @@ export function GridCore<TData extends RowData>({
                             style={FILL_HANDLE_STYLE}
                             aria-hidden="true"
                             onPointerDown={(event) =>
-                              fillDrag.start(event, fillSource, (target) =>
-                                fillRange(fillSource, target),
+                              fillDrag.start(event, fillSource, (target, switched) =>
+                                fillRange(fillSource, target, switched),
                               )
                             }
                             // Keeps DOM focus where it is, and the press from selecting this cell.

@@ -78,10 +78,10 @@ function grab() {
   fireEvent.pointerDown(handle(), { button: 0, pointerId: 1, isPrimary: true });
 }
 
-function fill(to: [number, number]) {
+function fill(to: [number, number], keys: { ctrlKey?: boolean; metaKey?: boolean } = {}) {
   grab();
   fireEvent.pointerMove(window, at(...to));
-  fireEvent.pointerUp(window, at(...to));
+  fireEvent.pointerUp(window, { ...at(...to), ...keys });
 }
 
 const values = (field: keyof Row) => current.map((row) => row[field]);
@@ -138,12 +138,25 @@ describe("drag to fill", () => {
     expect(current).toEqual(rows);
   });
 
-  it("repeats the selected pattern over several columns and keeps value types", () => {
+  it("repeats a text pattern and continues a number series, column by column", () => {
     show();
     select([0, 0], [1, 1]);
     fill([6, 1]);
     expect(values("name")).toEqual(["n0", "n1", "n0", "n1", "n0", "n1", "n0", "n7"]);
-    expect(values("qty")).toEqual([0, 1, 0, 1, 0, 1, 0, 7]);
+    expect(values("qty")).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+  });
+
+  it("swaps copy and series while Ctrl or Cmd is held on release", () => {
+    show();
+    select([3, 1], [4, 1]);
+    fill([7, 1], { ctrlKey: true });
+    expect(values("qty")).toEqual([0, 1, 2, 3, 4, 3, 4, 3]);
+    select([0, 1]);
+    fill([2, 1], { metaKey: true });
+    expect(values("qty").slice(0, 3)).toEqual([0, 1, 2]);
+    select([4, 1]);
+    fill([5, 1]);
+    expect(values("qty")[5]).toBe(4);
   });
 
   it("fills up, right and left", () => {
