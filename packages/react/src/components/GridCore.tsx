@@ -1989,6 +1989,7 @@ export function GridCore<TData extends RowData>({
       columns,
       displayedRows: displayedRows.map((row) => ({ id: row.id, original: row.original as TData })),
       write: (edits) => writeEdits(edits, !rowsMayMove),
+      policy,
       switched,
       labels,
     });

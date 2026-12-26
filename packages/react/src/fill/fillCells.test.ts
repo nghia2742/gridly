@@ -158,4 +158,30 @@ describe("fillCells", () => {
       ["m2", 0],
     ]);
   });
+
+  it("reads text from another column as a paste does, and keeps what is not a value", () => {
+    const euro = { style: "currency", currency: "EUR" } as const;
+    const fill = (text: string, column: GridColumnMeta, current: unknown = null) => {
+      const written: BatchCellEdit[] = [];
+      fillCells({
+        source: bounds(0, 0, 0, 0),
+        target: bounds(0, 0, 0, 1),
+        columnIds: ["text", "to"],
+        columns: [{ id: "text" }, { ...column, editable: true }],
+        displayedRows: [{ id: "r", original: { text, to: current } }],
+        write: (edits) => written.push(...edits) > 0,
+        policy: { kindValue: (_row, _column, value) => value },
+      });
+      return written[0]?.value;
+    };
+    expect(fill("1 Feb 2026", { id: "to", editor: "date" })).toBe("2026-02-01");
+    expect(fill("45%", { id: "to", format: { style: "percent" } })).toBe(0.45);
+    expect(fill("1.200,50 €", { id: "to", format: euro, locale: "de-DE" })).toBe(1200.5);
+    expect(fill("12", { id: "to", editor: "number" })).toBe(12);
+    expect(fill("12", { id: "to" }, 5)).toBe(12);
+    expect(fill("12", { id: "to" }, "x")).toBe("12");
+    expect(fill("soon", { id: "to", editor: "date" })).toBe("soon");
+    const options = [{ value: 1, label: "One" }];
+    expect(fill("One", { id: "to", editor: "select", options })).toBe(1);
+  });
 });

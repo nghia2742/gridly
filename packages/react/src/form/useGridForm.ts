@@ -948,12 +948,22 @@ function validationErrors<TData>(
   const check = (rowId: string, columnId: string, original: unknown, value: unknown) => {
     const column = byId.get(columnId);
     // Text left in a number or date cell is reported as the value it failed to be.
-    const asText = typeof value === "string" && cellTypeOf(column, original).textIsUnread;
+    const type = cellTypeOf(column, original);
+    const asText = typeof value === "string" && type.textIsUnread;
     const row = lookup.rowOf(rowId);
     const parse = asText ? "paste" : undefined;
     const prepared = prepareCellValue(column, original, value, parse, row, labels);
-    if (!prepared.ok)
-      found.push({ rowId, columnId, message: prepared.message, source: "validation" });
+    // Text that could be read but was not, such as "1 Feb 2026" from a custom editor, is no
+    // value either, unless the cell came with it. The rule of a plain number column may accept
+    // text: it always could.
+    const isOwnMatter = hasRule(column) && type.valueKind === "number" && !column?.format;
+    const wasRead = Object.is(prepared.value, value) || Object.is(original, value);
+    const message = !prepared.ok
+      ? prepared.message
+      : asText && !wasRead && !isOwnMatter
+        ? type.validate(value, column, labels)
+        : null;
+    if (message !== null) found.push({ rowId, columnId, message, source: "validation" });
   };
   for (const { rowId, columnId, previous, next, untouched } of changes) {
     // Without a rule, a cell nobody filled in is not an error: `createRow` may leave it out.
