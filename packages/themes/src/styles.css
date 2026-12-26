@@ -1029,6 +1029,13 @@ button.gridly-header-pin:hover {
   padding: 0;
 }
 
+/* An icon that names a number of ticked rows beside it. */
+.gridly-toolbar-button[aria-label] > .gridly-toolbar-badge {
+  min-width: 16px;
+  margin-left: -4px;
+  padding: 0 4px;
+}
+
 .gridly-toolbar-button:hover,
 .gridly-toolbar-button[aria-expanded="true"] {
   background-color: color-mix(in oklab, var(--gridly-color-text) 7%, transparent);

@@ -12,6 +12,8 @@ export function keyHint(key: string): string {
 export interface RowMenuProps {
   /** Where the menu opens, in viewport coordinates. */
   at: { x: number; y: number };
+  /** Given on a cell that shows an address. */
+  onOpenLink: (() => void) | undefined;
   cells: {
     onCopy: () => void;
     onCopyHeaders: () => void;
@@ -48,6 +50,7 @@ export interface RowMenuProps {
 /** The menu a right-click on a cell opens: the clipboard, the filter and the row actions. */
 export function RowMenu({
   at,
+  onOpenLink,
   cells: { onCopy, onCopyHeaders, edit },
   filter,
   insert,
@@ -85,6 +88,16 @@ export function RowMenu({
       ]
     : [];
   const cellGroup: MenuEntry[] = [
+    ...(onOpenLink
+      ? [
+          {
+            id: "openLink",
+            label: labels.openLink,
+            icon: <Icon name="external" />,
+            onSelect: onOpenLink,
+          },
+        ]
+      : []),
     ...(edit ? [] : [copy]),
     {
       id: "copyHeaders",

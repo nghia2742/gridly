@@ -43,6 +43,7 @@ const ICONS = {
   redo: { line: "M10.5 3l3 3-3 3M13.5 6h-7a4 4 0 0 0 0 8H10" },
   download: { line: "M8 2.5v7.5M4.8 7 8 10.2 11.2 7M2.5 13.5h11" },
   more: { solid: "M2.5 7h2v2h-2zM7 7h2v2H7zM11.5 7h2v2h-2z" },
+  external: { line: "M9.5 2.5h4v4M13.5 2.5 7.5 8.5M11.5 9.5v4h-9v-9h4" },
   copy: { line: "M5.5 5.5h8v8h-8zM10.5 5.5v-3h-8v8h3" },
   cut: {
     line: "M4.5 9.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM11.5 9.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM5.7 9.9 11 2.5M10.3 9.9 5 2.5",

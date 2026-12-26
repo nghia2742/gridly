@@ -87,7 +87,7 @@ export const shortcuts = {
     },
     {
       id: "rowMenu",
-      action: "Open the row menu",
+      action: "Open the right-click menu",
       keys: ["Shift + F10"],
       hint: "If rows can be added. The menu key works too.",
     },

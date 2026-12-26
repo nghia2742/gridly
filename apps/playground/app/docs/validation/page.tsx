@@ -6,10 +6,7 @@ import { DemoSwitch } from "@/components/docs/demo-switch";
 import { highlightFiles } from "@/components/docs/demo-tabs";
 import { DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
 import { GoodToKnow, HowToUse, Options, TopDemo } from "@/components/docs/frame";
-import { GridSketch, type GridSketchProps, type SketchCell } from "@/components/docs/grid-sketch";
 import { OrderFlow } from "@/components/docs/order-flow";
-import { BeforeAfter, PictureList } from "@/components/docs/picture-list";
-import { ActionBar, ServerBox, Stack } from "@/components/docs/sketch-parts";
 import {
   AsyncExample,
   CustomEditorExample,
@@ -49,104 +46,6 @@ const excerptFiles = (excerpt: string, code: string) =>
     { title: "grid.tsx", code: excerpt },
     { title: "all-columns.tsx", code },
   ]);
-
-const pendingCode = `form.isValidating; // true while any check runs
-form.pendingCells; // [{ rowId: "r2", columnId: "sku" }]`;
-
-const skuColumns: GridSketchProps["columns"] = [
-  { label: "SKU", width: 96 },
-  { label: "Name", width: 84 },
-];
-
-const skus = (first: SketchCell, second: SketchCell) => (
-  <GridSketch
-    columns={skuColumns}
-    rows={[
-      [first, "Green tea"],
-      [second, "Black tea"],
-    ]}
-  />
-);
-
-const changedSku = (text: string): SketchCell => ({ text, mark: "changed" });
-
-const pendingSku = (text: string): SketchCell => ({ text, mark: ["pending", "changed"] });
-
-const invalidSku = (text: string): SketchCell => ({ text, mark: ["invalid", "changed"] });
-
-const batchPicture = [
-  {
-    title: "One call per column",
-    caption: "validateAsync runs in forms only. 5,000 pasted cells still make one call.",
-    wide: true,
-    art: (
-      <BeforeAfter
-        before={skus(changedSku("TEA-900"), changedSku("TEA-777"))}
-        after={<ServerBox lines={["validateAsync", "2 cells, 1 call"]} width={140} />}
-      />
-    ),
-  },
-];
-
-const stalePicture = [
-  {
-    title: "Late answers ignored",
-    caption: "A new edit aborts the old call through signal, so pass it to fetch.",
-    wide: true,
-    art: (
-      <div className="flex w-full flex-col gap-4">
-        <BeforeAfter
-          before={skus(pendingSku("TEA-90"), "TEA-002")}
-          after={<ServerBox lines={["call 1", "aborted"]} tone="off" />}
-        />
-        <BeforeAfter
-          before={skus(pendingSku("TEA-900"), "TEA-002")}
-          after={<ServerBox lines={["call 2", "its answer counts"]} width={140} />}
-        />
-      </div>
-    ),
-  },
-];
-
-const pendingPicture = [
-  {
-    title: "Italic while checking",
-    caption: "A cell stays italic until your function answers.",
-    wide: true,
-    art: skus(pendingSku("TEA-900"), pendingSku("TEA-777")),
-  },
-];
-
-const failurePictures = [
-  {
-    title: "A failed call",
-    caption: "If it throws, or skips a string or null for any cell, no cell counts as valid.",
-    art: (
-      <GridSketch
-        columns={skuColumns}
-        rows={[
-          [invalidSku("TEA-900"), "Green tea"],
-          [invalidSku("TEA-777"), "Black tea"],
-        ]}
-        error={["Couldn't check this value"]}
-      />
-    ),
-  },
-  {
-    title: "Submit waits",
-    caption: "It checks failed cells again and waits. Any error blocks it.",
-    art: (
-      <Stack>
-        <ActionBar
-          summary="checking"
-          width={180}
-          buttons={[{ label: "Saving…", primary: true, disabled: true }]}
-        />
-        {skus(pendingSku("TEA-900"), "TEA-002")}
-      </Stack>
-    ),
-  },
-];
 
 const rowRuleCode = `{
   id: "end",
@@ -243,31 +142,13 @@ export default function ValidationDocsPage() {
         ]}
       />
 
-      <DocsSection title="Validation order" anchors={["precedence", "zod-schema"]}>
+      <DocsSection title="Validation order" anchors={["precedence", "zod-schema", "validate-function", "custom-editors"]}>
         <p>
           The first rule a column has wins. A <code>validate</code> function replaces the default
           check, so test the type yourself. Zod is optional: install it (3.25 or 4) only for{" "}
           <code>schema</code>.
         </p>
         <OrderFlow />
-      </DocsSection>
-
-      <DocsSection title="Built-in defaults" anchors={["validate-function", "custom-editors"]}>
-        <p>Without a rule, the editor kind decides.</p>
-        <DocsTable
-          head={["Editor", "Accepts"]}
-          rows={[
-            ["Text", "Any string."],
-            [
-              "Number",
-              <>
-                Numbers only. An empty cell is <code>undefined</code>, which is rejected.
-              </>,
-            ],
-            ["Select", "One of its options, or empty."],
-            ["Checkbox", "A boolean."],
-          ]}
-        />
       </DocsSection>
 
       <DocsSection title="Compare two cells">
@@ -278,29 +159,20 @@ export default function ValidationDocsPage() {
         <CodeBlock title="columns.tsx" code={rowRuleCode} />
       </DocsSection>
 
-      <DocsSection title="Check on a server" id="check-a-column" anchors={["async-checks", "stale-results"]}>
+      <DocsSection
+        title="Check on a server"
+        id="check-a-column"
+        anchors={["async-checks", "stale-results", "pending-cells", "failures-and-submit"]}
+      >
         <p>
           <code>validateAsync</code> checks the changed cells that pass the other rules, one call per
-          column. It runs in forms only. A newer edit aborts the old call, so pass{" "}
-          <code>signal</code> to <code>fetch</code>.
+          column. It runs in forms only. A cell stays italic until you answer, and Save waits. A call
+          that fails never counts a cell as valid.
         </p>
         <CheckFlow />
-        <PictureList items={batchPicture} />
-        <PictureList items={stalePicture} />
-      </DocsSection>
-
-      <DocsSection title="Pending cells">
         <p>
-          A cell stays italic until your function answers. Read <code>form.isValidating</code> or{" "}
-          <code>form.pendingCells</code>.
+          A newer edit aborts the old call, so pass <code>signal</code> to <code>fetch</code>.
         </p>
-        <PictureList items={pendingPicture} />
-        <CodeBlock title="pending" code={pendingCode} />
-      </DocsSection>
-
-      <DocsSection title="Failures and submit">
-        <p>A call that fails never counts a cell as valid, and Submit waits for the checks.</p>
-        <PictureList columns={2} items={failurePictures} />
       </DocsSection>
 
       <Options
@@ -319,6 +191,41 @@ export default function ValidationDocsPage() {
 
       <GoodToKnow
         items={[
+          {
+            question: "What is checked without a rule?",
+            id: "built-in-defaults",
+            answer: (
+              <DocsTable
+                head={["Editor", "Accepts"]}
+                rows={[
+                  ["Text", "Any string."],
+                  [
+                    "Number",
+                    <>
+                      Numbers only. An empty cell is <code>undefined</code>, which is rejected.
+                    </>,
+                  ],
+                  ["Select", "One of its options, or empty."],
+                  ["Checkbox", "A boolean."],
+                ]}
+              />
+            ),
+          },
+          {
+            question: "Can my code tell that a check is running?",
+            answer: (
+              <>
+                Read <code>form.isValidating</code> or <code>form.pendingCells</code>. A pending cell
+                has the class <code>gridly-cell-pending</code> and{" "}
+                <code>aria-busy=&quot;true&quot;</code>.
+              </>
+            ),
+          },
+          {
+            question: "What happens when a check fails?",
+            answer:
+              "If your function throws, or skips an answer for a cell, the cells say “Couldn't check this value”. Save checks them again.",
+          },
           {
             question: "Do paste, cut and fill check values?",
             id: "paste-cut-and-fill",
@@ -389,14 +296,6 @@ export default function ValidationDocsPage() {
           {
             question: "Do cells with the same value share a server check?",
             answer: "No. Each cell gets its own result. Leaving the page aborts every check.",
-          },
-          {
-            question: "Which class marks a pending cell?",
-            answer: (
-              <>
-                <code>gridly-cell-pending</code>, with <code>aria-busy=&quot;true&quot;</code>.
-              </>
-            ),
           },
         ]}
       />

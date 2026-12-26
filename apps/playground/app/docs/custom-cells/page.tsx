@@ -191,7 +191,7 @@ const lifeSteps = [
     title: "commit(value)",
     caption: (
       <>
-        A value that passes the <Link href="/docs/editing#validation-order">validation order</Link>{" "}
+        A value that passes the <Link href="/docs/validation#validation-order">validation order</Link>{" "}
         goes to the draft and the editor closes.
       </>
     ),
@@ -233,7 +233,7 @@ export default function CustomCellsDocsPage() {
     <DocsPage title="Custom cells" lead="Draw a cell and edit it with your own components.">
       <TopDemo hint="Double-click Status: a custom badge and menu. No shadcn/ui or Tailwind needed.">
         <DemoTabs label="Custom cells" title="members.tsx" code={statusCellCode}>
-          <DirectoryGridDemo />
+          <DirectoryGridDemo toolbar />
         </DemoTabs>
       </TopDemo>
 

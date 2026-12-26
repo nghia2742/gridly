@@ -3,7 +3,7 @@
 
 export const firstEditsCode = `"use client";
 
-import { Grid, useGridForm, type GridColumnDef } from "@niano/gridly";
+import { Grid, type GridColumnDef } from "@niano/gridly";
 
 type Member = { id: string; name: string; team: string; score: number };
 
@@ -14,20 +14,14 @@ const columns: GridColumnDef<Member>[] = [
 ];
 
 export function Scores({ members }: { members: Member[] }) {
-  const form = useGridForm({
-    initialData: members,
-    columns,
-    getRowId: (row) => row.id,
-  });
-
   return (
-    <>
-      <Grid {...form.gridProps} height={300} />
-      <button disabled={!form.canUndo} onClick={() => form.undo()}>
-        Undo
-      </button>
-      <button onClick={() => form.reset()}>Start over</button>
-    </>
+    <Grid
+      data={members}
+      columns={columns}
+      getRowId={(row) => row.id}
+      toolbar={["undo", "redo"]}
+      height={300}
+    />
   );
 }`;
 
@@ -72,6 +66,51 @@ export function Directory({ members }: { members: Member[] }) {
       columns={columns}
       getRowId={(row) => row.id}
       actions={false}
+    />
+  );
+}`;
+
+export const editingCode = `"use client";
+
+import { Grid, type GridColumnDef } from "@niano/gridly";
+
+type Member = {
+  id: string;
+  name: string;
+  team: string;
+  score: number;
+  status: string;
+};
+
+const columns: GridColumnDef<Member>[] = [
+  {
+    id: "name",
+    header: "Name",
+    editable: true,
+    filterable: true,
+    validate: (value) =>
+      String(value ?? "").trim().length >= 2
+        ? null
+        : "Name must be at least 2 characters",
+  },
+  { id: "team", header: "Team", editable: true, filterable: true },
+  { id: "score", header: "Score", editable: true, editor: "number" },
+  {
+    id: "status",
+    header: "Status",
+    editable: true,
+    editor: "select",
+    options: ["active", "pending", "paused"],
+  },
+];
+
+export function Directory({ members }: { members: Member[] }) {
+  return (
+    <Grid
+      data={members}
+      columns={columns}
+      getRowId={(row) => row.id}
+      onSubmit={({ changedRows }) => console.log(changedRows)} // your API call
     />
   );
 }`;
@@ -251,12 +290,7 @@ export function MembersGrid({ rows }: { rows: Member[] }) {
 
 export const addRowsCode = `"use client";
 
-import {
-  Grid,
-  GridErrorList,
-  useGridForm,
-  type GridColumnDef,
-} from "@niano/gridly";
+import { Grid, type GridColumnDef } from "@niano/gridly";
 
 type Item = { id: string; name: string; stock: number };
 
@@ -270,27 +304,19 @@ const columns: GridColumnDef<Item>[] = [
   { id: "stock", header: "Stock", editable: true, editor: "number" },
 ];
 
-export function ItemsForm({ items }: { items: Item[] }) {
-  const form = useGridForm<Item>({
-    initialData: items,
-    columns,
-    getRowId: (row) => row.id,
-    // A new row, with an ID that no other row has.
-    createRow: () => ({ id: crypto.randomUUID(), name: "", stock: 0 }),
-    pasteOverflow: "addRows",
-    onSubmit: ({ changedRows, addedRows, deletedRows }) => {
-      console.log(changedRows, addedRows, deletedRows); // your API call
-    },
-  });
-
+export function Items({ items }: { items: Item[] }) {
   return (
-    <>
-      <button onClick={() => form.addRows()}>Add row</button>
-      <button onClick={() => form.undo()}>Undo</button>
-      <button onClick={() => form.submit()}>Save</button>
-      <Grid {...form.gridProps} />
-      <GridErrorList form={form} />
-    </>
+    <Grid
+      data={items}
+      columns={columns}
+      getRowId={(row) => row.id}
+      // A new row, with an ID that no other row has.
+      createRow={() => ({ id: crypto.randomUUID(), name: "", stock: 0 })}
+      pasteOverflow="addRows"
+      onSubmit={({ changedRows, addedRows, deletedRows }) => {
+        console.log(changedRows, addedRows, deletedRows); // your API call
+      }}
+    />
   );
 }`;
 
@@ -377,7 +403,7 @@ export function Products({ products }: { products: Product[] }) {
 
 export const rowSelectionCode = `"use client";
 
-import { Grid, useGridForm, type GridColumnDef } from "@niano/gridly";
+import { Grid, type GridColumnDef } from "@niano/gridly";
 
 type Order = { id: string; customer: string; price: number };
 
@@ -394,25 +420,13 @@ const columns: GridColumnDef<Order>[] = [
 ];
 
 export function Orders({ orders }: { orders: Order[] }) {
-  const form = useGridForm({
-    initialData: orders,
-    columns,
-    getRowId: (row) => row.id,
-  });
-
   return (
     <Grid
-      {...form.gridProps}
-      renderSelectionActions={({ rowIds, clear }) => (
-        <button
-          onClick={() => {
-            form.deleteRows(rowIds);
-            clear();
-          }}
-        >
-          Delete
-        </button>
-      )}
+      data={orders}
+      columns={columns}
+      getRowId={(row) => row.id}
+      selectableRows // the bar offers Delete for the ticked rows
+      onSubmit={({ deletedRows }) => console.log(deletedRows)} // your API call
     />
   );
 }`;
@@ -429,8 +443,8 @@ import {
 const vietnamese: GridLabelOverrides = {
   menu: { hide: "Ẩn cột", pin: "Ghim" },
   form: {
-    save: "Lưu thay đổi",
-    discard: "Bỏ thay đổi",
+    save: "Lưu",
+    discard: "Bỏ",
     // A text with a value in it is a function.
     changedCells: (count) => \`\${count} ô đã sửa\`,
   },
@@ -463,12 +477,7 @@ export function Orders({ orders }: { orders: Order[] }) {
 
 export const errorFormCode = `"use client";
 
-import {
-  Grid,
-  GridErrorList,
-  useGridForm,
-  type GridColumnDef,
-} from "@niano/gridly";
+import { Grid, type GridColumnDef } from "@niano/gridly";
 
 type Product = { id: string; stock: number; price: number };
 
@@ -478,34 +487,28 @@ const columns: GridColumnDef<Product>[] = [
 ];
 
 export function ProductForm({ products }: { products: Product[] }) {
-  const form = useGridForm({
-    initialData: products,
-    columns,
-    getRowId: (row) => row.id,
-    // Cells the server refuses come back as errors.
-    onSubmit: ({ changedRows }) => ({
-      errors: changedRows
-        .filter((row) => row.price > 100)
-        .map((row) => ({
-          rowId: row.id,
-          columnId: "price",
-          message: "Up to $100",
-        })),
-    }),
-  });
-
   return (
-    <>
-      <button onClick={() => form.submit()}>Save</button>
-      <Grid {...form.gridProps} />
-      <GridErrorList form={form} />
-    </>
+    <Grid
+      data={products}
+      columns={columns}
+      getRowId={(row) => row.id}
+      // Cells the server refuses come back as errors.
+      onSubmit={({ changedRows }) => ({
+        errors: changedRows
+          .filter((row) => row.price > 100)
+          .map((row) => ({
+            rowId: row.id,
+            columnId: "price",
+            message: "Up to $100",
+          })),
+      })}
+    />
   );
 }`;
 
 export const bulkEditCode = `"use client";
 
-import { Grid, GridErrorList, useGridForm } from "@niano/gridly";
+import { Grid } from "@niano/gridly";
 import { checkSkus } from "./check-skus";
 import { columns, getRowId, type Product } from "./columns";
 
@@ -514,26 +517,13 @@ const checkedColumns = columns.map((column) =>
 );
 
 export function ProductTable({ products }: { products: Product[] }) {
-  const form = useGridForm({
-    initialData: products,
-    columns: checkedColumns,
-    getRowId,
-    onSubmit: ({ changedRows }) => console.log(changedRows), // your API call
-  });
-
   return (
-    <>
-      <button disabled={!form.canUndo} onClick={() => form.undo()}>
-        Undo
-      </button>
-      <button disabled={!form.canRedo} onClick={() => form.redo()}>
-        Redo
-      </button>
-      <button onClick={() => form.reset()}>Discard changes</button>
-      <button onClick={() => form.submit()}>Save</button>
-      <Grid {...form.gridProps} />
-      <GridErrorList form={form} />
-    </>
+    <Grid
+      data={products}
+      columns={checkedColumns}
+      getRowId={getRowId}
+      onSubmit={({ changedRows }) => console.log(changedRows)} // your API call
+    />
   );
 }`;
 
@@ -730,7 +720,7 @@ export function Orders() {
 
 export const fillCode = `"use client";
 
-import { Grid, useGridForm, type GridColumnDef } from "@niano/gridly";
+import { Grid, type GridColumnDef } from "@niano/gridly";
 
 type Member = { id: string; team: string; score: number };
 
@@ -740,23 +730,14 @@ const columns: GridColumnDef<Member>[] = [
 ];
 
 export function Members({ members }: { members: Member[] }) {
-  const form = useGridForm({
-    initialData: members,
-    columns,
-    getRowId: (row) => row.id,
-  });
-
   return (
-    <>
-      {/* Fill, Ctrl/Cmd + Z and Ctrl/Cmd + Shift + Z work by themselves. */}
-      <Grid {...form.gridProps} />
-      <button disabled={!form.canUndo} onClick={() => form.undo()}>
-        Undo
-      </button>
-      <button disabled={!form.canRedo} onClick={() => form.redo()}>
-        Redo
-      </button>
-    </>
+    <Grid
+      data={members}
+      columns={columns}
+      getRowId={(row) => row.id}
+      // Fill, Ctrl/Cmd + Z and Ctrl/Cmd + Shift + Z work by themselves.
+      toolbar={["undo", "redo"]}
+    />
   );
 }`;
 
@@ -822,7 +803,7 @@ export function AllTypes({ rows }: { rows: Row[] }) {
 
 export const selectionDemoCode = `"use client";
 
-import { Grid, useGridForm, type GridColumnDef } from "@niano/gridly";
+import { Grid, type GridColumnDef } from "@niano/gridly";
 
 type Member = { id: string; name: string; score: number };
 
@@ -832,18 +813,14 @@ const columns: GridColumnDef<Member>[] = [
 ];
 
 export function Members({ members }: { members: Member[] }) {
-  const form = useGridForm({
-    initialData: members,
-    columns,
-    getRowId: (row) => row.id,
-  });
-
   // Selecting, copy, cut and paste need no code. editable allows cut and paste.
   return (
-    <>
-      <Grid {...form.gridProps} />
-      <button onClick={() => form.reset()}>Start over</button>
-    </>
+    <Grid
+      data={members}
+      columns={columns}
+      getRowId={(row) => row.id}
+      toolbar={["undo", "redo"]}
+    />
   );
 }`;
 
@@ -864,7 +841,7 @@ export function Members({ members }: { members: Member[] }) {
       data={members}
       columns={columns}
       getRowId={(row) => row.id}
-      // With createRow, Shift + F10 opens the row menu.
+      // With createRow, the Shift + F10 menu also inserts and deletes rows.
       createRow={() => ({ id: crypto.randomUUID(), name: "", team: "" })}
     />
   );
@@ -1002,3 +979,41 @@ export const checkSkus: GridAsyncValidate<Product> = async (
     taken[index] ? "This SKU is already in use" : null,
   );
 };`;
+
+export const toolbarCode = `"use client";
+
+import { Grid, type GridColumnDef } from "@niano/gridly";
+
+type Order = { id: string; customer: string; price: number };
+
+const columns: GridColumnDef<Order>[] = [
+  { id: "customer", header: "Customer", editable: true, filterable: true },
+  { id: "price", header: "Price", editable: true, editor: "number" },
+];
+
+export function Orders({ orders }: { orders: Order[] }) {
+  return (
+    <Grid
+      data={orders}
+      columns={columns}
+      getRowId={(row) => row.id}
+      createRow={() => ({ id: crypto.randomUUID(), customer: "", price: 0 })}
+      selectableRows
+      onSubmit={({ changedRows }) => console.log(changedRows)} // your API call
+      // The default buttons, then one of yours.
+      toolbar={[
+        "default",
+        "|",
+        { id: "print", label: "Print", onSelect: () => window.print() },
+      ]}
+      // Your own items in the right-click menu.
+      rowMenu={({ rowIds }) => [
+        {
+          id: "open",
+          label: "Open order",
+          onSelect: () => console.log(rowIds),
+        },
+      ]}
+    />
+  );
+}`;
