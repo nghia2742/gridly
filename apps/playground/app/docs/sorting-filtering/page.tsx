@@ -229,8 +229,8 @@ export default function SortingFilteringDocsPage() {
         <Details summary="More on filters">
           A checklist shows your options and any other value found in the data. Between can stay
           open on one end. The kind follows the <code>editor</code> of the column; set{" "}
-          <code>filterKind</code> to choose another. A percent column compares the stored number, so
-          45% is 0.45. There is no filter over all columns; find searches them all.
+          <code>filterKind</code> to choose another. In a percent column, <code>45</code> and{" "}
+          <code>45%</code> both mean 45%. There is no filter over all columns; find searches them all.
         </Details>
       </DocsSection>
 
@@ -245,8 +245,8 @@ export default function SortingFilteringDocsPage() {
             one, <Keys>Escape</Keys> closes the bar.
           </li>
           <li>
-            It looks at the text a copy would give: <code>1200.5</code> for $1,200.50, and the label
-            of a select.
+            It finds what the cell shows and what a copy would give: both <code>1,200</code> and{" "}
+            <code>1200.5</code> find $1,200.50.
           </li>
           <li>
             Replace is there when a column is editable. Replace all is one undo step. A new text
