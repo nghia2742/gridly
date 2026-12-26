@@ -11,7 +11,7 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 | F-005 | ux | fixed | Discard and Reset table drop every edit in one click, and Undo cannot bring them back |
 | F-006 | ux | fixed | The Controlled state page does not have the shared page structure |
 | F-007 | ux | fixed | "Row selection need Gridly 0.3.0" beside the StackBlitz button |
-| F-008 | bug | open | In a table that starts empty, discarding a restored draft cannot be undone |
+| F-008 | bug | fixed | In a table that starts empty, discarding a restored draft cannot be undone |
 
 ## F-001 Copy, cut and Delete do nothing after an edit
 
@@ -48,7 +48,7 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 
 ## F-005 Discard and Reset table cannot be taken back
 
-- **Found:** 2026-12-26 on `189c7cf`. **Fixed** in `4be5dd7`: both are one undo step. Checked with changed cells, an added and a deleted row, errors, a save before it, a restored draft, a sorted second page and server data. One case is left, see F-008.
+- **Found:** 2026-12-26 on `189c7cf`. **Fixed** in `4be5dd7`: both are one undo step. Checked with changed cells, an added and a deleted row, errors, a save before it, a restored draft, a sorted second page and server data. The case left then is F-008.
 - **Steps:** on `/playground`, edit three cells and press Discard. Then press Undo. Do the same with Reset table.
 - **Expected:** a click by mistake can be undone, as in a spreadsheet.
 - **Actual:** all edits are gone at once. After Discard, Undo still looks ready, but a press changes nothing, says nothing and turns it grey. After Reset table it is grey right away. In a narrow bar both are only an icon: a cross next to Save, and a round arrow that looks like "reload".
@@ -72,8 +72,9 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 
 ## F-008 A discarded draft is lost when the table starts empty
 
-- **Found:** 2026-12-26 on `4be5dd7`, with a component test. No page of the site starts empty with a draft, so it cannot be seen there.
+- **Found:** 2026-12-26 on `4be5dd7`, with a component test. **Fixed** in `dcea5b7`: the rows come back with what was typed in them, also after another reload. No page of the site starts empty with a draft, so it cannot be seen there.
 - **Steps:** a form with `initialData: []`, `createRow` and `persistDraft`. Add two rows, reload so that the draft comes back, press Discard, then Undo.
 - **Expected:** the two rows come back, as they do when the table starts with rows.
 - **Actual:** Undo is grey (`canUndo` is false) and the rows are gone.
 - **Why it matters:** only this case loses work, but an empty table is a common way to start entering data.
+- **Evidence:** "can be taken back for rows that were restored into an empty table" in `packages/react/src/form/discard.test.tsx`.

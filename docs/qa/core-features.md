@@ -2,7 +2,7 @@
 
 What Gridly promises its users, and the test that proves it. A change that makes a line untrue is a regression, unless Niano approved it. How to use this file: `docs/agents/qa.md`.
 
-Last checked in full: 2026-12-26, with the 0.3.0 branch at `4be5dd7` (before release). 1,500 unit tests and 150 journeys passed in Chromium. Firefox and WebKit run in CI.
+Last checked in full: 2026-12-26, with the 0.3.0 branch at `dcea5b7` (before release). 1,503 unit tests and 150 journeys passed in Chromium. Firefox and WebKit run in CI.
 
 `tests/qa-ledger.test.ts` checks that every proof below exists and runs.
 
