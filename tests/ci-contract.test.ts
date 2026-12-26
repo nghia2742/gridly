@@ -25,6 +25,27 @@ describe("CI contract", () => {
     expect(workflow).toContain("pnpm build");
   });
 
+  it("tests and type-checks the packages with React 18", () => {
+    const workflow = readFileSync(workflowPath, "utf8");
+    const start = workflow.indexOf("\n  react-18:");
+    const job = workflow.slice(start, workflow.indexOf("\n  build:", start));
+    const { peerDependencies } = JSON.parse(
+      readFileSync(join(process.cwd(), "packages", "react", "package.json"), "utf8"),
+    );
+    expect(peerDependencies.react).toContain("^18.0.0");
+    for (const name of ["react", "react-dom", "@types/react", "@types/react-dom"]) {
+      expect(job).toMatch(new RegExp(`pnpm\\.overrides\\.${name}=18\\.\\d+\\.\\d+`));
+    }
+    const steps = [
+      "pnpm install --no-frozen-lockfile",
+      "pnpm --filter @niano/gridly run typecheck",
+      "packages/react/dist/index.d.ts",
+      "pnpm exec vitest run packages",
+    ].map((step) => job.indexOf(step));
+    expect(steps).not.toContain(-1);
+    expect(steps).toEqual([...steps].sort((a, b) => a - b));
+  });
+
   it("installs the packed packages into a clean consumer", () => {
     const workflow = readFileSync(workflowPath, "utf8");
     expect(workflow).toContain("consumer:");

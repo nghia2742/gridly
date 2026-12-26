@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type Ref } from "react";
 import { isFocusTarget } from "../focus/domFocus.js";
 import { FilterFields, type ColumnFilter } from "../filter/FilterFields.js";
 import { useLabels } from "../labels.js";
@@ -143,7 +143,7 @@ function ColumnList({
   onBack,
 }: {
   columns: NonNullable<ColumnMenuProps["columns"]>;
-  backRef: RefObject<HTMLButtonElement | null>;
+  backRef: Ref<HTMLButtonElement>;
   onBack: () => void;
 }) {
   const labels = useLabels().menu;

@@ -1,4 +1,4 @@
-import { useLayoutEffect, type CSSProperties, type MouseEvent, type RefObject } from "react";
+import { useLayoutEffect, type CSSProperties, type MouseEvent, type Ref } from "react";
 import { useLabels } from "../labels.js";
 import type { RowSelection } from "./useRowSelection.js";
 
@@ -27,7 +27,8 @@ export function SelectAllCell({
   shown: RowSelection["shown"];
   rowSpan: number;
   disabled: boolean;
-  inputRef: RefObject<HTMLInputElement | null>;
+  // Not `RefObject`: the types of React 18 and 19 disagree on it.
+  inputRef: { readonly current: HTMLInputElement | null };
   onToggle: () => void;
 }) {
   const labels = useLabels().rowSelection;
@@ -49,7 +50,7 @@ export function SelectAllCell({
       }}
     >
       <input
-        ref={inputRef}
+        ref={inputRef as Ref<HTMLInputElement>}
         type="checkbox"
         className="gridly-select-box"
         aria-label={labels.selectAll}
