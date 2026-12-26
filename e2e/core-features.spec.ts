@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import {
+  cell,
   activeCell,
   mod,
   openPlayground,
@@ -129,9 +130,9 @@ test("an exported CSV imports as the same table", async ({ page }) => {
   await page.getByRole("button", { name: "Export CSV" }).click();
   const csv = await readFile(await (await download).path());
   // Change the table, so the import has something to put back.
-  await page.locator('tbody tr[data-index="0"] td').first().click();
+  await cell(page, 0, 0).click();
   await pasteEvent(page, "Changed");
-  await expect(page.locator('tbody tr[data-index="0"] td').first()).toHaveText("Changed");
+  await expect(cell(page, 0, 0)).toHaveText("Changed");
   await page
     .getByLabel("Import CSV file")
     .setInputFiles({ name: "people.csv", mimeType: "text/csv", buffer: csv });

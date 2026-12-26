@@ -20,7 +20,7 @@ async function expectActive(page: Page, row: number, column: number): Promise<vo
     .poll(() =>
       active(page).evaluate((td: HTMLTableCellElement) => [
         Number(td.closest("tr")!.dataset.index),
-        [...td.parentElement!.querySelectorAll("td")].indexOf(td),
+        [...td.parentElement!.querySelectorAll("td.gridly-cell")].indexOf(td),
       ]),
     )
     .toEqual([row, column]);
