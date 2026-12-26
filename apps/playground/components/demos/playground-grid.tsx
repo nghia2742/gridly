@@ -186,15 +186,22 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
   const fileInput = useRef<HTMLInputElement>(null);
   /** The form's draft: it gets the values of added columns, as `rows` does. */
   const draft = useRef(rows);
+  const formRef = useRef<GridForm<Person>>(null);
+  /** The original rows are still the sample ones: nothing was imported or saved. */
+  const isSample = useRef(true);
 
-  const loadRows = (next: Person[], columnCount = settings.columns) => {
-    setRows(addExtraValues(next, columnCount));
-    setDataset((current) => current + 1);
+  const resetView = () => {
     setSorting([]);
     setColumnFilters([]);
     setActiveCell(null);
     setCellSelection([]);
     setRowSelection([]);
+  };
+
+  const loadRows = (next: Person[], columnCount = settings.columns) => {
+    setRows(addExtraValues(next, columnCount));
+    setDataset((current) => current + 1);
+    resetView();
   };
 
   // Settings come from the address after the first render, so the server and the browser agree.
@@ -239,7 +246,12 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
       addExtraValues(draft.current, merged.columns);
       if (merged.columns < settings.columns) dropColumns(merged.columns);
     }
-    if (merged.rows !== settings.rows) loadRows(createPeople(merged.rows), merged.columns);
+    if (merged.rows !== settings.rows) loadSample(merged.rows, merged.columns);
+  };
+
+  const loadSample = (count: number, columnCount = settings.columns) => {
+    loadRows(createPeople(count), columnCount);
+    isSample.current = true;
   };
 
   const createRow =
@@ -259,6 +271,7 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
       : [];
     if (errors.length > 0) return { errors };
     setRows(data);
+    isSample.current = false;
     play.tick("save");
   };
 
@@ -286,6 +299,7 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
       dropColumns(shown);
     }
     loadRows(imported, shown);
+    isSample.current = false;
     setNotice({
       ok: true,
       title: `Imported ${imported.length} ${imported.length === 1 ? "row" : "rows"}.`,
@@ -294,7 +308,14 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
   };
 
   const resetTable = () => {
-    loadRows(createPeople(settings.rows));
+    const form = formRef.current;
+    // Over the sample rows only the edits have to go, so Undo can bring them back.
+    if (isSample.current && form !== null && !form.isSubmitting) {
+      form.reset();
+      resetView();
+    } else {
+      loadSample(settings.rows);
+    }
     setColumnPinning(initialPinning);
     setColumnOrder([]);
     setColumnSizing({});
@@ -319,7 +340,7 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
     {
       id: "reset",
       label: "Reset table",
-      icon: <LineIcon name="restart" />,
+      icon: <LineIcon name="rows" />,
       onSelect: resetTable,
     },
   ];
@@ -376,6 +397,7 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
   const body = (form: GridForm<Person>) => {
     const data = form.data;
     draft.current = data;
+    formRef.current = form;
     return (
       // Hidden, not removed, while the code shows: edits, scroll and selection stay.
       <div hidden={settings.code} className="flex min-w-0 flex-col gap-2">
