@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Fragment, type ReactNode } from "react";
+import { DemoVideo } from "@/components/home/demo-video";
 import {
   formatReleaseDate,
   parseChangelog,
@@ -18,6 +19,11 @@ export const metadata: Metadata = {
 
 const linkClass =
   "rounded-sm font-medium text-(--link) underline underline-offset-[3px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+
+/** The demo video of a release, by version. The files are in public/changelog/. */
+const releaseVideos: Record<string, { src: string; duration: string }> = {
+  "0.2.0": { src: "/changelog/gridly-0.2.0", duration: "3:36" },
+};
 
 /** Links in the file are relative to the repository, not to the site. */
 function resolveHref(href: string): string {
@@ -94,6 +100,7 @@ function Group({ release, group }: { release: ChangelogRelease; group: Changelog
 }
 
 function Release({ release }: { release: ChangelogRelease }) {
+  const video = releaseVideos[release.version ?? ""];
   return (
     <section
       id={release.id}
@@ -124,6 +131,11 @@ function Release({ release }: { release: ChangelogRelease }) {
         ) : null}
       </div>
       <div className="flex max-w-[68ch] min-w-0 flex-col gap-8 leading-[1.65] text-muted-foreground [&_h3]:text-foreground">
+        {video ? (
+          <div className="overflow-hidden rounded-xl ring-1 ring-border">
+            <DemoVideo {...video} label={`Gridly ${release.version} demo`} />
+          </div>
+        ) : null}
         <Blocks blocks={release.intro} />
         {release.groups.map((group) => (
           <Group key={group.title} release={release} group={group} />

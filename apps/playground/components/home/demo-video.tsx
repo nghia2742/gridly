@@ -2,13 +2,20 @@
 
 import { useRef, useState } from "react";
 
-const DURATION = "3:36";
-
 /**
  * The demo video. Nothing but the poster loads until the reader presses play, then the
  * browser's own controls take over.
  */
-export function DemoVideo() {
+export function DemoVideo({
+  src = "/demo/gridly-demo",
+  duration = "3:36",
+  label = "Gridly demo",
+}: {
+  /** Path without extension: `.mp4`, `-poster.webp` and `.en.vtt` sit next to each other. */
+  src?: string;
+  duration?: string;
+  label?: string;
+}) {
   const video = useRef<HTMLVideoElement>(null);
   const [started, setStarted] = useState(false);
 
@@ -28,13 +35,13 @@ export function DemoVideo() {
         tabIndex={started ? 0 : -1}
         preload="none"
         playsInline
-        poster="/demo/gridly-demo-poster.webp"
+        poster={`${src}-poster.webp`}
         width={1600}
         height={900}
-        aria-label="Gridly demo"
+        aria-label={label}
       >
-        <source src="/demo/gridly-demo.mp4" type="video/mp4" />
-        <track kind="captions" src="/demo/gridly-demo.en.vtt" srcLang="en" label="English" />
+        <source src={`${src}.mp4`} type="video/mp4" />
+        <track kind="captions" src={`${src}.en.vtt`} srcLang="en" label="English" />
       </video>
       {!started && (
         <button type="button" onClick={play} className="demo-video-play">
@@ -43,7 +50,7 @@ export function DemoVideo() {
               <path d="M4 2.5v11l9.5-5.5z" />
             </svg>
             Play the demo
-            <span className="demo-video-time">{DURATION}</span>
+            <span className="demo-video-time">{duration}</span>
           </span>
         </button>
       )}
