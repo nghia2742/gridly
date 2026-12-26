@@ -121,6 +121,42 @@ export const presets = [
     radius: 0,
     font: "mono",
   }),
+  // Text at 7:1 or better, and lines that do not fade into the cells.
+  preset("High contrast", {
+    accent: "#0033a0",
+    tone: "gray",
+    header: "plain",
+    custom: {
+      light: {
+        bg: "#ffffff",
+        text: "#000000",
+        muted: "#262626",
+        border: "#595959",
+        "header-bg": "#ffffff",
+        "header-text": "#000000",
+        "row-hover-bg": "#ebebeb",
+        "active-ring": "#0033a0",
+        "control-bg": "#ffffff",
+        "control-border": "#000000",
+        error: "#8b0000",
+        "changed-marker": "#6b4100",
+      },
+      dark: {
+        bg: "#000000",
+        text: "#ffffff",
+        muted: "#e0e0e0",
+        border: "#8c8c8c",
+        "header-bg": "#000000",
+        "header-text": "#ffffff",
+        "row-hover-bg": "#262626",
+        "active-ring": "#ffd60a",
+        "control-bg": "#000000",
+        "control-border": "#ffffff",
+        error: "#ff9d97",
+        "changed-marker": "#ffc14d",
+      },
+    },
+  }),
 ];
 
 export const accents = [

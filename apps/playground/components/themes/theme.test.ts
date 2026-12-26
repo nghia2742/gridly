@@ -69,6 +69,13 @@ describe("palette", () => {
             }
   });
 
+  it("gives the High contrast preset text at 7 to 1 or better in both modes", () => {
+    const theme = presets.find((preset) => preset.name === "High contrast")!.theme;
+    for (const check of contrastChecks(theme)) {
+      expect(check.ratio, `${check.mode}: ${check.label}`).toBeGreaterThanOrEqual(7);
+    }
+  });
+
   it("reports a color set by hand that cannot be read", () => {
     const theme = { ...defaultTheme, custom: { light: { text: "#eeeeee" }, dark: {} } };
     expect(failures(theme).map(({ mode, label }) => `${mode}: ${label}`)).toEqual([

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AnnotatedSample, type SampleNote } from "@/components/docs/annotated-sample";
+import { CodeBlock } from "@/components/docs/code-block";
 import { DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
 import { FirstEdits } from "@/components/docs/first-edits";
 import { GuideMap } from "@/components/docs/guide-map";
@@ -35,6 +36,39 @@ const columns: GridColumnDef<Member>[] = [
 type Props = { members: Member[] };
 
 export function MembersGrid({ members }: Props) {
+  return (
+    <Grid
+      data={members}
+      columns={columns}
+      getRowId={(row) => row.id}
+      onSubmit={({ changedRows }) => {
+        console.log(changedRows); // your API call
+      }}
+    />
+  );
+}`;
+
+const viteCreateCode = `npm create vite@latest my-grid -- --template react-ts --no-interactive
+cd my-grid
+npm install
+npm install @niano/gridly @niano/gridly-themes`;
+
+const viteAppCode = `import { Grid, type GridColumnDef } from "@niano/gridly";
+import "@niano/gridly-themes/styles.css";
+
+type Member = { id: string; name: string; score: number };
+
+const columns: GridColumnDef<Member>[] = [
+  { id: "name", header: "Name", editable: true },
+  { id: "score", header: "Score", editable: true, editor: "number" },
+];
+
+const members: Member[] = [
+  { id: "1", name: "Ada", score: 92 },
+  { id: "2", name: "Lin", score: 78 },
+];
+
+export default function App() {
   return (
     <Grid
       data={members}
@@ -123,6 +157,26 @@ export default function DocsGettingStartedPage() {
         <AnnotatedSample title={quickStartTitle} code={quickStartCode} notes={notes} />
         <p>
           No <code>editable</code> column? Then the grid is a read-only table.
+        </p>
+      </DocsSection>
+
+      <DocsSection title="Use with Vite" id="vite">
+        <p>
+          Gridly needs no Vite plugin or setting. Create a React and TypeScript app and install the
+          two packages.
+        </p>
+        <CodeBlock title="terminal" code={viteCreateCode} />
+        <p>
+          Replace <code>src/App.tsx</code> with this file.
+        </p>
+        <CodeBlock title="src/App.tsx" code={viteAppCode} />
+        <p>
+          Then delete the line <code>import &apos;./index.css&apos;</code> from{" "}
+          <code>src/main.tsx</code>, because the template&apos;s styles center the text in the cells.
+          Run <code>npm run dev</code>.
+        </p>
+        <p className="text-sm text-muted-foreground">
+          Checked with Node 22.24, Vite 8.4, React 19.3 and TypeScript 7.1.
         </p>
       </DocsSection>
 
