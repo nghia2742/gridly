@@ -240,8 +240,9 @@ body {
 }
 
 /*
- * Every page stands on the same loose grid cells, faint, down its whole length. The theme builder
- * draws them itself, in the accent of the theme being made.
+ * Every page stands on the same loose grid cells, faint, down its whole length. They are pictures,
+ * not masked layers: a mask as tall as the longest page made scrolling slow in WebKit. The theme
+ * builder, a short page, masks its own in the accent of the theme being made.
  */
 :root {
   --page-cells: 0.13;
@@ -252,24 +253,25 @@ body {
 }
 
 body {
-  position: relative;
-  isolation: isolate;
+  background-image: url("/page-cells-light.svg");
+  background-position: top center;
 }
 
-body::before,
+.dark body {
+  background-image: url("/page-cells-dark.svg");
+}
+
 .theme-backdrop {
-  content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: var(--primary);
   mask: url("/page-cells.svg") top center / 1920px 1440px repeat;
   opacity: var(--page-cells);
   pointer-events: none;
 }
 
-body:has(.theme-page)::before {
-  display: none;
+body:has(.theme-page) {
+  background-image: none;
 }
 
 .theme-page {
@@ -297,16 +299,23 @@ body:has(.theme-page)::before {
  * gets a sheet of its own.
  */
 .page-sheet {
-  margin-inline: -8px;
   border-radius: 16px;
   background: var(--card);
   padding: 24px 16px 32px;
 }
 
+/* In the docs the sheet reaches into the gutters, so the text keeps its width. */
+.docs-sheet {
+  margin-inline: -8px;
+}
+
 @media (min-width: 1024px) {
   .page-sheet {
-    margin-inline: -32px;
     padding: 36px 32px 40px;
+  }
+
+  .docs-sheet {
+    margin-inline: -32px;
   }
 }
 

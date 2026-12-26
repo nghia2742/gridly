@@ -138,7 +138,7 @@ export default function ChangelogPage() {
   const releases = parseChangelog(process.env.GRIDLY_CHANGELOG ?? "");
   return (
     <div className="px-4 pt-[calc(var(--header-height)+2rem)] pb-8 sm:px-8 sm:pt-[calc(var(--header-height)+3.5rem)]">
-      <article className="page-sheet mx-auto max-w-[1000px]">
+      <article className="page-sheet mx-auto max-w-[1064px]">
         <header className="flex flex-col gap-3 pb-10 sm:pb-12">
           <h1 className="text-[clamp(2.25rem,4vw,3rem)] leading-none font-bold tracking-[-0.04em]">
             Changelog

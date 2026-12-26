@@ -17,7 +17,7 @@ export default function DocsLayout({ children }: { children: ReactNode }) {
       <div className="min-w-0 px-4 pt-8 pb-16 sm:px-8 md:pt-[calc(var(--header-height)+2rem)] lg:px-12">
         {/* A page marked data-docs-wide takes the whole width, without an outline. */}
         <div className="group/docs mx-auto grid max-w-[1120px] gap-12 xl:grid-cols-[minmax(0,1fr)_200px] xl:has-[[data-docs-wide]]:grid-cols-[minmax(0,1fr)]">
-          <div className="page-sheet min-w-0">
+          <div className="page-sheet docs-sheet min-w-0">
             {children}
             <DocsPager />
             <DocsFeedback />
