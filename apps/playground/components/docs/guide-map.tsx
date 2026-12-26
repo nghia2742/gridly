@@ -4,6 +4,9 @@ import { Glyph, type GlyphName } from "@/components/glyph";
 const guides: Array<{ href: string; need: string; guide: string; glyph: GlyphName }> = [
   { href: "/docs/selection-clipboard", need: "Paste from Excel", guide: "Selection and clipboard", glyph: "clipboard" },
   { href: "/docs/validation", need: "Reject bad values", guide: "Validation examples", glyph: "check" },
+  { href: "/docs/rows", need: "Add and delete rows", guide: "Add and delete rows", glyph: "rows" },
+  { href: "/docs/sorting-filtering", need: "Find, sort and filter", guide: "Sorting, filtering and find", glyph: "sliders" },
+  { href: "/docs/translation", need: "Use another language", guide: "Texts and translation", glyph: "form" },
   { href: "/docs/columns", need: "Pin, resize or hide columns", guide: "Columns", glyph: "resize" },
   { href: "/docs/sizing", need: "Fit the grid in a page", guide: "Size and scrolling", glyph: "rows" },
   { href: "/docs/theming", need: "Match your brand", guide: "Theming", glyph: "theme" },

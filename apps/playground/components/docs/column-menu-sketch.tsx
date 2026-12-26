@@ -92,6 +92,16 @@ const Button = ({ icon }: { icon: keyof typeof PATHS }) => (
   </Item>
 );
 
+/** The conditions of a text column. */
+const conditions = [
+  "Contains",
+  "Does not contain",
+  "Equals",
+  "Starts with",
+  "Is empty",
+  "Is not empty",
+];
+
 /** The menu of the Team column in a grid of Name, Team and Score, sorted by Team. */
 function Settings() {
   return (
@@ -100,7 +110,21 @@ function Settings() {
         <strong>Team</strong>
         <span className="gridly-column-menu-title">Column 2 of 3</span>
       </div>
-      <Field icon="filter" text="Filter: contains…" />
+      <div className="gridly-column-filter">
+        <div className="gridly-column-filter-condition">
+          <Icon name="filter" />
+          <select tabIndex={-1}>
+            {conditions.map((condition) => (
+              <option key={condition}>{condition}</option>
+            ))}
+          </select>
+        </div>
+        <div className="gridly-column-filter-values">
+          <div className="gridly-column-menu-field">
+            <span className="gridly-filter-input">Value…</span>
+          </div>
+        </div>
+      </div>
       <div className="gridly-column-menu-group">
         <Item pressed>
           <Icon name="sortAsc" />
@@ -130,6 +154,10 @@ function Settings() {
           </span>
           <Button icon="plus" />
         </Row>
+        <Item>
+          <Icon name="width" />
+          Fit to content
+        </Item>
       </div>
       <div className="gridly-column-menu-group">
         <Item>

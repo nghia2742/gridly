@@ -2,7 +2,13 @@
 
 import { useState, type KeyboardEvent } from "react";
 import { Grid } from "@niano/gridly";
-import { getMemberId, memberColumns, members, startAt } from "@/components/docs/demo-members";
+import {
+  getMemberId,
+  memberColumns,
+  members,
+  startAt,
+  type Member,
+} from "@/components/docs/demo-members";
 import { shortcutOf } from "@/components/docs/gestures";
 import { ShortcutKeys } from "@/components/docs/shortcut-list";
 import { shortcuts, type Shortcut } from "@/components/docs/shortcuts";
@@ -10,6 +16,8 @@ import { shortcuts, type Shortcut } from "@/components/docs/shortcuts";
 const all: Shortcut[] = Object.values(shortcuts).flat();
 const start = startAt("m1", "name");
 const rows = members.slice(0, 4);
+let added = 0;
+const createMember = (): Member => ({ id: `new${++added}`, name: "", team: "", score: 0 });
 // Narrow enough to show all three beside the text.
 const columns = memberColumns.map((column) => ({ ...column, width: 128 }));
 
@@ -19,22 +27,48 @@ function pressed(event: KeyboardEvent): string | null {
   const target = event.target as Element;
   if (event.nativeEvent.isComposing) return null;
   if (target.closest("[data-gridly-editor]") !== null) {
+    if (key === "Enter" && target.matches("textarea") && (event.shiftKey || event.altKey)) {
+      return "newline";
+    }
     return { Enter: "save", Tab: "leave", Escape: "cancel" }[key] ?? null;
   }
+  if (target.closest(".gridly-find-bar") !== null) {
+    if (key === "Escape") return "closeFind";
+    if (key !== "Enter" || !target.matches("input")) return null;
+    return event.shiftKey ? "previous" : "next";
+  }
+  if (target.closest(".gridly-row-menu") !== null) return null;
   if (target.closest(".gridly-column-menu") !== null) {
     if (key === "Escape") return "close";
     return key === "Enter" && target.matches("input") ? "apply" : null;
   }
   if (target.closest("thead") !== null) {
     if (key !== "Enter" && key !== " ") return key === "Tab" ? "header" : null;
-    return target.matches("[aria-haspopup]") ? "menu" : "sort";
+    if (target.matches("[aria-haspopup]")) return "menu";
+    return event.shiftKey ? "sortMore" : "sort";
   }
   if (event.ctrlKey || event.metaKey) {
-    return key.toLowerCase() === "v" ? "paste" : shortcutOf(event);
+    if (key.startsWith("Arrow")) return "jump";
+    const named = { Home: "corners", End: "corners", Enter: "link" }[key];
+    const letter = { v: "paste", a: "all", f: "find" }[key.toLowerCase()];
+    return named ?? letter ?? shortcutOf(event);
   }
   if (event.altKey) return null;
+  if (key === "ContextMenu" || (key === "F10" && event.shiftKey)) return "rowMenu";
+  if (key === " " && event.shiftKey) return "row";
   if (key.startsWith("Arrow")) return event.shiftKey ? "extend" : "move";
-  const named = { Enter: "down", Tab: "enter", Escape: "clear", F2: "open" }[key];
+  const named = {
+    Enter: "down",
+    Tab: "enter",
+    Escape: "clear",
+    F2: "open",
+    Home: "ends",
+    End: "ends",
+    PageUp: "page",
+    PageDown: "page",
+    Delete: "empty",
+    Backspace: "empty",
+  }[key];
   return named ?? (key.length === 1 ? "type" : null);
 }
 
@@ -59,6 +93,7 @@ export function KeyTryout() {
           columns={columns}
           getRowId={getMemberId}
           onSubmit={() => {}}
+          createRow={createMember}
           actions={false}
           aria-label="Members to try keys on"
           className="demo-grid"

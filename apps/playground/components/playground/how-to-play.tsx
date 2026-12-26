@@ -99,7 +99,7 @@ const groups: Array<{ id: string; label: string; steps: Step[] }> = [
       {
         id: "fill",
         title: "Fill from the corner",
-        text: "Drag the small square down to repeat the value.",
+        text: "Drag the small square down. Two numbers count on.",
         art: table(
           { text: "92", mark: "active" },
           { text: "92", mark: "target", step: 1 },
@@ -186,6 +186,10 @@ const total = groups.reduce((sum, group) => sum + group.steps.length, 0);
 
 /** The rest of what there is to try, each with its docs page. */
 const more: Array<[string, string]> = [
+  ["Add and delete rows", "/docs/rows"],
+  ["Find and replace", "/docs/sorting-filtering#find-and-replace"],
+  ["Select rows", "/docs/row-selection"],
+  ["Dates, money and links", "/docs/cell-types"],
   ["Resize columns", "/docs/columns#widths"],
   ["Select and checkbox cells", "/docs/choice-editors"],
   ["Touch", "/docs/accessibility#touch"],

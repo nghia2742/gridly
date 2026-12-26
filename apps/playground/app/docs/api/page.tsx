@@ -38,11 +38,47 @@ const gridProps = [
   ],
   [
     "onSubmit",
-    "(submission) => void | { errors } | Promise<…>",
+    "(submission) => void | { errors } | { ids } | Promise<…>",
     "Called by Save with every change, once no cell has an error. A grid with an editable column is a form; without one it is read-only.",
   ],
   ["actions", "boolean", "Show the bar with the change count, Discard, Save and the error list. Default true."],
   ["renderActions", "(form) => ReactNode", "Replaces the default bar."],
+  [
+    "createRow",
+    "() => TData",
+    "Makes a new row with an ID no other row has. Turns on adding rows and the row menu.",
+  ],
+  [
+    "pasteOverflow",
+    '"clip" | "addRows"',
+    'What a paste does past the last row. Default "clip"; "addRows" needs createRow.',
+  ],
+  ["setRowId", "(row, rowId) => TData", "Writes a row ID, when it is not simply one field."],
+  ["rowMenu", "boolean", "The menu on a right-click, once there is a createRow. Default true."],
+  ["find", "boolean", "The find bar on Ctrl/Cmd+F. Default true."],
+  ["labels", "GridLabelOverrides", "Your texts in place of the English ones."],
+  [
+    "selectableRows",
+    "boolean",
+    "A checkbox before every row. On by itself when a prop below is used.",
+  ],
+  [
+    "rowSelection / defaultRowSelection",
+    "GridRowSelectionState",
+    "Controlled IDs of the selected rows or initial uncontrolled value.",
+  ],
+  [
+    "onRowSelectionChange",
+    "(next: GridRowSelectionState) => void",
+    "Proposed next selected rows.",
+  ],
+  [
+    "renderSelectionActions",
+    "({ rowIds, clear }) => ReactNode",
+    "Your buttons in the bar shown while rows are selected.",
+  ],
+  ["loading", "boolean", "Placeholder rows while there is no data, and aria-busy."],
+  ["emptyState", "ReactNode", "Shown when data is empty and nothing loads."],
   [
     "form / onDataChange",
     "from useGridForm().gridProps",
@@ -126,9 +162,24 @@ const columnProps = [
   ["id", "string", "Stable column identifier (required)."],
   ["accessorKey", "string", "Object-key accessor; falls back to id."],
   ["header", "ReactNode", "Header content rendered in the header cell."],
-  ["editable", "boolean", "Allow editing, cut, paste and fill in this column. Default false."],
+  [
+    "editable",
+    "boolean | (row: TData) => boolean",
+    "Allow changes in this column, or only in some rows. Default false.",
+  ],
+  ["group", "string", "Name above the headers. Columns next to each other share it."],
+  [
+    "summary",
+    '"sum" | "average" | "min" | "max" | "count" | (rows) => ReactNode',
+    "Total at the bottom, over the rows the filters leave.",
+  ],
   ["icon", "ReactNode", "Decorative icon before the header text."],
   ["filterable", "boolean", "Offer a filter in the column menu. Default false."],
+  [
+    "filterKind",
+    '"text" | "number" | "date" | "choice"',
+    "What the filter offers. Default: by the type of the column.",
+  ],
   ["sortable", "boolean", "Allow sorting from the header and the column menu. Default true."],
   ["pinnable", "boolean", "Allow pinning from the column menu. Default true."],
   ["hideable", "boolean", "Allow hiding from the column menu. Default true."],
@@ -142,19 +193,31 @@ const columnProps = [
   ["minWidth / maxWidth", "number", "Limits for resizing in px. Default 60 and unlimited."],
   [
     "editor",
-    '"text" | "number" | "select" | "checkbox"',
-    "Built-in editor kind. When omitted, number for numeric values and text otherwise.",
+    '"text" | "longtext" | "number" | "date" | "datetime" | "select" | "multiselect" | "checkbox" | "link" | "email"',
+    "Built-in cell type. When omitted, number for numeric values and text otherwise.",
   ],
   [
     "options",
     "GridSelectOption[]",
-    "Choices of a select editor: a string, a number, or { value, label }.",
+    "Choices of a select or multi-select: a string, a number, or { value, label }.",
+  ],
+  ["searchable", "boolean", "Opens a select as a list with a search field. Default false."],
+  [
+    "format",
+    "GridNumberFormat",
+    'Shows and reads a number as money or percent: { style: "currency", currency: "USD" }.',
+  ],
+  ["locale", "string", 'How dates and formatted numbers look, such as "de-DE". Default "en-US".'],
+  [
+    "dateOrder",
+    '"dmy" | "mdy"',
+    "How a pasted date such as 01/02/2026 is read. Without it, that is an error.",
   ],
   ["schema", "GridColumnSchema", "Zod schema (3.25+ or 4, or any safeParse-shaped validator) overriding default validation. Install zod yourself to use it."],
   [
     "validate",
-    "(value: unknown) => string | null",
-    "Plain validator; takes precedence over schema.",
+    "(value: unknown, row: TData) => string | null",
+    "Plain validator; takes precedence over schema. The row has the new value in it.",
   ],
   [
     "cell",
@@ -178,8 +241,18 @@ const stateTypesCode = `type CellAddress = { rowId: string; columnId: string };
 type GridSort = { id: string; desc: boolean };
 type GridSortingState = GridSort[];
 
+// value: a string means "contains"; else a GridFilterCondition
 type GridColumnFilter = { id: string; value: unknown };
 type GridColumnFiltersState = GridColumnFilter[];
+
+type GridFilterCondition =
+  // contains, equals, greaterThan, before, …
+  | { operator: GridFilterOperator; value: string | number }
+  | { operator: "between"; from: number | string | null; to: number | string | null } // null leaves an end open
+  | { operator: "anyOf"; values: (string | number | boolean | null)[] }
+  | { operator: "empty" | "notEmpty" };
+
+type GridRowSelectionState = string[]; // row IDs
 
 type GridColumnSizingState = Record<string, number>;
 type GridColumnPinningState = { left: string[]; right: string[] };
@@ -246,13 +319,24 @@ const formCode = `useGridForm<TData>(options: {
   getRowId: (row: TData, index: number) => string;
   onSubmit?: (submission: GridSubmission<TData>) =>
     void | GridSubmitResult | Promise<void | GridSubmitResult>;
+  createRow?: () => TData;
+  pasteOverflow?: "clip" | "addRows"; // default "clip"
+  setRowId?: (row: TData, rowId: string) => TData;
+  labels?: GridLabelOverrides;
 }): GridForm<TData>
 
 interface GridForm<TData> {
   data: TData[];
   gridProps: GridFormGridProps<TData>; // spread onto <Grid />
   changes: GridCellChange[];    // { rowId, columnId, previous, next }
+  addedRows: TData[];
+  deletedRows: TData[];
   isDirty: boolean;
+  // { status: "applied", rowIds } or { status: "rejected", reason }
+  addRows: (count?: number) => GridRowsOutcome;
+  insertRow: (at: { before: string } | { after: string }) => GridRowsOutcome;
+  duplicateRow: (rowId: string) => GridRowsOutcome;
+  deleteRows: (rowIds: string[]) => GridRowsOutcome;
   errors: GridCellError[];      // { rowId, columnId, message, source }
   submit: () => Promise<GridSubmitOutcome>;
   isSubmitting: boolean;
@@ -301,19 +385,32 @@ const exportedTypes = [
   "GridErrorListProps",
   "GridForm",
   "GridFormBinding",
+  "GridFilterChoiceValue",
+  "GridFilterCondition",
+  "GridFilterKind",
+  "GridFilterOperator",
   "GridFormGridProps",
   "GridHistoryOutcome",
+  "GridLabelOverrides",
+  "GridLabels",
+  "GridNumberFormat",
   "GridProps",
+  "GridRowSelectionContext",
+  "GridRowSelectionState",
+  "GridRowsOutcome",
+  "GridRowsRejectReason",
   "GridSelectOption",
   "GridServerError",
   "GridSubmission",
   "GridSubmitOutcome",
   "GridSubmitResult",
+  "GridSummaryKind",
   "UseGridFormOptions",
 ];
 
 const coreExports = [
   ["applyBatch, updateCell, updateRowData, updateRowFields", "Immutable updates by row and column ID."],
+  ["applyEdits", "Changes cells and adds or deletes rows in one transaction."],
   ["TransactionHistory, replayHistory", "Undo and redo of multi-cell transactions."],
   ["invertTransaction, applyTransaction", "Reverse or replay one transaction."],
   ["parseTsv, serializeTsv, parseCsv, serializeCsv", "The clipboard and CSV text formats."],
@@ -386,6 +483,44 @@ const classes = [
   ["gridly-error-list-items", "List of errors"],
   ["gridly-error-list-item", "Button that goes to an error's cell"],
   ["gridly-error-list-more", "Count of errors past the limit"],
+  ["gridly-header-group", "Header cell with the name of a group of columns"],
+  ["gridly-header-group-blank", "Header cell above a column without a group"],
+  ["gridly-header-group-label", "The text of a group name"],
+  ["gridly-row-selected", "Row selected with its checkbox"],
+  ["gridly-select-header", "Header cell of the checkbox column"],
+  ["gridly-select-cell", "Checkbox cell of a row"],
+  ["gridly-select-box", "The checkbox itself"],
+  ["gridly-selection-bar", "Bar above the grid with the actions for the selected rows"],
+  ["gridly-selection-count", "Number of selected rows in that bar"],
+  ["gridly-summary", "Totals row at the bottom"],
+  ["gridly-summary-cell", "One cell of the totals row"],
+  ["gridly-summary-content", "Name and value of a total"],
+  ["gridly-summary-kind", 'Name of a total, such as "Sum"'],
+  ["gridly-summary-value", "Value of a total"],
+  ["gridly-skeleton-cell", "Placeholder cell while data loads"],
+  ["gridly-skeleton", "The bar in a placeholder cell"],
+  ["gridly-empty-state-content", "Wrapper of emptyState"],
+  ["gridly-row-menu", "The menu with the actions for rows, opened by a right-click on a cell"],
+  ["gridly-column-filter", "The filter of a column in its menu"],
+  ["gridly-column-filter-condition", "The condition of the filter, with its clear button"],
+  ["gridly-column-filter-values", 'The value of the filter, or the two ends of "between"'],
+  ["gridly-column-filter-choices", "The checklist of values of a filter"],
+  ["gridly-sort-place", "Place of a header's column in a sort of several columns"],
+  ["gridly-find-bar", "Find and replace bar at the top of the grid"],
+  ["gridly-find-row", "One row of the find bar"],
+  ["gridly-find-field", "A text field of the find bar"],
+  ["gridly-find-status", "Match count or result in the find bar"],
+  ["gridly-find-tools", "The buttons at the end of a find bar row"],
+  ["gridly-find-button", "A button of the find bar"],
+  ["gridly-cell-match", "Cell that matches the search"],
+  ["gridly-editor-panel", "Part of an open editor that floats over the grid: a longtext field or a list of options"],
+  ["gridly-editor-textarea", "The field of a longtext editor"],
+  ["gridly-option", "An option of a searchable select or multi-select"],
+  ["gridly-option-label", "Text of such an option"],
+  ["gridly-option-empty", "Text shown when no option matches"],
+  ["gridly-link-cell", "Content of a link or email cell"],
+  ["gridly-link", "The address in that cell"],
+  ["gridly-link-open", "Button that opens the address, in the active cell"],
 ];
 
 const tokens = [
@@ -407,6 +542,7 @@ const tokens = [
   ["--gridly-color-error", "#b71824"],
   ["--gridly-color-pin-shadow", "rgb(31 42 56 / 18%)"],
   ["--gridly-color-changed-marker", "#c8800d"],
+  ["--gridly-color-match-bg", "color-mix(in oklab, #ffc400 38%, var(--gridly-color-bg))"],
   ["--gridly-color-invalid-bg", "color-mix(in oklab, var(--gridly-color-error) 8%, var(--gridly-color-bg))"],
   ["--gridly-spacing-cell-x", "0.625rem"],
   ["--gridly-spacing-cell-y", "0.375rem"],
@@ -518,7 +654,7 @@ export default function ApiReferencePage() {
         <CodeBlock title="exportCsv / importCsv" code={csvCode} />
         <p>
           Imported rows are keyed by column field. Cells stay strings unless the column has a
-          parser or a number, select or checkbox editor. A wrong field count rejects the file; a
+          parser, an editor or a number format. A wrong field count rejects the file; a
           cell that cannot be converted keeps its text and is listed in <code>errors</code>. See <Link href="/docs/csv">CSV import &amp; export</Link> for the dialect and
           examples.
         </p>
@@ -528,13 +664,14 @@ export default function ApiReferencePage() {
         <CodeBlock title="useGridForm / GridErrorList" code={formCode} />
         <p>
           See <Link href="/docs/forms">Bulk-edit forms</Link>,{" "}
-          <Link href="/docs/form-errors-submit">Errors &amp; submit</Link> and{" "}
+          <Link href="/docs/form-errors-submit">Errors &amp; submit</Link>,{" "}
+          <Link href="/docs/rows">Add &amp; delete rows</Link> and{" "}
           <Link href="/docs/async-validation">Async validation</Link>.
         </p>
       </DocsSection>
 
       <DocsSection title="Exported types" id="exports">
-        <p>The package exports these TypeScript types alongside Grid, useGridForm, GridErrorList and the CSV helpers:</p>
+        <p>The package exports these TypeScript types alongside Grid, useGridForm, GridErrorList, defaultLabels and the CSV helpers:</p>
         <p>
           {exportedTypes.map((name, index) => (
             <span key={name}>

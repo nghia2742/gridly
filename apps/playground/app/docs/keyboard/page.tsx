@@ -7,7 +7,8 @@ import { shortcuts } from "@/components/docs/shortcuts";
 
 export const metadata: Metadata = {
   title: "Keyboard shortcuts",
-  description: "Every key Gridly handles for moving, selecting, editing, clipboard and history.",
+  description:
+    "Every key Gridly handles for moving, selecting, editing, clipboard, history, rows and find.",
 };
 
 export default function KeyboardDocsPage() {
@@ -30,6 +31,13 @@ export default function KeyboardDocsPage() {
 
       <DocsSection title="Clipboard and history">
         <ShortcutList items={shortcuts.clipboard} />
+      </DocsSection>
+
+      <DocsSection title="Find and replace">
+        <ShortcutList items={shortcuts.find} />
+        <p>
+          More: <Link href="/docs/sorting-filtering#find-and-replace">Find and replace</Link>.
+        </p>
       </DocsSection>
 
       <DocsSection title="Column headers">

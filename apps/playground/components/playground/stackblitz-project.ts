@@ -9,25 +9,40 @@ import {
 export type ProjectFiles = Record<string, string>;
 
 /**
- * The one switch between published APIs. The project installs Gridly from npm,
- * and 0.1.x has no `height`, `hideable`, `select` or `checkbox` editors and no
- * column virtualization. `version` is this repository's, raised at release.
+ * The published API the code is for, by its minor version. The project installs Gridly
+ * from npm. 0.1.x has no `height`, `hideable`, `select` or `checkbox` editors and no column
+ * virtualization. 0.2.x has no rows to add, find, row selection, totals or the newer cell
+ * types. `version` is this repository's, raised at release.
  */
-function isGridly01(version: string): boolean {
-  return version.startsWith("0.1.");
+type Api = 1 | 2 | 3;
+
+function apiOf(version: string): Api {
+  return version.startsWith("0.1.") ? 1 : version.startsWith("0.2.") ? 2 : 3;
 }
 
 /** A short note on what the reader changed that the published version cannot show. */
 export function stackblitzNote(settings: PlaygroundSettings, version: string): string | null {
-  if (!isGridly01(version)) return null;
+  const api = apiOf(version);
+  if (api === 3) return null;
+  const newer = [
+    ...(settings.selectRows ? ["row selection"] : []),
+    ...(settings.totals ? ["totals"] : []),
+  ];
+  if (newer.length > 0) return `${sentence(newer.join(" and "))} need Gridly 0.3.0.`;
+  if (api === 2) return null;
   const lost = [
     ...(settings.height !== defaultSettings.height ? ["height"] : []),
     ...(columnsAreVirtual(settings) ? ["virtual columns"] : []),
   ];
   if (lost.length === 0) return null;
-  const text = `${lost.join(" and ")} ${lost.join() === "height" ? "needs" : "need"} Gridly 0.2.0.`;
-  return text.charAt(0).toUpperCase() + text.slice(1);
+  return `${sentence(lost.join(" and "))} ${lost.join() === "height" ? "needs" : "need"} Gridly 0.2.0.`;
 }
+
+const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** Whether the code lets the user add and delete rows. */
+const hasRows = ({ rowActions, editable }: PlaygroundSettings, api: Api) =>
+  rowActions && editable && api === 3;
 
 // The boilerplate is the same as in examples/stackblitz; a test compares them.
 
@@ -143,7 +158,7 @@ const stylesCss = `/* Gridly is themed with CSS custom properties. Change these 
 `;
 
 /** The rows, made up as in the playground (components/demos/people.tsx). */
-function dataTs(settings: PlaygroundSettings): string {
+function dataTs(settings: PlaygroundSettings, api: Api): string {
   const extra = settings.columns > defaultSettings.columns;
   const count = extra ? "count: number, columnCount: number" : "count: number";
   return `export type Person = {
@@ -199,8 +214,31 @@ export function createPeople(${count}): Person[] {
   });
 }
 ${
-  extra
+  hasRows(settings, api)
     ? `
+/** A new row, with an ID no other row has. */
+export function createPerson(): Person {
+  return {
+    id: crypto.randomUUID(),
+    name: "",
+    email: "",
+    role: "",
+    team: "Platform",
+    location: "Hanoi",
+    status: "pending",
+    score: 0,
+    salary: 42_000,
+    startDate: "2026-01-05",
+    remote: false,
+    phone: "",
+    notes: "",${extra ? `\n    ...extraValues(0, ${settings.columns}),` : ""}
+  };
+}
+`
+    : ""
+}${
+    extra
+      ? `
 /** The values of the number columns: c13, c14 and on. */
 function extraValues(row: number, columnCount: number): Record<string, number> {
   const values: Record<string, number> = {};
@@ -210,8 +248,8 @@ function extraValues(row: number, columnCount: number): Record<string, number> {
   return values;
 }
 `
-    : ""
-}`;
+      : ""
+  }`;
 }
 
 /** The column features every column shares, or null when all are at their defaults. */
@@ -232,7 +270,9 @@ function sharedFeatures(settings: PlaygroundSettings, old: boolean): string | nu
     : ["const shared = {", ...fields.map((field) => `  ${field},`), "};"].join("\n");
 }
 
-function columnsTsx(settings: PlaygroundSettings, old: boolean): string {
+function columnsTsx(settings: PlaygroundSettings, api: Api): string {
+  const old = api === 1;
+  const now = api === 3;
   const { editable } = settings;
   const check = editable && settings.asyncEmail;
   const shared = sharedFeatures(settings, old);
@@ -248,6 +288,9 @@ function columnsTsx(settings: PlaygroundSettings, old: boolean): string {
   const choice = (options: string) =>
     old ? rule(`oneOf(${options})`) : editable ? ['editor: "select"', `options: ${options}`] : [];
   const number = editable ? ['editor: "number"'] : [];
+  // The type also decides how a read-only cell looks.
+  const type = (...fields: string[]) => (now ? fields : []);
+  const total = now && settings.totals ? ['summary: "average"'] : [];
 
   const remote = old
     ? [
@@ -270,6 +313,7 @@ function columnsTsx(settings: PlaygroundSettings, old: boolean): string {
       'id: "email"',
       'header: "Email"',
       "width: 235",
+      ...type('editor: "email"'),
       ...rule(
         '(value) => (/^\\S+@\\S+\\.\\S+$/.test(String(value)) ? null : "Enter an email address")',
       ),
@@ -277,13 +321,20 @@ function columnsTsx(settings: PlaygroundSettings, old: boolean): string {
     ),
     column('id: "role"', 'header: "Role"', "width: 140"),
     column('id: "team"', 'header: "Team"', "width: 160", ...choice("teams")),
-    column('id: "location"', 'header: "Location"', "width: 155", ...choice("locations")),
+    column(
+      'id: "location"',
+      'header: "Location"',
+      "width: 155",
+      ...choice("locations"),
+      ...(editable ? type("searchable: true") : []),
+    ),
     column('id: "status"', 'header: "Status"', "width: 165", ...choice("statuses")),
     column(
       'id: "score"',
       'header: "Score"',
       "width: 140",
       ...number,
+      ...total,
       ...rule('between("Score", 0, 100)'),
     ),
     column(
@@ -292,12 +343,16 @@ function columnsTsx(settings: PlaygroundSettings, old: boolean): string {
       "width: 145",
       ...number,
       ...rule('between("Salary", 0, 1_000_000)'),
-      'cell: ({ value }) => `$${Number(value).toLocaleString("en-US")}`',
+      ...total,
+      now
+        ? 'format: { style: "currency", currency: "USD", decimals: 0 }'
+        : 'cell: ({ value }) => `$${Number(value).toLocaleString("en-US")}`',
     ),
     column(
       'id: "startDate"',
       'header: "Start date"',
       "width: 165",
+      ...type('editor: "date"'),
       ...rule('(value) => (isDate(value) ? null : "Enter a date as YYYY-MM-DD")'),
     ),
     ...(old && editable
@@ -305,7 +360,7 @@ function columnsTsx(settings: PlaygroundSettings, old: boolean): string {
       : []),
     column('id: "remote"', 'header: "Remote"', "width: 140", ...remote),
     column('id: "phone"', 'header: "Phone"', "width: 140"),
-    column('id: "notes"', 'header: "Notes"', "width: 220"),
+    column('id: "notes"', 'header: "Notes"', "width: 220", ...type('editor: "longtext"')),
   ];
 
   const first = defaultSettings.columns + 1;
@@ -379,7 +434,7 @@ function columnsTsx(settings: PlaygroundSettings, old: boolean): string {
 }
 
 /** The props of `<Grid>` that differ from its defaults. */
-function gridProps(settings: PlaygroundSettings, old: boolean): string[] {
+function gridProps(settings: PlaygroundSettings, api: Api): string[] {
   const props = ['defaultColumnPinning={{ left: ["name"], right: [] }}'];
   if (settings.rowHeight !== defaultSettings.rowHeight) {
     props.push(`rowHeight={${settings.rowHeight}}`);
@@ -388,13 +443,19 @@ function gridProps(settings: PlaygroundSettings, old: boolean): string[] {
     props.push(`overscan={${settings.overscan}}`);
   }
   if (settings.theme === "custom") props.push('className="my-grid-theme"');
-  if (old) return props;
+  if (api === 1) return props;
   if (settings.height !== defaultSettings.height) props.push(`height="${settings.height}"`);
   if (settings.columnVirtualization !== "auto") {
     props.push(`columnVirtualization={${settings.columnVirtualization === "on"}}`);
   }
   if (settings.columnOverscan !== defaultSettings.columnOverscan && columnsAreVirtual(settings)) {
     props.push(`columnOverscan={${settings.columnOverscan}}`);
+  }
+  if (api === 2) return props;
+  if (!settings.find) props.push("find={false}");
+  if (settings.selectRows) {
+    if (hasRows(settings, api)) props.push("renderSelectionActions={selectionActions}");
+    else props.push("selectableRows");
   }
   return props;
 }
@@ -461,13 +522,16 @@ const csvButtons = [
   "      </p>",
 ];
 
-function appTsx(settings: PlaygroundSettings, old: boolean): string {
+function appTsx(settings: PlaygroundSettings, api: Api): string {
+  const old = api === 1;
+  const withRows = hasRows(settings, api);
   const { editable, csv } = settings;
   const imports = [
     ...(csv ? ["exportCsv"] : []),
     "Grid",
     ...(editable ? ["GridErrorList"] : []),
     ...(csv ? ["importCsv"] : []),
+    ...(withRows && settings.selectRows ? ["type GridRowSelectionContext"] : []),
     ...(editable ? ["useGridForm"] : []),
   ];
   const create =
@@ -481,7 +545,7 @@ function appTsx(settings: PlaygroundSettings, old: boolean): string {
       'import "@niano/gridly-themes/styles.css";',
       ...(editable || csv ? ['import { useState } from "react";'] : []),
       'import { peopleColumns } from "./columns";',
-      'import { createPeople, type Person } from "./data";',
+      `import { createPeople, ${withRows ? "createPerson, " : ""}type Person } from "./data";`,
       ...(settings.theme === "custom" ? ['import "./styles.css";'] : []),
     ].join("\n"),
     [
@@ -491,7 +555,7 @@ function appTsx(settings: PlaygroundSettings, old: boolean): string {
   ];
 
   const main = `    <main style={{ margin: "2rem", fontFamily: "system-ui" }}>`;
-  const props = gridProps(settings, old);
+  const props = gridProps(settings, api);
   const message = '  const [message, setMessage] = useState("");';
 
   if (!editable) {
@@ -563,6 +627,7 @@ function appTsx(settings: PlaygroundSettings, old: boolean): string {
       "    initialData: people,",
       "    columns: peopleColumns,",
       "    getRowId,",
+      ...(withRows ? ["    createRow: createPerson,", '    pasteOverflow: "addRows",'] : []),
       ...save,
       "  });",
       "",
@@ -575,6 +640,20 @@ function appTsx(settings: PlaygroundSettings, old: boolean): string {
       '    setMessage("");',
       "  };",
       ...(csv ? csvFunctions("form.data", "form.reset", old) : []),
+      ...(withRows && settings.selectRows
+        ? [
+            "  const selectionActions = ({ rowIds, clear }: GridRowSelectionContext) => (",
+            "    <button",
+            "      onClick={() => {",
+            "        form.deleteRows(rowIds);",
+            "        clear();",
+            "      }}",
+            "    >",
+            "      Delete rows",
+            "    </button>",
+            "  );",
+          ]
+        : []),
       "",
       "  return (",
       main,
@@ -583,6 +662,7 @@ function appTsx(settings: PlaygroundSettings, old: boolean): string {
       ...(csv ? csvButtons : []),
       ...gridElement(["{...form.gridProps}", ...props]),
       "      <p>",
+      ...(withRows ? ['        <button onClick={() => form.addRows()}>Add row</button>{" "}'] : []),
       "        <button onClick={save} disabled={form.isSubmitting || !form.isDirty}>",
       "          Save changes",
       '        </button>{" "}',
@@ -601,11 +681,11 @@ function appTsx(settings: PlaygroundSettings, old: boolean): string {
 }
 
 /** The files a reader copies into an app of their own. */
-function sourceFiles(settings: PlaygroundSettings, old: boolean): ProjectFiles {
+function sourceFiles(settings: PlaygroundSettings, api: Api): ProjectFiles {
   return {
-    "src/App.tsx": appTsx(settings, old),
-    "src/columns.tsx": columnsTsx(settings, old),
-    "src/data.ts": dataTs(settings),
+    "src/App.tsx": appTsx(settings, api),
+    "src/columns.tsx": columnsTsx(settings, api),
+    "src/data.ts": dataTs(settings, api),
     ...(settings.theme === "custom" ? { "src/styles.css": stylesCss } : {}),
   };
 }
@@ -616,7 +696,7 @@ function sourceFiles(settings: PlaygroundSettings, old: boolean): ProjectFiles {
  */
 export function setupCode(settings: PlaygroundSettings): ProjectFiles {
   return Object.fromEntries(
-    Object.entries(sourceFiles(settings, false)).map(([path, code]) => [
+    Object.entries(sourceFiles(settings, 3)).map(([path, code]) => [
       path.replace("src/", ""),
       code,
     ]),
@@ -631,6 +711,6 @@ export function stackblitzProject(settings: PlaygroundSettings, version: string)
     "vite.config.ts": viteConfig,
     "tsconfig.json": tsconfig,
     "src/main.tsx": mainTsx,
-    ...sourceFiles(settings, isGridly01(version)),
+    ...sourceFiles(settings, apiOf(version)),
   };
 }

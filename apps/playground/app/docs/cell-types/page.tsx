@@ -3,7 +3,13 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { CellTypesDemo } from "@/components/demos/cell-types-demo";
 import { CodeBlock } from "@/components/docs/code-block";
-import { DemoCaption, DocsPage, DocsSection, StackLabel } from "@/components/docs/docs-page";
+import {
+  DemoCaption,
+  DocsPage,
+  DocsSection,
+  DocsTable,
+  StackLabel,
+} from "@/components/docs/docs-page";
 import { Keys } from "@/components/keys";
 import { GridSketch, type GridSketchProps } from "@/components/docs/grid-sketch";
 import { CellInput, Chevron } from "@/components/docs/sketch-parts";
@@ -12,7 +18,7 @@ import { GITHUB_REPO_URL } from "@/lib/github";
 export const metadata: Metadata = {
   title: "Cell types",
   description:
-    "The cell types Gridly ships: text, number, select and checkbox, what they store and how paste reads them.",
+    "The cell types Gridly ships, from text and dates to links and tags: what they store and how paste reads them.",
 };
 
 const requestUrl = `${GITHUB_REPO_URL}/issues/new?template=cell_type_request.yml`;
@@ -98,6 +104,119 @@ const types: Array<{
       </>
     ),
   },
+  {
+    name: "Long text",
+    rest: { columns: column("Notes"), rows: [["Call back on…"]] },
+    editing: {
+      columns: column("Notes"),
+      rows: [[""]],
+      overlay: { draw: (cell) => <CellInput box={cell(0, 0)} value="Call back on" /> },
+    },
+    stores: (
+      <>
+        A <code>string</code> with line breaks. The cell shows one line.
+      </>
+    ),
+    paste: <>Any text, with its line breaks.</>,
+  },
+  {
+    name: "Date",
+    rest: { columns: column("Due"), rows: [["Feb 1, 2026"]] },
+    editing: {
+      columns: column("Due"),
+      rows: [[""]],
+      overlay: { draw: (cell) => <CellInput box={cell(0, 0)} value="02/01/2026" /> },
+    },
+    stores: (
+      <>
+        Text such as <code>2026-02-01</code>. No time zone can move it to another day.
+      </>
+    ),
+    paste: (
+      <>
+        <code>1 Feb 2026</code> and similar. <code>01/02/2026</code> needs <code>dateOrder</code>.
+      </>
+    ),
+  },
+  {
+    name: "Date and time",
+    rest: { columns: column("Starts"), rows: [["Feb 1, 9:30 AM"]] },
+    editing: {
+      columns: column("Starts"),
+      rows: [[""]],
+      overlay: { draw: (cell) => <CellInput box={cell(0, 0)} value="02/01, 09:30" /> },
+    },
+    stores: (
+      <>
+        Text such as <code>2026-02-01T09:30</code>, without a time zone.
+      </>
+    ),
+    paste: <>A date and a time. A time with a zone is marked as an error.</>,
+  },
+  {
+    name: "Currency, percent",
+    rest: { columns: column("Price"), rows: [["$1,200.50"]] },
+    editing: {
+      columns: column("Price"),
+      rows: [[""]],
+      overlay: { draw: (cell) => <CellInput box={cell(0, 0)} value="1200.5" /> },
+    },
+    stores: (
+      <>
+        A plain <code>number</code>: <code>1200.5</code>, or <code>0.45</code> for 45%.
+      </>
+    ),
+    paste: (
+      <>
+        <code>$1,200.50</code> and <code>45%</code>. Another currency is an error.
+      </>
+    ),
+  },
+  {
+    name: "Multi-select",
+    rest: { columns: column("Skills"), rows: [["React, CSS"]] },
+    editing: {
+      columns: column("Skills"),
+      rows: [[""]],
+      overlay: { draw: (cell) => <CellInput box={cell(0, 0)} value="React, CSS" /> },
+    },
+    stores: <>An array of option values.</>,
+    paste: <>Values or labels with commas between them.</>,
+  },
+  {
+    name: "Link",
+    rest: { columns: column("Site"), rows: [["example.com ↗"]] },
+    editing: {
+      columns: column("Site"),
+      rows: [[""]],
+      overlay: { draw: (cell) => <CellInput box={cell(0, 0)} value="example.com" /> },
+    },
+    stores: (
+      <>
+        The address, a <code>string</code>.
+      </>
+    ),
+    paste: (
+      <>
+        The text. A wrong address is marked <code>Invalid link</code>.
+      </>
+    ),
+  },
+  {
+    name: "Email",
+    rest: { columns: column("Email"), rows: [["maya@example.com ↗"]] },
+    editing: {
+      columns: column("Email"),
+      rows: [[""]],
+      overlay: { draw: (cell) => <CellInput box={cell(0, 0)} value="maya@example.com" /> },
+    },
+    stores: (
+      <>
+        One address, a <code>string</code>.
+      </>
+    ),
+    paste: <>The text. A wrong address is marked.</>,
+  },
 ];
 
 const samples = [
@@ -141,6 +260,38 @@ const samples = [
   editor: "checkbox",
 }`,
   },
+  {
+    title: "date.tsx",
+    code: `{
+  id: "due",
+  header: "Due",
+  editable: true,
+  editor: "date", // or "datetime"
+}`,
+  },
+  {
+    title: "currency.tsx",
+    code: `{
+  id: "price",
+  header: "Price",
+  editable: true,
+  editor: "number",
+  format: { style: "currency", currency: "USD" }, // or { style: "percent" }
+}`,
+  },
+  {
+    title: "multi-select.tsx",
+    code: `{
+  id: "skills",
+  header: "Skills",
+  editable: true,
+  editor: "multiselect",
+  options: [
+    { value: "react", label: "React" },
+    { value: "css", label: "CSS" },
+  ],
+}`,
+  },
 ];
 
 const compareHead = ["Type", "Stores", "Edit with", "Paste", "Cut leaves", "CSV import"];
@@ -181,13 +332,57 @@ const compareRows: ReactNode[][] = [
     <code key="false">false</code>,
     "Converted; bad text is listed in errors",
   ],
+  [
+    "Long text",
+    "string",
+    <>
+      Typing. <Keys>Alt + Enter</Keys> starts a new line
+    </>,
+    "The text as it is",
+    "Empty text",
+    "The text as it is",
+  ],
+  [
+    "Date, date and time",
+    "string",
+    "The browser's date field",
+    "Many ways to write a date",
+    "Empty text",
+    "As a paste; bad text is listed in errors",
+  ],
+  [
+    "Currency, percent",
+    "number",
+    typing,
+    "With symbol and separators",
+    "Empty text, an error",
+    "As a paste; bad text is listed in errors",
+  ],
+  [
+    "Multi-select",
+    "Array of option values",
+    "A list with a box per option",
+    "Values or labels to values",
+    "An empty array",
+    "As a paste",
+  ],
+  [
+    "Link, email",
+    "string",
+    <>
+      Typing. <Keys>Ctrl/Cmd + Enter</Keys> opens the address
+    </>,
+    "The text, then checked",
+    "Empty text",
+    "The text, then checked",
+  ],
 ];
 
 export default function CellTypesDocsPage() {
   return (
     <DocsPage
       title="Cell types"
-      lead="Gridly ships four: text, number, select and checkbox. A column picks one with editor."
+      lead="Gridly ships ten, from text and dates to links and tags. A column picks one with editor."
     >
       <DocsSection title="The types">
         <div className="@container">
@@ -235,6 +430,7 @@ export default function CellTypesDocsPage() {
       <DocsSection title="Try it">
         <DemoCaption>
           Select a cell and edit it. Paste <code>abc</code> into Score to see a bad value stay.
+          Scroll right for the other types.
         </DemoCaption>
         <CellTypesDemo />
       </DocsSection>
@@ -247,9 +443,58 @@ export default function CellTypesDocsPage() {
           <CodeBlock key={sample.title} {...sample} />
         ))}
         <p>
-          Without <code>editor</code>, a cell that holds a number is a number cell and any other is a
-          text cell. In a form the original value decides. Select and checkbox are never guessed, and
+          The other names are <code>&quot;longtext&quot;</code>, <code>&quot;link&quot;</code> and{" "}
+          <code>&quot;email&quot;</code>. For a select with a long list, add{" "}
+          <code>searchable: true</code>: the list then has a search field.
+        </p>
+        <p>
+          Without <code>editor</code>, a cell that holds a number is a number cell and any other is
+          a text cell. In a form the original value decides. The other types are never guessed, and
           CSV import leaves such a column as text, so set <code>editor</code> when in doubt.
+        </p>
+      </DocsSection>
+
+      <DocsSection title="Pasted dates and amounts">
+        <DocsTable
+          head={["You paste", "The row gets"]}
+          rows={[
+            [<code key="a">1 Feb 2026</code>, <code key="b">&quot;2026-02-01&quot;</code>],
+            [<code key="a">13/02/2026</code>, <code key="b">&quot;2026-02-13&quot;</code>],
+            [
+              <code key="a">01/02/2026</code>,
+              <>
+                An error, because it could be two dates. With{" "}
+                <code>dateOrder: &quot;dmy&quot;</code> it is <code>&quot;2026-02-01&quot;</code>.
+              </>,
+            ],
+            [
+              <code key="a">$1,200.50</code>,
+              <>
+                <code>1200.5</code> in a column with <code>currency: &quot;USD&quot;</code>
+              </>,
+            ],
+            [
+              <code key="a">(1,200.50)</code>,
+              <>
+                <code>-1200.5</code> in the same column
+              </>,
+            ],
+            [
+              <code key="a">45%</code>,
+              <>
+                <code>0.45</code> in a percent column
+              </>,
+            ],
+          ]}
+        />
+        <p>
+          A pasted <code>45</code> without a sign in a percent column is the number 45, so 4500%.
+          Typed into the editor it means 45%.
+        </p>
+        <p>
+          <code>locale</code> on the column sets how the value looks and which separators are read,
+          such as <code>1.200,50 €</code> with <code>de-DE</code>. It does not set the order of day
+          and month. See <Link href="/docs/translation#dates-and-amounts">Dates and amounts</Link>.
         </p>
       </DocsSection>
 
@@ -278,8 +523,8 @@ export default function CellTypesDocsPage() {
           </table>
         </div>
         <p>
-          Paste, cut and CSV import keep a value the column rejects, so it can be fixed in place. See{" "}
-          <Link href="/docs/validation#paste-cut-and-fill">Paste, cut and fill</Link> and{" "}
+          Paste, cut and CSV import keep a value the column rejects, so it can be fixed in place.
+          See <Link href="/docs/validation#paste-cut-and-fill">Paste, cut and fill</Link> and{" "}
           <Link href="/docs/csv#typed-import">Typed import</Link>.
         </p>
       </DocsSection>

@@ -6,11 +6,13 @@ import { DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
 export const metadata: Metadata = {
   title: "Compare with other grids",
   description:
-    "How Gridly differs from TanStack Table, AG Grid and react-datasheet-grid, where it is weaker today, and when to pick another library.",
+    "How Gridly differs from TanStack Table, AG Grid, react-datasheet-grid, the Dice UI data grid and gridcn, where it is weaker today, and when to pick another library.",
 };
 
 /** The day every claim about another library below was read against its official pages. */
 const CHECKED_ON = "2026-12-21";
+/** The same for the Dice UI data grid and gridcn, which were added later. */
+const SHADCN_CHECKED_ON = "2026-12-26";
 
 const sources = {
   tanstackOverview: "https://github.com/TanStack/table/blob/main/docs/overview.md",
@@ -31,6 +33,13 @@ const sources = {
   dsgReadme: "https://github.com/nick-keller/react-datasheet-grid#readme",
   dsgNpm: "https://www.npmjs.com/package/react-datasheet-grid",
   dsgRepo: "https://github.com/nick-keller/react-datasheet-grid",
+  diceDocs: "https://www.diceui.com/docs/components/data-grid",
+  diceRepo: "https://github.com/sadmann7/diceui",
+  gridcnSite: "https://gridcn.vercel.app/",
+  gridcnDocs: "https://gridcn.vercel.app/docs",
+  gridcnValidation: "https://gridcn.vercel.app/docs/editing-cells/validation",
+  gridcnAddOns: "https://gridcn.vercel.app/docs/fit-features/add-ons-a-z",
+  gridcnUndo: "https://gridcn.vercel.app/docs/clipboard-undo/undo-redo",
   gridlyReadme: "https://github.com/nghia2742/gridly#known-limitations",
 };
 
@@ -49,6 +58,8 @@ const columns = [
   "AG Grid Community",
   "AG Grid Enterprise",
   "react-datasheet-grid",
+  "Dice UI data grid",
+  "gridcn",
 ] as const;
 
 const rows: ReadonlyArray<readonly [string, ...ReactNode[]]> = [
@@ -59,6 +70,8 @@ const rows: ReadonlyArray<readonly [string, ...ReactNode[]]> = [
     "A ready-made grid component.",
     "The same grid with more features, under a commercial licence.",
     "A ready-made spreadsheet-style React component.",
+    "An editable data grid component for shadcn/ui, built on TanStack Table and Virtual. You install its code into your project.",
+    "An editable data grid for shadcn/ui. You copy its source into your project.",
   ],
   [
     "Editing model",
@@ -67,6 +80,8 @@ const rows: ReadonlyArray<readonly [string, ...ReactNode[]]> = [
     "Cell editing with built-in editors.",
     "Cell editing with built-in editors, as in Community.",
     "Controlled: its README passes value and onChange.",
+    "Every change calls onDataChange with the new data. No draft with one save is described.",
+    "Cell editing in the grid. No draft with one save is mentioned on the pages we read.",
   ],
   [
     "Paste from Excel",
@@ -75,14 +90,18 @@ const rows: ReadonlyArray<readonly [string, ...ReactNode[]]> = [
     "Clipboard is an Enterprise feature.",
     "Clipboard copy and paste, using the system clipboard.",
     "Copy and paste to and from Excel and Google Sheets, per its README.",
+    "Copy, cut and paste, also from Excel and Google Sheets, once enablePaste is on. Can add rows for a longer paste.",
+    "Pastes from Excel, Google Sheets and Numbers, per its docs.",
   ],
   [
     "Range selection and fill handle",
-    "Cell ranges, and a drag handle that repeats values. It does not count up a series.",
+    "Cell ranges, and a drag handle that repeats values or continues a series.",
     "v9 has cell-range selection state. No fill handle is documented.",
     "Range selection and the fill handle are Enterprise features.",
     "Cell selection, with a range handle and a fill handle.",
     "Dragging the corner expands the selection, per its README.",
+    "Range selection. No fill handle found in its docs.",
+    "Range selection. A fill handle with series is an add-on.",
   ],
   [
     "Validation",
@@ -91,14 +110,18 @@ const rows: ReadonlyArray<readonly [string, ...ReactNode[]]> = [
     "Built-in checks in the provided editors, such as maxLength and number min and max.",
     "As in Community.",
     "No validation found in its README.",
+    "Your app checks the values and passes the errors to the grid.",
+    "Per column: a function or a Standard Schema. Pasted cells that fail are dropped unless the rule only warns. No list of errors for the whole grid found.",
   ],
   [
     "Undo and redo",
-    "Ctrl/Cmd + Z for edits, pastes, cuts and fills; the last 100 steps.",
+    "Ctrl/Cmd + Z for edits, pastes, cuts, fills, replacements and row changes; the last 100 steps.",
     "Not provided; you build it yourself.",
     "Undo and redo of cell edits is listed as a Community feature. Paste and fill are Enterprise features on their own pages; whether undo covers them is not stated.",
     "Same undo and redo; the page lists copy/paste and the fill handle among the ways cells change.",
     "None found in its README.",
+    "Built in.",
+    "An add-on, for edits, pastes, fills and row changes; 100 steps by default.",
   ],
   [
     "Row scale and virtualization",
@@ -107,6 +130,8 @@ const rows: ReadonlyArray<readonly [string, ...ReactNode[]]> = [
     "Row and column virtualization.",
     "As in Community.",
     "Virtualized rows and columns. Its README says it supports hundreds of thousands of rows; we did not test that.",
+    "Virtualized rows and columns. Its docs say it handles 10,000 rows and more; we did not test that.",
+    "Draws only the rows and columns in view. Its site says it is tested with 100,000 rows; we did not test that.",
   ],
   [
     "Licensing",
@@ -115,6 +140,8 @@ const rows: ReadonlyArray<readonly [string, ...ReactNode[]]> = [
     "MIT, free for production.",
     "Commercial licence, per developer. Free to test locally.",
     "MIT.",
+    "MIT.",
+    "Apache-2.0.",
   ],
   [
     "Styling",
@@ -123,6 +150,8 @@ const rows: ReadonlyArray<readonly [string, ...ReactNode[]]> = [
     "Theming system with built-in themes and parameters.",
     "As in Community.",
     "Its README has you import a stylesheet (react-datasheet-grid/dist/style.css).",
+    "Tailwind CSS. The code is in your project, so you can change it.",
+    "Tailwind CSS 4. The code is in your project, so you can change it.",
   ],
   [
     "Maturity",
@@ -131,6 +160,8 @@ const rows: ReadonlyArray<readonly [string, ...ReactNode[]]> = [
     "Version 37 is the latest.",
     "As in Community.",
     "Version 4.11.6, published 2026-03-03. Last commit in the repository: 2026-11-02.",
+    "No version number found on the pages we read.",
+    "Version 2.5.1 on its site. Needs React 19.",
   ],
 ];
 
@@ -138,12 +169,13 @@ export default function CompareDocsPage() {
   return (
     <DocsPage
       title="Compare with other grids"
-      lead="How Gridly differs from TanStack Table, AG Grid and react-datasheet-grid, where it is weaker, and when to pick another."
+      lead="How Gridly differs from five other grids, where it is weaker, and when to pick another."
     >
       <DocsSection title="When to pick another library" id="when-to-pick-another">
         <p>
           Gridly is our own project. Other libraries were{" "}
-          <a href="#how-this-was-checked">checked</a> on {CHECKED_ON}.
+          <a href="#how-this-was-checked">checked</a> on {CHECKED_ON}, the Dice UI data grid and gridcn on{" "}
+          {SHADCN_CHECKED_ON}.
         </p>
         <DocsTable
           head={["Pick", "If you need"]}
@@ -172,6 +204,13 @@ export default function CompareDocsPage() {
               </>,
             ],
             [
+              <strong key="pick">Dice UI data grid or gridcn</strong>,
+              <>
+                A shadcn/ui project where you want the source of the grid in your own code, to change
+                it as you like. You then also bring in later fixes yourself.
+              </>,
+            ],
+            [
               <strong key="pick">Gridly</strong>,
               <>
                 A table that behaves as a form: edits stay a draft, invalid cells are listed, and
@@ -185,7 +224,7 @@ export default function CompareDocsPage() {
 
       <DocsSection title="At a glance" id="at-a-glance">
         <div className="table-scroll" tabIndex={0} role="region" aria-label="Comparison table">
-          <table className="min-w-[1100px] text-[0.9375rem]">
+          <table className="min-w-[1500px] text-[0.9375rem]">
             <thead>
               <tr>
                 {columns.map((name, index) => (
@@ -222,8 +261,7 @@ export default function CompareDocsPage() {
           </li>
           <li>
             <strong>Fewer features than AG Grid.</strong> No row grouping, pivoting or formulas.
-            Built-in editors are text, number, select and checkbox; anything else, such as a date,
-            is a custom editor. AG Grid Enterprise lists row grouping, pivot tables and a
+            Rows cannot be dragged to another place, and there is no Excel file export. AG Grid Enterprise lists row grouping, pivot tables and a
             server-side row model among its features.
           </li>
           <li>
@@ -245,9 +283,6 @@ export default function CompareDocsPage() {
             cut need HTTPS or localhost.
           </li>
           <li>
-            <strong>Fill copies values.</strong> It does not continue a series such as 1, 2, 3.
-          </li>
-          <li>
             <strong>Styling is by CSS variables and class names.</strong> You cannot replace the
             markup.
           </li>
@@ -261,8 +296,9 @@ export default function CompareDocsPage() {
 
       <DocsSection title="How this was checked">
         <p>
-          Every statement about another library was read on {CHECKED_ON} on its official
-          documentation, pricing page, repository or npm page. Where we could not confirm
+          Every statement about another library was read on its official documentation, pricing page,
+          repository or npm page: the Dice UI data grid and gridcn on {SHADCN_CHECKED_ON}, the others
+          on {CHECKED_ON}. Where we could not confirm
           something, the table says so.
         </p>
         <p>
@@ -273,7 +309,9 @@ export default function CompareDocsPage() {
       </DocsSection>
 
       <DocsSection title="Sources" id="sources">
-        <p>All read on {CHECKED_ON}.</p>
+        <p>
+          Read on {CHECKED_ON}; the last two on {SHADCN_CHECKED_ON}.
+        </p>
         <ul>
           <li>
             TanStack Table: <Ext href={sources.tanstackOverview}>overview</Ext>,{" "}
@@ -295,6 +333,17 @@ export default function CompareDocsPage() {
           <li>
             react-datasheet-grid: <Ext href={sources.dsgReadme}>README</Ext>,{" "}
             <Ext href={sources.dsgNpm}>npm</Ext>, <Ext href={sources.dsgRepo}>repository</Ext>.
+          </li>
+          <li>
+            Dice UI data grid: <Ext href={sources.diceDocs}>docs</Ext>,{" "}
+            <Ext href={sources.diceRepo}>repository</Ext>.
+          </li>
+          <li>
+            gridcn: <Ext href={sources.gridcnSite}>site</Ext>,{" "}
+            <Ext href={sources.gridcnDocs}>docs</Ext>,{" "}
+            <Ext href={sources.gridcnValidation}>validation</Ext>,{" "}
+            <Ext href={sources.gridcnAddOns}>add-ons</Ext>,{" "}
+            <Ext href={sources.gridcnUndo}>undo and redo</Ext>.
           </li>
         </ul>
       </DocsSection>

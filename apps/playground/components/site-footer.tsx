@@ -65,7 +65,7 @@ export function SiteFooter({ githubStars = null }: { githubStars?: number | null
           </nav>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 px-1 py-3 text-[13px] text-paper/65 lg:col-span-12">
-          <p>Gridly workspace playground. React 19, Next.js 16, TanStack Table V9.</p>
+          <p>Gridly workspace playground. React 18 and 19, Next.js 16, TanStack Table V9.</p>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <GitHubLink stars={githubStars} variant="footer" />
             <a

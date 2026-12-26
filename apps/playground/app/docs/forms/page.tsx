@@ -88,7 +88,7 @@ const actionsCode = `import { Grid, GridErrorList } from "@niano/gridly";
 const changesCode = `form.changes;
 // [{ rowId: "r2", columnId: "stock", previous: 80, next: 95 }]
 
-form.isDirty; // true while changes is not empty
+form.isDirty; // true while anything changed, rows included
 form.data;    // the draft rows, edited or not`;
 
 const resetCode = `// Drop the draft and go back to the original rows.

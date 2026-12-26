@@ -53,6 +53,8 @@ export function usePlayGestures() {
       },
     },
     dataChanged<Row extends object>(before: readonly Row[], after: readonly Row[]) {
+      // The row menu adds and deletes rows, which is no edit of a cell.
+      if (before.length !== after.length && gesture.current === "edit") return;
       const changed = after.some(
         (row, index) => row !== before[index] && rowsDiffer([before[index] as Row], [row]),
       );

@@ -12,6 +12,7 @@ import {
   Server,
   ViewportHeight,
 } from "@/components/docs/sizing-drawings";
+import { LoadingDemo } from "@/components/demos/loading-demo";
 import { SizingDemo } from "@/components/demos/sizing-demo";
 
 export const metadata: Metadata = {
@@ -118,6 +119,14 @@ const serverSteps = [
   },
 ];
 
+const loadingCode = `<Grid
+  data={orders ?? []}
+  columns={columns}
+  getRowId={(row) => row.id}
+  loading={orders === undefined}
+  emptyState={<p>No orders yet.</p>}
+/>`;
+
 export default function SizingDocsPage() {
   return (
     <DocsPage
@@ -147,12 +156,26 @@ export default function SizingDocsPage() {
         </p>
         <CodeBlock title="rows.tsx" code={rowsCode} />
         <p>
-          <strong>Find in page sees only mounted rows</strong>, so offer a{" "}
-          <Link href="/docs/sorting-filtering">filter</Link>.
+          <strong>The browser&apos;s own search sees only mounted rows.</strong> The grid&apos;s{" "}
+          <Link href="/docs/sorting-filtering#find-and-replace">find bar</Link> searches all of them.
         </p>
         <p>
           Columns are virtualized too in <Link href="/docs/columns#wide-grids">wide grids</Link>.
           Timings with 10,000 rows are on the <Link href="/docs/performance">Performance</Link> page.
+        </p>
+      </DocsSection>
+
+      <DocsSection title="Loading and empty">
+        <p>
+          While <code>loading</code> is <code>true</code> and there is no data, the grid shows grey
+          placeholder rows. <code>emptyState</code> is what an empty grid shows.
+        </p>
+        <LoadingDemo />
+        <CodeBlock title="orders.tsx" code={loadingCode} />
+        <p>
+          With data on screen, the rows stay while you load again. Pass <code>loading={"{false}"}</code>{" "}
+          when you are done, so screen readers hear both. When filters hide every row, the grid says
+          &quot;No matching rows&quot; instead.
         </p>
       </DocsSection>
 

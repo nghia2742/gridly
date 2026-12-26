@@ -4,7 +4,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { KeyTryout } from "@/components/docs/key-tryout";
 
-const says = () => screen.getByRole("status").textContent;
+// An open find bar has a status of its own, inside the grid.
+const says = () => screen.getAllByRole("status").at(-1)?.textContent;
 
 describe("trying a key", () => {
   beforeEach(() => {
@@ -29,6 +30,26 @@ describe("trying a key", () => {
     expect(says()).toContain("Select a range");
     press({ key: "z", ctrlKey: true });
     expect(says()).toContain("Undo");
+    press({ key: "ArrowDown", ctrlKey: true });
+    expect(says()).toContain("Go to the edge");
+    press({ key: "End" });
+    expect(says()).toContain("First or last column");
+    press({ key: "Delete" });
+    expect(says()).toContain("Empty the cells");
+    press({ key: "a", ctrlKey: true });
+    expect(says()).toContain("Select all cells");
+  });
+
+  it("names the keys of the find bar and the row menu", () => {
+    const cell = screen.getByRole("gridcell", { name: "Maya Chen" });
+    cell.focus();
+    press({ key: "F10", shiftKey: true });
+    expect(says()).toContain("Open the row menu");
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    fireEvent.keyDown(cell, { key: "f", ctrlKey: true });
+    expect(says()).toContain("Find and replace");
+    fireEvent.keyDown(screen.getByLabelText("Find"), { key: "Enter", shiftKey: true });
+    expect(says()).toContain("Previous match");
   });
 
   it("tells an open editor from a cell", () => {

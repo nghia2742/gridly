@@ -266,7 +266,11 @@ export default function FormErrorsSubmitDocsPage() {
             },
           ]}
         />
-        <p>Cells edited while saving stay changes.</p>
+        <p>
+          Cells edited while saving stay changes. If users can add or delete rows, those come as{" "}
+          <code>addedRows</code> and <code>deletedRows</code>; see{" "}
+          <Link href="/docs/rows#save-the-rows">Save the rows</Link>.
+        </p>
       </DocsSection>
 
       <DocsSection title="Submit outcomes">

@@ -58,7 +58,7 @@ describe("playground", () => {
     expect(firstRow()).toHaveLength(12);
     for (let index = 0; index < 12; index++) {
       fireEvent.doubleClick(cellAt(index));
-      const control = cellAt(index).querySelector("input, select, button") as HTMLElement;
+      const control = cellAt(index).querySelector("input, select, textarea, button") as HTMLElement;
       expect(control, `column ${index}`).not.toBeNull();
       fireEvent.keyDown(document.activeElement ?? control, { key: "Escape" });
       await waitFor(() => expect(document.querySelector(".gridly-cell-editing")).toBeNull());
@@ -66,13 +66,14 @@ describe("playground", () => {
     // Twelve editors on 10,000 rows take about two seconds alone, more while other test files run.
   }, 20_000);
 
-  it("commits the date and checkbox editors", () => {
+  it("commits the built-in date editor and the checkbox", async () => {
     render(createElement(PlaygroundPage));
     fireEvent.doubleClick(cellAt(8));
-    const date = screen.getByLabelText("Start date editor");
+    const date = screen.getByLabelText("Cell editor") as HTMLInputElement;
+    expect(date.type).toBe("date");
     fireEvent.change(date, { target: { value: "2024-05-06" } });
     fireEvent.keyDown(date, { key: "Enter" });
-    expect(cellAt(8).textContent).toBe("2024-05-06");
+    await waitFor(() => expect(cellAt(8).textContent).toBe("May 6, 2024"));
 
     const checked = () =>
       cellAt(9).querySelector(".gridly-checkbox")?.getAttribute("aria-label") ?? null;
@@ -128,13 +129,13 @@ describe("playground", () => {
 
   it("moves a column from its menu and resets the order", () => {
     render(createElement(PlaygroundPage));
-    expect(cellAt(1).textContent).toBe("maya.chen1@example.com");
+    expect(cellAt(1).textContent).toBe("maya.chen1@example.com↗");
     fireEvent.click(screen.getByRole("button", { name: "Email column options" }));
     fireEvent.click(screen.getByRole("button", { name: "Move right" }));
     expect(cellAt(1).textContent).toBe("Designer");
-    expect(cellAt(2).textContent).toBe("maya.chen1@example.com");
+    expect(cellAt(2).textContent).toBe("maya.chen1@example.com↗");
     fireEvent.click(screen.getByRole("button", { name: "Reset table" }));
-    expect(cellAt(1).textContent).toBe("maya.chen1@example.com");
+    expect(cellAt(1).textContent).toBe("maya.chen1@example.com↗");
   });
 
   it("leaves the custom status editor on Escape and commits a chosen status", async () => {
@@ -192,14 +193,15 @@ describe("playground", () => {
     await screen.findByText("Imported 1 row.");
     expect(firstRow().map((cell) => cell.textContent)).toEqual([
       "Ada Lane",
-      "ada@example.com",
+      // The address, and the button that opens it.
+      "ada@example.com↗",
       "Writer",
       "Data",
       "Osaka",
       "paused",
       "7",
       "$50,000",
-      "2020-02-29",
+      "Feb 29, 2020",
       "",
       "",
       "",

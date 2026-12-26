@@ -98,7 +98,7 @@ function Hero() {
         >
           Open in StackBlitz
         </a>
-        <span className="text-sm">React 19, ESM only. Add zod if you use Zod schemas.</span>
+        <span className="text-sm">React 18 or 19, ESM only. Add zod if you use Zod schemas.</span>
       </p>
     </header>
   );
@@ -140,16 +140,17 @@ export default function DocsGettingStartedPage() {
               </>,
             ],
             [
-              "Rules across fields",
+              "Search and filters",
               <>
-                A validation rule sees one value, not the row. Check those in <code>onSubmit</code>.
+                They look at the rows you pass in <code>data</code>. There is no filter over all
+                columns at once; use <Link href="/docs/sorting-filtering#find-and-replace">find</Link>.
               </>,
             ],
             [
               "Copy and cut",
               "Need HTTPS or localhost; elsewhere they fall back to an older browser command that can fail. Paste works on any page.",
             ],
-            ["Not included", "Row grouping, formulas and a built-in date editor."],
+            ["Not included", "Row grouping, formulas and moving rows by dragging."],
             ["Touch and input methods", "Tested by emulation, not on real devices."],
             [
               "Version 0.x",

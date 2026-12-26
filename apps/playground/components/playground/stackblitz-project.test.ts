@@ -124,6 +124,29 @@ describe("the StackBlitz project", () => {
     expect(code).not.toContain("editable: false");
   });
 
+  it("uses rows, find, row selection, totals and the newer cell types from 0.3.0", () => {
+    const change = { selectRows: true, totals: true, find: false };
+    const code = (version: string) => app(change, version) + columns(change, version);
+    const added = [
+      "createRow: createPerson",
+      "form.addRows()",
+      "form.deleteRows(rowIds)",
+      "find={false}",
+      'editor: "date"',
+      'editor: "email"',
+      'summary: "average"',
+      'style: "currency"',
+    ];
+    for (const text of added) {
+      expect(code("0.3.0")).toContain(text);
+      expect(code("0.2.0")).not.toContain(text);
+    }
+    expect(stackblitzNote({ ...defaultSettings, ...change }, "0.2.0")).toBe(
+      "Row selection and totals need Gridly 0.3.0.",
+    );
+    expect(stackblitzNote({ ...defaultSettings, ...change }, "0.3.0")).toBeNull();
+  });
+
   it("adds number columns up to the chosen count", () => {
     expect(app({ columns: 120 })).toContain("createPeople(10000, 120)");
     expect(columns({ columns: 120 })).toContain("Array.from({ length: 108 }, (_, index)");
@@ -159,6 +182,10 @@ const others: Omit<PlaygroundSettings, "inspector" | "code"> = {
   resizable: false,
   reorderable: false,
   hideable: false,
+  rowActions: false,
+  find: false,
+  selectRows: true,
+  totals: true,
   rowHeight: 44,
   overscan: 20,
   columnVirtualization: "on",
@@ -181,7 +208,7 @@ describe("the code shown on the page", () => {
   });
 
   it("is what StackBlitz opens, once that version is published", () => {
-    const files = project({}, "0.2.0");
+    const files = project({}, "0.3.0");
     for (const [name, code] of Object.entries(setupCode(defaultSettings))) {
       expect(files[`src/${name}`]).toBe(code);
     }
@@ -196,6 +223,7 @@ describe("the code shown on the page", () => {
       { editable: false, filterable: false },
       { columns: 300, hideable: false },
       { failRate: 20, serverErrors: false },
+      { selectRows: true, totals: true, columns: 30 },
     ];
     // The files exist only in memory, in the playground, so its packages resolve.
     const files = new Map<string, string>();
