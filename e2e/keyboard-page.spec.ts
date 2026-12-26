@@ -77,7 +77,7 @@ test("edit keys on a cell and in an open editor", async ({ page }) => {
   await editor.fill("Outline");
   await page.keyboard.press("Tab");
   await expect(cell(table, "Outline")).toBeVisible();
-  await expect(says(table)).toContainText("Save and leave");
+  await expect(says(table)).toContainText("Save and move right");
 
   await cell(table, "Two pages.").click();
   await page.keyboard.press("F2");

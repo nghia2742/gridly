@@ -122,14 +122,14 @@ const wideName: GridSketchProps["columns"] = [
 const commitPictures = [
   {
     title: "Enter saves",
-    caption: "The value is saved and focus returns to the cell.",
+    caption: "The value is saved and the cell below is next. Tab goes right.",
     art: (
       <GridSketch
         columns={wideName}
         rows={[
           ["Ada", "Data"],
-          [{ text: "Bob", mark: ["active", "changed"] }, "Ops"],
-          ["Cy", "Web"],
+          [{ text: "Bob", mark: "changed" }, "Ops"],
+          [{ text: "Cy", mark: "active" }, "Web"],
         ]}
       />
     ),

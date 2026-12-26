@@ -611,8 +611,8 @@ export default function CellTypesDocsPage() {
                   mouse choice saves at once.
                 </li>
                 <li>
-                  <Keys>Enter</Keys> saves, <Keys>Escape</Keys> closes without saving,{" "}
-                  <Keys>Tab</Keys> or a click elsewhere saves a change.
+                  <Keys>Enter</Keys> saves and goes down, <Keys>Tab</Keys> saves and goes right,{" "}
+                  <Keys>Escape</Keys> closes without saving. A click elsewhere saves a change.
                 </li>
               </ul>
             ),

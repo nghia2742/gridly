@@ -86,7 +86,7 @@ function pressed(event: KeyboardEvent): string | null {
   if (has(".gridly-checkbox") && key.length === 1) return key === " " ? "tick" : null;
   if (key.startsWith("Arrow")) return event.shiftKey ? "extend" : "move";
   // With Shift, the grid ignores these.
-  if (event.shiftKey && ["Enter", "Escape", "F2", "Delete", "Backspace"].includes(key)) return null;
+  if (event.shiftKey && ["Escape", "F2", "Delete", "Backspace"].includes(key)) return null;
   const named = {
     Enter: "down",
     Escape: "clear",

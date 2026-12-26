@@ -56,7 +56,7 @@ export const shortcuts = {
       id: "down",
       action: "Move down a row",
       keys: ["Enter"],
-      hint: "On a button or link in a cell, it works that instead.",
+      hint: "With Shift, up. On a button or link in a cell, it works that instead.",
     },
     {
       id: "enter",
@@ -100,12 +100,17 @@ export const shortcuts = {
     },
   ],
   editor: [
-    { id: "save", action: "Save", keys: ["Enter"], hint: "An invalid value keeps it open." },
+    {
+      id: "save",
+      action: "Save and move down",
+      keys: ["Enter"],
+      hint: "With Shift, up. An invalid value keeps it open.",
+    },
     {
       id: "leave",
-      action: "Save and leave",
+      action: "Save and move right",
       keys: ["Tab"],
-      hint: "Like a click outside. An invalid value stays, marked.",
+      hint: "With Shift, left. An invalid value is kept, marked.",
     },
     { id: "cancel", action: "Close without saving", keys: ["Escape"] },
     {
@@ -128,7 +133,7 @@ export const shortcuts = {
       id: "optionDone",
       action: "Choose and save",
       keys: ["Enter"],
-      hint: "While searching with several choices, it ticks the match.",
+      hint: "Then moves down. While searching with several choices, it ticks the match.",
     },
   ],
   clipboard: [

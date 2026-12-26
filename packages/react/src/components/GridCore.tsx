@@ -2165,6 +2165,12 @@ export function GridCore<TData extends RowData>({
               ? "right"
               : undefined;
     if (event.shiftKey) {
+      if (event.key === "Enter") {
+        if (event.target instanceof Element && isInteractiveTarget(event.target)) return;
+        event.preventDefault();
+        navigate("up");
+        return;
+      }
       if (direction === undefined) return;
       event.preventDefault();
       revealSelectionEdge.current = true;
@@ -2247,6 +2253,31 @@ export function GridCore<TData extends RowData>({
     return true;
   };
 
+  /** Where the Enter or Tab that ends an edit goes next. */
+  const pendingMove = useRef<{ to: FocusDirection; blurred: boolean } | null>(null);
+
+  /**
+   * Enter goes down and Tab right, and up and left with Shift. The editors save as they
+   * always did; this only remembers the way, before the editor sees the key.
+   */
+  const moveFromEditor = (event: React.KeyboardEvent) => {
+    const native = event.nativeEvent as KeyboardEvent;
+    if (isImeKey(native)) return;
+    pendingMove.current = null;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === "Enter") {
+      // Shift+Enter is a new line in a long text.
+      if (event.shiftKey && (event.target as Element).tagName === "TEXTAREA") return;
+      pendingMove.current = { to: event.shiftKey ? "up" : "down", blurred: false };
+    } else if (event.key === "Tab") {
+      // Leaving the field is what saves it, also an invalid value, and keeps the focus
+      // from going where Tab would take it, which at the last column is out of the table.
+      event.preventDefault();
+      pendingMove.current = { to: event.shiftKey ? "left" : "right", blurred: true };
+      (event.target as HTMLElement).blur();
+    }
+  };
+
   const openEditor = (
     address: { rowId: string; columnId: string },
     { replace = false }: { replace?: boolean } = {},
@@ -2255,24 +2286,43 @@ export function GridCore<TData extends RowData>({
     const row = displayedRows.find((entry) => entry.id === address.rowId);
     if (!isCellEditable(column, row?.original)) return;
     editorHasFocus.current = false;
+    pendingMove.current = null;
     setEditorReplaces(replace);
     setEditorError(null);
     setEditingHeight(cellElement(address)?.getBoundingClientRect().height || undefined);
     setEditingCell(address);
   };
 
-  const closeEditor = () => {
+  /** True when a key took the active cell on from the edited one. */
+  const closeEditor = (): boolean => {
+    const move = pendingMove.current;
+    pendingMove.current = null;
+    let moved = false;
     // A select editor can commit and then cancel as its menu closes; the second
-    // call must not undo the focus return of the first.
-    if (editorHasFocus.current) returnFocusTo.current = editingCell;
+    // call must not undo the focus return of the first. A click elsewhere is not a move,
+    // whatever key came before it.
+    if (editingCell !== null && (editorHasFocus.current || move?.blurred === true)) {
+      returnFocusTo.current = editingCell;
+      if (move !== null) {
+        // Found before the save, which can sort or filter the edited row away.
+        const next = target(editingCell, move.to) ?? editingCell;
+        returnFocusTo.current = next;
+        setDismissedCell(null);
+        skipScrollFor.current = null;
+        selectOnly(next);
+        activate(next);
+        moved = true;
+      }
+    }
     editorHasFocus.current = false;
     setEditorError(null);
     setEditingCell(null);
+    return moved;
   };
 
   const commitEditor = (address: { rowId: string; columnId: string }, value: unknown) => {
-    closeEditor();
-    writeEdits([{ ...address, value }]);
+    const moved = closeEditor();
+    writeEdits([{ ...address, value }], moved);
   };
 
   const commitCustomEditor = (address: { rowId: string; columnId: string }, value: unknown) => {
@@ -3360,7 +3410,15 @@ export function GridCore<TData extends RowData>({
                       }
                       const kindValue = policy.kindValue(row.id, cell.column.id, initial);
                       return (
-                        <td key={`cell-${cell.column.id}`} {...editingProps}>
+                        <td
+                          key={`cell-${cell.column.id}`}
+                          {...editingProps}
+                          onKeyDownCapture={moveFromEditor}
+                          // A choice picked with the pointer stays where it is.
+                          onPointerDownCapture={() => {
+                            pendingMove.current = null;
+                          }}
+                        >
                           <MessageInset.Provider value={messageInset}>
                             <CellEditor
                               column={column}
