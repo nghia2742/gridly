@@ -101,6 +101,33 @@ function chunksFrom(text: string, start: number): number {
   return count;
 }
 
+/** The number the digits from `start` to `end` spell, without cutting them out. */
+function numberIn(text: string, start: number, end: number): number {
+  // Longer runs round, as `parseInt` does.
+  if (end - start > 15) return parseInt(text.slice(start, end), 10);
+  let number = 0;
+  for (let index = start; index < end; index += 1)
+    number = number * 10 + text.charCodeAt(index) - 48;
+  return number;
+}
+
+/** Two stretches of text compared as `<` compares strings, without cutting them out. */
+function compareParts(
+  a: string,
+  aStart: number,
+  aEnd: number,
+  b: string,
+  bStart: number,
+  bEnd: number,
+): number {
+  const shared = Math.min(aEnd - aStart, bEnd - bStart);
+  for (let index = 0; index < shared; index += 1) {
+    const difference = a.charCodeAt(aStart + index) - b.charCodeAt(bStart + index);
+    if (difference !== 0) return difference > 0 ? 1 : -1;
+  }
+  return order(aEnd - aStart, bEnd - bStart);
+}
+
 const order = <T>(a: T, b: T): number => (a === b ? 0 : a > b ? 1 : -1);
 
 /** Text with numbers in it: "item 2" before "item 10". */
@@ -112,8 +139,9 @@ export function compareAlphanumeric(a: string, b: string): number {
     if (numeric !== isDigit(b.charCodeAt(bi))) return numeric ? 1 : -1;
     const aEnd = chunkEnd(a, ai);
     const bEnd = chunkEnd(b, bi);
-    const [left, right] = [a.slice(ai, aEnd), b.slice(bi, bEnd)];
-    const result = numeric ? order(parseInt(left, 10), parseInt(right, 10)) : order(left, right);
+    const result = numeric
+      ? order(numberIn(a, ai, aEnd), numberIn(b, bi, bEnd))
+      : compareParts(a, ai, aEnd, b, bi, bEnd);
     if (result !== 0) return result;
     ai = aEnd;
     bi = bEnd;

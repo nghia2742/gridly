@@ -856,17 +856,20 @@ export function GridCore<TData>({
   const rowKeys = useRowKeys();
   /** Keys of the rows that were last loaded at a position, whose heights still count there. */
   const [keysAt] = useState(() => new Map<number, string>());
-  // Measured heights belong to rows, not positions, so they survive a sort.
+  const latestShown = useRef(shown);
+  latestShown.current = shown;
+  // Measured heights belong to rows, not positions, so they survive a sort. The virtualizer
+  // asks for every key when this function changes, so an edit that moves no row keeps it.
   const getItemKey = useCallback(
     (position: number) => {
       const index = rowWindow === null ? position : rowWindow.indexAt(position);
-      const id = index === undefined ? undefined : shown.idAt(index);
+      const id = index === undefined ? undefined : latestShown.current.idAt(index);
       if (id === undefined) return keysAt.get(position) ?? position;
       const key = rowKeys.keyOf(id);
       if (rowWindow !== null) keysAt.set(position, key);
       return key;
     },
-    [shown, rowKeys, rowWindow, keysAt],
+    [index.identity, shown.order, shown.from, shown.count, rowKeys, rowWindow, keysAt],
   );
   const rowVirtualizer = useVirtualizer<HTMLDivElement, HTMLTableRowElement>({
     count: rowWindow?.count ?? shown.count,
