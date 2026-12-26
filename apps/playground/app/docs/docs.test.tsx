@@ -88,6 +88,7 @@ const knownRoutes = new Set([
   "/",
   "/playground",
   "/playground?columns=120",
+  "/themes",
   "/changelog",
   ...docsPages.map(([href]) => href),
 ]);

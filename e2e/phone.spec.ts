@@ -9,7 +9,7 @@ async function sitePages(page: Page) {
     .locator("aside a[href^='/docs']")
     .evaluateAll((links) => links.map((link) => link.getAttribute("href")!));
   expect(docs.length).toBeGreaterThan(20);
-  return ["/", "/playground", "/changelog", ...new Set(docs)];
+  return ["/", "/playground", "/themes", "/changelog", ...new Set(docs)];
 }
 
 /** Elements that stick out of the window sideways and that no scroll box holds. */
