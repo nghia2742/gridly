@@ -41,7 +41,7 @@ Gridly is young (0.x) and lacks features a mature suite has; read [Known limitat
 - **Spreadsheet clipboard.** Copy, cut and paste ranges to and from Excel and Google Sheets.
 - **Drag to fill and undo.** Two or more numbers or dates count on. Every edit, paste and fill is one undo step.
 - **Bulk-edit forms.** A grid with an editable column is a form: changes stay a draft, invalid cells are listed, and `onSubmit` gets every change at once.
-- **Add and delete rows.** From your own button, from a row menu, or by pasting past the last row. New and deleted rows are part of the same draft.
+- **Add and delete rows.** From the toolbar, the right-click menu, your own button, or by pasting past the last row. New and deleted rows are part of the same draft.
 - **Sorting, filters and find.** Sort by several columns, filter by text, number, date or a checklist, and find and replace with Ctrl/Cmd+F.
 - **Column menus.** Resize, fit, pin, reorder and group columns; wide grids mount only the columns in view.
 - **Row selection and totals.** A checkbox per row for bulk actions, and a sum, average or count at the bottom.

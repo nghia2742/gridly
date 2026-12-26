@@ -54,7 +54,9 @@ Only `id` is required in a column definition. A column is read-only until it set
 | `aria-label`, `aria-labelledby` | Section 16 |
 | `columnVirtualization`, `columnOverscan` | Section 14 (column virtualization) |
 | `onSubmit`, `actions`, `renderActions` | Section 36 |
-| `createRow`, `pasteOverflow`, `setRowId`, `rowMenu` | Section 41 |
+| `createRow`, `pasteOverflow`, `setRowId` | Section 41 |
+| `toolbar` | Section 52 |
+| `rowMenu` | Section 53 |
 | `find` | Section 44 |
 | `selectableRows`, `renderSelectionActions` | Section 45 |
 | `persistDraft`, `warnOnLeave` | Section 49 |
@@ -66,7 +68,7 @@ Only `id` is required in a column definition. A column is read-only until it set
 | `pageSizeOptions`, `renderPagination` | Section 51 |
 | `activeCell`, `cellSelection`, `sorting`, `columnFilters`, `columnSizing`, `columnPinning`, `columnOrder`, `columnVisibility`, `rowSelection`, `pagination`, each with its `default*` and `on*Change` props | Section 26 |
 
-There are no grid-wide switches for editing, sorting, filtering or the clipboard. `find={false}` turns off find and replace, and `rowMenu={false}` the row menu. Editing, sorting, filtering, pinning, hiding, resizing and reordering are set per column with `editable`, `sortable`, `filterable`, `pinnable`, `hideable`, `resizable` and `reorderable`.
+There are no grid-wide switches for editing, sorting, filtering or the clipboard. `find={false}` turns off find and replace, `rowMenu={false}` the right-click menu and `toolbar={false}` the toolbar. Editing, sorting, filtering, pinning, hiding, resizing and reordering are set per column with `editable`, `sortable`, `filterable`, `pinnable`, `hideable`, `resizable` and `reorderable`.
 
 Only add an option when its behavior, default, and controlled/uncontrolled semantics are documented.
 
@@ -349,7 +351,7 @@ Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exp
 | `gridly-select-header` | Header cell of the checkbox column |
 | `gridly-select-cell` | Checkbox cell of a row |
 | `gridly-select-box` | The checkbox itself |
-| `gridly-selection-bar` | Bar above the grid with the actions for the selected rows |
+| `gridly-selection-bar` | Bar above a grid without a toolbar, with the actions for the selected rows |
 | `gridly-selection-count` | Number of selected rows in that bar |
 | `gridly-summary` | Totals row at the bottom |
 | `gridly-summary-cell` | One cell of the totals row |
@@ -369,7 +371,25 @@ Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exp
 | `gridly-skeleton` | The bar in a placeholder cell |
 | `gridly-empty-state-content` | Wrapper of `emptyState` |
 | `gridly-load-failure` | Message with "Try again" when rows from a server did not load |
-| `gridly-row-menu` | The menu with the actions for rows, opened by a right-click on a cell |
+| `gridly-row-menu` | The menu that a right-click on a cell opens (section 53) |
+| `gridly-frame` | With a toolbar: the frame around toolbar, grid and pager (section 52) |
+| `gridly-toolbar` | The toolbar; `data-level` is 0 to 3, how far it is shrunk |
+| `gridly-toolbar-selecting` | Modifier of the toolbar while rows are ticked |
+| `gridly-toolbar-button` | A button of the toolbar |
+| `gridly-toolbar-icon` | The icon of such a button |
+| `gridly-toolbar-separator` | Line between groups of buttons |
+| `gridly-toolbar-custom` | Wrapper of a control of your own |
+| `gridly-toolbar-status` | What the form has to say: the changes and the last save |
+| `gridly-toolbar-danger` | Modifier of the Delete button of ticked rows |
+| `gridly-toolbar-save` | Modifier of the Save button |
+| `gridly-toolbar-badge` | Number of changes on the Save button in a narrow toolbar |
+| `gridly-toolbar-note` | Line under a narrow toolbar with the last save or a restored draft |
+| `gridly-menu` | The right-click menu and the three-dot menu of the toolbar |
+| `gridly-menu-item` | An item of such a menu |
+| `gridly-menu-icon`, `gridly-menu-label`, `gridly-menu-hint` | Its icon, its text and its shortcut |
+| `gridly-menu-danger` | Modifier of "Delete row" |
+| `gridly-menu-quick` | The top row of the right-click menu: cut, copy and paste |
+| `gridly-menu-separator` | Line between groups of items |
 | `gridly-column-filter` | The filter of a column in its menu |
 | `gridly-column-filter-condition` | The condition of the filter, with its clear button |
 | `gridly-column-filter-values` | The filter's value, or the two ends of "between" |
@@ -398,10 +418,8 @@ Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exp
 | `gridly-cell-invalid` | Changed cell whose value is invalid in a form (section 32) |
 | `gridly-cell-error` | Error message of the active cell in a form (section 32) |
 | `gridly-cell-pending` | Cell whose value `validateAsync` is checking (section 35) |
-| `gridly-form-actions` | Bar of the default form actions (section 36) |
-| `gridly-form-summary` | Changed-cell count and last save result in the bar |
-| `gridly-form-button` | Discard and Save buttons in the bar |
-| `gridly-form-button-primary` | Modifier of the Save button |
+| `gridly-form-button` | "Try again" when rows from a server did not load; free to use in a bar of your own |
+| `gridly-form-button-primary` | Modifier for the main button of a bar of your own |
 | `gridly-error-list` | Root of `GridErrorList` (section 33) |
 | `gridly-error-list-summary` | Number of errors in `GridErrorList` |
 | `gridly-error-list-items` | List of errors in `GridErrorList` |
@@ -855,8 +873,8 @@ const columns: GridColumnDef<Product>[] = [
   - the bar still reports changes that could not be kept.
 
   In every other case the form starts again from the new rows and the unsaved changes are dropped. A change moves along only while its original value is still the same. Otherwise the new value shows, and the change is listed in `form.restoredDraft.dropped` and counted in the bar.
-- **`actions`** (default `true`): renders, before the grid, a bar with the number of changed cells, added rows and deleted rows, a Discard button and a Save button, and after the grid a `GridErrorList`. Classes: `gridly-form-actions`, `gridly-form-summary`, `gridly-form-button`, `gridly-form-button-primary`. `actions={false}` hides both.
-- **`renderActions(form)`:** replaces the bar and the error list with your own; it receives the `GridForm` that `Grid` runs (section 30).
+- **`actions`** (default `true`): shows the toolbar (section 52) above the grid and a `GridErrorList` below it. `actions={false}` hides both. `toolbar={false}` hides only the toolbar.
+- **`renderActions(form)`:** replaces the toolbar and the error list with your own; it receives the `GridForm` that `Grid` runs (section 30). Pass `toolbar` as well to have both.
 - **Switching mode:** adding or removing the last editable column swaps the mode and remounts the grid, which resets its selection and history. Choose the columns once.
 - **`onDataChange`** is no longer a prop to set yourself. Edits that used to arrive through it arrive through `onSubmit`.
 
@@ -973,7 +991,7 @@ const form = useGridForm<Product>({
 - Each is one undo step. They work without a grid on the page, and several calls in one event build on each other. `undo` needs a grid.
 - **Focus:** the grid goes to the first cell of the first new row. When the row of the active cell is deleted, the row that takes its place becomes active.
 - **With a sort or a filter,** new rows stand at the end, also when the filter does not match them, until the sort or the filters change. Otherwise an empty row would jump away or vanish at once. A deleted row that an undo brings back takes its sorted place; when a filter hides it, the grid says so. In the data an inserted row is where you asked for it.
-- **Row menu:** right-click, Shift+F10 or the menu key on a cell opens a menu (`role="menu"`) with "Insert row above", "Insert row below", "Duplicate row" and "Delete row". Opened inside a selection it works on all its rows: "Delete 3 rows". On a row with a ticked checkbox (section 45), duplicate and delete work on every ticked row that is shown, and insert adds one row next to the clicked one. Ticked rows a filter hides are left alone. Links and text fields keep the browser's menu. It exists only with a `createRow`; `rowMenu={false}` on `Grid` turns it off. There is no menu on a long press, which selects cells.
+- **In the grid:** the toolbar has "Add row" (section 52), and the right-click menu inserts, duplicates and deletes (section 53).
 - **Paste past the last row:** `pasteOverflow: "clip"` (default) drops those rows. `"addRows"` adds a row for each with `createRow` and fills it, in the same undo step as the paste. A pasted row whose cells are all locked adds nothing.
 - **Errors in new rows:** a new row starts without errors. A cell that still has its value from `createRow` is checked by `validate`, `schema` and `validateAsync` too, but its error is only in `form.errors`, and marked in the grid, after a `submit`, which it blocks. An edited cell shows its error at once. A cell without a rule of its own is checked against its cell type only once it was filled in. `validateAsync` runs for new rows too.
 - **`addedRows` and `deletedRows`** are on the form and in the submission. A row that was added and deleted again is in neither. Deleted rows are given as they were in the original data. Errors of a deleted row do not block the submit; they return if the row does.
@@ -1072,7 +1090,7 @@ Ctrl/Cmd+F with the focus in the grid opens a bar at the top of the grid. It sea
 - **On:** any of `rowSelection`, `defaultRowSelection`, `onRowSelectionChange` and `renderSelectionActions` shows a checkbox before every row. `selectableRows` turns the column on or off by itself. It is off by default. It also works in a read-only grid.
 - **State:** `GridRowSelectionState`, an array of row IDs in the order of the data, controlled or uncontrolled as in section 26. It is separate from the selected cells. It survives sorting and filtering.
 - **Keys and mouse:** click a box; Shift+click gives every row in between the same state; Shift+Space selects the row of the active cell. The box in the header selects the rows the filters leave and does not touch the others. With pages it selects the rows of the page (section 51).
-- **`renderSelectionActions(selection)`** fills a bar above the grid that shows the number of selected rows. It gets `{ rowIds, clear }` (`GridRowSelectionContext`) and is called while at least one row is selected. `rowIds` also has selected rows that a filter hides, but no IDs that left the data. To delete the selected rows call `form.deleteRows(rowIds)`.
+- **`renderSelectionActions(selection)`** fills a bar above the grid that shows the number of selected rows; with a toolbar, the toolbar becomes that bar (section 52). It gets `{ rowIds, clear }` (`GridRowSelectionContext`) and is called while at least one row is selected. `rowIds` also has selected rows that a filter hides, but no IDs that left the data. To delete the selected rows call `form.deleteRows(rowIds)`.
 - **Not a data column:** the checkbox column stays at the left edge, 44 pixels wide, and copy, paste, fill, CSV and column settings skip it. With it on, `aria-colindex` counts it as column 1.
 
 ## 46. Totals
@@ -1097,7 +1115,7 @@ import { Grid, type GridLabelOverrides } from "@niano/gridly";
 
 const vietnamese: GridLabelOverrides = {
   form: {
-    save: "Lưu thay đổi",
+    save: "Lưu",
     discard: "Bỏ thay đổi",
     changedCells: (count) => `${count} ô đã sửa`,
   },
@@ -1107,7 +1125,7 @@ const vietnamese: GridLabelOverrides = {
 <Grid labels={vietnamese} data={rows} columns={columns} getRowId={(row) => row.id} />;
 ```
 
-- **Groups:** `grid`, `menu`, `filter`, `filterConditions`, `find`, `editor`, `form`, `draft`, `rows`, `errors`, `cells`, `rowSelection`, `pagination`, `summary`, `server` and `view`. A text with a value in it is a function. `defaultLabels` has them all in English, and `GridLabels` is its type.
+- **Groups:** `grid`, `menu`, `filter`, `filterConditions`, `find`, `editor`, `form`, `draft`, `rows`, `toolbar`, `errors`, `cells`, `rowSelection`, `pagination`, `summary`, `server` and `view`. A text with a value in it is a function. `defaultLabels` has them all in English, and `GridLabels` is its type.
 - **`cells`** holds the messages of the built-in cell types, such as "Invalid number". With your own `useGridForm`, pass the same `labels` to it, because the form makes those messages, and to a `GridErrorList` outside the grid.
 - Keep the object outside the component or memoize it: a new one on every render works out the errors again.
 - **`labels` does not change formats.** Dates and amounts follow the `locale` of the column (section 42).
@@ -1208,7 +1226,7 @@ Limits:
 />
 ```
 
-- **On:** either `pagination` or `defaultPagination` splits the rows into pages and shows a bar under the grid. Without them the grid is one scrolling list, as before. All rows are in the browser: pages do not make the first load smaller.
+- **On:** either `pagination` or `defaultPagination` splits the rows into pages and shows a bar under the grid, inside the frame when there is a toolbar. Without them the grid is one scrolling list, as before. All rows are in the browser: pages do not make the first load smaller.
 - **State:** `GridPaginationState`, controlled or uncontrolled as in section 26. A `pageIndex` past the last page shows the last page; the grid does not write the corrected value back.
 - **`pageSizeOptions`** are the choices for the rows per page, by default 20, 50 and 100. The current size is always one of them. Another size keeps the first row shown in the page.
 - **`renderPagination(pagination)`** replaces the bar. It gets `GridPaginationContext`: `pageIndex`, `pageSize`, `pageCount`, `rowCount` (rows the filters leave), `errorCount` (cells with an error on other pages) and `setPagination(next)`, which takes a part of the state. Return `null` to have no bar and place your own with controlled `pagination`.
@@ -1234,3 +1252,74 @@ What covers all pages, and what only the page:
 Limits:
 
 - **Not with `useGridServerData`.** Its rows load while the user scrolls, so the grid ignores `pagination` there. For a read-only table whose server sends pages, leave the pagination props out, pass one page as `data` with `manualSorting` and `manualFiltering` (section 50), and use your own page buttons.
+
+## 52. Toolbar
+
+```tsx
+// Your own form: turn the toolbar on. A Grid that runs its form has it already.
+<Grid {...form.gridProps} toolbar />
+
+// Or say what is in it, with buttons of your own.
+<Grid
+  {...form.gridProps}
+  toolbar={[
+    "default",
+    "|",
+    { id: "import", label: "Import CSV", icon: <UploadIcon />, onSelect: openFile },
+    "exportCsv",
+  ]}
+/>
+```
+
+`toolbar?: boolean | readonly GridToolbarItem[]`. One frame holds the toolbar, the grid and the pager.
+
+| `Grid` | Toolbar by default |
+| --- | --- |
+| Runs its own form (an editable column) | On. Off with `actions={false}` or `renderActions`. |
+| Read-only | Off |
+| Gets `useGridForm(...).gridProps` | Off |
+
+`true` is `["default"]`: undo, redo, add row, find, columns, discard and save. Entries:
+
+| Entry | What it is | Left out when |
+| --- | --- | --- |
+| `"default"` | The default set, at this place | |
+| `"undo"`, `"redo"` | Icon buttons | there is no form |
+| `"addRow"` | Adds a row at the end | there is no `createRow` |
+| `"find"` | Opens find and replace | `find={false}` |
+| `"columns"` | The list of all columns, to hide and show | no column can be hidden |
+| `"exportCsv"` | Downloads all rows of `data` with the shown columns, as `exportCsv` writes them. Not in the default set. With rows from a server: the loaded rows. | |
+| `"discard"`, `"save"` | Always at the right end, after the status text. Discard shows while there is something to discard. | there is no form |
+| `"\|"` | A separator. Leading, trailing and doubled ones go. | |
+| `GridToolbarButton` | `{ id, label, icon?, onSelect, disabled? }` | |
+| `GridToolbarCustom` | `{ id, render() }`: a control of your own, never collapsed | |
+
+- **Status text:** changed cells, added and deleted rows, conflicts, a restored draft, "checking" and the outcome of the last save. It ends with "…" when it does not fit.
+- **Narrow grids:** the toolbar measures itself and takes the first step that fits. (1) Your buttons with an icon, and Export CSV, lose their labels. (2) Every label goes except Save; the status text is only read out, the number of changes stands on Save, and buttons without an icon move into a three-dot menu. A save result or a restored draft then shows as a line under the toolbar. (3) Everything but undo, redo, add row and Save is in the three-dot menu, also Discard.
+- **Ticked rows** (section 45): the toolbar becomes the bar for them: clear the selection, how many, Duplicate (with `createRow`) and Delete (with a form). `renderSelectionActions` replaces Duplicate and Delete.
+- **Size and classes:** `className` goes on the frame, so theme tokens set there reach all of it; the scrolling element inside keeps `gridly-grid`. A `height` as a number is the height of the grid, without the toolbar. A string such as `"100%"` or `"60vh"` is the height of the whole frame, and the grid takes the rest.
+- **Keyboard and screen readers:** `role="toolbar"`, one Tab stop, arrows, Home and End move between the buttons. Disabled buttons keep the focus (`aria-disabled`). Buttons without a label have one for screen readers and as a tooltip. The three-dot menu closes with Escape, Tab or a press elsewhere. Controls of your own keep their own keys and Tab stops.
+- **Server rendering** shows every label; the toolbar shrinks in the browser.
+- **Texts:** the `toolbar` group of `labels`; Save and Discard are in `form`.
+
+## 53. Right-click menu
+
+Right-click, Shift+F10 or the menu key on a cell opens a menu (`role="menu"`).
+
+| Items | When |
+| --- | --- |
+| Cut, Copy, Paste side by side, with their shortcuts | Copy alone, further down, in a read-only grid |
+| Copy with headers | Always. The first line holds the header texts, for each selected block. |
+| Clear contents (Del) | In an editable grid |
+| Filter by "value", or "Clear filter" when the column is filtered | The column is `filterable`. Text, numbers and dates filter by "equals", choices by "is any of", an empty cell by "is empty". |
+| Insert row above, Insert row below, Duplicate row | With `createRow` |
+| Delete row | With a form |
+
+- **On by default in an editable grid.** A read-only grid has it with `rowMenu={true}`. `rowMenu={false}` turns it off.
+- **Your own items:** `rowMenu={({ rowIds, columnId }) => [{ id, label, icon?, onSelect, disabled? }]}`. They stand in a group above Delete.
+- **The cells** it cuts, copies, clears and pastes into are the selected ones, exactly as with the shortcuts, undo included. Cut, Paste and Clear are disabled when no selected cell can change.
+- **Paste** reads the clipboard, which a browser can ask about or refuse. The grid then says to press Ctrl+V (⌘V on a Mac), with the focus back in the cell.
+- **Rows:** inside a selection the row items are for all its rows ("Delete 3 rows"). On a row with a ticked checkbox, duplicate and delete are for every ticked row that is shown, and insert adds one row next to the clicked one. Ticked rows a filter hides are left alone. With rows from a server there is "Add row at the end" in place of the two inserts.
+- **Keyboard:** Up and Down go through all items, Left and Right through the top row. Escape and Tab close it and give the focus back to the cell.
+- Links and text fields keep the browser's menu. A long press selects cells and opens no menu.
+- **Texts:** the `rows` group of `labels`, and `filter.clear`.
