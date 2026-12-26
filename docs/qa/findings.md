@@ -20,15 +20,15 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 | BUG-014 | ux | fixed | Two headers of the Edit table on the Keyboard page are cut off |
 | BUG-015 | ux | fixed | High contrast theme: Find, Replace and filter fields have no visible edge in dark mode |
 | BUG-016 | ux | fixed | A second Tab leaves the table: Tab on a selected cell does not move to the next one |
-| BUG-017 | bug | open | A second error in a row is not marked in its cell |
-| BUG-018 | bug | open | Above about 428,000 rows the scrollbar falls behind the pointer |
-| BUG-019 | bug | open | Showing or hiding the toolbar at runtime leaves the grid without rows |
-| BUG-020 | bug | open | In 1,000,000 rows, typing in an editor that was scrolled away shows other rows |
-| BUG-021 | bug | open | In 1,000,000 rows, a table hidden by React `Activity` jumps on the first scroll |
-| BUG-022 | ux | open | Typing in an editor that was scrolled away leaves it under the header |
-| BUG-023 | ux | open | With rows of uneven height, Ctrl+End, Find and `goToCell` stop before the cell is in view |
-| BUG-024 | ux | open | Undo and redo in a sorted table scroll to where the row was |
-| BUG-025 | ux | open | The 1M button sticks out of the playground settings |
+| BUG-017 | bug | fixed | A second error in a row is not marked in its cell |
+| BUG-018 | bug | fixed | Above about 428,000 rows the scrollbar falls behind the pointer |
+| BUG-019 | bug | fixed | Showing or hiding the toolbar at runtime leaves the grid without rows |
+| BUG-020 | bug | fixed | In 1,000,000 rows, typing in an editor that was scrolled away shows other rows |
+| BUG-021 | bug | fixed | In 1,000,000 rows, a table hidden by React `Activity` jumps on the first scroll |
+| BUG-022 | ux | fixed | Typing in an editor that was scrolled away leaves it under the header |
+| BUG-023 | ux | fixed | With rows of uneven height, Ctrl+End, Find and `goToCell` stop before the cell is in view |
+| BUG-024 | ux | fixed | Undo and redo in a sorted table scroll to where the row was |
+| BUG-025 | ux | fixed | The 1M button sticks out of the playground settings |
 
 ## BUG-001 Copy, cut and Delete do nothing after an edit
 
@@ -158,7 +158,7 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 
 ## BUG-017 A second error in a row is not marked
 
-- **Found:** 2026-12-26 on `53938b6` (0.4.0). Not in 0.3.0.
+- **Found:** 2026-12-26 on `53938b6` (0.4.0). Not in 0.3.0. **Fixed** in `73219a5`: the errors of a row are compared place by place.
 - **Steps:** on `/docs/rows`, press "Add row". Paste "many" into Stock of the new row, then press Save.
 - **Expected:** Name ("required") and Stock are both marked, as in 0.3.0.
 - **Actual:** only Stock is. The error list has both, and Save stays blocked. It lasts until something else in the row changes.
@@ -167,7 +167,7 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 
 ## BUG-018 The scrollbar falls behind the pointer
 
-- **Found:** 2026-12-26 on `53938b6`. New: 0.3.0 has no such tables on the site, and 400,000 rows are right in both.
+- **Found:** 2026-12-26 on `53938b6`. New: 0.3.0 has no such tables on the site, and 400,000 rows are right in both. **Fixed** in `9492bd4`: a jump moves by whole pixels. Two related cases too: the thumb follows when a filter is cleared, and a wheel scroll of more than 12,000 px is no longer taken as a jump.
 - **Steps:** open `/playground?rows=1000000`, press on the scrollbar and drag it down slowly.
 - **Expected:** the thumb stays under the pointer, and the end of the track is the last row.
 - **Actual:** it moves about two thirds of the way. A drag past the bottom stopped at rows 797,000 to 898,000 and needs a second one.
@@ -176,7 +176,7 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 
 ## BUG-019 No rows after the toolbar is shown or hidden
 
-- **Found:** 2026-12-26 on `53938b6`. Not in 0.3.0.
+- **Found:** 2026-12-26 on `53938b6`. Not in 0.3.0. **Fixed** in `9492bd4`: the grid attaches to the new scroll container and keeps its position.
 - **Steps:** render a `Grid` with `toolbar`, then with `toolbar={false}`, or the other way round. Changing `actions` or `renderActions` does the same.
 - **Expected:** the rows stay.
 - **Actual:** only the header is left, also after scrolling, resizing or showing the toolbar again. The draft is kept.
@@ -185,7 +185,7 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 
 ## BUG-020 Typing in an editor scrolled away shows other rows
 
-- **Found:** 2026-12-26 on `53938b6`, only in tables above the height limit.
+- **Found:** 2026-12-26 on `53938b6`, only in tables above the height limit. **Fixed** in `b7def9a`: a key in the editor brings its row back before the browser scrolls.
 - **Steps:** on `/playground?rows=1000000`, scroll to the middle, press F2 on a name and type. Drag the scrollbar further down and type another letter.
 - **Expected:** the grid goes back to the row of the editor.
 - **Actual:** it goes to rows about 400,000 away. Nothing is lost: Enter saves to the right row and goes back to it.
@@ -194,7 +194,7 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 
 ## BUG-021 A hidden table of 1,000,000 rows jumps on the first scroll
 
-- **Found:** 2026-12-26 on `53938b6`, only in tables above the height limit.
+- **Found:** 2026-12-26 on `53938b6`, only in tables above the height limit. **Fixed** in `9492bd4`: attaching again keeps the position.
 - **Steps:** put the grid in React's `<Activity>`, scroll to the middle, hide it, show it, and turn the wheel once.
 - **Expected:** the next rows, as with 10,000 rows.
 - **Actual:** from row 500,011 to row 214,294.
@@ -203,14 +203,14 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 
 ## BUG-022 An editor scrolled away comes back under the header
 
-- **Found:** 2026-12-26 on `53938b6`. The same in 0.3.0.
+- **Found:** 2026-12-26 on `53938b6`. The same in 0.3.0. **Fixed** in `b7def9a`: a key in the editor brings it below the header first.
 - **Steps:** with 100,000 rows, press F2 in the middle, scroll far down and type.
 - **Expected:** the cell comes into view.
 - **Actual:** its row stands behind the header: the typing cannot be seen.
 
 ## BUG-023 Uneven rows: a jump stops before the cell
 
-- **Found:** 2026-12-26 on `53938b6`. The same in 0.3.0.
+- **Found:** 2026-12-26 on `53938b6`. The same in 0.3.0. **Fixed** in `b7def9a`: the cell is scrolled to again as the rows around it are measured, before they are painted.
 - **Steps:** let long text wrap (`white-space: normal`), so that some rows are higher. Press Ctrl+End, step through Find, or call `form.goToCell`.
 - **Expected:** the active cell is in view.
 - **Actual:** it is active 100 to 400 px below the view. The next key often shows it.
@@ -218,14 +218,14 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 
 ## BUG-024 Undo and redo in a sorted table scroll to the old place
 
-- **Found:** 2026-12-26 on `53938b6`. The same in 0.3.0.
+- **Found:** 2026-12-26 on `53938b6`. The same in 0.3.0. **Fixed** in `b7def9a`: the view scrolls once the row stands at its new place.
 - **Steps:** sort 100,000 rows by a number, change it in the fourth row so that the row moves far down, then press Ctrl+Z, Ctrl+Y, Ctrl+Z.
 - **Expected:** the view follows the active cell.
 - **Actual:** after the redo the view stays at the top while the active cell is at row 94,000; after the next undo it is the other way round.
 
 ## BUG-025 The 1M button sticks out of the settings
 
-- **Found:** 2026-12-26 on `53938b6`. New with the row counts of 0.4.0.
+- **Found:** 2026-12-26 on `53938b6`. New with the row counts of 0.4.0. **Fixed** in `87faf06`: 10,000 reads "10k".
 - **Steps:** open `/playground` at 1366 or 1440 px and look at Rows.
 - **Actual:** the last button ends 18 px outside its frame. On a phone it fits.
 - **Evidence:** `qa/0.4.0-53938b6/rows-setting-overflow.png`.
