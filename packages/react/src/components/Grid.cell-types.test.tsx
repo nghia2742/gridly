@@ -640,6 +640,16 @@ describe("multi-select editor", () => {
     expect(cell(0).textContent).toContain("green, blue");
   });
 
+  it("is not changed by clearing a cell that is empty in another way", () => {
+    show({ editor: "multiselect", options }, [null, "", undefined, [], ["red"]]);
+    select(0, 4);
+    fireEvent.keyDown(document.activeElement!, { key: "Delete" });
+    expect(form.changes.map((change) => change.rowId)).toEqual(["r4"]);
+    expect(values().slice(0, 4)).toEqual([null, "", undefined, []]);
+    act(() => void form.undo());
+    expect(form.isDirty).toBe(false);
+  });
+
   it("is no change when the same options end up checked", async () => {
     show({ editor: "multiselect", options }, [["red", "green"], null]);
     open(0);
@@ -733,5 +743,37 @@ describe("sorting and labels", () => {
     );
     await paste(0, "x");
     expect(screen.getByRole("button", { name: /Số không hợp lệ/ })).toBeTruthy();
+  });
+});
+
+describe("text that could be read but was not", () => {
+  it("is an error of the form, whatever the column's own rule says", async () => {
+    const commitText = (text: string): Column => ({
+      renderEditor: ({ commit }) => <button onClick={() => commit(text)}>Commit</button>,
+      validate: (value) => (value === "" ? "Required" : null),
+    });
+    const commit = async (column: Column, value: unknown) => {
+      cleanup();
+      show(column, [value]);
+      select(0);
+      fireEvent.doubleClick(cell(0));
+      fireEvent.click(screen.getByText("Commit"));
+      await settle();
+      return [values()[0], ...errors()];
+    };
+    const percent = { style: "percent" } as const;
+    expect(await commit({ ...commitText("1 Feb 2026"), editor: "date" }, "2026-01-02")).toEqual([
+      "1 Feb 2026",
+      "Invalid date",
+    ]);
+    expect(await commit({ ...commitText("45%"), format: percent }, 0.1)).toEqual([
+      "45%",
+      "Invalid input: expected number, received string",
+    ]);
+    // A plain number column whose rule takes text always could keep it.
+    expect(await commit({ ...commitText("12"), editor: "number" }, 1)).toEqual(["12"]);
+    expect(await commit({ ...commitText("2026-02-01"), editor: "date" }, "2026-01-02")).toEqual([
+      "2026-02-01",
+    ]);
   });
 });

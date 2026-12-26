@@ -134,6 +134,44 @@ describe("find", () => {
   });
 });
 
+describe("find what is shown", () => {
+  const shownColumns: GridColumnDef<Item>[] = [
+    { id: "name", header: "Name", editable: true },
+    {
+      id: "qty",
+      header: "Qty",
+      editable: true,
+      format: { style: "currency", currency: "USD", decimals: 0 },
+    },
+  ];
+
+  it("follows the text typed, letter by letter and back", () => {
+    render(<GridCore<Item> {...base} columns={shownColumns} />);
+    open();
+    for (const [text, result] of [
+      ["$", "1 of 500"],
+      ["$49", "1 of 11"],
+      ["$498", "1 of 1"],
+      ["$49", "1 of 11"],
+      ["item 498", "1 of 1"],
+    ] as const) {
+      type(text);
+      expect(status()?.replace(/^\d+/, "1"), text).toBe(result);
+    }
+  });
+
+  it("says that nothing was replaced when the match is only in what is shown", () => {
+    const onDataChange = edit({ columns: shownColumns });
+    type("$499");
+    fireEvent.change(screen.getByLabelText("Replace with"), { target: { value: "5" } });
+    for (const name of ["Replace", "Replace all"]) {
+      press(name);
+      expect(status()).toBe("0 cells replaced");
+    }
+    expect(onDataChange).not.toHaveBeenCalled();
+  });
+});
+
 describe("replace", () => {
   const replaceWith = (text: string) =>
     fireEvent.change(screen.getByLabelText("Replace with"), { target: { value: text } });

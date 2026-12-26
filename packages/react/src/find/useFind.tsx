@@ -3,17 +3,19 @@ import type { BatchCellEdit, CellAddress, HistoryDirection } from "@niano/gridly
 import { isCellEditable, isEditableColumn } from "../columns/editable.js";
 import type { GridColumnMeta } from "../components/types.js";
 import type { WriteEdits } from "../data/writeCells.js";
-import { prepareCellValue, type EditPolicy } from "../editing/cellValue.js";
+import type { EditPolicy } from "../editing/cellValue.js";
 import type { GridLabels } from "../labels.js";
-import { cellTextReader } from "./cellText.js";
+import { cellTextReader, hasOwnCell, shownTextReader } from "./cellText.js";
 import { FindBar } from "./FindBar.js";
 import {
   findMatches,
+  isNarrower,
   matchAfter,
   matchIndex,
-  replaceMatches,
+  type FindColumn,
   type FindOptions,
 } from "./matches.js";
+import { replaceInCell } from "./replace.js";
 
 interface FindGrid {
   rows: readonly { id: string; original: unknown }[];
@@ -50,7 +52,13 @@ export interface FindControl {
 /** What the text of the cells depends on, so inline column definitions do not search again. */
 function textKey(columns: readonly GridColumnMeta[]): string {
   return JSON.stringify(
-    columns.map((column) => ({ ...column, header: null, icon: null, schema: null })),
+    columns.map((column) => ({
+      ...column,
+      header: null,
+      icon: null,
+      schema: null,
+      cell: hasOwnCell(column),
+    })),
   );
 }
 
@@ -77,20 +85,31 @@ export function useFind(grid: FindGrid): FindControl {
     ? columnIds.flatMap((id) => columns.find((column) => column.id === id) ?? [])
     : [];
   const shownKey = isOpen ? textKey(shown) : "";
-  const last = useRef<{ rows: FindGrid["rows"]; key: string; matches: number[] } | null>(null);
+  const last = useRef<{
+    rows: FindGrid["rows"];
+    /** The columns and the options. */
+    key: string;
+    text: string;
+    matches: number[];
+  } | null>(null);
+  /** Kept while the bar is open, because the readers remember dates they wrote out. */
+  const readers = useRef<{ key: string; columns: FindColumn[] } | null>(null);
+  if (!isOpen) readers.current = null;
   const search = (text: string, how: FindOptions): number[] => {
-    const key = JSON.stringify([text, how.matchCase, how.wholeCell, shownKey]);
-    if (last.current?.rows === rows && last.current.key === key) return last.current.matches;
-    const matches = findMatches(
-      rows,
-      shown.map((column) => ({
+    const key = JSON.stringify([how.matchCase, how.wholeCell, shownKey]);
+    const same = last.current?.rows === rows && last.current.key === key ? last.current : null;
+    if (same?.text === text) return same.matches;
+    if (readers.current?.key !== shownKey) {
+      const readable = shown.map((column) => ({
         field: column.accessorKey ?? column.id,
         toText: cellTextReader(column),
-      })),
-      text,
-      how,
-    );
-    last.current = { rows, key, matches };
+        shown: shownTextReader(column),
+      }));
+      readers.current = { key: shownKey, columns: readable };
+    }
+    const within = same !== null && isNarrower(same.text, text, how) ? same.matches : undefined;
+    const matches = findMatches(rows, readers.current.columns, text, how, within);
+    last.current = { rows, key, text, matches };
     return matches;
   };
   const matches = isOpen ? search(query, options) : [];
@@ -124,25 +143,21 @@ export function useFind(grid: FindGrid): FindControl {
     goToMatch(matchAfter(matches, activeKey, move));
   };
 
-  /** The edit for one match, "locked", or nothing when the text stays the same. */
+  /** The edit for one match, "locked", or nothing when the value stays the same. */
   const editFor = (key: number, replacement: string): BatchCellEdit | "locked" | undefined => {
     const cell = cellAt(key);
     if (cell === undefined) return undefined;
     const { row, column } = cell;
     if (!isCellEditable(column, row.original)) return "locked";
     const value = (row.original as Record<string, unknown>)[column.accessorKey ?? column.id];
-    const text = cellTextReader(column)(value);
-    const next = replaceMatches(text, query, replacement, options);
-    if (next === text) return undefined;
-    // Read as a paste is: an invalid value is written and the form reports it.
-    const prepared = prepareCellValue(
+    const edit = replaceInCell(
       column,
       grid.policy.kindValue(row.id, column.id, value),
-      next,
-      "paste",
+      value,
+      { query, by: replacement, options },
       row.original,
     );
-    return { rowId: row.id, columnId: column.id, value: prepared.value };
+    return edit && { rowId: row.id, columnId: column.id, value: edit.value };
   };
   const replaceKeys = (keys: readonly number[], replacement: string): boolean => {
     const edits: BatchCellEdit[] = [];
@@ -156,8 +171,11 @@ export function useFind(grid: FindGrid): FindControl {
       setMessage(labels.find.conflict);
       return false;
     }
+    // Also when nothing was: the match can be in what the cell shows and not in its value.
     const replaced =
-      keys.length > 1 || edits.length > 0 ? [labels.find.replaced(edits.length)] : [];
+      keys.length > 1 || edits.length > 0 || locked === 0
+        ? [labels.find.replaced(edits.length)]
+        : [];
     setMessage([...replaced, ...(locked > 0 ? [labels.find.locked(locked)] : [])].join(", "));
     return true;
   };

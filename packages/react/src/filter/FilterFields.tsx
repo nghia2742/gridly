@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { Icon } from "../columns/icons.js";
 import { Item } from "../columns/menuParts.js";
+import type { GridColumnMeta } from "../components/types.js";
 import { isImeKey } from "../editing/ime.js";
 import { useLabels } from "../labels.js";
 import { anyOf } from "./condition.js";
@@ -16,6 +17,8 @@ const MAX_CHOICES = 200;
 
 export interface ColumnFilter {
   kind: GridFilterKind;
+  /** Its format and language say how a number is typed. */
+  column: GridColumnMeta;
   /** The column's value in the filter state; undefined without a filter. */
   value: unknown;
   /** `undefined` takes the filter off. */
@@ -27,7 +30,7 @@ export interface ColumnFilter {
 /** The filter of one column: a condition, and the value, the two ends or the checklist for it. */
 export function FilterFields({
   name,
-  filter: { kind, value, onChange, getChoices },
+  filter: { kind, column, value, onChange, getChoices },
   onEnter,
 }: {
   name: string;
@@ -37,13 +40,15 @@ export function FilterFields({
   const { filter: labels, filterConditions } = useLabels();
   const conditionRef = useRef<HTMLSelectElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const [typed, setTyped] = useState<FilterDraft>(() => draftOf(kind, value));
+  const [typed, setTyped] = useState<FilterDraft>(() => draftOf(kind, value, column));
   // What was typed counts only while the state agrees: its owner can refuse or change it.
   const draft =
-    JSON.stringify(valueOf(kind, typed)) === JSON.stringify(value) ? typed : draftOf(kind, value);
+    JSON.stringify(valueOf(kind, typed, column)) === JSON.stringify(value)
+      ? typed
+      : draftOf(kind, value, column);
   const change = (next: FilterDraft) => {
     setTyped(next);
-    const nextValue = valueOf(kind, next);
+    const nextValue = valueOf(kind, next, column);
     if (JSON.stringify(nextValue) !== JSON.stringify(value)) onChange(nextValue);
   };
 
@@ -75,7 +80,7 @@ export function FilterFields({
           }
           aria-label={label}
           aria-invalid={
-            !comparesText && text.trim() !== "" && readBound(kind, text) === undefined
+            !comparesText && text.trim() !== "" && readBound(kind, text, column) === undefined
               ? true
               : undefined
           }

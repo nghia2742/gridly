@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { GridColumnMeta } from "../components/types.js";
 import { defaultLabels } from "../labels.js";
 import { checkedChoices, filterChoices } from "./choices.js";
 import { conditionTest, isFilterCondition, withFilter } from "./condition.js";
@@ -6,8 +7,8 @@ import { draftOf, FILTER_OPERATORS, valueOf } from "./draft.js";
 import { filterKind } from "./filterKind.js";
 import type { GridFilterCondition } from "./types.js";
 
-const kept = (condition: GridFilterCondition, cells: unknown[]) =>
-  cells.filter(conditionTest(condition));
+const kept = (condition: GridFilterCondition, cells: unknown[], column?: GridColumnMeta) =>
+  cells.filter(conditionTest(condition, column));
 
 describe("conditionTest", () => {
   it("compares text without case, and lets empty cells pass a negative condition", () => {
@@ -49,6 +50,45 @@ describe("conditionTest", () => {
       "2026-02-02T08:00:00Z",
     ]);
     expect(kept({ operator: "equals", value: "2026-02-01" }, cells)).toEqual(["2026-02-01"]);
+  });
+
+  it("takes a day as every time on it in a column of dates, and as text elsewhere", () => {
+    const cells = ["2026-01-02T10:00", "2026-01-02", "2026-01-03T10:00", ""];
+    const on = { operator: "equals", value: "2026-01-02" } as const;
+    const notOn = { operator: "notEquals", value: "2026-01-02" } as const;
+    for (const column of [
+      { id: "d", editor: "datetime" },
+      { id: "d", editor: "date" },
+      { id: "d", filterKind: "date" },
+    ] satisfies GridColumnMeta[]) {
+      expect(kept(on, cells, column)).toEqual(["2026-01-02T10:00", "2026-01-02"]);
+      expect(kept(notOn, cells, column)).toEqual(["2026-01-03T10:00", ""]);
+    }
+    expect(
+      kept({ operator: "equals", value: "2026-01-02T10:00" }, cells, {
+        id: "d",
+        editor: "datetime",
+      }),
+    ).toEqual(["2026-01-02T10:00"]);
+    expect(kept(on, cells, { id: "d" })).toEqual(["2026-01-02"]);
+    expect(kept(notOn, cells, { id: "d" })).toHaveLength(3);
+  });
+
+  it("searches the labels of a select and a multiselect as well as the values", () => {
+    const options = [{ value: "wip", label: "In progress" }, "open"];
+    const one: GridColumnMeta = { id: "s", editor: "select", options };
+    const many: GridColumnMeta = { id: "s", editor: "multiselect", options };
+    const cells = ["wip", "open", null];
+    const lists = [["wip", "open"], ["open"], []];
+    for (const value of ["wi", "progress"]) {
+      expect(kept({ operator: "contains", value }, cells, one)).toEqual(["wip"]);
+      expect(kept({ operator: "notContains", value }, cells, one)).toEqual(["open", null]);
+      expect(kept({ operator: "contains", value }, lists, many)).toEqual([["wip", "open"]]);
+    }
+    expect(kept({ operator: "startsWith", value: "in" }, cells, one)).toEqual(["wip"]);
+    expect(kept({ operator: "equals", value: "in progress" }, cells, one)).toEqual(["wip"]);
+    expect(kept({ operator: "notEquals", value: "wip" }, cells, one)).toEqual(["open", null]);
+    expect(kept({ operator: "equals", value: "In progress, open" }, lists, many)).toHaveLength(1);
   });
 
   it("keeps listed values by type, and null for empty cells", () => {
@@ -122,6 +162,7 @@ describe("filterChoices", () => {
     expect(checkedChoices("tru", choices)).toEqual([true]);
     expect(checkedChoices({ operator: "anyOf", values: [false] }, choices)).toEqual([false]);
     expect(checkedChoices(undefined, choices)).toEqual([]);
+    expect(checkedChoices("prog", [{ value: "wip", label: "In progress" }])).toEqual(["wip"]);
   });
 });
 
@@ -135,6 +176,27 @@ describe("filter fields", () => {
       from: 1,
       to: null,
     });
+  });
+
+  it("reads and shows a number as its column does", () => {
+    const percent = { format: { style: "percent" } } as const;
+    const euro = { format: { style: "currency", currency: "EUR" }, locale: "de-DE" } as const;
+    const typed = (first: string, column: Parameters<typeof valueOf>[2]) =>
+      valueOf("number", { operator: "equals", first, second: "" }, column);
+    for (const text of ["45%", "45"]) {
+      expect(typed(text, percent)).toEqual({ operator: "equals", value: 0.45 });
+    }
+    expect(typed("1200,5", euro)).toEqual({ operator: "equals", value: 1200.5 });
+    expect(typed("1.200", euro)).toEqual({ operator: "equals", value: 1200 });
+    expect(typed("1200.5", euro)).toBeUndefined();
+    expect(draftOf("number", { operator: "equals", value: 0.45 }, percent).first).toBe("45%");
+    const between = { operator: "between", from: 1200.5, to: null };
+    expect(draftOf("number", between, euro)).toEqual({
+      operator: "between",
+      first: "1200,5",
+      second: "",
+    });
+    expect(valueOf("number", draftOf("number", between, euro), euro)).toEqual(between);
   });
 
   it("shows again every value it writes, also after JSON", () => {

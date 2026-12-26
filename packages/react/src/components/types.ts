@@ -149,7 +149,9 @@ export interface GridColumnMeta {
    * A function decides per row: cells it returns `false` for are locked, and paste, cut,
    * clear and fill skip them.
    */
-  editable?: boolean | ((row: never) => boolean);
+  // `any`, so that the function of a `GridColumnDef<Row>` fits and can still be called from here.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  editable?: boolean | ((row: any) => boolean);
   /** Column can be filtered from its header menu. Default false. */
   filterable?: boolean;
   /**
@@ -226,7 +228,8 @@ export interface GridColumnMeta {
    * `row` is the row with the new value in place, so a rule can compare cells. A validator that
    * declares the `row` parameter also runs again when another cell of the row changes.
    */
-  validate?: (value: unknown, row: never) => string | null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  validate?: (value: unknown, row?: any) => string | null;
 }
 
 /**
@@ -285,6 +288,16 @@ export interface GridEditorContext<TData = unknown> {
 export type GridEditorRenderer<TData = unknown> = (context: GridEditorContext<TData>) => ReactNode;
 
 /**
+ * `(value, row) => string | null`, which can also be called with the value alone, as before it
+ * got a row. The first signature is for such calls; its `never[]` lets a function that takes the
+ * row fit it.
+ */
+export interface GridValidate<TData = unknown> {
+  (value: unknown, ...rest: never[]): string | null;
+  (value: unknown, row: TData): string | null;
+}
+
+/**
  * Typed column adapter for the Grid component.
  *
  * Aligned with the TanStack V9 plain object-key form (`accessorKey`); the
@@ -293,7 +306,7 @@ export type GridEditorRenderer<TData = unknown> = (context: GridEditorContext<TD
  */
 export interface GridColumnDef<TData = unknown> extends GridColumnMeta {
   editable?: boolean | ((row: TData) => boolean);
-  validate?: (value: unknown, row: TData) => string | null;
+  validate?: GridValidate<TData>;
   summary?: GridSummaryKind | ((rows: TData[]) => ReactNode);
   /** Optional custom cell content renderer; defaults to rendering the raw value. */
   cell?: GridCellRenderer<TData>;

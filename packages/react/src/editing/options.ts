@@ -34,21 +34,24 @@ export function optionLabel(options: readonly NormalizedOption[], value: unknown
 /**
  * Reads pasted or imported text as an option value: the text of a value, else a
  * label, else either without regard to case. Text that matches nothing comes back
- * as it is, for validation to reject. Empty text means no choice.
+ * as it is, for validation to reject. Empty text means no choice. With `labelsFirst` a label
+ * goes before a value, for text made from what the cells show.
  */
-export function parseOption(options: readonly NormalizedOption[], text: string): unknown {
+export function parseOption(
+  options: readonly NormalizedOption[],
+  text: string,
+  labelsFirst = false,
+): unknown {
   const trimmed = text.trim();
   if (trimmed === "") return "";
-  const exact =
-    options.find((option) => String(option.value) === trimmed) ??
-    options.find((option) => option.label === trimmed);
-  if (exact !== undefined) return exact.value;
+  const byValue = (option: NormalizedOption) => String(option.value);
+  const byLabel = (option: NormalizedOption) => option.label;
+  const readers = labelsFirst ? [byLabel, byValue] : [byValue, byLabel];
   const lower = trimmed.toLowerCase();
-  const loose = options.find(
-    (option) =>
-      String(option.value).toLowerCase() === lower || option.label.toLowerCase() === lower,
-  );
-  return loose !== undefined ? loose.value : text;
+  const found =
+    readers.map((read) => options.find((option) => read(option) === trimmed)).find(Boolean) ??
+    options.find((option) => readers.some((read) => read(option).toLowerCase() === lower));
+  return found !== undefined ? found.value : text;
 }
 
 const TRUE_TEXT = new Set(["true", "1", "yes", "y", "checked"]);

@@ -4,6 +4,8 @@ import type { GridColumnMeta } from "../components/types.js";
 import type { NewRow, WriteCellsAndRows } from "../data/writeCells.js";
 import { prepareCellValue, type EditPolicy } from "../editing/cellValue.js";
 import { defaultLabels, type GridLabels } from "../labels.js";
+import { cellTypeOf } from "../cellTypes/index.js";
+import { copiedNumbers } from "./copied.js";
 
 export interface PasteOrders {
   rowIds: string[];
@@ -30,12 +32,28 @@ export interface PasteNewRows<TData> {
   ) => { ok: true; rows: NewRow<TData>[] } | { ok: false; error: string };
 }
 
+interface PastedCell {
+  text: string;
+  /** The number it was copied from, when a grid on this page copied it. */
+  number?: number | undefined;
+}
+
+/**
+ * The text to read for a cell. A copied number is written the way this column reads it: "1,234"
+ * from a German column is 1.234, and not 1234, in an English one.
+ */
+function textFor(cell: PastedCell, column: GridColumnMeta | undefined, kindValue: unknown): string {
+  if (cell.number === undefined) return cell.text;
+  const type = cellTypeOf(column, kindValue);
+  return type.valueKind === "number" ? type.toText(cell.number, column) : cell.text;
+}
+
 /**
  * Repeats the pasted block over the selected range when the range is an exact
  * multiple of it, as spreadsheets do: one value fills the whole selection. Any
  * other range gets the block once.
  */
-function tile(matrix: string[][], area: PasteArea | undefined): string[][] {
+function tile(matrix: PastedCell[][], area: PasteArea | undefined): PastedCell[][] {
   const height = matrix.length;
   const width = Math.max(...matrix.map((row) => row.length));
   if (area === undefined || width === 0) return matrix;
@@ -44,7 +62,7 @@ function tile(matrix: string[][], area: PasteArea | undefined): string[][] {
   return Array.from({ length: area.rows }, (_, row) =>
     Array.from(
       { length: area.columns },
-      (_, column) => matrix[row % height]?.[column % width] ?? "",
+      (_, column) => matrix[row % height]?.[column % width] ?? { text: "" },
     ),
   );
 }
@@ -75,7 +93,11 @@ export function pasteTsv<TData>(deps: {
   const labels = deps.labels ?? defaultLabels;
   const parsed = parseTsv(tsv);
   if (parsed.length === 0) return { ok: true };
-  const matrix = tile(parsed, area);
+  const numbers = copiedNumbers(tsv);
+  const matrix = tile(
+    parsed.map((row, i) => row.map((text, j) => ({ text, number: numbers?.[i]?.[j] }))),
+    area,
+  );
   const anchorRow = orders.rowIds.indexOf(anchor.rowId);
   const anchorColumn = orders.columnIds.indexOf(anchor.columnId);
   if (anchorRow === -1 || anchorColumn === -1) {
@@ -96,7 +118,7 @@ export function pasteTsv<TData>(deps: {
     const original = (rowId === undefined ? created : originals.get(rowId)) as
       Record<string, unknown> | undefined;
     const filled: Record<string, unknown> = {};
-    cells.forEach((raw, j) => {
+    cells.forEach((cell, j) => {
       const columnId = orders.columnIds[anchorColumn + j];
       if (columnId === undefined) return;
       const column = columnsById.get(columnId);
@@ -108,7 +130,13 @@ export function pasteTsv<TData>(deps: {
       const field = column?.accessorKey ?? columnId;
       const current = original?.[field];
       const kindValue = rowId === undefined ? current : policy.kindValue(rowId, columnId, current);
-      const prepared = prepareCellValue(column, kindValue, raw, "paste", original);
+      const prepared = prepareCellValue(
+        column,
+        kindValue,
+        textFor(cell, column, kindValue),
+        "paste",
+        original,
+      );
       if (rowId === undefined) filled[field] = prepared.value;
       else edits.push({ rowId, columnId, value: prepared.value });
     });

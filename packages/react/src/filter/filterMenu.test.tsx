@@ -138,6 +138,40 @@ describe("filters by type", () => {
     expect(names()).toEqual(["Beta", "Gamma"]);
   });
 
+  it("reads the number a column of percentages shows, and a day in a column of times", () => {
+    const onChange = setup({
+      data: [
+        { ...tasks[0]!, score: 0.45, due: "2026-01-10T10:00" },
+        { ...tasks[1]!, score: 0.1, due: "2026-01-11T10:00" },
+      ],
+      columns: [
+        { id: "name", header: "Name" },
+        { id: "score", header: "Score", filterable: true, format: { style: "percent" } },
+        { id: "due", header: "Due", filterable: true, editor: "datetime" },
+      ],
+    });
+    for (const text of ["45%", "45"]) {
+      fireEvent.change(filterInput("Score"), { target: { value: text } });
+      expect(filterInput("Score").value).toBe(text);
+      expect(filterInput("Score").getAttribute("aria-invalid")).toBeNull();
+      expect(names()).toEqual(["Alpha"]);
+    }
+    expect(onChange).toHaveBeenLastCalledWith([
+      { id: "score", value: { operator: "equals", value: 0.45 } },
+    ]);
+    fireEvent.click(menuButton("Due"));
+    fireEvent.click(menuButton("Score"));
+    expect(filterInput("Score").value).toBe("45%");
+    fireEvent.click(screen.getByRole("button", { name: "Clear filter" }));
+    fireEvent.change(filterInput("Due"), { target: { value: "2026-01-11" } });
+    expect(names()).toEqual(["Beta"]);
+  });
+
+  it("finds a select by the label it shows, with a plain string", () => {
+    setup({ defaultColumnFilters: [{ id: "state", value: "progress" }] });
+    expect(names()).toEqual(["Beta"]);
+  });
+
   it("still applies plain strings to every kind, and shows them", () => {
     setup({
       defaultColumnFilters: [

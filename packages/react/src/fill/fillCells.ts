@@ -3,6 +3,8 @@ import { isCellEditable } from "../columns/editable.js";
 import type { GridColumnMeta } from "../components/types.js";
 import { defaultLabels, type GridLabels } from "../labels.js";
 import type { SourceRow, WriteEdits } from "../data/writeCells.js";
+import { cellTypeOf } from "../cellTypes/index.js";
+import type { EditPolicy } from "../editing/cellValue.js";
 import { detectSeries, type Series } from "./series.js";
 
 export interface FillResult {
@@ -20,7 +22,8 @@ const holdsChoice = (column: GridColumnMeta | undefined) =>
  * when there are at least two; anything else repeats. `switched` (Ctrl/Cmd on
  * release) turns that around: two or more values repeat, a single one counts on.
  *
- * Copied values stay as they are, without text conversion. Same rules as paste:
+ * Copied values stay as they are, except text from another column, which is read
+ * as a paste is: "1 Feb 2026" becomes a date in a date column. Same rules as paste:
  * read-only cells are skipped, and invalid values are kept (the form reports
  * them as errors).
  */
@@ -31,10 +34,20 @@ export function fillCells<TData>(deps: {
   columns: readonly GridColumnMeta[];
   displayedRows: readonly SourceRow<TData>[];
   write: WriteEdits;
+  policy?: EditPolicy;
   switched?: boolean;
   labels?: GridLabels;
 }): FillResult {
-  const { source, target, columnIds, columns, displayedRows, write, labels = defaultLabels } = deps;
+  const {
+    source,
+    target,
+    columnIds,
+    columns,
+    displayedRows,
+    write,
+    policy,
+    labels = defaultLabels,
+  } = deps;
   const visibleColumns = columnIds.map((id) => columns.find((column) => column.id === id));
   const valueAt = (rowIndex: number, columnIndex: number): unknown => {
     const column = visibleColumns[columnIndex];
@@ -69,6 +82,13 @@ export function fillCells<TData>(deps: {
     return series;
   };
 
+  /** Text filled into another column, read as that column's type; the text itself if it is not one. */
+  const readFor = (column: GridColumnMeta, rowId: string, current: unknown, text: string) => {
+    const kindValue = policy === undefined ? current : policy.kindValue(rowId, column.id, current);
+    const parsed = cellTypeOf(column, kindValue).parse?.(text, column, "paste", labels.cells);
+    return parsed?.ok === true ? parsed.value : text;
+  };
+
   const edits: BatchCellEdit[] = [];
   for (let rowIndex = target.minRowIndex; rowIndex <= target.maxRowIndex; rowIndex += 1) {
     const row = displayedRows[rowIndex];
@@ -87,7 +107,15 @@ export function fillCells<TData>(deps: {
           : null;
       const index = vertical ? rowIndex - source.minRowIndex : columnIndex - source.minColumnIndex;
       const value = series?.(index) ?? valueAt(from.rowIndex, from.columnIndex);
-      edits.push({ rowId: row.id, columnId: column.id, value });
+      const isForeign = visibleColumns[from.columnIndex] !== column;
+      edits.push({
+        rowId: row.id,
+        columnId: column.id,
+        value:
+          isForeign && typeof value === "string"
+            ? readFor(column, row.id, valueAt(rowIndex, columnIndex), value)
+            : value,
+      });
     }
   }
   if (edits.length === 0) {

@@ -1,4 +1,5 @@
 import type { GridColumnMeta, GridSummaryKind } from "../components/types.js";
+import { isEmptyCell } from "../filter/isEmptyCell.js";
 import { decimalPlaces, roundTo } from "../fill/series.js";
 
 /** An average gets this many digits more than the most precise value. */
@@ -24,7 +25,7 @@ export function summarize(kind: GridSummaryKind, values: Iterable<unknown>): num
   let max = -Infinity;
   let places = 0;
   for (const value of values) {
-    if (value !== null && value !== undefined && value !== "") filled += 1;
+    if (!isEmptyCell(value)) filled += 1;
     if (typeof value !== "number" || !Number.isFinite(value)) continue;
     count += 1;
     sum += value;

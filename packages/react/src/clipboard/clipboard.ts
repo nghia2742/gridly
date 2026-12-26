@@ -4,6 +4,7 @@ import { isCellEditable } from "../columns/editable.js";
 import type { GridColumnMeta } from "../components/types.js";
 import { defaultLabels, type GridLabels } from "../labels.js";
 import type { WriteEdits } from "../data/writeCells.js";
+import { rememberCopied } from "./copied.js";
 
 /**
  * Browser clipboard interactions for the Grid (GRID-017).
@@ -36,6 +37,11 @@ export function selectionToTsv(
   table: ClipboardTable,
   columns: readonly GridColumnMeta[],
 ): string | null {
+  return selectionText(table, columns)?.tsv ?? null;
+}
+
+/** The TSV text of the selection, and the numbers in it by row and column of that text. */
+function selectionText(table: ClipboardTable, columns: readonly GridColumnMeta[]) {
   if (table.getSelectedCellCount() === 0) return null;
   const regions = table.getSelectedCellRangesData() ?? [];
   if (regions.length === 0) return null;
@@ -44,16 +50,27 @@ export function selectionToTsv(
     .getHeaderGroups()
     .flatMap((group) => group.headers.map((header) => header.column.id))
     .map((id) => columns.find((column) => column.id === id));
-  const parts = regions.map((region, index) => {
+  const parts: string[] = [];
+  const numbers: (number | undefined)[][] = [];
+  regions.forEach((region, index) => {
     const first = bounds[index]?.minColumnIndex ?? 0;
-    return region.map((row) =>
-      row.map((value, offset) => {
+    // An empty line stands between two ranges.
+    if (index > 0) numbers.push([]);
+    const rows = region.map((row) => {
+      const cells = row.map((value, offset) => {
         const column = shown[first + offset];
-        return cellTypeOf(column, value).toText(value, column);
-      }),
-    );
+        return { value, type: cellTypeOf(column, value), column };
+      });
+      numbers.push(
+        cells.map(({ value, type }) =>
+          typeof value === "number" && type.valueKind === "number" ? value : undefined,
+        ),
+      );
+      return cells.map(({ value, type, column }) => type.toText(value, column));
+    });
+    parts.push(serializeTsv(rows));
   });
-  return parts.map((rows) => serializeTsv(rows)).join("\n\n");
+  return { tsv: parts.join("\n\n"), numbers };
 }
 
 /** Copies the current selection as TSV; returns false on failure or empty selection. */
@@ -61,18 +78,22 @@ export async function copySelection(
   table: ClipboardTable,
   columns: readonly GridColumnMeta[],
 ): Promise<boolean> {
-  const tsv = selectionToTsv(table, columns);
-  if (tsv === null) return false;
+  const copied = selectionText(table, columns);
+  if (copied === null) return false;
+  const { tsv, numbers } = copied;
   const clipboard = typeof navigator !== "undefined" ? navigator.clipboard : undefined;
   if (clipboard !== undefined && typeof clipboard.writeText === "function") {
     try {
       await clipboard.writeText(tsv);
+      rememberCopied(tsv, numbers);
       return true;
     } catch {
       return false;
     }
   }
-  return legacyCopy(tsv);
+  if (!legacyCopy(tsv)) return false;
+  rememberCopied(tsv, numbers);
+  return true;
 }
 
 export interface CutResult {
@@ -111,7 +132,12 @@ export function clearEdits<TData>(
       if (!cell.getIsSelected()) continue;
       const column = columns.find((entry) => entry.id === cell.column.id);
       if (column === undefined || !isCellEditable(column, cell.row.original)) continue;
-      const value = cellTypeOf(column).empty();
+      const { empty, equals = Object.is } = cellTypeOf(column);
+      const current = (cell.row.original as Record<string, unknown>)[
+        column.accessorKey ?? column.id
+      ];
+      // A cell that is empty in another way, such as `null` for `[]`, stays as it is.
+      const value = equals(current, empty()) ? current : empty();
       edits.push({ rowId: cell.row.id, columnId: column.id, value });
     }
   }

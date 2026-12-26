@@ -275,7 +275,7 @@ export function parsePeople(text: string): { rows: Person[]; errors: string[] } 
         const value = String(record[column.id] ?? "").trim();
         row[column.id] = value ? Number(value) : Number.NaN;
       }
-      const error = column.validate?.(row[column.id], row as Person);
+      const error = column.validate?.(row[column.id]);
       // The header is CSV row 1.
       if (error) errors.push(`Row ${index + 2}: ${error}`);
     }

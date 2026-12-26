@@ -1,3 +1,5 @@
+import { numberToEditText, parseFormattedNumber } from "../cellTypes/numberFormat.js";
+import type { GridColumnMeta } from "../components/types.js";
 import { isFilterCondition } from "./condition.js";
 import type { GridFilterCondition, GridFilterKind, GridFilterOperator } from "./types.js";
 
@@ -26,8 +28,18 @@ export interface FilterDraft {
   second: string;
 }
 
+/** What the number filter needs to know to read and show a number as the column does. */
+type NumberColumn = Pick<GridColumnMeta, "format" | "locale"> | undefined;
+
+/** The end of a condition as the user would type it; the editor of the column shows the same. */
+function boundText(bound: string | number | null, column: NumberColumn): string {
+  return typeof bound === "number" && column?.format !== undefined
+    ? numberToEditText(bound, column.format, column.locale)
+    : String(bound ?? "");
+}
+
 /** Fields for a filter value. Values made outside Gridly show as empty fields. */
-export function draftOf(kind: GridFilterKind, value: unknown): FilterDraft {
+export function draftOf(kind: GridFilterKind, value: unknown, column?: NumberColumn): FilterDraft {
   const operator = FILTER_OPERATORS[kind][0] ?? "contains";
   if (typeof value === "string" && value !== "" && kind !== "choice") {
     return { operator: "contains", first: value, second: "" };
@@ -36,36 +48,44 @@ export function draftOf(kind: GridFilterKind, value: unknown): FilterDraft {
   if (value.operator === "between") {
     return {
       operator: "between",
-      first: String(value.from ?? ""),
-      second: String(value.to ?? ""),
+      first: boundText(value.from, column),
+      second: boundText(value.to, column),
     };
   }
   return {
     operator: value.operator,
-    first: "value" in value ? String(value.value) : "",
+    first: "value" in value ? boundText(value.value, column) : "",
     second: "",
   };
 }
 
 /** A typed value as the column compares it; undefined while it is not one. */
-export function readBound(kind: GridFilterKind, text: string): string | number | undefined {
+export function readBound(
+  kind: GridFilterKind,
+  text: string,
+  column?: NumberColumn,
+): string | number | undefined {
   if (kind !== "number") return text === "" ? undefined : text;
+  if (text.trim() === "") return undefined;
+  if (column?.format !== undefined) {
+    return parseFormattedNumber(text, column.format, column.locale, true);
+  }
   const number = Number(text);
-  return text.trim() === "" || Number.isNaN(number) ? undefined : number;
+  return Number.isNaN(number) ? undefined : number;
 }
 
 /**
  * The filter value of the fields: a plain string for "contains", a condition for the rest, and
  * undefined while something is still missing.
  */
-export function valueOf(kind: GridFilterKind, draft: FilterDraft): unknown {
+export function valueOf(kind: GridFilterKind, draft: FilterDraft, column?: NumberColumn): unknown {
   const { operator, first, second } = draft;
   if (operator === "empty" || operator === "notEmpty") return { operator };
   if (operator === "anyOf") return undefined;
   if (operator === "contains") return first === "" ? undefined : first;
-  const from = readBound(kind, first);
+  const from = readBound(kind, first, column);
   if (operator === "between") {
-    const to = readBound(kind, second);
+    const to = readBound(kind, second, column);
     if (from === undefined && to === undefined) return undefined;
     return { operator, from: from ?? null, to: to ?? null } satisfies GridFilterCondition;
   }

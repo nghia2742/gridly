@@ -1,3 +1,5 @@
+import type { ShownText } from "./cellText.js";
+
 export interface FindOptions {
   matchCase: boolean;
   /** The whole text of a cell has to match, not a part of it. */
@@ -6,7 +8,10 @@ export interface FindOptions {
 
 /** The pattern for a typed text, which has no special characters. */
 export function findPattern(query: string, { matchCase, wholeCell }: FindOptions): RegExp {
-  const text = query.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&");
+  const text = query
+    .replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&")
+    // A formatted number holds spaces that do not break, which nobody types.
+    .replace(/[ \u00a0\u202f]/g, "[ \\u00a0\\u202f]");
   return new RegExp(wholeCell ? `^(?:${text})$` : text, matchCase ? "u" : "iu");
 }
 
@@ -14,31 +19,53 @@ export function findPattern(query: string, { matchCase, wholeCell }: FindOptions
 export interface FindColumn {
   field: string;
   toText: (value: unknown) => string;
+  /** What the cells show, where that differs from `toText`: "45%" for 0.45. */
+  shown?: ShownText | undefined;
 }
 
 /**
  * Every matching cell, row by row, as `rowIndex * columns.length + columnIndex`. Plain numbers
  * keep a search with 200,000 matches cheap, and sorted for `matchAfter` and `matchIndex`.
+ * `within` are the only cells to look at, when the others are known not to match.
  */
 export function findMatches(
   rows: readonly { original: unknown }[],
   columns: readonly FindColumn[],
   query: string,
   options: FindOptions,
+  within?: readonly number[],
 ): number[] {
-  const matches: number[] = [];
-  if (query === "") return matches;
+  if (query === "") return [];
   const pattern = findPattern(query, options);
+  const tests = columns.map(({ field, toText, shown }) => {
+    const read = shown?.canHold?.(query) === false ? undefined : shown?.read;
+    return (row: { original: unknown }) => {
+      const value = (row.original as Record<string, unknown>)[field];
+      const text = toText(value);
+      if (text === "") return false;
+      return pattern.test(text) || (read !== undefined && pattern.test(read(value)));
+    };
+  });
+  if (within !== undefined) {
+    return within.filter((key) => {
+      const row = rows[Math.floor(key / columns.length)];
+      return row !== undefined && tests[key % columns.length]?.(row) === true;
+    });
+  }
+  const matches: number[] = [];
   let key = 0;
   for (const row of rows) {
-    const record = row.original as Record<string, unknown>;
-    for (const column of columns) {
-      const text = column.toText(record[column.field]);
-      if (text !== "" && pattern.test(text)) matches.push(key);
+    for (const test of tests) {
+      if (test(row)) matches.push(key);
       key += 1;
     }
   }
   return matches;
+}
+
+/** Whether a cell can only match `next` when it matched `previous`: one letter more was typed. */
+export function isNarrower(previous: string, next: string, { wholeCell }: FindOptions): boolean {
+  return !wholeCell && previous !== "" && next.includes(previous);
 }
 
 /** Index of the first match at or after a cell; the number of matches when there is none. */

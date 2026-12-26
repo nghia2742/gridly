@@ -1,7 +1,8 @@
 import type { GridColumnMeta } from "../components/types.js";
 import { normalizeOptions } from "../editing/options.js";
 import type { GridLabels } from "../labels.js";
-import { isEmptyCell, isFilterCondition } from "./condition.js";
+import { isFilterCondition } from "./condition.js";
+import { isEmptyCell } from "./isEmptyCell.js";
 import type { GridFilterChoiceValue } from "./types.js";
 
 export interface FilterChoice {
@@ -71,7 +72,7 @@ export function filterChoices(
   ];
 }
 
-/** The values checked for a filter value. A plain string checks every value that contains it. */
+/** The values checked for a filter value. A plain string checks every choice whose value or label contains it. */
 export function checkedChoices(
   filter: unknown,
   choices: readonly FilterChoice[],
@@ -79,7 +80,10 @@ export function checkedChoices(
   if (typeof filter === "string" && filter !== "") {
     const wanted = filter.toLowerCase();
     return choices
-      .filter(({ value }) => value !== null && String(value).toLowerCase().includes(wanted))
+      .filter(
+        ({ value, label }) =>
+          value !== null && `${String(value)}\n${label}`.toLowerCase().includes(wanted),
+      )
       .map(({ value }) => value);
   }
   return isFilterCondition(filter) && filter.operator === "anyOf" ? filter.values : [];
