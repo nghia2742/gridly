@@ -142,7 +142,8 @@ export default function DocsGettingStartedPage() {
             [
               "Search and filters",
               <>
-                They look at the rows you pass in <code>data</code>. There is no filter over all
+                They look at the rows you pass in <code>data</code>, or your server does it with{" "}
+                <Link href="/docs/server-data">server data</Link>. There is no filter over all
                 columns at once; use <Link href="/docs/sorting-filtering#find-and-replace">find</Link>.
               </>,
             ],

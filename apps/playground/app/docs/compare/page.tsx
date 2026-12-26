@@ -125,7 +125,7 @@ const rows: ReadonlyArray<readonly [string, ...ReactNode[]]> = [
   ],
   [
     "Row scale and virtualization",
-    "Rows are virtualized; 10,000 rows are tested. Columns are virtualized from 30 shown columns.",
+    "Rows are virtualized; 10,000 rows are tested. Columns are virtualized from 30 shown columns. Larger tables can load rows from a server.",
     "No virtualization built in. The docs use TanStack Virtual with it.",
     "Row and column virtualization.",
     "As in Community.",
@@ -191,7 +191,7 @@ export default function CompareDocsPage() {
             [
               <strong key="pick">AG Grid</strong>,
               <>
-                Grouping, pivoting, a server-side row model or Excel export, or a vendor with paid
+                Grouping, pivoting, server-side grouping or Excel export, or a vendor with paid
                 support, and a commercial licence is acceptable. Community is free but leaves out
                 clipboard, range selection and the fill handle.
               </>,
@@ -265,7 +265,9 @@ export default function CompareDocsPage() {
             server-side row model among its features.
           </li>
           <li>
-            <strong>All rows live in memory.</strong> You pass the full array in <code>data</code>.
+            <strong>A simpler server mode.</strong> Rows can load from your server as the user
+            scrolls (<Link href="/docs/server-data">Server data</Link>), but there are no groups,
+            and select all, find and export cover only the loaded rows.
           </li>
           <li>
             <strong>Less tested across browsers.</strong> Automated end-to-end tests run in

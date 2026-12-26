@@ -53,11 +53,13 @@ const groups: Array<[string, string]> = [
   ["find", "The find and replace bar"],
   ["editor", "Names of the open editor and the drop-down"],
   ["form", "The bar with Save changes and Discard"],
+  ["draft", "“Unsaved changes restored” after a reload"],
   ["rows", "The row menu, and the count of added and deleted rows"],
   ["errors", "The list of errors"],
   ["cells", "Error messages of the cell types, such as “Invalid number”"],
   ["rowSelection", "The checkboxes and the bar over them"],
   ["summary", "Names of the totals"],
+  ["server", "Messages about rows that are not loaded, and “Try again”"],
   ["view", "Loading and fit to content"],
 ];
 

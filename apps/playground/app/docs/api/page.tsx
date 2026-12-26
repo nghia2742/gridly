@@ -38,7 +38,7 @@ const gridProps = [
   ],
   [
     "onSubmit",
-    "(submission) => void | { errors } | { ids } | Promise<…>",
+    "(submission) => void | GridSubmitResult | Promise<…>",
     "Called by Save with every change, once no cell has an error. A grid with an editable column is a form; without one it is read-only.",
   ],
   ["actions", "boolean", "Show the bar with the change count, Discard, Save and the error list. Default true."],
@@ -54,6 +54,16 @@ const gridProps = [
     'What a paste does past the last row. Default "clip"; "addRows" needs createRow.',
   ],
   ["setRowId", "(row, rowId) => TData", "Writes a row ID, when it is not simply one field."],
+  [
+    "persistDraft",
+    "GridDraftOptions",
+    "Keeps unsaved changes in browser storage, as plain text. Ignored with rows from a server.",
+  ],
+  [
+    "warnOnLeave",
+    "boolean",
+    "The browser asks before the page is left with unsaved changes. Default false.",
+  ],
   ["rowMenu", "boolean", "The menu on a right-click, once there is a createRow. Default true."],
   ["find", "boolean", "The find bar on Ctrl/Cmd+F. Default true."],
   ["labels", "GridLabelOverrides", "Your texts in place of the English ones."],
@@ -79,6 +89,16 @@ const gridProps = [
   ],
   ["loading", "boolean", "Placeholder rows while there is no data, and aria-busy."],
   ["emptyState", "ReactNode", "Shown when data is empty and nothing loads."],
+  [
+    "manualSorting / manualFiltering",
+    "boolean",
+    "Your rows are already sorted or filtered; the grid only reports what the user asks for. Default false.",
+  ],
+  [
+    "server",
+    "GridServerBinding",
+    "From useGridServerData().gridProps. Spread them; do not set it yourself.",
+  ],
   [
     "form / onDataChange",
     "from useGridForm().gridProps",
@@ -179,6 +199,11 @@ const columnProps = [
     "filterKind",
     '"text" | "number" | "date" | "choice"',
     "What the filter offers. Default: by the type of the column.",
+  ],
+  [
+    "filterChoices",
+    "GridSelectOption[]",
+    "The values a checklist filter offers, instead of those found in the data. Needed when a server filters.",
   ],
   ["sortable", "boolean", "Allow sorting from the header and the column menu. Default true."],
   ["pinnable", "boolean", "Allow pinning from the column menu. Default true."],
@@ -322,8 +347,37 @@ const formCode = `useGridForm<TData>(options: {
   createRow?: () => TData;
   pasteOverflow?: "clip" | "addRows"; // default "clip"
   setRowId?: (row: TData, rowId: string) => TData;
+  // plain text in localStorage, not for secret data
+  persistDraft?: {
+    key: string;
+    version?: string | number;
+    storage?: GridDraftStorage;
+    onError?: (error: unknown) => void;
+  };
+  warnOnLeave?: boolean; // default false
   labels?: GridLabelOverrides;
+  server?: GridServerBinding; // from useGridServerData().formOptions
 }): GridForm<TData>
+
+interface GridSubmitResult {
+  // without columnId: the whole row is refused
+  errors?: Array<{ rowId: string; columnId?: string; message: string }>;
+  saved?: "others" | string[];  // rows that were saved anyway
+  ids?: Record<string, string>; // real IDs of added rows
+}
+
+type GridSubmitOutcome =
+  | { status: "submitted" | "unchanged" | "busy" }
+  | { status: "blocked"; errors: GridCellError[] }
+  | { status: "rejected"; errors: GridCellError[]; rowErrors?: GridRowError[] }
+  | {
+      status: "partial";
+      savedRowIds: string[];
+      unsavedRowIds: string[];
+      errors: GridCellError[];
+      rowErrors: GridRowError[];
+    }
+  | { status: "failed"; error: unknown };
 
 interface GridForm<TData> {
   data: TData[];
@@ -338,6 +392,9 @@ interface GridForm<TData> {
   duplicateRow: (rowId: string) => GridRowsOutcome;
   deleteRows: (rowIds: string[]) => GridRowsOutcome;
   errors: GridCellError[];      // { rowId, columnId, message, source }
+  rowErrors: GridRowError[];    // { rowId, message }
+  conflicts: GridCellConflict[]; // cells that also changed on the server
+  restoredDraft: GridRestoredDraft | null;
   submit: () => Promise<GridSubmitOutcome>;
   isSubmitting: boolean;
   pendingCells: CellAddress[];
@@ -352,6 +409,42 @@ interface GridForm<TData> {
 }
 
 <GridErrorList form={form} limit={100} className="..." />`;
+
+const serverCode = `useGridServerData<TData>(options: {
+  getRows: (request: GridServerRequest) => Promise<GridServerResult<TData>>;
+  getRowId: (row: TData) => string; // unique over all rows
+  pageSize?: number;                // default 100
+  queryKey?: string;
+  sorting?, defaultSorting?, onSortingChange?;
+  columnFilters?, defaultColumnFilters?, onColumnFiltersChange?;
+}): GridServerData<TData>
+
+interface GridServerRequest {
+  start: number;
+  end: number; // not included
+  sorting: GridSortingState;
+  filters: GridColumnFiltersState;
+  signal: AbortSignal;
+}
+
+interface GridServerResult<TData> {
+  rows: TData[];
+  rowCount: number; // rows the filters leave
+  totals?: Record<string, unknown>;
+}
+
+interface GridServerData<TData> {
+  gridProps: GridServerGridProps<TData>;     // spread onto <Grid />
+  formOptions: GridServerFormOptions<TData>; // or into useGridForm
+  rows: TData[]; // loaded so far
+  rowCount: number | null;
+  loading: boolean;
+  error: unknown;
+  sorting: GridSortingState;
+  columnFilters: GridColumnFiltersState;
+  retry: () => void;
+  refresh: () => void;
+}`;
 
 const exportedTypes = [
   "CellAddress",
@@ -381,7 +474,11 @@ const exportedTypes = [
   "GridAsyncCell",
   "GridAsyncValidate",
   "GridCellChange",
+  "GridCellConflict",
   "GridCellError",
+  "GridDraftOptions",
+  "GridDraftStorage",
+  "GridDroppedDraftChange",
   "GridErrorListProps",
   "GridForm",
   "GridFormBinding",
@@ -395,17 +492,27 @@ const exportedTypes = [
   "GridLabels",
   "GridNumberFormat",
   "GridProps",
+  "GridRestoredDraft",
+  "GridRowError",
   "GridRowSelectionContext",
   "GridRowSelectionState",
   "GridRowsOutcome",
   "GridRowsRejectReason",
   "GridSelectOption",
   "GridServerError",
+  "GridServerBinding",
+  "GridServerData",
+  "GridServerFormOptions",
+  "GridServerGridProps",
+  "GridServerRequest",
+  "GridServerResult",
+  "GridServerViewProps",
   "GridSubmission",
   "GridSubmitOutcome",
   "GridSubmitResult",
   "GridSummaryKind",
   "UseGridFormOptions",
+  "UseGridServerDataOptions",
 ];
 
 const coreExports = [
@@ -500,6 +607,7 @@ const classes = [
   ["gridly-skeleton-cell", "Placeholder cell while data loads"],
   ["gridly-skeleton", "The bar in a placeholder cell"],
   ["gridly-empty-state-content", "Wrapper of emptyState"],
+  ["gridly-load-failure", 'Message with "Try again" when rows from a server did not load'],
   ["gridly-row-menu", "The menu with the actions for rows, opened by a right-click on a cell"],
   ["gridly-column-filter", "The filter of a column in its menu"],
   ["gridly-column-filter-condition", "The condition of the filter, with its clear button"],
@@ -665,13 +773,21 @@ export default function ApiReferencePage() {
         <p>
           See <Link href="/docs/forms">Bulk-edit forms</Link>,{" "}
           <Link href="/docs/form-errors-submit">Errors &amp; submit</Link>,{" "}
+          <Link href="/docs/saving">Saving</Link>,{" "}
           <Link href="/docs/rows">Add &amp; delete rows</Link> and{" "}
           <Link href="/docs/async-validation">Async validation</Link>.
         </p>
       </DocsSection>
 
+      <DocsSection title="Server data" id="server-data">
+        <CodeBlock title="useGridServerData" code={serverCode} />
+        <p>
+          See <Link href="/docs/server-data">Server data</Link> for an example and the limits.
+        </p>
+      </DocsSection>
+
       <DocsSection title="Exported types" id="exports">
-        <p>The package exports these TypeScript types alongside Grid, useGridForm, GridErrorList, defaultLabels and the CSV helpers:</p>
+        <p>The package exports these TypeScript types alongside Grid, useGridForm, useGridServerData, GridErrorList, defaultLabels and the CSV helpers:</p>
         <p>
           {exportedTypes.map((name, index) => (
             <span key={name}>

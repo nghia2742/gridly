@@ -6,6 +6,8 @@ const guides: Array<{ href: string; need: string; guide: string; glyph: GlyphNam
   { href: "/docs/validation", need: "Reject bad values", guide: "Validation examples", glyph: "check" },
   { href: "/docs/rows", need: "Add and delete rows", guide: "Add and delete rows", glyph: "rows" },
   { href: "/docs/sorting-filtering", need: "Find, sort and filter", guide: "Sorting, filtering and find", glyph: "sliders" },
+  { href: "/docs/saving", need: "Keep unsaved changes safe", guide: "Saving", glyph: "form" },
+  { href: "/docs/server-data", need: "Load rows from a server", guide: "Server data", glyph: "sliders" },
   { href: "/docs/translation", need: "Use another language", guide: "Texts and translation", glyph: "form" },
   { href: "/docs/columns", need: "Pin, resize or hide columns", guide: "Columns", glyph: "resize" },
   { href: "/docs/sizing", need: "Fit the grid in a page", guide: "Size and scrolling", glyph: "rows" },

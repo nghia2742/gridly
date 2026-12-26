@@ -53,7 +53,7 @@ const money = (value: unknown) => (
   </span>
 );
 
-const baseColumns: GridColumnDef<Product>[] = [
+export const baseColumns: GridColumnDef<Product>[] = [
   {
     id: "sku",
     header: "SKU",

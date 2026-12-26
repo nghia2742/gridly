@@ -162,6 +162,7 @@ export default function SizingDocsPage() {
         <p>
           Columns are virtualized too in <Link href="/docs/columns#wide-grids">wide grids</Link>.
           Timings with 10,000 rows are on the <Link href="/docs/performance">Performance</Link> page.
+          Too many rows to load at once? See <Link href="/docs/server-data">Server data</Link>.
         </p>
       </DocsSection>
 

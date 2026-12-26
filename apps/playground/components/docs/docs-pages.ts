@@ -453,9 +453,42 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
           {
             id: "submit-outcomes",
             title: "Submit outcomes",
-            keywords: "submitted blocked rejected failed busy unchanged status",
+            keywords: "submitted partial blocked rejected failed busy unchanged status",
           },
           { id: "server-errors", title: "Server errors", keywords: "reject api 422" },
+        ],
+      },
+      {
+        href: "/docs/saving",
+        label: "Saving",
+        icon: "upload",
+        sections: [
+          { id: "try-it", title: "Try it", keywords: "demo example" },
+          {
+            id: "save-only-some-rows",
+            title: "Save only some rows",
+            keywords: "partial save saved others errors savedRowIds unsavedRowIds",
+          },
+          {
+            id: "refuse-a-whole-row",
+            title: "Refuse a whole row",
+            keywords: "rowErrors row error columnId delete",
+          },
+          {
+            id: "keep-a-draft-over-a-reload",
+            title: "Keep a draft over a reload",
+            keywords: "persistDraft localStorage autosave restore refresh security sign out",
+          },
+          {
+            id: "when-the-data-has-changed",
+            title: "When the data has changed",
+            keywords: "restoredDraft dropped conflict missing",
+          },
+          {
+            id: "ask-before-leaving",
+            title: "Ask before leaving",
+            keywords: "warnOnLeave beforeunload unsaved close tab",
+          },
         ],
       },
       {
@@ -487,6 +520,39 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
   {
     title: "Your app",
     pages: [
+      {
+        href: "/docs/server-data",
+        label: "Server data",
+        icon: "download",
+        sections: [
+          { id: "try-it", title: "Try it", keywords: "demo example" },
+          {
+            id: "load-the-rows-in-view",
+            title: "Load the rows in view",
+            keywords: "useGridServerData getRows pageSize queryKey infinite scroll lazy retry refresh",
+          },
+          {
+            id: "what-your-server-answers",
+            title: "What your server answers",
+            keywords: "rowCount totals sorting filters offset limit unique sql",
+          },
+          {
+            id: "edit-and-save",
+            title: "Edit and save",
+            keywords: "formOptions conflicts draft submit",
+          },
+          {
+            id: "without-the-hook",
+            title: "Without the hook",
+            keywords: "manualSorting manualFiltering filterChoices pagination pages react query",
+          },
+          {
+            id: "limits",
+            title: "Limits",
+            keywords: "select all find export csv ssr rows maximum",
+          },
+        ],
+      },
       {
         href: "/docs/sizing",
         label: "Size & scrolling",
@@ -697,7 +763,12 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
           {
             id: "forms",
             title: "Forms",
-            keywords: "useGridForm GridErrorList GridForm submit validateAsync",
+            keywords: "useGridForm GridErrorList GridForm submit validateAsync persistDraft",
+          },
+          {
+            id: "server-data",
+            title: "Server data",
+            keywords: "useGridServerData GridServerRequest GridServerResult getRows",
           },
           { id: "exports", title: "Exported types", keywords: "typescript" },
           {
