@@ -8,7 +8,7 @@ import { useRef, useState } from "react";
  */
 export function DemoVideo({
   src = "/demo/gridly-demo",
-  duration = "3:36",
+  duration = "3:57",
   label = "Gridly demo",
 }: {
   /** Path without extension: `.mp4`, `-poster.webp` and `.en.vtt` sit next to each other. */
