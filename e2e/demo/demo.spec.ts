@@ -26,6 +26,18 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+/** Scrolls until a demo's toolbar and table sit just under the site header. */
+async function frame(page: Page) {
+  const table = page.locator(".site-ui-fragment").first();
+  await table.evaluate((element) => {
+    const header = parseFloat(getComputedStyle(element).getPropertyValue("--header-height"));
+    const top = element.getBoundingClientRect().top + window.scrollY - header - 8;
+    window.scrollTo({ top, behavior: "smooth" });
+  });
+  await pause(page, 1200);
+  await expect(table).toBeInViewport({ ratio: 1 });
+}
+
 async function typeInCell(page: Page, text: string) {
   await page.keyboard.press("F2");
   const input = page.locator(".gridly-editor-input");
@@ -41,11 +53,7 @@ test("demo video", async ({ page }) => {
   // 1. The 10,000-row playground: sort, filter, edit, fill and undo.
   await openPlayground(page);
   await pause(page, 1000);
-  // Bring the toolbar and the grid into the frame.
-  await page
-    .getByRole("button", { name: "Export CSV" })
-    .evaluate((element) => element.scrollIntoView({ behavior: "smooth", block: "start" }));
-  await pause(page, 1200);
+  await frame(page);
 
   const sort = page.locator('th[data-column-id="name"] .gridly-header-sort');
   await sort.click();
@@ -93,8 +101,8 @@ test("demo video", async ({ page }) => {
   const stock = 2;
   const grid = page.locator(".gridly-grid").first();
   await expect(grid.locator("tbody tr[data-index]").first()).toBeVisible();
-  await grid.scrollIntoViewIfNeeded();
-  await pause(page, 1000);
+  await pause(page, 500);
+  await frame(page);
 
   await setClipboard(page, "abc\n-5\n20");
   await cell(page, 0, stock).click();
@@ -114,7 +122,7 @@ test("demo video", async ({ page }) => {
   await expect(errors).toHaveCount(0);
 
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.locator("p.mr-auto[role=status]")).toContainText("Saved.");
+  await expect(page.locator("#try-it .gridly-toolbar-status")).toHaveText("No changes · Saved");
   await pause(page, 2000);
 
   const video = page.video();
