@@ -44,7 +44,7 @@ From Niano's own feedback. Add to it when Niano says something new.
 
 ## Recording
 
-- **A finding** gets the next `F-` number and is never removed; only its status changes. It has the commit, the steps, what was expected, what happened, and its evidence.
+- **A finding** gets the next `BUG-` number and is never removed; only its status changes. It has the commit, the steps, what was expected, what happened, and its evidence.
 - **A kind:** `bug` (breaks a promise, or loses or mixes up data) or `ux` (works, but not how Niano would want it).
 - **A known bug** gets a test with `test.fail(...)` and its number. It passes while the bug is there and fails once it is fixed: then remove `test.fail`, set the finding to fixed, and add the test to the ledger.
 - **Screenshots** go to the project folder, `/mnt/project-files/qa/<version>-<commit>/`, not into the repo.

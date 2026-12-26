@@ -299,7 +299,7 @@ test.describe("headers", () => {
   });
 
   test("Shift+Enter sorts by one more column", async ({ page, browserName }) => {
-    test.fail(browserName === "firefox", "F-011: it replaces the sort in Firefox");
+    test.fail(browserName === "firefox", "BUG-011: it replaces the sort in Firefox");
     await sort(page, "role").focus();
     await press(page, "Enter");
     await expect(header(page, "role")).toHaveAttribute("aria-sort", "ascending");
@@ -329,7 +329,7 @@ test.describe("headers", () => {
   });
 
   test("Enter in a filter field closes the menu", async ({ page, browserName }) => {
-    test.fail(browserName !== "firefox", "F-009: the same key press opens the menu again");
+    test.fail(browserName !== "firefox", "BUG-009: the same key press opens the menu again");
     await menuButton(page, "name").click();
     await page.getByRole("dialog").getByRole("textbox").first().fill("Maya");
     await press(page, "Enter");

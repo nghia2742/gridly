@@ -139,7 +139,7 @@ test("an exported CSV imports as the same table", async ({ page }) => {
   await expect.poll(() => page.locator("tbody tr[data-index]").allInnerTexts()).toEqual(before);
 });
 
-// F-001: these leave nothing selected, and the active cell has to do.
+// BUG-001: these leave nothing selected, and the active cell has to do.
 for (const [name, act, text] of [
   [
     "an edit",
