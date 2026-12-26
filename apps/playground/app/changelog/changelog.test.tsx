@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { cleanup, render, screen } from "@testing-library/react";
 import { createElement } from "react";
@@ -31,6 +31,17 @@ describe("changelog page", () => {
     expect(container.querySelectorAll("li")).toHaveLength(file.match(/^- /gm)?.length ?? 0);
     // No Markdown is left over in the text.
     expect(container.textContent).not.toMatch(/\*\*|`|\]\(/);
+  });
+
+  it("shows the demo video of a release that has one", () => {
+    const { container } = renderPage(file);
+    const video = screen.getByLabelText<HTMLVideoElement>("Gridly 0.2.0 demo");
+    expect(video.closest("section")?.id).toBe("v0.2.0");
+    expect(video.preload).toBe("none");
+    expect(container.querySelectorAll("video")).toHaveLength(1);
+    for (const file of ["gridly-0.2.0.mp4", "gridly-0.2.0-poster.webp", "gridly-0.2.0.en.vtt"]) {
+      expect(existsSync(join(process.cwd(), "apps/playground/public/changelog", file))).toBe(true);
+    }
   });
 
   it("dates a release, links it to GitHub and marks what is not released", () => {
