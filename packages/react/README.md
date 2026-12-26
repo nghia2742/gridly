@@ -61,11 +61,14 @@ export function MembersGrid() {
 
 ## Features
 
-- **Spreadsheet editing.** Range selection, copy, cut and paste with Excel and Google Sheets, drag to fill, undo and redo.
+- **Spreadsheet editing.** Range selection, copy, cut and paste with Excel and Google Sheets, drag to fill, find and replace, undo and redo.
+- **Rows.** Add, insert, duplicate and delete rows, also by pasting past the last one.
 - **Validation.** A function, a Zod schema or async checks per column. Invalid cells are kept and listed.
 - **Bulk-edit forms.** `onSubmit` gets every change at once; `useGridForm` lets you build your own toolbar.
-- **Columns.** Sort, filter, resize, pin, reorder and hide.
-- **Editors.** Text, number, select and checkbox, or your own.
+- **Columns.** Sort, filter by type, resize, pin, reorder, group and hide, with totals at the bottom.
+- **Row selection.** A checkbox per row and a bar for your own bulk actions.
+- **Cell types.** Text, long text, number, currency, percent, date, date and time, select, multi-select, checkbox, link and email, or your own.
+- **Your language.** Replace any text with `labels`.
 - **CSV.** `importCsv` and `exportCsv`.
 - **Large data.** Rows are virtualized, and so are columns in wide grids.
 - **Theming without Tailwind.** CSS variables, a light and a dark theme, and a stylesheet for shadcn/ui apps.
@@ -75,7 +78,7 @@ export function MembersGrid() {
 - ESM only; `require()` does not work.
 - `react` and `react-dom` `^18.0.0 || ^19.0.0` are peer dependencies.
 - `zod` (3.25 or 4) is an optional peer: install it only if a column uses a Zod `schema`.
-- Not built in: row grouping, formulas and a date editor. See the [known limitations](https://github.com/nghia2742/gridly#known-limitations) and the [comparison with other grids](https://gridly-beta.vercel.app/docs/compare).
+- Not built in: row grouping, formulas and moving rows by dragging. See the [known limitations](https://github.com/nghia2742/gridly#known-limitations) and the [comparison with other grids](https://gridly-beta.vercel.app/docs/compare).
 
 ## Help
 

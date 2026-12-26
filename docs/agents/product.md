@@ -21,7 +21,7 @@ Approved 2026-12-20. Delivery order is in `docs/ROADMAP.md`.
 
 - **Ready-made UI, not headless.** Gridly ships a `Grid` component that works out of the box. There is no public headless API.
 - **Gridly has its own default look; shadcn/ui is an optional theme.** Packages must not import shadcn/ui or require Tailwind. An opt-in stylesheet, `@niano/gridly-themes/shadcn.css`, maps shadcn design tokens to `--gridly-*` tokens. The docs site and playground use shadcn/ui as their design system.
-- **Behavior and editors ship through npm, in the Gridly component.** Text, number, select and checkbox editors are built into `Grid` and chosen with a column's `editor`; a date editor will follow the same way. There is no shadcn registry. `renderEditor` stays the way to plug in anything else, including shadcn/ui controls.
+- **Behavior and editors ship through npm, in the Gridly component.** The ten cell types (`docs/API.md` section 42) are built into `Grid` and chosen with a column's `editor`. There is no shadcn registry. `renderEditor` stays the way to plug in anything else, including shadcn/ui controls.
 - **Collect changes, then submit once.** This is the default editing model. `data` stays consumer-owned.
 
 These are directions, not a description of current behavior. `docs/API.md` describes what exists today.
@@ -56,7 +56,7 @@ The MVP is the public npm beta. It is complete when a developer can build a bulk
 **Default UI**
 
 - Default theme with its own color palette, including dark mode.
-- Built-in select and checkbox editors (done) and a built-in date editor (not started).
+- Built-in select, checkbox and date editors (done).
 - Accessible interactions and documented limitations.
 
 **Release**
@@ -66,7 +66,7 @@ The MVP is the public npm beta. It is complete when a developer can build a bulk
 
 ### After the MVP
 
-Prioritized by user feedback: other editor types. Column pinning, resizing and reordering were planned here but moved forward on 2026-12-20; see `docs/API.md` section 29.
+Prioritized by user feedback. Column pinning, resizing and reordering were planned here but moved forward on 2026-12-20; see `docs/API.md` section 29. Version 0.3.0 adds more that was not in the MVP: rows that can be added and deleted, more cell types, typed filters, find and replace, row selection, totals and translation. The list is in `docs/ROADMAP.md`.
 
 CSV import/export and custom cell renderers/editors already exist. Keep them working, but do not extend them for the MVP beyond what the built-in editors need.
 

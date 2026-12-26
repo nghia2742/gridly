@@ -111,7 +111,9 @@ Keep each state domain under one authoritative owner.
 | Source data | Consumer via `data`; a grid with an editable column keeps a draft in a form and returns it through `onSubmit` (`docs/API.md` section 36) |
 | Table row/column model | TanStack Table integration |
 | Sorting/filtering | Table state, controlled or uncontrolled |
-| Selection | TanStack feature; controlled or uncontrolled |
+| Cell selection | TanStack feature; controlled or uncontrolled |
+| Row selection | Gridly React layer; controlled or uncontrolled |
+| Added and deleted rows | The form (`useGridForm`), as transactions in the same history |
 | Active cell / focus | Gridly React interaction layer; controlled or uncontrolled |
 | Column pinning / order | TanStack feature; controlled or uncontrolled |
 | Column widths | Gridly React layer; controlled or uncontrolled |
@@ -119,7 +121,7 @@ Keep each state domain under one authoritative owner.
 | History | Gridly core transaction/history layer |
 | Virtual range | TanStack Virtual integration |
 
-Do not create duplicate writable state for the same concept. In particular, selection and active focus are related but not interchangeable. Active cell, cell selection, sorting, column filters, column widths, pinned columns and column order each have single-owner controlled/uncontrolled modes; see `docs/API.md` section 26.
+Do not create duplicate writable state for the same concept. In particular, selection and active focus are related but not interchangeable. Active cell, cell selection, row selection, sorting, column filters, column widths, pinned columns and column order each have single-owner controlled/uncontrolled modes; see `docs/API.md` section 26.
 
 ## 5. Core interaction concepts
 
@@ -159,7 +161,7 @@ A typical edit follows this flow:
 8. Gridly calls `onDataChange` with the next data; in a grid with an editable column that callback belongs to the form, which keeps the draft until `onSubmit`.
 9. The consumer updates `data`, and the relevant table and cell views update.
 
-Cut, paste and drag to fill validate their own values, then follow steps 6 to 9. In a grid with an editable column the form supplies `onDataChange` and keeps the changed cells, invalid values and async results beside the data until `onSubmit`; see `docs/API.md` sections 30 to 36. A grid with no editable column has no editing at all.
+Cut, Delete, paste, replace and drag to fill convert their own values, then follow steps 6 to 9. They keep values that are not valid, and the form lists them as errors. In a grid with an editable column the form supplies `onDataChange` and keeps the changed cells, invalid values and async results beside the data until `onSubmit`; see `docs/API.md` sections 30 to 36. A grid with no editable column has no editing at all.
 
 The consumer remains the source of truth and may reject or delay an update; the grid then keeps showing the previous rows. Undo and redo compare each recorded step with the current data before applying it. See `docs/API.md` sections 26 and 27.
 
@@ -171,6 +173,7 @@ A transaction should contain enough information to apply and reverse the operati
 - Stable row and column identifiers.
 - Previous value.
 - New value.
+- Rows added or deleted, with their place in the data.
 - Operation metadata where needed.
 
 Batch paste should be one transaction so a single undo reverses the entire paste.

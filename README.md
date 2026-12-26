@@ -39,12 +39,16 @@ Gridly is young (0.x) and lacks features a mature suite has; read [Known limitat
 - **Typed columns.** `GridColumnDef<TData>` checks your columns and cell renderers against your row type.
 - **Validation before your data changes.** A function, a Zod schema or the editor's own rules, plus async checks per column.
 - **Spreadsheet clipboard.** Copy, cut and paste ranges to and from Excel and Google Sheets.
-- **Drag to fill and undo.** Every edit, paste and fill is one undo step.
+- **Drag to fill and undo.** Two or more numbers or dates count on. Every edit, paste and fill is one undo step.
 - **Bulk-edit forms.** A grid with an editable column is a form: changes stay a draft, invalid cells are listed, and `onSubmit` gets every change at once.
-- **Sorting, filters and column menus.** Resize, pin and reorder columns; wide grids mount only the columns in view.
+- **Add and delete rows.** From your own button, from a row menu, or by pasting past the last row. New and deleted rows are part of the same draft.
+- **Sorting, filters and find.** Sort by several columns, filter by text, number, date or a checklist, and find and replace with Ctrl/Cmd+F.
+- **Column menus.** Resize, fit, pin, reorder and group columns; wide grids mount only the columns in view.
+- **Row selection and totals.** A checkbox per row for bulk actions, and a sum, average or count at the bottom.
 - **CSV import and export.** Typed import with per-column parsers.
 - **Hide and show columns** from the column menu or your own state.
-- **Built-in editors.** Text, number, select and checkbox, or your own.
+- **Ten cell types.** Text, long text, number (also currency and percent), date, date and time, select with search, multi-select, checkbox, link and email, or your own.
+- **Your language.** Every text of the grid can be replaced with `labels`.
 - **Touch and IME.** Tap, long-press selection and composed input, tested by emulation only.
 - **10,000 rows.** Rows are virtualized; see the [performance report](docs/performance.md).
 - **Any height.** Set `height` to a number of pixels or a CSS length such as `"60vh"`; the default is 400 px.
@@ -107,7 +111,7 @@ You need Node 22 or later. `corepack enable pnpm` installs the pnpm version the 
 
 Then open <http://localhost:3000>. The site has:
 
-- `/docs`: getting started, and guides to editing and validation, selection and clipboard, fill and undo, columns, sorting and filtering, select and checkbox editors, custom cells and editors, bulk-edit forms, CSV, controlled state, sizing, touch and accessibility, and theming.
+- `/docs`: getting started, and guides to editing and validation, cell types, adding and deleting rows, selection and clipboard, fill and undo, columns, sorting, filtering and find, row selection and totals, custom cells and editors, bulk-edit forms, CSV, controlled state, sizing, touch and accessibility, translation, and theming.
 - `/docs/keyboard`: every keyboard shortcut.
 - `/docs/compare`: how Gridly differs from TanStack Table, AG Grid and react-datasheet-grid, and when to pick another.
 - `/docs/api`: the API reference.
@@ -146,7 +150,8 @@ The packages are ESM only, and `react` and `react-dom` are peer dependencies. Gr
 
 - **Copy and cut need the Clipboard API** (HTTPS or `localhost`), with a `document.execCommand("copy")` fallback. Paste uses the browser `paste` event and has no such limit.
 - **Columns are virtualized only past a threshold.** Column virtualization turns on automatically from 30 shown columns (`columnVirtualization`, `columnOverscan`); see `docs/API.md` section 14.
-- **Not built in:** row grouping, formulas and a date editor. Select and checkbox editors are built in; use a custom editor for anything else.
+- **Not built in:** row grouping, formulas, moving rows by dragging, and time zones in date cells. Use a custom editor for a type that is missing.
+- **Search covers what is loaded.** Find and the filters look at the rows in `data`. There is no filter over all columns at once.
 - **Zod is optional.** Install `zod` (3.25 or 4) only if you use `schema`.
 - **Test coverage:** automated end-to-end tests run in Chromium, Firefox and WebKit (Playwright's builds, not Safari). Paste through the browser's `paste` event is covered on all three; copy, cut and Ctrl/Cmd+V against the real clipboard on Chromium only. Touch and IME are covered by Chromium emulation only, not real devices or input methods. Not covered by automation: pasting from a real spreadsheet application, real touch devices and IME, and real Safari. A manual checklist is in [`docs/agents/testing.md`](docs/agents/testing.md).
 
