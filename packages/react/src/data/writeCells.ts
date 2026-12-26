@@ -6,6 +6,7 @@ import {
   type RowInsertion,
   type Transaction,
 } from "@niano/gridly-core";
+import { cellTypeOf } from "../cellTypes/index.js";
 import type { GridColumnMeta } from "../components/types.js";
 
 /** One source row with its stable ID, in the order of the consumer's `data`. */
@@ -41,12 +42,16 @@ export type WriteCellsAndRows<TData> = (
   newRows?: NewRow<TData>[],
 ) => boolean;
 
-/** Core's view of the columns: identity and data field only. */
+/** Core's view of the columns: identity, data field and when two values are equal. */
 export function toCoreColumns(columns: readonly GridColumnMeta[]): GridColumn[] {
-  return columns.map((column) => ({
-    id: column.id,
-    accessorKey: column.accessorKey ?? column.id,
-  }));
+  return columns.map((column) => {
+    const { equals } = cellTypeOf(column);
+    return {
+      id: column.id,
+      accessorKey: column.accessorKey ?? column.id,
+      ...(equals === undefined ? {} : { equals }),
+    };
+  });
 }
 
 /** Core's view of the rows. */
@@ -65,6 +70,7 @@ export function writeCells<TData>(
   edits: BatchCellEdit[],
   { insert, remove }: RowEdits<TData> = {},
 ): WriteResult<TData> | null {
+  const coreColumns = toCoreColumns(columns);
   const result = applyEdits(
     toCoreRows(rows),
     {
@@ -72,15 +78,16 @@ export function writeCells<TData>(
       insert: insert && { rows: toCoreRows(insert.rows), at: insert.at },
       remove,
     },
-    toCoreColumns(columns),
+    coreColumns,
   );
   if (result.status !== "applied") return null;
+  const equality = new Map(coreColumns.map((column) => [column.id, column.equals ?? Object.is]));
   return {
     nextData: result.rows.map((row) => row.data),
     transaction: {
       ...result.transaction,
       changes: result.transaction.changes.filter(
-        (change) => !Object.is(change.previous, change.next),
+        ({ address, previous, next }) => !equality.get(address.columnId)?.(previous, next),
       ),
     },
   };

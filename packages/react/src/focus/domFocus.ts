@@ -13,8 +13,23 @@ export function focusWithin(element: Element): boolean {
  * button returned by a cell renderer, rather than plain cell content.
  */
 export function isInteractiveTarget(target: Element, cell?: Element): boolean {
+  // The address of a link cell is its content; it opens with a gesture of its own.
+  if (target.closest("[data-gridly-link]") !== null) return false;
   const control = target.closest(INTERACTIVE);
   return control !== null && control !== cell && !control.matches('[role="gridcell"]');
+}
+
+/** Ctrl or Cmd is held: the gesture that opens the address of a link cell. */
+export function isLinkGesture(event: { ctrlKey: boolean; metaKey: boolean }): boolean {
+  return event.ctrlKey || event.metaKey;
+}
+
+/** Opens the address of the link cell a key was pressed on; false when it shows none. */
+export function openCellLink(target: EventTarget): boolean {
+  if (!(target instanceof HTMLTableCellElement)) return false;
+  const link = target.querySelector<HTMLElement>(".gridly-link-open");
+  link?.click();
+  return link !== null;
 }
 
 /** Whether keyboard focus can land on this element. */

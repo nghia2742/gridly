@@ -38,17 +38,18 @@ function compare<TData>(
   transaction: Transaction,
   direction: HistoryDirection,
   rowsById: Map<string, GridRow<TData>>,
-  fields: Map<string, string>,
+  columns: Map<string, GridColumn>,
 ): "ready" | "done" | "conflict" {
   let cellsReady = false;
   for (const { address, previous, next } of transaction.changes) {
     const row = rowsById.get(address.rowId);
-    const field = fields.get(address.columnId);
-    if (row === undefined || field === undefined) return "conflict";
-    const current = (row.data as Record<string, unknown>)[field];
+    const column = columns.get(address.columnId);
+    if (row === undefined || column === undefined) return "conflict";
+    const equals = column.equals ?? Object.is;
+    const current = (row.data as Record<string, unknown>)[column.accessorKey ?? column.id];
     const [expected, target] = direction === "undo" ? [next, previous] : [previous, next];
-    if (Object.is(current, expected)) cellsReady = true;
-    else if (!Object.is(current, target)) return "conflict";
+    if (equals(current, expected)) cellsReady = true;
+    else if (!equals(current, target)) return "conflict";
   }
 
   const { insertedRows = [], deletedRows = [] } = transaction;
@@ -92,11 +93,11 @@ export function replayHistory<TData>(
   columns: GridColumn[],
 ): ReplayResult<TData> {
   const rowsById = new Map(rows.map((row) => [row.id, row]));
-  const fields = new Map(columns.map((column) => [column.id, column.accessorKey ?? column.id]));
+  const columnsById = new Map(columns.map((column) => [column.id, column]));
   for (;;) {
     const transaction = history.peek(direction);
     if (transaction === undefined) return { status: "empty" };
-    const state = compare(transaction, direction, rowsById, fields);
+    const state = compare(transaction, direction, rowsById, columnsById);
     if (state === "ready") {
       const step = direction === "undo" ? history.undo(rows, columns) : history.redo(rows, columns);
       if (step !== null) return { status: "applied", ...step };

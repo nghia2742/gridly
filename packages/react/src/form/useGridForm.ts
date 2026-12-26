@@ -19,7 +19,8 @@ import {
   type GridFormBinding,
   type GridNavigator,
 } from "./binding.js";
-import { cellKind } from "../components/columnValidate.js";
+import { cellTypeOf } from "../cellTypes/index.js";
+import { mergeLabels, type GridLabelOverrides, type GridLabels } from "../labels.js";
 import { AsyncChecks, type ColumnChecks } from "./asyncChecks.js";
 import {
   identifyRows,
@@ -74,6 +75,8 @@ export interface UseGridFormOptions<TData> {
   onSubmit?: (
     submission: GridSubmission<TData>,
   ) => void | GridSubmitResult | Promise<void | GridSubmitResult>;
+  /** Texts for the errors of the built-in cell types: the `cells` group. As `labels` of `Grid`. */
+  labels?: GridLabelOverrides;
 }
 
 /** A cell whose draft value is not valid. */
@@ -260,7 +263,9 @@ export function useGridForm<TData>({
   pasteOverflow = "clip",
   setRowId,
   onSubmit,
+  labels: labelOverrides,
 }: UseGridFormOptions<TData>): GridForm<TData> {
+  const cellLabels = useMemo(() => mergeLabels(labelOverrides).cells, [labelOverrides]);
   const [state, setState] = useState<FormState<TData>>(() => ({
     base: initialData,
     data: initialData,
@@ -296,21 +301,23 @@ export function useGridForm<TData>({
   );
 
   // Submit, the checks and the row actions read the latest options, not those they were created with.
-  const latest = useRef({ columns, getRowId, createRow, setRowId, onSubmit });
-  latest.current = { columns, getRowId, createRow, setRowId, onSubmit };
+  const latest = useRef({ columns, getRowId, createRow, setRowId, onSubmit, cellLabels });
+  latest.current = { columns, getRowId, createRow, setRowId, onSubmit, cellLabels };
 
   const draft = useMemo(
-    () => readDraft({ base, data, created }, columns, getRowId),
-    [base, data, created, columns, getRowId],
+    () => readDraft({ base, data, created }, columns, getRowId, cellLabels),
+    [base, data, created, columns, getRowId, cellLabels],
   );
   const { changes, checked, addedRows, deletedRows, lookup, syncErrors } = draft;
   const rendered = useRef({ state, columns, getRowId, draft });
   rendered.current = { state, columns, getRowId, draft };
   /** The draft of the state right now; read again only when it was not rendered yet. */
   const currentDraft = useCallback((): Draft<TData> => {
-    const { columns, getRowId } = latest.current;
+    const { columns, getRowId, cellLabels } = latest.current;
     const seen = rendered.current;
-    return seen.state === store.current ? seen.draft : readDraft(store.current, columns, getRowId);
+    return seen.state === store.current
+      ? seen.draft
+      : readDraft(store.current, columns, getRowId, cellLabels);
   }, []);
 
   const [checkVersion, checksSettled] = useReducer((version: number) => version + 1, 0);
@@ -717,6 +724,7 @@ function readDraft<TData>(
   { base, data, created }: Pick<FormState<TData>, "base" | "data" | "created">,
   columns: GridColumnDef<TData>[],
   getRowId: (row: TData, index: number) => string,
+  labels: GridLabels["cells"],
 ): Draft<TData> {
   const toRows = (rows: TData[]) =>
     rows.map((row, index) => ({ id: getRowId(row, index), data: row }));
@@ -741,7 +749,7 @@ function readDraft<TData>(
     deletedIds: deleted.map((row) => row.id),
     checked,
     lookup,
-    syncErrors: validationErrors(checked, columns, lookup),
+    syncErrors: validationErrors(checked, columns, lookup, labels),
   };
 }
 
@@ -775,15 +783,17 @@ function validationErrors<TData>(
   changes: CheckedCell[],
   columns: GridColumnDef<TData>[],
   lookup: Lookup<TData>,
+  labels: GridLabels["cells"],
 ): GridCellError[] {
   const byId = new Map(columns.map((column) => [column.id, column]));
   const found: GridCellError[] = [];
   const check = (rowId: string, columnId: string, original: unknown, value: unknown) => {
     const column = byId.get(columnId);
-    // Text left in a number cell is reported as the number it failed to be.
-    const asText = typeof value === "string" && cellKind(column, original) === "number";
+    // Text left in a number or date cell is reported as the value it failed to be.
+    const asText = typeof value === "string" && cellTypeOf(column, original).textIsUnread;
     const row = lookup.rowOf(rowId);
-    const prepared = prepareCellValue(column, original, value, asText ? "paste" : undefined, row);
+    const parse = asText ? "paste" : undefined;
+    const prepared = prepareCellValue(column, original, value, parse, row, labels);
     if (!prepared.ok)
       found.push({ rowId, columnId, message: prepared.message, source: "validation" });
   };

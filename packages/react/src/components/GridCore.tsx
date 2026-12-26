@@ -45,6 +45,7 @@ import type {
   GridColumnVisibilityState,
   GridSortingState,
 } from "./types.js";
+import { cellTypeOf, columnSort } from "../cellTypes/index.js";
 import { builtInContent } from "./CellContent.js";
 import { CellEditor } from "./CellEditor.js";
 import { CellError, EDITOR_STYLE, EditorError, MessageInset } from "./EditorError.js";
@@ -114,6 +115,8 @@ import {
   focusWithin,
   isFocusTarget,
   isInteractiveTarget,
+  isLinkGesture,
+  openCellLink,
   scrollCellIntoView,
   scrollColumnIntoView,
 } from "../focus/domFocus.js";
@@ -447,6 +450,7 @@ export function GridCore<TData extends RowData>({
         ...(typeof columnFilters.find(({ id }) => id === column.id)?.value === "string"
           ? { filterFn: "includesString" }
           : {}),
+        ...columnSort(column),
       }) as ColumnDef<typeof features, RowData, unknown>,
   );
   /** Next data made by a fill: its new selection must survive the reset on data changes. */
@@ -1201,13 +1205,12 @@ export function GridCore<TData extends RowData>({
         visibleActiveCell === null
           ? undefined
           : columns.find((entry) => entry.id === visibleActiveCell.columnId);
-      // A checkbox toggles with Space and a select has no text to type into: both
-      // fall through to the shortcuts below.
+      // A checkbox toggles with Space and a native select has no text to type into:
+      // both fall through to the shortcuts below.
       const typesText =
         isEditableColumn(column) &&
         isCellEditable(column, activeRow()) &&
-        column?.editor !== "checkbox" &&
-        column?.editor !== "select";
+        cellTypeOf(column).opensByTyping(column);
       const onControl = event.target instanceof Element && isInteractiveTarget(event.target);
       if (
         typesText &&
@@ -1244,7 +1247,7 @@ export function GridCore<TData extends RowData>({
       event.preventDefault();
       if (table.getSelectedCellCount() === 0) return;
       if (shortcut === "c") {
-        copySelection(table as unknown as ClipboardTable)
+        copySelection(table as unknown as ClipboardTable, columns)
           .then((ok) => {
             if (!ok) reportError(labels.grid.copyFailed);
           })
@@ -1346,6 +1349,7 @@ export function GridCore<TData extends RowData>({
       // Enter belongs to a focused button or link: sort control, cell renderer.
       if (event.target instanceof Element && isInteractiveTarget(event.target)) return;
       event.preventDefault();
+      if (isLinkGesture(event) && openCellLink(event.target)) return;
       navigate("down");
       return;
     }
@@ -1377,7 +1381,8 @@ export function GridCore<TData extends RowData>({
   /** Flips a built-in checkbox cell through the same write as the editor; false when it is not one. */
   const toggleCheckbox = (address: { rowId: string; columnId: string }): boolean => {
     const column = columns.find((entry) => entry.id === address.columnId);
-    if (column?.editor !== "checkbox" || column.renderEditor) return false;
+    if (column === undefined || column.renderEditor) return false;
+    if (!cellTypeOf(column).togglesWithSpace) return false;
     const row = displayedRows.find((entry) => entry.id === address.rowId);
     if (!row || !isCellEditable(column, row.original)) return false;
     const current = (row.original as Record<string, unknown>)[column.accessorKey ?? column.id];
@@ -1387,6 +1392,7 @@ export function GridCore<TData extends RowData>({
       current !== true,
       undefined,
       row.original,
+      labels.cells,
     );
     // Like paste, an invalid value is written and the form reports it.
     writeEdits([{ ...address, value: prepared.value }]);
@@ -1434,6 +1440,7 @@ export function GridCore<TData extends RowData>({
       value,
       undefined,
       row.original,
+      labels.cells,
     );
     if (!prepared.ok) {
       setEditorError(prepared.message);

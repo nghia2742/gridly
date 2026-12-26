@@ -5,7 +5,7 @@ import type { GridRow } from "../types/row.js";
 /**
  * The cells whose value differs between two versions of the same rows, matched
  * by stable row ID and read through each column's `accessorKey` (falling back
- * to the column ID). Values compare with `Object.is`.
+ * to the column ID). Values compare with the column's `equals`, else `Object.is`.
  *
  * Rows in `current` keep their order and columns theirs. Rows that exist in
  * only one of the two versions are left out. A row whose object did not change
@@ -20,6 +20,7 @@ export function diffRows<TData>(
   const fields = columns.map((column) => ({
     id: column.id,
     field: column.accessorKey ?? column.id,
+    equals: column.equals ?? Object.is,
   }));
   const changes: CellChange[] = [];
   for (const row of current) {
@@ -28,10 +29,10 @@ export function diffRows<TData>(
     if (Object.is(before, row.data)) continue;
     const previousRecord = before as Record<string, unknown> | null | undefined;
     const nextRecord = row.data as Record<string, unknown> | null | undefined;
-    for (const { id, field } of fields) {
+    for (const { id, field, equals } of fields) {
       const previous = previousRecord?.[field];
       const next = nextRecord?.[field];
-      if (!Object.is(previous, next)) {
+      if (!equals(previous, next)) {
         changes.push({ address: { rowId: row.id, columnId: id }, previous, next });
       }
     }

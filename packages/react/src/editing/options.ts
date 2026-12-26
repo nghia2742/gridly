@@ -6,14 +6,22 @@ export interface NormalizedOption {
   label: string;
 }
 
+/** Every cell of a column asks for its options, so a long list is spelled out only once. */
+const normalized = new WeakMap<readonly GridSelectOption[], readonly NormalizedOption[]>();
+
 export function normalizeOptions(
   options: readonly GridSelectOption[] | undefined,
-): NormalizedOption[] {
-  return (options ?? []).map((option) =>
+): readonly NormalizedOption[] {
+  if (options === undefined) return [];
+  const known = normalized.get(options);
+  if (known?.length === options.length) return known;
+  const result = options.map((option) =>
     typeof option === "object"
       ? { value: option.value, label: option.label ?? String(option.value) }
       : { value: option, label: String(option) },
   );
+  normalized.set(options, result);
+  return result;
 }
 
 /** The label shown for a cell value; the value itself when no option has it. */
@@ -52,4 +60,13 @@ export function parseBoolean(text: string): boolean | undefined {
   if (TRUE_TEXT.has(lower)) return true;
   if (FALSE_TEXT.has(lower)) return false;
   return undefined;
+}
+
+/** Whether two multi-select values hold the same choices. Their order means nothing. */
+export function sameChoices(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+  const inA = new Set<unknown>(a);
+  const inB = new Set<unknown>(b);
+  return inA.size === inB.size && b.every((value) => inA.has(value));
 }
