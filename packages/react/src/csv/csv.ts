@@ -1,6 +1,7 @@
 import { parseCsv, serializeCsv } from "@niano/gridly-core";
+import { cellTypeOf } from "../cellTypes/index.js";
+import { defaultCellLabels } from "../cellTypes/messages.js";
 import type { GridColumnMeta, GridColumnVisibilityState } from "../components/types.js";
-import { prepareCellValue } from "../editing/cellValue.js";
 
 /**
  * CSV import/export helpers for the Grid (GRID-020).
@@ -102,31 +103,25 @@ function convertCell(
       return { ok: false, message: error instanceof Error ? error.message : "Invalid value" };
     }
   }
-  // Same conversion as paste; only these editors change the text.
-  if (column.editor !== "number" && column.editor !== "checkbox" && column.editor !== "select") {
-    return { ok: true, value: text };
-  }
-  const prepared = prepareCellValue(column, undefined, text, "paste");
-  // A rejected value is kept and reported by the form, as with paste.
-  if (!prepared.ok && prepared.reason === "parse") return { ok: false, message: prepared.message };
-  return { ok: true, value: prepared.value };
+  // Same conversion as paste. A value the column rejects is kept and reported by the form.
+  const parse = cellTypeOf(column).parse;
+  return parse?.(text, column, "paste", defaultCellLabels) ?? { ok: true, value: text };
 }
 
 function headerText(column: GridColumnMeta): string {
   return typeof column.header === "string" && column.header.length > 0 ? column.header : column.id;
 }
 
-function cellText(value: unknown): string {
-  if (value === null || value === undefined) return "";
+function cellText(value: unknown, column: GridColumnMeta): string {
   if (value instanceof Date) return Number.isNaN(value.getTime()) ? "" : value.toISOString();
-  if (typeof value === "object") {
+  if (typeof value === "object" && value !== null) {
     try {
       return JSON.stringify(value) ?? "";
     } catch {
       return "";
     }
   }
-  return String(value);
+  return cellTypeOf(column, value).toText(value, column);
 }
 
 /**
@@ -157,7 +152,7 @@ export function exportCsv<TData>(
     matrix.push(
       columns.map((column) => {
         const field = column.accessorKey ?? column.id;
-        return cellText(record[field]);
+        return cellText(record[field], column);
       }),
     );
   }

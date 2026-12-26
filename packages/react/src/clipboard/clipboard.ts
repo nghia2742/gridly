@@ -1,4 +1,5 @@
 import { serializeTsv, type BatchCellEdit } from "@niano/gridly-core";
+import { cellTypeOf } from "../cellTypes/index.js";
 import { isCellEditable } from "../columns/editable.js";
 import type { GridColumnMeta } from "../components/types.js";
 import { defaultLabels, type GridLabels } from "../labels.js";
@@ -16,6 +17,9 @@ import type { WriteEdits } from "../data/writeCells.js";
 export interface ClipboardTable<TData = unknown> {
   getSelectedCellCount: () => number;
   getSelectedCellRangesData: () => unknown[][][];
+  /** Where the ranges above are, counting shown columns from the left. */
+  getCellSelectionBounds: () => { minColumnIndex: number }[];
+  getHeaderGroups: () => { headers: { column: { id: string } }[] }[];
   getRowModel: () => {
     rows: Array<{
       getAllCells: () => Array<{
@@ -28,19 +32,36 @@ export interface ClipboardTable<TData = unknown> {
 }
 
 /** Builds TSV text from the current cell selection; null when nothing is selected. */
-export function selectionToTsv(table: ClipboardTable): string | null {
+export function selectionToTsv(
+  table: ClipboardTable,
+  columns: readonly GridColumnMeta[],
+): string | null {
   if (table.getSelectedCellCount() === 0) return null;
   const regions = table.getSelectedCellRangesData() ?? [];
   if (regions.length === 0) return null;
-  const parts = regions.map((region) =>
-    region.map((row) => row.map((value) => (value == null ? "" : String(value)))),
-  );
-  return parts.map((rows) => serializeTsv(rows as string[][])).join("\n\n");
+  const bounds = table.getCellSelectionBounds();
+  const shown = table
+    .getHeaderGroups()
+    .flatMap((group) => group.headers.map((header) => header.column.id))
+    .map((id) => columns.find((column) => column.id === id));
+  const parts = regions.map((region, index) => {
+    const first = bounds[index]?.minColumnIndex ?? 0;
+    return region.map((row) =>
+      row.map((value, offset) => {
+        const column = shown[first + offset];
+        return cellTypeOf(column, value).toText(value, column);
+      }),
+    );
+  });
+  return parts.map((rows) => serializeTsv(rows)).join("\n\n");
 }
 
 /** Copies the current selection as TSV; returns false on failure or empty selection. */
-export async function copySelection(table: ClipboardTable): Promise<boolean> {
-  const tsv = selectionToTsv(table);
+export async function copySelection(
+  table: ClipboardTable,
+  columns: readonly GridColumnMeta[],
+): Promise<boolean> {
+  const tsv = selectionToTsv(table, columns);
   if (tsv === null) return false;
   const clipboard = typeof navigator !== "undefined" ? navigator.clipboard : undefined;
   if (clipboard !== undefined && typeof clipboard.writeText === "function") {
@@ -75,7 +96,7 @@ export async function cutSelection<TData>(
   if (edits.length === 0) {
     return { ok: false, error: labels.grid.cutReadOnly };
   }
-  if (!(await copySelection(table))) return { ok: false, error: labels.grid.cutFailed };
+  if (!(await copySelection(table, columns))) return { ok: false, error: labels.grid.cutFailed };
   return write(edits) ? { ok: true } : { ok: false, error: labels.grid.cutConflict };
 }
 
@@ -90,12 +111,8 @@ export function clearEdits<TData>(
       if (!cell.getIsSelected()) continue;
       const column = columns.find((entry) => entry.id === cell.column.id);
       if (column === undefined || !isCellEditable(column, cell.row.original)) continue;
-      // A checkbox clears to unchecked; everything else to empty text.
-      edits.push({
-        rowId: cell.row.id,
-        columnId: column.id,
-        value: column.editor === "checkbox" ? false : "",
-      });
+      const value = cellTypeOf(column).empty();
+      edits.push({ rowId: cell.row.id, columnId: column.id, value });
     }
   }
   return edits;

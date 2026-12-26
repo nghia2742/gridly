@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { normalizeOptions, optionLabel } from "../editing/options.js";
+import { cellTypeOf } from "../cellTypes/index.js";
 import type { GridLabels } from "../labels.js";
 import type { GridColumnMeta } from "./types.js";
 
@@ -9,16 +9,5 @@ export function builtInContent(
   value: unknown,
   labels: GridLabels,
 ): ReactNode {
-  if (column?.editor === "checkbox" && typeof value === "boolean") {
-    return (
-      <span
-        className="gridly-checkbox"
-        role="img"
-        aria-label={value ? labels.grid.checked : labels.grid.unchecked}
-        data-checked={value ? "true" : "false"}
-      />
-    );
-  }
-  if (column?.editor === "select") return optionLabel(normalizeOptions(column.options), value);
-  return value as ReactNode;
+  return cellTypeOf(column, value).format(value, column, labels);
 }

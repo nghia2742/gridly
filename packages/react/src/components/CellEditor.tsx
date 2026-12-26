@@ -1,11 +1,9 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { cellTypeOf } from "../cellTypes/index.js";
 import { prepareCellValue } from "../editing/cellValue.js";
-import { normalizeOptions } from "../editing/options.js";
-import { CheckboxEditor, SelectEditor } from "./ChoiceEditors.js";
-import { cellKind } from "./columnValidate.js";
-import { EditorCell } from "./EditorCell.js";
+import { useLabels } from "../labels.js";
 import type { GridColumnMeta } from "./types.js";
 
 export interface CellEditorProps {
@@ -24,34 +22,14 @@ export interface CellEditorProps {
 }
 
 /** The built-in editor of a cell, chosen by the kind of the cell. */
-export function CellEditor({
-  column,
-  row,
-  initial,
-  kindValue,
-  replace,
-  ...shared
-}: CellEditorProps): ReactNode {
-  const kind = cellKind(column, kindValue);
-  if (kind === "select" || kind === "checkbox") {
-    const choiceProps = {
-      ...shared,
-      initial,
-      prepare: (value: unknown) => prepareCellValue(column, kindValue, value, undefined, row),
-    };
-    return kind === "select" ? (
-      <SelectEditor {...choiceProps} options={normalizeOptions(column?.options)} />
-    ) : (
-      <CheckboxEditor {...choiceProps} />
-    );
-  }
+export function CellEditor({ column, row, kindValue, ...props }: CellEditorProps): ReactNode {
+  const labels = useLabels().cells;
+  const { Editor } = cellTypeOf(column, kindValue);
   return (
-    <EditorCell
-      {...shared}
-      initial={initial}
-      kind={kind}
-      prepare={(raw) => prepareCellValue(column, kindValue, raw, "editor", row)}
-      replace={replace}
+    <Editor
+      {...props}
+      column={column}
+      prepare={(value, parse) => prepareCellValue(column, kindValue, value, parse, row, labels)}
     />
   );
 }

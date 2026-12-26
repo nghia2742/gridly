@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import { defaultCellLabels } from "./cellTypes/messages.js";
 
 /**
  * Every text the grid shows or reads out, in English. One group per part of
@@ -51,6 +52,7 @@ export const defaultLabels = {
       `Row ${row}, ${column}: ${message}`,
     more: (count: number) => `${count} more not listed`,
   },
+  cells: defaultCellLabels,
 };
 
 export type GridLabels = typeof defaultLabels;

@@ -12,7 +12,7 @@ import {
   type GridFormBinding,
   type GridNavigator,
 } from "./binding.js";
-import { cellKind } from "../components/columnValidate.js";
+import { cellTypeOf } from "../cellTypes/index.js";
 import { AsyncChecks, type ColumnChecks } from "./asyncChecks.js";
 
 /** One cell whose draft value differs from the original data. */
@@ -404,7 +404,7 @@ function validationErrors<TData>(
   const check = (rowId: string, columnId: string, original: unknown, value: unknown) => {
     const column = byId.get(columnId);
     // Text left in a number cell is reported as the number it failed to be.
-    const asText = typeof value === "string" && cellKind(column, original) === "number";
+    const asText = typeof value === "string" && cellTypeOf(column, original).textIsUnread;
     const row = lookup.rowOf(rowId);
     const prepared = prepareCellValue(column, original, value, asText ? "paste" : undefined, row);
     if (!prepared.ok)
