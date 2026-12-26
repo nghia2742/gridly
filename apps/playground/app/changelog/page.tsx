@@ -22,8 +22,12 @@ const linkClass =
 
 /** The demo video of a release, by version. The files are in public/changelog/. */
 const releaseVideos: Record<string, { src: string; duration: string }> = {
+  "0.3.0": { src: "/changelog/gridly-0.3.0", duration: "2:50" },
   "0.2.0": { src: "/changelog/gridly-0.2.0", duration: "3:36" },
 };
+
+/** The version that the Unreleased section becomes. Its video shows there until it has its own. */
+const nextVersion = "0.3.0";
 
 /** Links in the file are relative to the repository, not to the site. */
 function resolveHref(href: string): string {
@@ -99,8 +103,8 @@ function Group({ release, group }: { release: ChangelogRelease; group: Changelog
   );
 }
 
-function Release({ release }: { release: ChangelogRelease }) {
-  const video = releaseVideos[release.version ?? ""];
+function Release({ release, version }: { release: ChangelogRelease; version: string }) {
+  const video = releaseVideos[version];
   return (
     <section
       id={release.id}
@@ -133,7 +137,7 @@ function Release({ release }: { release: ChangelogRelease }) {
       <div className="flex max-w-[68ch] min-w-0 flex-col gap-8 leading-[1.65] text-muted-foreground [&_h3]:text-foreground">
         {video ? (
           <div className="overflow-hidden rounded-xl ring-1 ring-border">
-            <DemoVideo {...video} label={`Gridly ${release.version} demo`} />
+            <DemoVideo {...video} label={`Gridly ${version} demo`} />
           </div>
         ) : null}
         <Blocks blocks={release.intro} />
@@ -148,6 +152,7 @@ function Release({ release }: { release: ChangelogRelease }) {
 export default function ChangelogPage() {
   // next.config.ts puts the text of CHANGELOG.md in the build.
   const releases = parseChangelog(process.env.GRIDLY_CHANGELOG ?? "");
+  const upcoming = releases.some((release) => release.version === nextVersion) ? "" : nextVersion;
   return (
     <div className="px-4 pt-[calc(var(--header-height)+2rem)] pb-8 sm:px-8 sm:pt-[calc(var(--header-height)+3.5rem)]">
       <article className="page-sheet mx-auto max-w-[1064px]">
@@ -161,7 +166,7 @@ export default function ChangelogPage() {
           </p>
         </header>
         {releases.map((release) => (
-          <Release key={release.id} release={release} />
+          <Release key={release.id} release={release} version={release.version ?? upcoming} />
         ))}
       </article>
     </div>
