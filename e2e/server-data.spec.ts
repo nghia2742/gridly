@@ -37,7 +37,7 @@ test("scrolls far, edits, sorts, comes back and submits", async ({ page }) => {
   await expect(bar(page)).toContainText("1 changed cell");
 
   // Another sort loads other rows. The edit is still in the draft.
-  await grid(page).getByRole("button", { name: "Order", exact: true }).click();
+  // A number column sorts from high to low first.
   await grid(page).getByRole("button", { name: "Order", exact: true }).click();
   await expect(cell(page, 0, 0)).toHaveText("20000");
   await expect(bar(page)).toContainText("1 changed cell");
@@ -62,7 +62,7 @@ test("a failed request can be tried again, and a failed save keeps the draft", a
   const fail = page.getByRole("button", { name: "Make requests fail" });
   await fail.click();
   await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(bar(page)).toContainText("Could not save");
+  await expect(bar(page)).toContainText("Saving failed");
   await expect(bar(page)).toContainText("1 changed cell");
 
   await scrollTo(page, 5_000);
