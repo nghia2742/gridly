@@ -54,6 +54,7 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 - **New docs pages** for rows, find, row selection and totals, saving, server data, and translation. The playground has the new features too.
 - **The Keyboard shortcuts page has a table for every group of keys,** and ticks off the keys you press.
 - **A new Compare page in the docs.** Pick one of five grids and see it next to Gridly, feature by feature.
+- **A Vite setup guide** on the Getting started page, and a **High contrast** theme in the Theme builder and the Theming page.
 
 ### Fixed
 

@@ -3,11 +3,13 @@ import Link from "next/link";
 import { CodeBlock } from "@/components/docs/code-block";
 import { DemoTabs } from "@/components/docs/demo-tabs";
 import { DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
+import { Details } from "@/components/docs/details";
 import { GoodToKnow, HowToUse, Options, TopDemo } from "@/components/docs/frame";
 import { PictureList } from "@/components/docs/picture-list";
 import { ThemeGrid } from "@/components/docs/theme-drawing";
 import { DirectoryGridDemo } from "@/components/demos/directory-grid";
 import { colorModeGridCode, themeCssCode, themedGridCode } from "@/components/demos/demo-code";
+import { contrastChecks, presets, themeCss } from "@/components/themes/theme";
 
 export const metadata: Metadata = {
   title: "Theming",
@@ -72,6 +74,20 @@ const tokens = [
   ["--gridly-spacing-cell-x", "Horizontal cell padding"],
   ["--gridly-border-radius", "Corner radius of the Grid root, inputs and header controls"],
 ];
+
+// The example and its ratios both come from the preset of the Theme builder, so they agree.
+const highContrast = presets.find((preset) => preset.name === "High contrast")!.theme;
+const highContrastCode = themeCss(highContrast, { scope: "one", dark: "class" });
+const checks = contrastChecks(highContrast);
+const ratioRows = checks
+  .filter((check) => check.mode === "light")
+  .map((light) => {
+    const dark = checks.find((check) => check.mode === "dark" && check.label === light.label)!;
+    return [
+      light.label,
+      `${light.ratio.toFixed(1)}:1 light, ${dark.ratio.toFixed(1)}:1 dark (needs ${light.needed}:1)`,
+    ] as const;
+  });
 
 const tokenPicture = [
   {
@@ -159,6 +175,18 @@ export default function ThemingDocsPage() {
           again under your dark selector.
         </p>
         <CodeBlock title="my-grid.css" code={customDarkCode} />
+      </DocsSection>
+
+      <DocsSection title="High contrast">
+        <p>
+          A complete example with the existing tokens, plus an outline for the filter and Find fields. Put <code>my-grid</code> in the
+          grid&apos;s <code>className</code>. The same colors are the High contrast preset of the{" "}
+          <Link href="/themes">Theme builder</Link>.
+        </p>
+        <Details summary="The CSS">
+          <CodeBlock title="high-contrast.css" code={highContrastCode} />
+        </Details>
+        <DocsTable head={["Pair", "Contrast, and what WCAG AA needs"]} rows={ratioRows} />
       </DocsSection>
 
       <DocsSection title="Use with shadcn/ui" id="shadcn-ui">

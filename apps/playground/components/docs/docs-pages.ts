@@ -32,6 +32,7 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
             keywords:
               "quick start install installation npm pnpm yarn bun setup package data columns getRowId onSubmit next.js use client",
           },
+          { id: "vite", title: "Use with Vite", keywords: "vite setup react typescript spa template" },
           { id: "next-steps", title: "What do you need to do?", keywords: "next steps guides" },
           {
             id: "current-limits",
@@ -673,6 +674,11 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
             id: "light-and-dark-mode",
             title: "Light and dark mode",
             keywords: "dark light mode theme prefers-color-scheme night toggle",
+          },
+          {
+            id: "high-contrast",
+            title: "High contrast",
+            keywords: "contrast accessibility wcag a11y example theme css ratios",
           },
           {
             id: "shadcn-ui",

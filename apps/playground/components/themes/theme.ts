@@ -121,6 +121,42 @@ export const presets = [
     radius: 0,
     font: "mono",
   }),
+  // Text at 7:1 or better, and lines that do not fade into the cells.
+  preset("High contrast", {
+    accent: "#0033a0",
+    tone: "gray",
+    header: "plain",
+    custom: {
+      light: {
+        bg: "#ffffff",
+        text: "#000000",
+        muted: "#262626",
+        border: "#595959",
+        "header-bg": "#ffffff",
+        "header-text": "#000000",
+        "row-hover-bg": "#ebebeb",
+        "active-ring": "#0033a0",
+        "control-bg": "#ffffff",
+        "control-border": "#000000",
+        error: "#8b0000",
+        "changed-marker": "#6b4100",
+      },
+      dark: {
+        bg: "#000000",
+        text: "#ffffff",
+        muted: "#e0e0e0",
+        border: "#8c8c8c",
+        "header-bg": "#000000",
+        "header-text": "#ffffff",
+        "row-hover-bg": "#262626",
+        "active-ring": "#ffd60a",
+        "control-bg": "#000000",
+        "control-border": "#ffffff",
+        error: "#ff9d97",
+        "changed-marker": "#ffc14d",
+      },
+    },
+  }),
 ];
 
 export const accents = [
@@ -359,9 +395,27 @@ function headerRule(theme: ThemeConfig, mode: Mode, selector: string): string[] 
   ];
 }
 
+/**
+ * The fields of the column menu and of Find are only a faint tint. A theme with strong control
+ * borders draws that border around them too.
+ */
+function fieldRule(theme: ThemeConfig, mode: Mode, selector: string): string[] {
+  const colors = paletteOf(theme, mode);
+  if (contrast(colors["control-border"], colors["control-bg"]) < 7) return [];
+  return [
+    rule(`${selector} .gridly-column-menu-field`, [
+      "box-shadow: inset 0 0 0 1px var(--gridly-color-control-border);",
+    ]),
+  ];
+}
+
 function modeRules(theme: ThemeConfig, mode: Mode, selector: string, shape: boolean): string {
   const lines = [...colorLines(theme, mode), ...(shape ? shapeLines(theme) : [])];
-  return [rule(selector, lines), ...headerRule(theme, mode, selector)].join("\n\n");
+  return [
+    rule(selector, lines),
+    ...headerRule(theme, mode, selector),
+    ...fieldRule(theme, mode, selector),
+  ].join("\n\n");
 }
 
 /** The rules of one mode for a grid of the preview. */

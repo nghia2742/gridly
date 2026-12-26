@@ -69,6 +69,13 @@ describe("palette", () => {
             }
   });
 
+  it("gives the High contrast preset text at 7 to 1 or better in both modes", () => {
+    const theme = presets.find((preset) => preset.name === "High contrast")!.theme;
+    for (const check of contrastChecks(theme)) {
+      expect(check.ratio, `${check.mode}: ${check.label}`).toBeGreaterThanOrEqual(7);
+    }
+  });
+
   it("reports a color set by hand that cannot be read", () => {
     const theme = { ...defaultTheme, custom: { light: { text: "#eeeeee" }, dark: {} } };
     expect(failures(theme).map(({ mode, label }) => `${mode}: ${label}`)).toEqual([
@@ -121,6 +128,14 @@ describe("css", () => {
     expect(css).toContain("--gridly-spacing-cell-y: 0.625rem;");
     expect(css).toContain("--gridly-border-radius: 0px;");
     expect(css).toContain("--gridly-font-family: inherit;");
+  });
+
+  it("outlines the menu and Find fields only in a theme with strong control borders", () => {
+    const target = { scope: "one", dark: "class" } as const;
+    expect(themeCss(defaultTheme, target)).not.toContain("gridly-column-menu-field");
+    const css = themeCss(presets.find((preset) => preset.name === "High contrast")!.theme, target);
+    expect(css).toContain("\n.my-grid .gridly-column-menu-field {");
+    expect(css).toContain("\n.dark .my-grid .gridly-column-menu-field {");
   });
 
   it("recolors header icons on a solid header, and answers that rule in dark mode", () => {
