@@ -9,7 +9,7 @@ import {
   type GridColumnDef,
 } from "@niano/gridly";
 import { cn } from "@/lib/utils";
-import { paletteOf, previewCss, rowHeightOf, type Mode, type ThemeConfig } from "./theme";
+import { previewCss, rowHeightOf, type Mode, type ThemeConfig } from "./theme";
 
 type Member = {
   id: string;
@@ -47,7 +47,7 @@ const members = [
 const numberCell = (text: string) => <span className="block truncate text-right">{text}</span>;
 const shared = { editable: true, filterable: true };
 const columns: GridColumnDef<Member>[] = [
-  { ...shared, id: "name", header: "Name", width: 128 },
+  { ...shared, id: "name", header: "Name", width: 160 },
   {
     ...shared,
     id: "team",
@@ -98,10 +98,12 @@ const edited = members.map((row) => {
 export function ThemePreview({
   theme,
   mode,
+  height,
   className,
 }: {
   theme: ThemeConfig;
   mode: Mode;
+  height: number | string;
   className?: string | undefined;
 }) {
   const { data, gridProps } = useGridForm({ initialData: members, columns, getRowId });
@@ -111,7 +113,6 @@ export function ThemePreview({
   });
   const [cellSelection, setCellSelection] = useState<GridCellSelectionState>([]);
   const step = useRef<"new" | "edited" | "ready">("new");
-  const colors = paletteOf(theme, mode);
   const name = `theme-preview-${mode}`;
 
   useEffect(() => {
@@ -131,20 +132,22 @@ export function ThemePreview({
   }, [data]);
 
   return (
+    // A page of an app around the grid, the same for every theme, so only the grid changes.
     <div
       data-gridly-theme={mode}
-      style={{ background: colors.bg }}
-      className={cn("min-w-0 rounded-lg border px-3 pt-2 pb-3", className)}
+      className={cn(
+        "min-w-0 px-3 pt-2.5 pb-4 sm:px-5 sm:pb-5",
+        mode === "light" ? "bg-[#eeeeeb] text-[#55554f]" : "bg-[#0a0b0d] text-[#a3a39c]",
+        className,
+      )}
     >
       <style>{previewCss(theme, mode, `.${name}`)}</style>
-      <p className="mb-1.5 text-[0.8125rem]" style={{ color: colors.muted }}>
-        {mode === "light" ? "Light" : "Dark"}
-      </p>
+      <p className="mb-2 text-[0.8125rem] font-medium">{mode === "light" ? "Light" : "Dark"}</p>
       <Grid<Member>
         {...gridProps}
         className={name}
         aria-label={`Preview, ${mode}`}
-        height={336}
+        height={height}
         rowHeight={rowHeightOf(theme)}
         defaultColumnPinning={pinning}
         activeCell={activeCell}

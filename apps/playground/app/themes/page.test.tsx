@@ -40,7 +40,7 @@ describe("theme builder", () => {
     wide(false);
     render(createElement(ThemesPage));
     expect(screen.getAllByRole("grid")).toHaveLength(1);
-    fireEvent.click(screen.getByRole("radio", { name: "Light and dark" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Both" }));
     expect(screen.getAllByRole("grid")).toHaveLength(2);
   });
 
@@ -63,6 +63,14 @@ describe("theme builder", () => {
     const copied = writeText.mock.calls[0]?.[0];
     expect(copied).toContain("--gridly-color-active-ring: #0f5f7a;");
     expect(css()).toContain("--gridly-color-active-ring: #0f5f7a;");
+  });
+
+  it("tints the page background with the accent of each mode", () => {
+    render(createElement(ThemesPage));
+    const backdrop = document.querySelector<HTMLElement>(".theme-backdrop")!;
+    fireEvent.click(screen.getByRole("button", { name: "Harbor" }));
+    expect(backdrop.style.getPropertyValue("--accent-light")).toBe("#0f5f7a");
+    expect(backdrop.style.getPropertyValue("--accent-dark")).not.toBe("#0f5f7a");
   });
 
   it("keeps the theme in the address, and reads it back", async () => {
