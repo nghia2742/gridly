@@ -7,10 +7,8 @@ import { LineIcon } from "@/components/line-icon";
 import { Choice } from "@/components/playground/settings-panel";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { PresetThumb } from "./preset-thumb";
 import {
   accents,
-  cellFills,
   colorNames,
   contrastChecks,
   darkModes,
@@ -36,10 +34,12 @@ import {
   type Mode,
   type ThemeConfig,
 } from "./theme";
+import { luminance } from "./color";
 import { ThemePreview } from "./theme-preview";
+import { PresetRow, TileChoice } from "./theme-tiles";
 
 const labels: Record<string, string> = {
-  both: "Light and dark",
+  both: "Both",
   app: "My app's",
   one: "One grid",
   all: "Every grid",
@@ -62,15 +62,22 @@ const colorLabels: Record<ColorName, string> = {
   "changed-marker": "Changed cell mark",
 };
 
+/** Both grids fit in the window together, so a change shows in light and dark at once. */
+const stageHeight = (count: number) =>
+  count > 1
+    ? "clamp(220px, calc((100dvh - 334px) / 2), 372px)"
+    : "clamp(400px, calc(100dvh - 272px), 760px)";
+
 const views = ["both", ...modes] as const;
 type View = (typeof views)[number];
 
 const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
-const swatch = cn(
-  "h-10 cursor-pointer rounded-md border border-foreground/20 aria-pressed:outline-2 aria-pressed:outline-offset-2 aria-pressed:outline-foreground",
-  focusRing,
-);
+const swatch =
+  "h-9 cursor-pointer rounded-md border border-foreground/15 transition-transform duration-150 active:scale-95 motion-reduce:transition-none";
+const picked = "ring-2 ring-foreground ring-offset-2 ring-offset-card";
+
+const noCustom: ThemeConfig["custom"] = { light: {}, dark: {} };
 
 /** Copies `text()` and says so in its own label. */
 function CopyAction({
@@ -104,15 +111,6 @@ function CopyAction({
         {status === "idle" ? children : status === "copied" ? "Copied" : "Copy failed"}
       </span>
     </Button>
-  );
-}
-
-function Panel({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="rounded-lg bg-card p-4">
-      <h2 className="mb-3 text-[0.9375rem] font-semibold">{title}</h2>
-      {children}
-    </section>
   );
 }
 
@@ -151,10 +149,10 @@ function EveryColor({
   const custom = theme.custom[mode];
   const changed = modes.reduce((sum, name) => sum + Object.keys(theme.custom[name]).length, 0);
   return (
-    <details className="group rounded-lg bg-card p-4">
+    <details className="group border-t pt-4">
       <summary
         className={cn(
-          "flex cursor-pointer items-center gap-2 rounded-sm text-[0.9375rem] font-semibold select-none",
+          "flex cursor-pointer items-center gap-2 rounded-sm text-sm font-semibold select-none",
           focusRing,
         )}
       >
@@ -240,13 +238,16 @@ export function ThemeBuilder() {
   const [theme, setTheme] = useState(defaultTheme);
   /** `null` until the window width is known: both grids side by side, or one on a small screen. */
   const [view, setView] = useState<View | null>(null);
+  const [small, setSmall] = useState(false);
   const [target, setTarget] = useState<CssTarget>({ scope: "one", dark: "class" });
   const css = useMemo(() => themeCss(theme, target), [theme, target]);
 
   // The theme comes from the address after the first render, so the server and the browser agree.
   useEffect(() => {
     setTheme(readTheme(window.location.search));
-    setView(window.matchMedia("(min-width: 64rem)").matches ? "both" : "light");
+    const wide = window.matchMedia("(min-width: 64rem)").matches;
+    setView(wide ? "both" : "light");
+    setSmall(!wide);
   }, []);
 
   // Late, because dragging in a color picker changes the theme faster than Safari allows
@@ -263,6 +264,7 @@ export function ThemeBuilder() {
 
   const change = (next: Partial<ThemeConfig>) => setTheme((current) => ({ ...current, ...next }));
   const accentOf = (mode: Mode) => paletteOf(theme, mode)["active-ring"];
+  const ownAccent = !accents.includes(theme.accent);
   const shown = view === null || view === "both" ? modes : [view];
 
   return (
@@ -278,15 +280,10 @@ export function ThemeBuilder() {
           } as CSSProperties
         }
       />
-      <header className="flex flex-wrap items-end justify-between gap-4 px-2 pt-3 pb-1">
-        <div>
-          <h1 className="text-[clamp(2.25rem,4vw,3rem)] leading-none font-bold tracking-[-0.04em]">
-            Theme builder
-          </h1>
-          <p className="mt-2 text-[1.0625rem] text-muted-foreground">
-            Pick a look, adjust it on a real grid, copy the CSS.
-          </p>
-        </div>
+      <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-1 pt-3 pb-2">
+        <h1 className="text-[clamp(2rem,3.4vw,2.75rem)] leading-none font-bold tracking-[-0.04em]">
+          Theme builder
+        </h1>
         <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:*:flex-auto">
           <Button type="button" variant="secondary" onClick={() => setTheme(shuffled(theme))}>
             Shuffle
@@ -309,32 +306,38 @@ export function ThemeBuilder() {
         </div>
       </header>
 
-      <div
-        role="group"
-        aria-label="Presets"
-        className="-mx-2 flex gap-2 overflow-x-auto px-2 py-2 sm:-mx-3 sm:px-3 lg:mx-0 lg:grid lg:grid-cols-8 lg:overflow-visible lg:px-0"
-      >
-        {presets.map((preset) => (
-          <button
-            key={preset.name}
-            type="button"
-            aria-pressed={sameTheme(preset.theme, theme)}
-            onClick={() => setTheme(preset.theme)}
-            className={cn(
-              "w-36 shrink-0 cursor-pointer rounded-lg bg-card p-2.5 text-left text-sm font-medium aria-pressed:ring-2 aria-pressed:ring-primary lg:w-auto",
-              focusRing,
-            )}
-          >
-            <PresetThumb theme={preset.theme} />
-            <span className="mt-1.5 block">{preset.name}</span>
-          </button>
-        ))}
-      </div>
+      <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_1fr] xl:grid-cols-[184px_minmax(0,1fr)_320px] xl:grid-rows-1">
+        <div
+          role="group"
+          aria-label="Presets"
+          className="flex min-w-0 gap-2 overflow-x-auto rounded-lg bg-card p-3 lg:col-start-1 xl:sticky xl:top-(--header-height) xl:flex-col xl:self-start xl:overflow-visible"
+        >
+          {presets.map((preset) => {
+            const current = sameTheme(preset.theme, theme);
+            return (
+              <button
+                key={preset.name}
+                type="button"
+                aria-label={preset.name}
+                aria-pressed={current}
+                onClick={() => setTheme(preset.theme)}
+                className={cn(
+                  "w-36 shrink-0 cursor-pointer rounded-lg border border-foreground/15 p-1 text-left hover:border-foreground/40 xl:w-auto",
+                  current && "border-transparent ring-2 ring-foreground hover:border-transparent",
+                  focusRing,
+                )}
+              >
+                <PresetRow name={preset.name} theme={preset.theme} />
+              </button>
+            );
+          })}
+        </div>
 
-      {/* On phones: the preview, the settings, then the CSS. */}
-      <div className="grid gap-2 lg:grid-cols-[340px_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
-        <section aria-label="Preview" className="min-w-0 rounded-lg bg-card p-3 lg:col-start-2">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 [&>*:first-child]:border-t-0">
+        <section
+          aria-label="Preview"
+          className="z-10 flex min-w-0 flex-col overflow-hidden rounded-lg bg-card sticky top-(--header-height) self-start lg:col-start-1 xl:col-start-2"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-x-4 px-3 py-1.5 sm:px-5 *:border-t-0!">
             <Choice
               label="Show"
               value={view ?? "both"}
@@ -344,24 +347,27 @@ export function ThemeBuilder() {
             />
             <ContrastResult theme={theme} />
           </div>
-          <div className={cn("grid gap-2", shown.length > 1 && "lg:grid-cols-2")}>
+          <div className="flex flex-1 flex-col *:flex-1">
             {shown.map((mode) => (
               <ThemePreview
                 key={mode}
                 mode={mode}
                 theme={theme}
+                height={small ? 180 : stageHeight(shown.length)}
                 className={view === null && mode === "dark" ? "max-lg:hidden" : undefined}
               />
             ))}
           </div>
-          <p className="mt-2 px-1 text-sm text-muted-foreground">
-            These are real grids: edit, sort, select, open a column menu.
-          </p>
         </section>
 
-        <div className="flex min-w-0 flex-col gap-2 lg:col-start-1 lg:row-span-2 lg:row-start-1">
-          <Panel title="Accent">
-            <div role="group" aria-label="Accent colors" className="grid grid-cols-8 gap-1.5">
+        <div
+          role="group"
+          aria-label="Settings"
+          className="flex min-w-0 flex-col gap-4 rounded-lg bg-card p-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 xl:col-start-3 xl:row-span-1"
+        >
+          <div>
+            <h2 className="mb-2.5 text-sm font-semibold">Accent</h2>
+            <div role="group" aria-label="Accent colors" className="grid grid-cols-5 gap-2.5">
               {accents.map((color) => (
                 <button
                   key={color}
@@ -370,119 +376,121 @@ export function ThemeBuilder() {
                   aria-pressed={theme.accent === color}
                   style={{ background: color }}
                   onClick={() => change({ accent: color })}
-                  className={swatch}
+                  className={cn(swatch, theme.accent === color && picked, focusRing)}
                 />
               ))}
-            </div>
-            <div className="mt-2">
-              <ColorInput value={theme.accent} onChange={(accent) => change({ accent })}>
+              <label
+                className={cn(
+                  swatch,
+                  "relative col-span-2 flex items-center justify-center text-[0.8125rem] font-medium has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
+                  ownAccent && [picked, "border-transparent"],
+                )}
+                style={
+                  ownAccent
+                    ? {
+                        background: theme.accent,
+                        color: luminance(theme.accent) > 0.3 ? "#111" : "#fff",
+                      }
+                    : undefined
+                }
+              >
                 Your color
-              </ColorInput>
+                <input
+                  type="color"
+                  value={theme.accent}
+                  onChange={(event) => change({ accent: event.target.value })}
+                  className="absolute inset-0 size-full cursor-pointer opacity-0"
+                />
+              </label>
             </div>
-            <p className="text-sm text-muted-foreground">
-              {modes.map((mode) => (
-                <span key={mode} className="mr-3 inline-flex items-center gap-1.5">
-                  <span
-                    aria-hidden="true"
-                    className="size-3 rounded-xs"
-                    style={{ background: accentOf(mode) }}
-                  />
-                  {label(mode)}
-                </span>
-              ))}
-              {accentOf("light") === theme.accent
-                ? "The dark one is made for you."
-                : "Darkened for the light grid, so it can be read."}
-            </p>
-          </Panel>
+            {accentOf("light") === theme.accent ? null : (
+              <p className="mt-2 text-[0.8125rem] text-muted-foreground">
+                Darkened for the light grid, so it can be read.
+              </p>
+            )}
+          </div>
 
-          <Panel title="Greys">
-            <div role="group" aria-label="Greys" className="grid grid-cols-6 gap-1.5">
-              {toneNames.map((tone) => (
-                <div key={tone} className="flex flex-col gap-1 text-center text-[0.8125rem]">
-                  <button
-                    type="button"
-                    aria-label={label(tone)}
-                    aria-pressed={theme.tone === tone}
-                    style={{
-                      background: paletteOf({ ...defaultTheme, tone }, "light")["control-border"],
-                    }}
-                    onClick={() => change({ tone })}
-                    className={swatch}
-                  />
-                  <span aria-hidden="true">{label(tone)}</span>
-                </div>
-              ))}
-            </div>
-            <div className="mt-3">
-              <Choice
-                label="Cells"
-                value={theme.cells}
-                options={cellFills}
-                format={label}
-                onChange={(cells) => change({ cells })}
+          <TileChoice
+            label="Greys"
+            name="tone"
+            part="tone"
+            theme={(tone) => ({ ...theme, tone, header: "soft", custom: noCustom })}
+            value={theme.tone}
+            options={toneNames}
+            format={label}
+            onChange={(tone) => change({ tone })}
+          >
+            <label className="mt-1 flex min-h-9 cursor-pointer items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={theme.cells === "tinted"}
+                onChange={(event) => change({ cells: event.target.checked ? "tinted" : "plain" })}
+                className="size-4 accent-primary"
               />
-            </div>
-          </Panel>
-
-          <Panel title="Shape">
-            <Choice
-              label="Header"
-              value={theme.header}
-              options={headers}
-              format={label}
-              onChange={(header) => change({ header })}
-            />
-            <Choice
-              label="Lines"
-              value={theme.lines}
-              options={lineWeights}
-              format={label}
-              onChange={(lines) => change({ lines })}
-            />
-            <Choice
-              label="Rows"
-              value={theme.density}
-              options={densities}
-              format={label}
-              onChange={(density) => change({ density })}
-            />
-            <Choice
-              label="Corners"
-              value={theme.radius}
-              options={radii}
-              onChange={(radius) => change({ radius })}
-            />
-            <Choice
-              label="Font"
-              value={theme.font}
-              options={fonts}
-              format={label}
-              onChange={(font) => change({ font })}
-            />
-          </Panel>
-
+              Tint the cells too
+            </label>
+          </TileChoice>
+          <TileChoice
+            label="Header"
+            name="header"
+            part="header"
+            theme={(header) => ({ ...theme, header })}
+            value={theme.header}
+            options={headers}
+            format={label}
+            onChange={(header) => change({ header })}
+          />
+          <TileChoice
+            label="Lines"
+            name="lines"
+            part="lines"
+            theme={(lines) => ({ ...theme, lines })}
+            value={theme.lines}
+            options={lineWeights}
+            format={label}
+            onChange={(lines) => change({ lines })}
+          />
+          <TileChoice
+            label="Row height"
+            name="density"
+            part="density"
+            theme={(density) => ({ ...theme, density })}
+            value={theme.density}
+            options={densities}
+            format={label}
+            onChange={(density) => change({ density })}
+          />
+          <TileChoice
+            label="Corners"
+            name="radius"
+            part="radius"
+            theme={(radius) => ({ ...theme, radius })}
+            value={theme.radius}
+            options={radii}
+            format={label}
+            onChange={(radius) => change({ radius })}
+          />
+          <TileChoice
+            label="Font"
+            name="font"
+            part="font"
+            theme={(font) => ({ ...theme, font })}
+            value={theme.font}
+            options={fonts}
+            format={label}
+            onChange={(font) => change({ font })}
+          />
           <EveryColor theme={theme} onChange={(custom) => change({ custom })} />
         </div>
+      </div>
 
-        <section aria-label="CSS" className="min-w-0 rounded-lg bg-card p-3 lg:col-start-2">
-          <div className="flex flex-wrap gap-x-8 px-1 *:border-t-0 max-sm:*:w-full">
-            <Choice
-              label="Use it for"
-              value={target.scope}
-              options={scopes}
-              format={label}
-              onChange={(scope) => setTarget({ ...target, scope })}
-            />
-            <Choice
-              label="Dark mode"
-              value={target.dark}
-              options={darkModes}
-              format={label}
-              onChange={(dark) => setTarget({ ...target, dark })}
-            />
-          </div>
-          <p className="px-1 pt-1 pb-3">
+      <section
+        aria-label="CSS"
+        className="grid min-w-0 gap-x-8 gap-y-4 rounded-lg bg-card p-4 sm:p-5 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]"
+      >
+        <div className="min-w-0">
+          <h2 className="text-2xl font-bold tracking-[-0.02em]">Use this theme</h2>
+          <p className="mt-2 mb-3 leading-relaxed">
             Import it after Gridly&apos;s stylesheet
             {target.scope === "one" ? (
               <>
@@ -498,8 +506,21 @@ export function ThemeBuilder() {
               </>
             )}
           </p>
-          <LiveCodeBlock title="my-grid.css" code={css} className="max-h-[28rem] overflow-y-auto" />
-          <p className="px-1 pt-3 text-sm text-muted-foreground">
+          <Choice
+            label="For"
+            value={target.scope}
+            options={scopes}
+            format={label}
+            onChange={(scope) => setTarget({ ...target, scope })}
+          />
+          <Choice
+            label="Dark mode"
+            value={target.dark}
+            options={darkModes}
+            format={label}
+            onChange={(dark) => setTarget({ ...target, dark })}
+          />
+          <p className="pt-3 text-sm text-muted-foreground">
             On shadcn/ui?{" "}
             <Link
               href="/docs/theming#shadcn-ui"
@@ -509,8 +530,9 @@ export function ThemeBuilder() {
             </Link>{" "}
             gives the grid your app&apos;s colors instead.
           </p>
-        </section>
-      </div>
+        </div>
+        <LiveCodeBlock title="my-grid.css" code={css} className="max-h-[22rem] overflow-y-auto" />
+      </section>
     </>
   );
 }

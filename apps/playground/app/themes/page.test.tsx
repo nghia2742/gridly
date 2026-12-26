@@ -40,7 +40,7 @@ describe("theme builder", () => {
     wide(false);
     render(createElement(ThemesPage));
     expect(screen.getAllByRole("grid")).toHaveLength(1);
-    fireEvent.click(screen.getByRole("radio", { name: "Light and dark" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Both" }));
     expect(screen.getAllByRole("grid")).toHaveLength(2);
   });
 
