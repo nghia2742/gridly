@@ -46,6 +46,13 @@ describe("CI contract", () => {
     expect(steps).toEqual([...steps].sort((a, b) => a - b));
   });
 
+  it("holds the packages to their size budgets in the test job", () => {
+    const { scripts } = JSON.parse(readFileSync(join(process.cwd(), "package.json"), "utf8"));
+    // `pnpm test`, which the workflow runs, builds the packages and then runs tests/.
+    expect(scripts.test).toMatch(/run build && vitest run$/);
+    expect(existsSync(join(process.cwd(), "tests", "size-budget.test.ts"))).toBe(true);
+  });
+
   it("installs the packed packages into a clean consumer", () => {
     const workflow = readFileSync(workflowPath, "utf8");
     expect(workflow).toContain("consumer:");
