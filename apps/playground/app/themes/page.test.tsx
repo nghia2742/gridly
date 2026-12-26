@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createElement } from "react";
 import ThemesPage from "./page.js";
 
@@ -15,7 +15,12 @@ beforeAll(() => {
 });
 
 const writeText = vi.fn<(text: string) => Promise<void>>(() => Promise.resolve());
-const wide = (matches: boolean) => vi.stubGlobal("matchMedia", () => ({ matches }));
+const wide = (matches: boolean) =>
+  vi.stubGlobal("matchMedia", () => ({
+    matches,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
 const css = () => screen.getByRole("region", { name: "CSS" }).textContent;
 
 beforeEach(() => {
@@ -39,9 +44,10 @@ describe("theme builder", () => {
     cleanup();
     wide(false);
     render(createElement(ThemesPage));
-    expect(screen.getAllByRole("grid")).toHaveLength(1);
-    fireEvent.click(screen.getByRole("radio", { name: "Both" }));
-    expect(screen.getAllByRole("grid")).toHaveLength(2);
+    expect(screen.getByRole("grid").getAttribute("aria-label")).toBe("Preview, light");
+    const preview = screen.getByRole("region", { name: "Preview" });
+    fireEvent.click(within(preview).getByRole("radio", { name: "Dark" }));
+    expect(screen.getByRole("grid").getAttribute("aria-label")).toBe("Preview, dark");
   });
 
   it("has a changed, an invalid and a selected cell to color", async () => {
