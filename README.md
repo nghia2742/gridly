@@ -85,7 +85,7 @@ Gridly needs React 18 or 19. Install it with the optional stylesheet:
 npm install @niano/gridly @niano/gridly-themes
 ```
 
-`@niano/gridly` brings `@niano/gridly-core`, TanStack Table and Virtual and React Hook Form with it; `zod` is an optional peer dependency (3.25 or 4) for `schema`; `react` and `react-dom` come from your app.
+`@niano/gridly` brings `@niano/gridly-core`, TanStack Virtual and React Hook Form with it; `zod` is an optional peer dependency (3.25 or 4) for `schema`; `react` and `react-dom` come from your app.
 
 Pass your rows, your columns, and a function that returns a stable ID for a row:
 
@@ -158,7 +158,7 @@ In the repository:
 | `@niano/gridly-core`   | Framework-independent data, selection, clipboard and history logic                        |
 | `@niano/gridly-themes` | The optional default stylesheet, and one for shadcn/ui apps                               |
 
-The packages are ESM only, and `react` and `react-dom` are peer dependencies. Gridly is built on [TanStack Table](https://tanstack.com/table) and [TanStack Virtual](https://tanstack.com/virtual).
+The packages are ESM only, and `react` and `react-dom` are peer dependencies. Gridly is built on [TanStack Virtual](https://tanstack.com/virtual).
 
 ## Supported environments
 

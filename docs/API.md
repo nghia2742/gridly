@@ -80,12 +80,12 @@ Implemented in GRID-023 (full prop/type contract in section 26). The controllabl
 - **Controlled:** pass the domain's prop (any defined value, including `null` or `[]`). The consumer's prop is authoritative; Gridly never writes an internal copy and only proposes the next complete value through the matching `on<Domain>Change` callback. If the consumer rejects or delays the update, the UI remains on the controlled prop value.
 - **Uncontrolled:** omit the controlled prop; Gridly owns internal state seeded from the matching `default<Domain>` prop. Interactions update the UI and still call the matching `on<Domain>Change` callback to report the new value.
 - **No dual ownership:** when a controlled prop is provided, its `default*` counterpart is ignored. Switching a domain from uncontrolled to controlled (or back) mid-session is not supported; remount the Grid when changing mode.
-- **Callbacks:** receive the resolved next immutable value (never an updater function). Gridly resolves TanStack V9 per-slice updaters internally; arrays passed by the consumer are never mutated.
-- **Invalid/rejected updates:** Gridly never throws or mutates consumer-owned props on rejection. A controlled `activeCell` that is not visible renders no active cell and is not auto-corrected; uncontrolled focus loss resets internal state to `null` and reports it. V9 data-change selection resets are proposed through `onCellSelectionChange` so a controlled consumer decides whether to accept them.
+- **Callbacks:** receive the resolved next immutable value (never an updater function). Updaters stay internal; arrays passed by the consumer are never mutated.
+- **Invalid/rejected updates:** Gridly never throws or mutates consumer-owned props on rejection. A controlled `activeCell` that is not visible renders no active cell and is not auto-corrected; uncontrolled focus loss resets internal state to `null` and reports it. Selection resets on a data change are proposed through `onCellSelectionChange` so a controlled consumer decides whether to accept them.
 - **Source data** remains consumer-authoritative via `data`. Since GRID-040 edits are collected in a form draft and reach the consumer through `onSubmit` (section 36). The text below and sections 18 to 28 describe the same flow through `onDataChange`, which `Grid` now supplies itself. Committed edits propose immutable `nextData`; if the consumer does not update `data`, the Grid keeps rendering the previous rows.
 - **Editing session** (open editor/error) stays Gridly-internal and is not a controllable domain in this initial contract.
 
-Compatibility note (TanStack Table V9): the single global `onStateChange` option does not exist in V9. Gridly maps the public callbacks onto per-slice `on<Slice>Change` paired with `state.<slice>`; consumer-facing callbacks always receive the next value rather than TanStack updaters.
+There is no single `onStateChange`: every domain has its own callback, which receives the next value.
 
 ## 5. Custom cell rendering and editing
 
@@ -164,7 +164,7 @@ Framework-independent TSV in `@niano/gridly-core`; no browser clipboard APIs are
 
 ## 13. Selection range contract (GRID-009)
 
-TanStack Table V9 `cellSelectionFeature` is the authoritative selection owner (coverage documented in `docs/TECH_STACK.md`); Gridly core adds only stateless range calculations and never owns selection state.
+`@niano/gridly` owns the cell selection; Gridly core adds only stateless range calculations and never owns selection state.
 
 - `rangeBounds(anchor, focus, rowOrder, columnOrder)` resolves corner-pinned rectangles to index bounds in the current visual orders; corners in either order normalize to min/max; unknown corners yield `undefined`.
 - `rangeAddresses(bounds, rowOrder, columnOrder)` enumerates cells row-major; `rangeContains(bounds, address, ...)` boundary-inclusive containment.
@@ -172,7 +172,7 @@ TanStack Table V9 `cellSelectionFeature` is the authoritative selection owner (c
 
 ## 14. Grid component initial props (GRID-010)
 
-The public `Grid<TData extends RowData>` component from `@niano/gridly` (client boundary; `"use client"` directive preserved in the build) renders headers and rows through TanStack Table V9 core features.
+The public `Grid<TData extends RowData>` component from `@niano/gridly` (client boundary; `"use client"` directive preserved in the build) renders headers and the rows of its own row model, windowed by TanStack Virtual.
 
 Initial props (editing, selection, sorting, clipboard and controlled-state props are documented by their own sections):
 
@@ -283,9 +283,9 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 
 ## 16. Cell and range selection contract (GRID-013)
 
-Selection's single authoritative owner is TanStack Table V9 `cellSelectionFeature` (registered in Grid; coverage in `docs/TECH_STACK.md`); Gridly adds no duplicate selection state.
+The selection has one owner: `cellSelection`, as ranges of corners kept by row and column ID.
 
-- Click (mouseDown) a cell selects it (`class="gridly-cell-selected"`); dragging across cells extends the range; Shift-click keeps the anchor fixed; Ctrl/Cmd multi-range include/exclude follow V9 defaults (`enableCellRangeSelection`/`enableMultiCellRangeSelection` left at spreadsheet defaults).
+- Click (mouseDown) a cell selects it (`class="gridly-cell-selected"`); dragging across cells extends the range; Shift-click keeps the anchor fixed; Ctrl/Cmd adds a range, or takes a selected cell out, as in a spreadsheet.
 - **Dragging past the visible cells (#62):** while the button is held near or beyond an edge, the grid scrolls in that direction, faster further out, and the range follows. The anchor may leave the DOM. Inside the grid only a move of at least 12 px towards the edge counts, so selecting sideways along the last visible row does not scroll. Releasing the button, the window losing focus, or a new `data`, `sorting` or `columnFilters` value stops it.
 - Keyboard extend: Shift+Arrow, and Shift with the jump keys of section 17, extends the active range's focus corner keeping its anchor (`table.extendCellSelection`), guarded against IME composition and scoped to the grid root so inputs elsewhere are not hijacked.
 - Selection and focus remain distinct owners: V9 owns selection; the Gridly interaction layer owns the active cell. Mouse presses, arrow keys and Enter update both; a range selection, Shift+Arrow or a controlled value can still make them differ.
@@ -899,7 +899,7 @@ This is what an install from npm contains. Each package sets `publishConfig.acce
 - **Module format: ESM only.** `exports` has an `import` condition and no `require`, so a CommonJS `require("@niano/gridly")` fails; use `import`, or a bundler. Declarations are `.d.ts` files next to the JavaScript, listed under the `types` condition (first, so TypeScript finds it). They resolve under `moduleResolution` `Bundler` (the playground) and `NodeNext` (`tests/package-contract.test.ts`); `Node16` and the legacy `node10` are not tested.
 - **Only the entry points are importable.** `exports` blocks deep imports such as `@niano/gridly/dist/...`. `@niano/gridly`'s runtime API is `Grid`, `GridErrorList`, `useGridForm`, `useGridServerData`, `exportCsv`, `importCsv`, `csvParsers` and `defaultLabels`, plus types; a test keeps it that way. `@niano/gridly-core` is the engine `@niano/gridly` builds on; use it directly only for headless data, selection and history logic.
 - **CSS entry point:** `import "@niano/gridly-themes/styles.css"` once in the app, as in section 2. It is a plain stylesheet, so any bundler that handles CSS imports works. It is the only side effect: `@niano/gridly` and `@niano/gridly-core` are marked `"sideEffects": false` and tree-shake, and `@niano/gridly-themes` marks only `**/*.css`.
-- **React is a peer.** `@niano/gridly` needs `react` and `react-dom` `^18.0.0 || ^19.0.0` from the app (CI runs the package tests and a type check on both) and bundles neither (the build only compiles TypeScript, so no copy of React can end up in `dist/`). `react-dom` is a peer because `@tanstack/react-virtual` requires it. Everything else the package imports (`@niano/gridly-core`, TanStack Table and Virtual, React Hook Form) is a regular dependency, and a test checks that every package imported from `dist/` is declared.
+- **React is a peer.** `@niano/gridly` needs `react` and `react-dom` `^18.0.0 || ^19.0.0` from the app (CI runs the package tests and a type check on both) and bundles neither (the build only compiles TypeScript, so no copy of React can end up in `dist/`). `react-dom` is a peer because `@tanstack/react-virtual` requires it. Everything else the package imports (`@niano/gridly-core`, TanStack Virtual, React Hook Form) is a regular dependency, and a test checks that every package imported from `dist/` is declared.
 - **Zod is an optional peer** (`zod` `^3.25.0 || ^4`, `peerDependenciesMeta.zod.optional`). `@niano/gridly` has no runtime or type import of Zod: `GridColumnDef.schema` takes anything with the `safeParse` shape (`GridColumnSchema`). An app that only uses `validate` functions or the editor defaults installs no Zod; an app that passes a Zod schema installs `zod` itself, so there is one Zod copy and no version mismatch. (Breaking install change: before this, `zod` came with the package.) The range includes Zod 3.25+ because only `safeParse` is called; a Zod 3.25.76 schema was checked to type-check against `GridColumnSchema` (strict, `exactOptionalPropertyTypes`) and to return the expected `issues[0].message`. Default messages for built-in checks follow Zod 4's wording. Tests check the peer metadata and that `dist` never imports `zod`.
 
 ## 38. Installing outside the monorepo, SSR and import constraints (GRID-029)

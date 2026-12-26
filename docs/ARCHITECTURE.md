@@ -32,7 +32,7 @@ gridly/
 │   │       ├── selection/       # Range and fill calculations
 │   │       ├── clipboard/       # TSV and CSV
 │   │       └── types/
-│   ├── react/                   # React components and TanStack integration
+│   ├── react/                   # React components and the row model
 │   │   └── src/
 │   │       ├── components/      # Grid, editors, public types
 │   │       ├── data/            # Turns cell edits into next data
@@ -78,7 +78,7 @@ React integration:
 - Cell and row rendering.
 - Active editor lifecycle.
 - Focus management, keyboard navigation and DOM integration.
-- TanStack Table and TanStack Virtual adapters.
+- The row model (sorting, filtering, pages, cell selection) and the TanStack Virtual adapter.
 - Custom renderer/editor extension points.
 
 It must not import Next.js APIs.
@@ -109,14 +109,14 @@ Keep each state domain under one authoritative owner.
 | State domain | Owner |
 |---|---|
 | Source data | Consumer via `data`; a grid with an editable column keeps a draft in a form and returns it through `onSubmit` (`docs/API.md` section 36) |
-| Table row/column model | TanStack Table integration |
-| Sorting/filtering | Table state, controlled or uncontrolled |
-| Cell selection | TanStack feature; controlled or uncontrolled |
+| Row and column model | Gridly React layer (`rowModel/`, `columns/`) |
+| Sorting/filtering | Gridly React layer; controlled or uncontrolled |
+| Cell selection | Gridly React layer (`rowModel/selection.ts`); controlled or uncontrolled |
 | Row selection | Gridly React layer; controlled or uncontrolled |
 | Page | Gridly React layer (`pagination/`); controlled or uncontrolled |
 | Added and deleted rows | The form (`useGridForm`), as transactions in the same history |
 | Active cell / focus | Gridly React interaction layer; controlled or uncontrolled |
-| Column pinning / order | TanStack feature; controlled or uncontrolled |
+| Column pinning / order | Gridly React layer; controlled or uncontrolled |
 | Column widths | Gridly React layer; controlled or uncontrolled |
 | Editing session | React integration; RHF for active editor only |
 | History | Gridly core transaction/history layer |
