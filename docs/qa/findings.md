@@ -12,6 +12,8 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 | F-006 | ux | fixed | The Controlled state page does not have the shared page structure |
 | F-007 | ux | fixed | "Row selection need Gridly 0.3.0" beside the StackBlitz button |
 | F-008 | bug | fixed | In a table that starts empty, discarding a restored draft cannot be undone |
+| F-009 | bug | open | Enter in a filter field applies the filter, but the column menu stays open |
+| F-010 | ux | open | While typing, Enter and Tab do not move on to the next cell as in a spreadsheet |
 
 ## F-001 Copy, cut and Delete do nothing after an edit
 
@@ -78,3 +80,20 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 - **Actual:** Undo is grey (`canUndo` is false) and the rows are gone.
 - **Why it matters:** only this case loses work, but an empty table is a common way to start entering data.
 - **Evidence:** "can be taken back for rows that were restored into an empty table" in `packages/react/src/form/discard.test.tsx`.
+
+## F-009 Enter in a filter field does not close the column menu
+
+- **Found:** 2026-12-26 on `85eb347` by the work on the Keyboard shortcuts page, also in 0.2.0. Being fixed there.
+- **Steps:** on `/playground`, open the menu of Name, type "Maya" in the filter and press Enter.
+- **Expected:** the filter applies and the menu closes, with the focus back on its button.
+- **Actual:** the filter applies, but the same key press then works the button that gets the focus, which opens the menu again.
+- **Evidence:** the `test.fail` journey in `e2e/shortcuts.spec.ts`.
+
+## F-010 Enter and Tab do not go on to the next cell while typing
+
+- **Found:** 2026-12-26 on `85eb347`.
+- **Steps:** on `/docs/editing`, press F2 on a name, type, and press Enter. Do it again and press Tab.
+- **Expected:** as in Excel and Google Sheets, Enter saves and goes one row down, Tab saves and goes one column right.
+- **Actual:** Enter saves and stays on the cell, so the next row needs a second Enter. Tab saves and leaves the whole table, so the next key does nothing in it. On a cell, Shift+Enter does nothing; a spreadsheet goes up.
+- **Why it matters:** typing a list or a row by keyboard takes one more key for each cell, and Tab loses the place.
+- **Note:** it works as `docs/API.md` section 17 says. Tab leaves the table on purpose, so that keyboard users are not caught in it; that can stay so while no editor is open. Changing it is for Niano to decide.
