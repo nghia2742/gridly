@@ -56,9 +56,9 @@ test.describe("in a tall window", () => {
     page,
   }) => {
     await page.goto("/docs/accessibility");
-    const link = outline(page).getByRole("link", { name: "What is not tested" });
+    const link = outline(page).getByRole("link", { name: "Options", exact: true });
     await link.click();
-    await expect(page).toHaveURL(/#what-is-not-tested$/);
+    await expect(page).toHaveURL(/#options$/);
     const scrolledToEnd = () =>
       page.evaluate(
         () => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2,
