@@ -39,7 +39,7 @@ export const orderColumns: GridColumnDef<Order>[] = [
   {
     id: "status",
     header: "Status",
-    width: 110,
+    width: 135,
     editable: true,
     filterable: true,
     editor: "select",

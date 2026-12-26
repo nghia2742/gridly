@@ -49,3 +49,26 @@ export const setting = (page: Page, name: string, value: string) =>
   page
     .getByRole("radiogroup", { name, exact: true })
     .getByRole("radio", { name: value, exact: true });
+
+/**
+ * Fires a paste event with `text` at the focused element, as the browser does for Ctrl+V. Needs no
+ * clipboard permission, so it works in every browser.
+ */
+export async function pasteEvent(page: Page, text: string): Promise<boolean> {
+  return page.evaluate((value) => {
+    const data = new DataTransfer();
+    data.setData("text/plain", value);
+    const event = new ClipboardEvent("paste", {
+      clipboardData: data,
+      bubbles: true,
+      cancelable: true,
+    });
+    // Firefox can drop the `clipboardData` init option on a synthetic event, which
+    // leaves getData() empty. Attach the DataTransfer explicitly in that case.
+    if (event.clipboardData?.getData("text/plain") !== value) {
+      Object.defineProperty(event, "clipboardData", { value: data });
+    }
+    (document.activeElement ?? document.body).dispatchEvent(event);
+    return event.defaultPrevented;
+  }, text);
+}

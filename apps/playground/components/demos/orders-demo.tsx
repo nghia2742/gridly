@@ -21,7 +21,7 @@ export function OrdersDemo() {
           {...form.gridProps}
           aria-label="Orders"
           className="demo-grid"
-          height={370}
+          height={400}
           defaultRowSelection={["o1"]}
           renderSelectionActions={({ rowIds, clear }) => (
             <Button
