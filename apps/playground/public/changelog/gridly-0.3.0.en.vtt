@@ -1,7 +1,7 @@
 WEBVTT
 
-00:00:00.900 --> 00:00:04.182
-This is Gridly: the editable data grid for React.
+00:00:00.900 --> 00:00:03.309
+This is Gridly. Less code, more done.
 
 00:00:04.500 --> 00:00:11.191
 A lot is new. Rows, menus, filters, find and replace, and a draft that survives a reload.
