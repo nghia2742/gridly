@@ -7,6 +7,7 @@ export const siteUrl = "https://gridly-beta.vercel.app";
 export const sitePaths: string[] = [
   "/",
   "/playground",
+  "/themes",
   "/changelog",
   ...docsGroups.flatMap((group) => group.pages.map((page) => page.href)),
 ];
