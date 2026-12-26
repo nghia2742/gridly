@@ -2,7 +2,7 @@
 
 What Gridly promises its users, and the test that proves it. A change that makes a line untrue is a regression, unless Niano approved it. How to use this file: `docs/agents/qa.md`.
 
-Last checked in full: 2026-12-26, with the 0.3.0 branch at `189c7cf` (before release). 1,470 unit tests and 145 journeys passed in Chromium. Firefox and WebKit run in CI.
+Last checked in full: 2026-12-26, with the 0.3.0 branch at `4be5dd7` (before release). 1,500 unit tests and 150 journeys passed in Chromium. Firefox and WebKit run in CI.
 
 `tests/qa-ledger.test.ts` checks that every proof below exists and runs.
 
@@ -71,6 +71,7 @@ Last checked in full: 2026-12-26, with the 0.3.0 branch at `189c7cf` (before rel
 |---|---|
 | Errors block the save, and each can be reached and fixed | `e2e/bulk-edit.spec.ts › Phase 2 exit: paste a block with errors, go to each error, fix it and save once` |
 | Discard puts the first values back | `e2e/form.spec.ts › Discard puts the original values back` |
+| Discard is one undo step | `e2e/discard.spec.ts › Discard is one step: Undo brings every change back, Redo drops it again` |
 | Good rows are saved, refused ones stay, and a reload keeps them | `e2e/saving.spec.ts › saves the good rows, keeps the refused ones, and restores them after a reload` |
 | Changes on several pages are saved together | `e2e/pagination.spec.ts › changes on two pages are saved together` |
 | Edits to server rows survive scrolling and sorting | `e2e/server-data.spec.ts › scrolls far, edits, sorts, comes back and submits` |

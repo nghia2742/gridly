@@ -7,10 +7,11 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 | F-001 | bug | fixed | After an edit, a paste or an undo, copy, cut and Delete do nothing |
 | F-002 | bug | fixed | Dead link from the rows page to the API reference |
 | F-003 | ux | fixed | Selecting the rows of all pages shows no count |
-| F-004 | ux | open | On a small laptop the playground shows one row of the table |
-| F-005 | ux | open | Discard and Reset table drop every edit in one click, and Undo cannot bring them back |
-| F-006 | ux | open | The Controlled state page does not have the shared page structure |
-| F-007 | ux | open | "Row selection need Gridly 0.3.0" beside the StackBlitz button |
+| F-004 | ux | fixed | On a small laptop the playground shows one row of the table |
+| F-005 | ux | fixed | Discard and Reset table drop every edit in one click, and Undo cannot bring them back |
+| F-006 | ux | fixed | The Controlled state page does not have the shared page structure |
+| F-007 | ux | fixed | "Row selection need Gridly 0.3.0" beside the StackBlitz button |
+| F-008 | bug | open | In a table that starts empty, discarding a restored draft cannot be undone |
 
 ## F-001 Copy, cut and Delete do nothing after an edit
 
@@ -39,24 +40,24 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 
 ## F-004 Little of the table on a small laptop
 
-- **Found:** 2026-12-26 on `d1c0d87`.
+- **Found:** 2026-12-26 on `d1c0d87`. **Fixed** in `4be5dd7`: the settings start closed in a window lower than 800 px. The first row is now at 362 px, with 10 rows in view at 1366 × 720.
 - **Steps:** open `/playground` at 1366 × 720.
 - **Actual:** the first row starts at 671 px, so one row is in view, and 6 at a height of 900. The settings are open and two rows of buttons follow.
 - **Idea:** start the settings closed below a height of about 800 px, as on a phone. The new menu bar also saves a row. Checked again on `189c7cf`, with the menu bar: 668 px, still one row.
-- **Evidence:** `qa/0.3.0-d1c0d87/playground.png` (at 1440 × 1000).
+- **Evidence:** `e2e/playground-height.spec.ts`; `qa/0.3.0-d1c0d87/playground.png` (at 1440 × 1000), and fixed `qa/0.3.0-4be5dd7/playground-1366x720.png`.
 
 ## F-005 Discard and Reset table cannot be taken back
 
-- **Found:** 2026-12-26 on `189c7cf`.
+- **Found:** 2026-12-26 on `189c7cf`. **Fixed** in `4be5dd7`: both are one undo step. Checked with changed cells, an added and a deleted row, errors, a save before it, a restored draft, a sorted second page and server data. One case is left, see F-008.
 - **Steps:** on `/playground`, edit three cells and press Discard. Then press Undo. Do the same with Reset table.
 - **Expected:** a click by mistake can be undone, as in a spreadsheet.
 - **Actual:** all edits are gone at once. After Discard, Undo still looks ready, but a press changes nothing, says nothing and turns it grey. After Reset table it is grey right away. In a narrow bar both are only an icon: a cross next to Save, and a round arrow that looks like "reload".
 - **Idea:** make Discard one undo step. That also gives the Undo button something to do.
-- **Evidence:** `qa/0.3.0-189c7cf/reset-before.png` and `reset-after.png`.
+- **Evidence:** `e2e/discard.spec.ts`; before the fix, `qa/0.3.0-189c7cf/reset-before.png` and `reset-after.png`.
 
 ## F-006 Controlled state has the old page structure
 
-- **Found:** 2026-12-26 on `189c7cf`.
+- **Found:** 2026-12-26 on `189c7cf`. **Fixed** in `4be5dd7`.
 - **Steps:** compare `/docs/controlled-state` with `/docs/rows`.
 - **Expected:** the shared structure: demo first, "How to use it", "Options", "Good to know".
 - **Actual:** "Try it", "State domains and props", "Examples", "Edge cases".
@@ -64,7 +65,15 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 
 ## F-007 Grammar beside the StackBlitz button
 
-- **Found:** 2026-12-26 on `189c7cf`.
+- **Found:** 2026-12-26 on `189c7cf`. **Fixed** in `4be5dd7`.
 - **Steps:** open `/playground?selectRows=1&rows=100`.
 - **Expected:** "Row selection needs Gridly 0.3.0."
 - **Actual:** "Row selection need Gridly 0.3.0." `stackblitz-project.ts:33` always writes "need". It goes away once 0.3.0 is out, but comes back with the next version.
+
+## F-008 A discarded draft is lost when the table starts empty
+
+- **Found:** 2026-12-26 on `4be5dd7`, with a component test. No page of the site starts empty with a draft, so it cannot be seen there.
+- **Steps:** a form with `initialData: []`, `createRow` and `persistDraft`. Add two rows, reload so that the draft comes back, press Discard, then Undo.
+- **Expected:** the two rows come back, as they do when the table starts with rows.
+- **Actual:** Undo is grey (`canUndo` is false) and the rows are gone.
+- **Why it matters:** only this case loses work, but an empty table is a common way to start entering data.
