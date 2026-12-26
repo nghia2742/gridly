@@ -238,6 +238,18 @@ describe("sorting by several columns", () => {
     expect(onSortingChange).toHaveBeenLastCalledWith([{ id: "name", desc: false }]);
   });
 
+  it("adds a column with Shift+Enter, without waiting for the click a browser makes of it", () => {
+    const onSortingChange = vi.fn();
+    setup({ onSortingChange, defaultSorting: [{ id: "state", desc: false }] });
+    // Cancelled, so the browser makes no second click of this key press.
+    expect(fireEvent.keyDown(header("Name"), { key: "Enter", shiftKey: true })).toBe(false);
+    expect(onSortingChange).toHaveBeenCalledTimes(1);
+    expect(onSortingChange).toHaveBeenLastCalledWith([
+      { id: "state", desc: false },
+      { id: "name", desc: false },
+    ]);
+  });
+
   it("adds to the sort from the menu and leaves the other columns in it", () => {
     const onSortingChange = vi.fn();
     setup({ onSortingChange, defaultSorting: [{ id: "state", desc: false }] });

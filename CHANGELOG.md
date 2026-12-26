@@ -58,6 +58,7 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 
 - **Copy, cut, Delete and Backspace after an edit, a paste or an undo** no longer do nothing on the cell that has the frame.
 - **Enter in a filter field** closes the column menu. The same key press used to open it again.
+- **Shift+Enter on a header in Firefox** adds the column to the sort. It used to sort by that column alone.
 
 ### Changed
 
