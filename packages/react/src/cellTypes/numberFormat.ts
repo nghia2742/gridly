@@ -139,7 +139,11 @@ function plainDecimal(value: number, decimal: string, shift = 0): string {
 
 /** The stored number with the decimal separator of the locale, for copy and CSV. */
 export function numberToText(value: number, locale: string = DEFAULT_LOCALE): string {
-  return plainDecimal(value, separatorsOf(locale).decimal);
+  const { decimal } = separatorsOf(locale);
+  const text = String(value);
+  // Most numbers need no more, and find reads every one of a column.
+  if (/e/.test(text)) return plainDecimal(value, decimal);
+  return decimal === "." ? text : text.replace(".", decimal);
 }
 
 /** What the editor starts with: every digit, and a percentage as one. */
@@ -169,12 +173,16 @@ const formatterOf = cached((key: string) => {
   });
 });
 
-export function formatNumber(
-  value: number,
+/** `formatNumber` for many numbers of one column: what they share is looked up once. */
+export function numberFormatter(
   format: GridNumberFormat,
   locale: string = DEFAULT_LOCALE,
-): string {
-  const text = formatterOf(JSON.stringify({ locale, ...format })).format(value);
+): (value: number) => string {
+  const formatter = formatterOf(JSON.stringify({ locale, ...format }));
   // Node and browsers can ship different ICU versions, which disagree on the kind of space.
-  return text.replace(/\u202f/g, "\u00a0");
+  return (value) => formatter.format(value).replace(/\u202f/g, "\u00a0");
+}
+
+export function formatNumber(value: number, format: GridNumberFormat, locale?: string): string {
+  return numberFormatter(format, locale)(value);
 }
