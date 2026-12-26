@@ -51,11 +51,13 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 - **Your language.** `labels` replaces any text the grid shows or reads out. `defaultLabels` lists them.
 - **More keys.** Delete and Backspace clear the selected cells. Ctrl/Cmd+A selects all. Home, End, Page Up, Page Down and Ctrl/Cmd+arrow keys jump, and extend the selection with Shift. Shift+Space selects a row when rows can be selected.
 - **New docs pages** for rows, find, row selection and totals, saving, server data, and translation. The playground has the new features too.
+- **The Keyboard shortcuts page has a table for every group of keys,** and ticks off the keys you press.
 - **A new Compare page in the docs.** Pick one of five grids and see it next to Gridly, feature by feature.
 
 ### Fixed
 
 - **Copy, cut, Delete and Backspace after an edit, a paste or an undo** no longer do nothing on the cell that has the frame.
+- **Enter in a filter field** closes the column menu. The same key press used to open it again.
 
 ### Changed
 

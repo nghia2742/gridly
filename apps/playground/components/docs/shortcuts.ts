@@ -7,7 +7,7 @@ export interface Shortcut {
   hint?: string;
 }
 
-/** Shown on /docs/keyboard; the grid on that page names the ones the reader presses. */
+/** Shown on /docs/keyboard; the grids on that page tick off the ones the reader presses. */
 export const shortcuts = {
   move: [
     { id: "move", action: "Move one cell", keys: ["Arrow keys"], hint: "Stops at the edges." },
@@ -27,7 +27,7 @@ export const shortcuts = {
       id: "ends",
       action: "First or last column",
       keys: ["Home", "End"],
-      hint: "With Shift, these keys select up to there.",
+      hint: "Fn + ← or → on a Mac laptop. With Shift, selects up to there.",
     },
     {
       id: "corners",
@@ -38,6 +38,7 @@ export const shortcuts = {
       id: "page",
       action: "Move one screen",
       keys: ["Page Up", "Page Down"],
+      hint: "Fn + ↑ or ↓ on a Mac laptop.",
     },
     {
       id: "all",

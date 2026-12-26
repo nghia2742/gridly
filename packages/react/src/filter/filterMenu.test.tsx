@@ -64,6 +64,14 @@ beforeEach(stubGridLayout);
 afterEach(cleanup);
 
 describe("filters by type", () => {
+  it("cancels the Enter that closes the menu, so it does not press the menu button again", () => {
+    setup();
+    const input = filterInput("Name");
+    // fireEvent returns false for a cancelled event.
+    expect(fireEvent.keyDown(input, { key: "Enter" })).toBe(false);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("keeps a plain string for text that contains, and offers the other conditions", () => {
     const onChange = setup();
     fireEvent.change(filterInput("Name"), { target: { value: "a" } });

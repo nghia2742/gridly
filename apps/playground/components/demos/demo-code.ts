@@ -824,27 +824,99 @@ export function Members({ members }: { members: Member[] }) {
   );
 }`;
 
-export const keyTryoutCode = `"use client";
+export const moveKeysCode = `"use client";
+
+import { Grid, type GridColumnDef } from "@niano/gridly";
+
+type Person = { id: string; name: string; city: string };
+
+const columns: GridColumnDef<Person>[] = [
+  { id: "name", header: "Name" },
+  { id: "city", header: "City" },
+];
+
+export function People({ people }: { people: Person[] }) {
+  // Every key that moves and selects works with no extra props.
+  // selectableRows adds the checkboxes that Shift + Space ticks.
+  return <Grid data={people} columns={columns} getRowId={(row) => row.id} selectableRows />;
+}`;
+
+export const editKeysCode = `"use client";
+
+import { Grid, type GridColumnDef } from "@niano/gridly";
+
+type Task = { id: string; title: string; notes: string; done: boolean; link: string };
+
+const columns: GridColumnDef<Task>[] = [
+  { id: "id", header: "ID" }, // not editable, so Delete and paste skip it
+  { id: "title", header: "Task", editable: true },
+  // Alt + Enter starts a new line.
+  { id: "notes", header: "Notes", editable: true, editor: "longtext" },
+  // Space ticks it.
+  { id: "done", header: "Done", editable: true, editor: "checkbox" },
+  // Ctrl/Cmd + Enter opens the address.
+  { id: "link", header: "Link", editable: true, editor: "link" },
+];
+
+export function Tasks({ tasks }: { tasks: Task[] }) {
+  return (
+    <Grid
+      data={tasks}
+      columns={columns}
+      getRowId={(row) => row.id}
+      onSubmit={({ changedRows }) => console.log(changedRows)} // your API call
+      // With createRow, the Shift + F10 menu also inserts and deletes rows.
+      createRow={() => ({ id: crypto.randomUUID(), title: "", notes: "", done: false, link: "" })}
+    />
+  );
+}`;
+
+export const clipboardKeysCode = `"use client";
+
+import { Grid, type GridColumnDef } from "@niano/gridly";
+
+type Member = { id: string; name: string; team: string };
+
+// Copy works everywhere. Cut, paste, undo and redo need editable columns.
+const columns: GridColumnDef<Member>[] = [
+  { id: "name", header: "Name", editable: true },
+  { id: "team", header: "Team", editable: true },
+];
+
+export function Members({ members }: { members: Member[] }) {
+  return <Grid data={members} columns={columns} getRowId={(row) => row.id} onSubmit={() => {}} />;
+}`;
+
+export const findKeysCode = `"use client";
 
 import { Grid, type GridColumnDef } from "@niano/gridly";
 
 type Member = { id: string; name: string; team: string };
 
 const columns: GridColumnDef<Member>[] = [
-  { id: "name", header: "Name", editable: true, filterable: true },
-  { id: "team", header: "Team", editable: true, filterable: true },
+  { id: "name", header: "Name", editable: true },
+  { id: "team", header: "Team", editable: true },
 ];
 
 export function Members({ members }: { members: Member[] }) {
-  return (
-    <Grid
-      data={members}
-      columns={columns}
-      getRowId={(row) => row.id}
-      // With createRow, the Shift + F10 menu also inserts and deletes rows.
-      createRow={() => ({ id: crypto.randomUUID(), name: "", team: "" })}
-    />
-  );
+  // Ctrl/Cmd + F is on by default. find={false} leaves it to the browser.
+  return <Grid data={members} columns={columns} getRowId={(row) => row.id} onSubmit={() => {}} />;
+}`;
+
+export const headerKeysCode = `"use client";
+
+import { Grid, type GridColumnDef } from "@niano/gridly";
+
+type Member = { id: string; name: string; team: string };
+
+// Sorting and the column menu are on by default. filterable adds a filter to the menu.
+const columns: GridColumnDef<Member>[] = [
+  { id: "name", header: "Name", filterable: true },
+  { id: "team", header: "Team", filterable: true },
+];
+
+export function Members({ members }: { members: Member[] }) {
+  return <Grid data={members} columns={columns} getRowId={(row) => row.id} />;
 }`;
 
 export const findCode = `"use client";
