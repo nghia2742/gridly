@@ -8,7 +8,7 @@ import { GridSketch, type GridSketchProps } from "@/components/docs/grid-sketch"
 import { BeforeAfter, PictureList } from "@/components/docs/picture-list";
 import { CellInput, CellMessage, messageWidth } from "@/components/docs/sketch-parts";
 import { DirectoryGridDemo } from "@/components/demos/directory-grid";
-import { directoryCode } from "@/components/demos/demo-code";
+import { editingCode } from "@/components/demos/demo-code";
 import { Keys } from "@/components/keys";
 
 export const metadata: Metadata = {
@@ -209,8 +209,8 @@ export default function EditingDocsPage() {
           </>
         }
       >
-        <DemoTabs label="Editing" title="directory.tsx" code={directoryCode}>
-          <DirectoryGridDemo />
+        <DemoTabs label="Editing" title="directory.tsx" code={editingCode}>
+          <DirectoryGridDemo toolbar />
         </DemoTabs>
       </TopDemo>
 

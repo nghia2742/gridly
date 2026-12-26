@@ -96,13 +96,10 @@ export default function SavingDocsPage() {
       title="Saving and drafts"
       lead="Save the rows your server accepts, and lose nothing to an error or a reload."
     >
-      <TopDemo hint="Change the price of Green tea to 5 and of Black tea to 150, then Save. Reload: the refused edit is still there.">
+      <TopDemo hint="Change Green tea's price to 5 and Black tea's to 150, then Save. Reload: the refused edit is still there.">
         <DemoTabs label="Saving" title="products.tsx" code={savingCode}>
           <SavingDemo />
         </DemoTabs>
-        <p className="text-sm text-muted-foreground">
-          The pretend server forgets what it saved when you reload.
-        </p>
       </TopDemo>
 
       <HowToUse
@@ -126,10 +123,10 @@ export default function SavingDocsPage() {
         ]}
       />
 
-      <DocsSection title="Save only some rows">
+      <DocsSection title="Save only some rows" anchors={["refuse-a-whole-row"]}>
         <p>
           Without <code>saved</code>, one error leaves the whole draft unsaved. A row is saved whole
-          or not at all, also when you list it.
+          or not at all. Leave out <code>columnId</code> to refuse a whole row.
         </p>
         <PictureList items={partialPicture} />
         <DocsTable
@@ -146,20 +143,13 @@ export default function SavingDocsPage() {
             ],
           ]}
         />
-        <CodeBlock title="outcome" code={outcomeCode} />
-      </DocsSection>
-
-      <DocsSection title="Refuse a whole row">
-        <p>
-          Leave out <code>columnId</code> when no single cell is wrong. The error is in{" "}
-          <code>form.rowErrors</code> and at the top of the error list.
-        </p>
       </DocsSection>
 
       <DocsSection title="Keep a draft over a reload">
         <p>
           Unsaved changes are stored in the browser and come back with &quot;Unsaved changes
-          restored&quot;.
+          restored&quot;. A cell comes back only if its original value is still the same, so a draft
+          never overwrites newer data unseen.
         </p>
         <p>
           <strong>Do not use it for secret data.</strong> The draft is plain text in{" "}
@@ -173,35 +163,35 @@ export default function SavingDocsPage() {
         </p>
       </DocsSection>
 
-      <DocsSection title="When the data has changed">
-        <p>
-          A cell is restored only if its original value is still the same. Other changes are dropped
-          and counted, so a draft never overwrites newer data unseen.
-        </p>
-        <CodeBlock title="restored-draft.ts" code={restoredCode} />
-      </DocsSection>
-
-      <DocsSection title="Ask before leaving">
-        <p>
-          With <code>warnOnLeave</code> the browser asks before the page is closed or reloaded with
-          unsaved changes. Not needed with <code>persistDraft</code>.
-        </p>
-        <CodeBlock title="products.tsx" code={warnCode} />
-      </DocsSection>
-
       <Options
         rows={[
           ["persistDraft", "{ key, version?, storage?, onError? }: stores the draft.", "Off"],
-          ["key", "Names the draft. One per table and user.", "Required"],
-          ["version", "Change it when rows or columns change shape. Older drafts are thrown away.", "None"],
-          ["storage", "Where to keep it. sessionStorage forgets it when the tab closes.", "localStorage"],
-          ["onError", "Called when the draft could not be stored, such as when storage is full.", "None"],
           ["warnOnLeave", "Ask before the page is left with unsaved changes.", "Off"],
         ]}
       />
 
       <GoodToKnow
         items={[
+          {
+            question: "What goes into persistDraft?",
+            answer: (
+              <DocsTable
+                head={["Field", "What it does"]}
+                rows={[
+                  [<code key="f">key</code>, "Required. Names the draft: one per table and user."],
+                  [
+                    <code key="f">version</code>,
+                    "Change it when rows or columns change shape. Older drafts are thrown away.",
+                  ],
+                  [
+                    <code key="f">storage</code>,
+                    "localStorage by default. sessionStorage forgets the draft when the tab closes.",
+                  ],
+                  [<code key="f">onError</code>, "Called when the draft could not be stored."],
+                ]}
+              />
+            ),
+          },
           {
             question: "What if errors name rows that were not sent?",
             answer: (
@@ -212,9 +202,35 @@ export default function SavingDocsPage() {
             ),
           },
           {
+            question: "Can the browser warn before the page is left?",
+            id: "ask-before-leaving",
+            answer: (
+              <>
+                <p>
+                  Yes, with <code>warnOnLeave</code>, when there are unsaved changes. Not needed with{" "}
+                  <code>persistDraft</code>.
+                </p>
+                <CodeBlock title="products.tsx" code={warnCode} />
+              </>
+            ),
+          },
+          {
+            question: "What did a restored draft bring back?",
+            id: "when-the-data-has-changed",
+            answer: (
+              <>
+                <p>
+                  <code>form.restoredDraft</code> says what came back, and what was dropped and why.
+                </p>
+                <CodeBlock title="restored-draft.ts" code={restoredCode} />
+              </>
+            ),
+          },
+          {
             question: "What is the outcome of a partial save?",
             answer: (
               <>
+                <CodeBlock title="outcome" code={outcomeCode} />
                 <code>partial</code>. <code>submitted</code> when every row is saved,{" "}
                 <code>rejected</code> when none is.{" "}
                 <Link href="/docs/forms#submit-outcomes">All outcomes</Link>

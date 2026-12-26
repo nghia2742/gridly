@@ -10,8 +10,7 @@ import { Keys } from "@/components/keys";
 
 export const metadata: Metadata = {
   title: "Select rows",
-  description:
-    "Checkboxes to select rows, and a bar for bulk actions.",
+  description: "Checkboxes to select rows, and a bar for bulk actions.",
 };
 
 const stateCode = `const [selected, setSelected] = useState<GridRowSelectionState>([]);
@@ -27,7 +26,7 @@ const stateCode = `const [selected, setSelected] = useState<GridRowSelectionStat
 export default function RowSelectionDocsPage() {
   return (
     <DocsPage title="Select rows" lead="Let users tick rows and act on them.">
-      <TopDemo hint="Tick a few rows and delete them. The totals follow.">
+      <TopDemo hint="Tick a few rows: the bar offers Copy and Delete. The totals follow.">
         <DemoTabs label="Select rows" title="orders.tsx" code={rowSelectionCode}>
           <OrdersDemo />
         </DemoTabs>
@@ -38,15 +37,16 @@ export default function RowSelectionDocsPage() {
           {
             text: (
               <>
-                Pass <code>renderSelectionActions</code>. It adds the checkboxes and a bar for your
-                buttons.
+                Pass <code>selectableRows</code>. While rows are ticked, the{" "}
+                <Link href="/docs/toolbar#ticked-rows">bar</Link> offers Delete.
               </>
             ),
           },
           {
             text: (
               <>
-                Act on <code>rowIds</code>, then call <code>clear()</code>.
+                For your own buttons, pass <code>renderSelectionActions</code>. Act on{" "}
+                <code>rowIds</code>, then call <code>clear()</code>.
               </>
             ),
           },
@@ -66,15 +66,14 @@ export default function RowSelectionDocsPage() {
         </ul>
       </DocsSection>
 
-      <DocsSection title="Keep the selection in your app">
-        <p>Own it as an array of row IDs.</p>
-        <CodeBlock title="selected-rows.tsx" code={stateCode} />
-      </DocsSection>
-
       <Options
         rows={[
-          ["renderSelectionActions", "({ rowIds, clear }) => your buttons.", "None"],
-          ["selectableRows", "The checkbox column, on or off by itself.", "Off, on with a prop here"],
+          ["renderSelectionActions", "({ rowIds, clear }) => your buttons.", "Duplicate, Delete"],
+          [
+            "selectableRows",
+            "The checkbox column, on or off by itself.",
+            "Off, on with a prop here",
+          ],
           [<code key="n">rowSelection, defaultRowSelection</code>, "The selected row IDs.", "[]"],
           ["onRowSelectionChange", "Gets the next IDs.", "None"],
         ]}
@@ -83,11 +82,22 @@ export default function RowSelectionDocsPage() {
       <GoodToKnow
         items={[
           {
+            question: "Can I keep the selection in my app?",
+            id: "keep-the-selection-in-your-app",
+            answer: (
+              <>
+                <p>Yes, as an array of row IDs.</p>
+                <CodeBlock title="selected-rows.tsx" code={stateCode} />
+              </>
+            ),
+          },
+          {
             question: "Are selected rows the same as selected cells?",
             answer: (
               <>
-                No. For cells see <Link href="/docs/selection-clipboard">Copy, paste and selection</Link>.
-                Copy, paste, fill and CSV skip the checkbox column.
+                No. For cells see{" "}
+                <Link href="/docs/selection-clipboard">Copy, paste and selection</Link>. Copy,
+                paste, fill and CSV skip the checkbox column.
               </>
             ),
           },

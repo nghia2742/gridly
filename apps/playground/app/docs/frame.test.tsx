@@ -30,7 +30,7 @@ afterEach(cleanup);
 
 describe("the frame of a feature page", () => {
   it("covers every feature page", () => {
-    expect(framed).toHaveLength(21);
+    expect(framed).toHaveLength(22);
   });
 
   it.each(framed)("%s has a lead, a demo with its code, and the sections in order", async (href) => {
@@ -49,6 +49,10 @@ describe("the frame of a feature page", () => {
     expect(demo.compareDocumentPosition(headings[0]!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     // And it is the only one: no demo and code in sections of their own.
     expect(container.querySelectorAll("[role='tablist']")).toHaveLength(1);
+
+    // One line on what to try: two sentences at most.
+    const hint = demo.querySelector(":scope > p")!.textContent!;
+    expect(hint.match(/[.?!](\s|$)/g)!.length, hint).toBeLessThanOrEqual(2);
 
     const titles = headings.map((heading) => heading.textContent);
     expect(titles[0]).toBe("How to use it");

@@ -151,6 +151,7 @@ export function CellTypesDemo() {
       <div data-ui className="site-ui-fragment min-w-0 p-2 bg-background">
         <Grid<Player>
           {...form.gridProps}
+          toolbar
           activeCell={activeCell}
           onActiveCellChange={setActiveCell}
           aria-label="One column for each cell type"

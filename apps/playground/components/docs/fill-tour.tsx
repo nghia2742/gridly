@@ -10,7 +10,7 @@ import {
   type Member,
 } from "@/components/docs/demo-members";
 import { Keys } from "@/components/keys";
-import { rowsDiffer, shortcutOf, withTask } from "@/components/docs/gestures";
+import { rowsDiffer, shortcutOf, toolOf, withTask } from "@/components/docs/gestures";
 import { TaskChecklist, type ChecklistTask } from "@/components/docs/task-checklist";
 import { TourLayout } from "@/components/docs/tour-layout";
 import { LineIcon } from "@/components/line-icon";
@@ -67,16 +67,6 @@ function Tour({ restarted, onRestart }: { restarted: boolean; onRestart: () => v
     else if (gesture.current === "redo") finishRedo();
   };
 
-  // The rows of a button's undo or redo arrive through `handleDataChange` too.
-  const undo = () => {
-    gesture.current = "other";
-    if (form.undo().status === "applied") finishUndo();
-  };
-  const redo = () => {
-    gesture.current = "other";
-    if (form.redo().status === "applied") finishRedo();
-  };
-
   return (
     <TourLayout
       checklist={
@@ -98,9 +88,14 @@ function Tour({ restarted, onRestart }: { restarted: boolean; onRestart: () => v
             gesture.current = onHandle ? "fill" : "other";
           }}
           onPasteCapture={() => (gesture.current = "other")}
+          onClickCapture={(event) => {
+            const tool = toolOf(event.target);
+            if (tool === "undo" || tool === "redo") gesture.current = tool;
+          }}
         >
           <Grid<Member>
             {...form.gridProps}
+            toolbar={["undo", "redo"]}
             onDataChange={handleDataChange}
             aria-label="Members to fill"
             className="demo-grid"
@@ -113,18 +108,10 @@ function Tour({ restarted, onRestart }: { restarted: boolean; onRestart: () => v
         </div>
       }
       actions={
-        <>
-          <Button type="button" variant="secondary" disabled={!form.canUndo} onClick={undo}>
-            <LineIcon name="undo" />
-            Undo
-          </Button>
-          <Button type="button" variant="secondary" disabled={!form.canRedo} onClick={redo}>
-            Redo
-          </Button>
-          <Button type="button" variant="secondary" autoFocus={restarted} onClick={onRestart}>
-            Start over
-          </Button>
-        </>
+        <Button type="button" variant="secondary" autoFocus={restarted} onClick={onRestart}>
+          <LineIcon name="undo" />
+          Start over
+        </Button>
       }
     />
   );

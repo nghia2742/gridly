@@ -28,7 +28,7 @@ export function CellLink({
     draggable: false,
   };
   return (
-    <span className="gridly-link-cell">
+    <span className="gridly-link-cell" data-gridly-address="">
       <a
         {...shared}
         className="gridly-link"

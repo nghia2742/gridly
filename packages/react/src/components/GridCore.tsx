@@ -81,6 +81,7 @@ import type {
   GridToolbarItem,
 } from "../toolbar/types.js";
 import {
+  blockOfCells,
   clearEdits,
   copySelection,
   cutSelection,
@@ -1305,6 +1306,26 @@ export function GridCore<TData extends RowData>({
     return null;
   };
 
+  /**
+   * What copy, cut and Delete act on, by key or from the menu: the selected cells, or the active
+   * one while nothing is selected, as after an edit, a paste or an undo.
+   */
+  const actionCells = (): ClipboardTable<TData> => {
+    const selection = table as unknown as ClipboardTable<TData>;
+    if (table.getSelectedCellCount() > 0 || visibleActiveCell === null) return selection;
+    const { rowId, columnId } = visibleActiveCell;
+    const row = displayedRows.find(({ id }) => id === rowId);
+    if (row === undefined) return selection;
+    return blockOfCells(
+      selection,
+      [row as { id: string; original: TData; getValue: (id: string) => unknown }],
+      [columnId],
+      columnIds.indexOf(columnId),
+    );
+  };
+  /** Where the cells above start. */
+  const actionOrigin = (): CellAddress | null => selectionOrigin() ?? visibleActiveCell;
+
   /** Whether a selected range reaches over rows that are not loaded; then nothing is done to it. */
   const refuseGaps = (): boolean => {
     if (rowWindow === null) return false;
@@ -1619,6 +1640,8 @@ export function GridCore<TData extends RowData>({
     rowIds: string[];
     /** The rows are the ticked ones, which can stand anywhere, and not a block. */
     ticked: boolean;
+    /** The cell shows an address that can be opened. */
+    link: boolean;
     x: number;
     y: number;
   } | null>(null);
@@ -1632,6 +1655,7 @@ export function GridCore<TData extends RowData>({
    * one for the rows of the selected cells, or for just this row when its cell is not selected.
    */
   const openRowMenu = (address: CellAddress, at: { x: number; y: number }) => {
+    const link = cellElement(address)?.querySelector("[data-gridly-address]") != null;
     if (selectableRows && rowSelection.isSelected(address.rowId)) {
       goToVisibleCell(address, { moveFocus: false });
       // Ticked rows a filter hides are left alone: nobody sees that they would change, too. Those
@@ -1640,6 +1664,7 @@ export function GridCore<TData extends RowData>({
         cell: address,
         rowIds: allRows.map(({ id }) => id).filter(rowSelection.isSelected),
         ticked: true,
+        link,
         ...at,
       });
       return;
@@ -1660,6 +1685,7 @@ export function GridCore<TData extends RowData>({
           ? focusOrders.rowIds.filter((id) => selectedIds.has(id))
           : [address.rowId],
       ticked: false,
+      link,
       ...at,
     });
   };
@@ -1722,12 +1748,20 @@ export function GridCore<TData extends RowData>({
     return (
       <RowMenu
         at={menu}
+        onOpenLink={
+          menu.link
+            ? then(() => {
+                const cell = cellElement(menu.cell);
+                if (cell !== null) openCellLink(cell);
+              })
+            : undefined
+        }
         cells={{
           onCopy: then(() => copyCells()),
           onCopyHeaders: then(() => copyCells(true)),
           ...(editable && {
             edit: {
-              disabled: clearEdits(table as unknown as ClipboardTable<TData>, columns).length === 0,
+              disabled: clearEdits(actionCells(), columns).length === 0,
               onCut: then(cutCells),
               onPaste: then(() => void pasteFromClipboard()),
               onClear: then(clearCells),
@@ -1936,10 +1970,11 @@ export function GridCore<TData extends RowData>({
     else latestPaste.current(text);
   };
 
-  /** Copy, cut and clear of the selected cells: for the shortcuts and the right-click menu. */
+  /** Copy, cut and clear of `actionCells`: for the shortcuts and the right-click menu. */
   const copyCells = (headers = false) => {
-    if (table.getSelectedCellCount() === 0 || refuseGaps()) return;
-    copySelection(table as unknown as ClipboardTable, columns, headers)
+    const cells = actionCells();
+    if (cells.getSelectedCellCount() === 0 || refuseGaps()) return;
+    copySelection(cells, columns, headers)
       .then((ok) => {
         if (!ok) reportError(labels.grid.copyFailed);
       })
@@ -1947,9 +1982,10 @@ export function GridCore<TData extends RowData>({
   };
 
   const cutCells = () => {
-    if (table.getSelectedCellCount() === 0 || refuseGaps()) return;
-    const origin = selectionOrigin();
-    cutSelection(table as unknown as ClipboardTable<TData>, columns, writeEdits, labels)
+    const cells = actionCells();
+    if (cells.getSelectedCellCount() === 0 || refuseGaps()) return;
+    const origin = actionOrigin();
+    cutSelection(cells, columns, writeEdits, labels)
       .then((result) => {
         if (!result.ok) {
           reportError(result.error ?? labels.grid.cutFailed);
@@ -1961,8 +1997,9 @@ export function GridCore<TData extends RowData>({
   };
 
   const clearCells = () => {
-    if (table.getSelectedCellCount() === 0 || refuseGaps()) return;
-    const edits = clearEdits(table as unknown as ClipboardTable<TData>, columns);
+    const cells = actionCells();
+    if (cells.getSelectedCellCount() === 0 || refuseGaps()) return;
+    const edits = clearEdits(cells, columns);
     if (edits.length === 0) {
       reportError(labels.grid.clearReadOnly);
       return;
@@ -1970,7 +2007,7 @@ export function GridCore<TData extends RowData>({
     // The same cells stay selected, unless clearing them can move their rows.
     const cleared = new Set(edits.map((edit) => edit.columnId));
     const rowsMayMove = movingState.some(({ id }) => cleared.has(id));
-    const origin = selectionOrigin();
+    const origin = actionOrigin();
     writeEdits(edits, !rowsMayMove);
     if (rowsMayMove) finishClipboardEdit(origin);
   };
@@ -2103,7 +2140,7 @@ export function GridCore<TData extends RowData>({
       if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
       if (bodyRef.current?.contains(event.target) !== true) return;
       if (event.target instanceof Element && isInteractiveTarget(event.target)) return;
-      if (table.getSelectedCellCount() === 0) return;
+      if (actionCells().getSelectedCellCount() === 0) return;
       event.preventDefault();
       clearCells();
       return;
@@ -2412,9 +2449,22 @@ export function GridCore<TData extends RowData>({
 
   /** The range the fill handle belongs to; null when there is nothing to fill from. */
   const fillSource = ((): RangeBounds | null => {
-    const range = cellSelection[0];
+    // Without a selection the handle is on the active cell, as after an edit.
+    const range =
+      table.getSelectedCellCount() === 0 && visibleActiveCell !== null
+        ? {
+            anchorRowId: visibleActiveCell.rowId,
+            anchorColumnId: visibleActiveCell.columnId,
+            focusRowId: visibleActiveCell.rowId,
+            focusColumnId: visibleActiveCell.columnId,
+          }
+        : cellSelection[0];
     if (onDataChange === undefined || editingCell !== null) return null;
-    if (range === undefined || cellSelection.length > 1 || range.operation === "exclude") {
+    if (
+      range === undefined ||
+      cellSelection.length > 1 ||
+      cellSelection[0]?.operation === "exclude"
+    ) {
       return null;
     }
     const bounds = rangeBounds(
@@ -2753,6 +2803,7 @@ export function GridCore<TData extends RowData>({
     />
   ) : null;
 
+  const framed = toolbar !== false;
   const changePage = (next: Partial<GridPaginationState>) => {
     if (bounds === null) return;
     const pageSize = next.pageSize ?? bounds.pageSize;
@@ -2797,6 +2848,19 @@ export function GridCore<TData extends RowData>({
             errorsElsewhere.find(({ place }) => place >= bounds.end) ?? errorsElsewhere[0];
           if (next !== undefined) goToCell({ rowId: next.rowId, columnId: next.columnId });
         }}
+        ticked={
+          // Unless a bar above the grid counts them already.
+          selectableRows && !framed && renderSelectionActions === undefined
+            ? {
+                count: rowSelection.selectedIds.length,
+                onClear: () => {
+                  rowSelection.clear();
+                  // The button goes away.
+                  selectAllRef.current?.focus({ preventScroll: true });
+                },
+              }
+            : undefined
+        }
         selectAll={
           selectableRows &&
           rowSelection.shown === "all" &&
@@ -2811,7 +2875,6 @@ export function GridCore<TData extends RowData>({
       />
     );
 
-  const framed = toolbar !== false;
   const rootClasses = ["gridly-grid", framed ? undefined : className].filter(Boolean).join(" ");
   /** With a toolbar, a height such as "100%" is that of the toolbar and the grid together. */
   const fills = framed && typeof height === "string";
@@ -2870,16 +2933,28 @@ export function GridCore<TData extends RowData>({
     }
   };
   const ticked = selectableRows ? rowSelection.selectedIds : [];
+  // As in the menu, rows a filter hides are left alone: nobody sees what happens to them.
+  const tickedRows =
+    ticked.length === 0 ? [] : allRows.filter(({ id }) => rowSelection.isSelected(id));
   const focusAfterTicked = () => {
     // Without rows there is nothing to select, and the checkbox is disabled.
     if (displayedRows.length === 0) focusTabStop();
     else selectAllRef.current?.focus({ preventScroll: true });
   };
-  /** Runs a row action of the ticked rows, which are no longer ticked after it. */
+  /** Runs a row action on the ticked rows that pass the filters, and unticks them. */
   const onTicked = (action: (rowIds: readonly string[]) => GridRowsOutcome) => () => {
-    const outcome = action(rowSelection.selectedIds);
+    const rowIds = tickedRows.map(({ id }) => id);
+    const outcome = action(rowIds);
     if (outcome.status === "rejected") reportError(rejectMessage(outcome.reason, labels));
-    else rowSelection.clear();
+    else rowSelection.remove(rowIds);
+  };
+  const copyTicked = () => {
+    const rows = tickedRows as { id: string; original: TData; getValue: (id: string) => unknown }[];
+    copySelection(blockOfCells(table as unknown as ClipboardTable, rows, columnIds), columns)
+      .then((ok) => {
+        if (!ok) reportError(labels.grid.copyFailed);
+      })
+      .catch(() => reportError(labels.grid.copyFailed));
   };
   /** The button the list of all columns belongs to. */
   const columnsButton = (): HTMLElement | null =>
@@ -3495,6 +3570,8 @@ export function GridCore<TData extends RowData>({
               selectableRows
                 ? {
                     rowIds: ticked,
+                    actionCount: tickedRows.length,
+                    copy: copyTicked,
                     clear: rowSelection.clear,
                     onFocusLost: focusAfterTicked,
                     custom:

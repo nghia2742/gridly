@@ -239,7 +239,8 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 
 ## 20. Clipboard copy and cut contract (GRID-017)
 
-- Ctrl+C (or Cmd+C) copies the current cell selection as TSV through core `serializeTsv`; selection regions join with a blank line between disjoint rectangles; null values serialize as empty cells. Each cell type writes text that a paste reads back as the same value: a formatted number is written as a plain number (section 42). No selection is a no-op.
+- Ctrl+C (or Cmd+C) copies the current cell selection as TSV through core `serializeTsv`; selection regions join with a blank line between disjoint rectangles; null values serialize as empty cells. Each cell type writes text that a paste reads back as the same value: a formatted number is written as a plain number (section 42).
+- **With nothing selected,** as after an edit, a paste or an undo, copy, cut, Delete and Backspace act on the active cell, by key and from the right-click menu (section 53), and the fill handle is on it. Without an active cell they do nothing.
 - Ctrl+X (Cmd+X) cut semantics: copy, then clear every selected editable cell to the empty value of its type (`""`, `false` in a `checkbox` column, `[]` in a `multiselect`) in one immutable next-data commit through `onDataChange`; the selection resets after a successful cut. Clipboard failure aborts the cut (no data cleared) and shows an accessible error (`role="alert"` cleared after 3s).
 - Clipboard permission failures fall back gracefully: `navigator.clipboard.writeText` when available, legacy `document.execCommand("copy")` otherwise; failures surface the error instead of throwing.
 - Browser APIs are touched only inside handlers, never during module initialization; grid shortcuts skip text inputs and IME composition (GRID-014 guards).
@@ -1090,6 +1091,7 @@ Ctrl/Cmd+F with the focus in the grid opens a bar at the top of the grid. It sea
 - **On:** any of `rowSelection`, `defaultRowSelection`, `onRowSelectionChange` and `renderSelectionActions` shows a checkbox before every row. `selectableRows` turns the column on or off by itself. It is off by default. It also works in a read-only grid.
 - **State:** `GridRowSelectionState`, an array of row IDs in the order of the data, controlled or uncontrolled as in section 26. It is separate from the selected cells. It survives sorting and filtering.
 - **Keys and mouse:** click a box; Shift+click gives every row in between the same state; Shift+Space selects the row of the active cell. The box in the header selects the rows the filters leave and does not touch the others. With pages it selects the rows of the page (section 51).
+- **With pages and no toolbar** the bar under the grid says how many rows are ticked, on all pages, and has a button to clear the selection. Not with `renderSelectionActions`, whose bar above the grid says it.
 - **`renderSelectionActions(selection)`** fills a bar above the grid that shows the number of selected rows; with a toolbar, the toolbar becomes that bar (section 52). It gets `{ rowIds, clear }` (`GridRowSelectionContext`) and is called while at least one row is selected. `rowIds` also has selected rows that a filter hides, but no IDs that left the data. To delete the selected rows call `form.deleteRows(rowIds)`.
 - **Not a data column:** the checkbox column stays at the left edge, 44 pixels wide, and copy, paste, fill, CSV and column settings skip it. With it on, `aria-colindex` counts it as column 1.
 
@@ -1296,7 +1298,9 @@ Limits:
 
 - **Status text:** changed cells, added and deleted rows, conflicts, a restored draft, "checking" and the outcome of the last save. It ends with "…" when it does not fit.
 - **Narrow grids:** the toolbar measures itself and takes the first step that fits. (1) Your buttons with an icon, and Export CSV, lose their labels. (2) Every label goes except Save; the status text is only read out, the number of changes stands on Save, and buttons without an icon move into a three-dot menu. A save result or a restored draft then shows as a line under the toolbar. (3) Everything but undo, redo, add row and Save is in the three-dot menu, also Discard.
-- **Ticked rows** (section 45): the toolbar becomes the bar for them: clear the selection, how many, Duplicate (with `createRow`) and Delete (with a form). `renderSelectionActions` replaces Duplicate and Delete.
+- **Ticked rows** (section 45): the toolbar becomes the bar for them: clear the selection, how many, Duplicate (with `createRow`), Copy and Delete (with a form). `renderSelectionActions` replaces Duplicate and Delete; Copy stays.
+  - The buttons act on the ticked rows that pass the filters, on all pages, as the right-click menu does. When a filter hides ticked rows, the buttons say how many they act on, such as "Delete 3 of 5", and the hidden rows stay ticked. Where only icons fit, the number stands beside each icon. With rows from a server only loaded rows count.
+  - Copy writes the shown columns of those rows as TSV, with the same text as a cell copy.
 - **Size and classes:** `className` goes on the frame, so theme tokens set there reach all of it; the scrolling element inside keeps `gridly-grid`. A `height` as a number is the height of the grid, without the toolbar. A string such as `"100%"` or `"60vh"` is the height of the whole frame, and the grid takes the rest.
 - **Keyboard and screen readers:** `role="toolbar"`, one Tab stop, arrows, Home and End move between the buttons. Disabled buttons keep the focus (`aria-disabled`). Buttons without a label have one for screen readers and as a tooltip. The three-dot menu closes with Escape, Tab or a press elsewhere. Controls of your own keep their own keys and Tab stops.
 - **Server rendering** shows every label; the toolbar shrinks in the browser.
@@ -1309,6 +1313,7 @@ Right-click, Shift+F10 or the menu key on a cell opens a menu (`role="menu"`).
 | Items | When |
 | --- | --- |
 | Cut, Copy, Paste side by side, with their shortcuts | Copy alone, further down, in a read-only grid |
+| Open link, first after the top row | A `link` or `email` cell with an address. It opens what Ctrl/Cmd+click opens. |
 | Copy with headers | Always. The first line holds the header texts, for each selected block. |
 | Clear contents (Del) | In an editable grid |
 | Filter by "value", or "Clear filter" when the column is filtered | The column is `filterable`. Text, numbers and dates filter by "equals", choices by "is any of", an empty cell by "is empty". |
@@ -1317,9 +1322,9 @@ Right-click, Shift+F10 or the menu key on a cell opens a menu (`role="menu"`).
 
 - **On by default in an editable grid.** A read-only grid has it with `rowMenu={true}`. `rowMenu={false}` turns it off.
 - **Your own items:** `rowMenu={({ rowIds, columnId }) => [{ id, label, icon?, onSelect, disabled? }]}`. They stand in a group above Delete.
-- **The cells** it cuts, copies, clears and pastes into are the selected ones, exactly as with the shortcuts, undo included. Cut, Paste and Clear are disabled when no selected cell can change.
+- **The cells** it cuts, copies, clears and pastes into are the selected ones, or the active one while nothing is selected, exactly as with the shortcuts, undo included. Cut, Paste and Clear are disabled when no selected cell can change.
 - **Paste** reads the clipboard, which a browser can ask about or refuse. The grid then says to press Ctrl+V (⌘V on a Mac), with the focus back in the cell.
 - **Rows:** inside a selection the row items are for all its rows ("Delete 3 rows"). On a row with a ticked checkbox, duplicate and delete are for every ticked row that is shown, and insert adds one row next to the clicked one. Ticked rows a filter hides are left alone. With rows from a server there is "Add row at the end" in place of the two inserts.
 - **Keyboard:** Up and Down go through all items, Left and Right through the top row. Escape and Tab close it and give the focus back to the cell.
-- Links and text fields keep the browser's menu. A long press selects cells and opens no menu.
+- Text fields and links you render in a cell keep the browser's menu. The address of a built-in `link` or `email` cell opens the grid's menu; on a read-only grid without `rowMenu` it keeps the browser's. A long press selects cells and opens no menu.
 - **Texts:** the `rows` group of `labels`, and `filter.clear`.

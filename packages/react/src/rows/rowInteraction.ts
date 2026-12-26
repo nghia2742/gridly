@@ -13,13 +13,16 @@ export function isMenuPress(event: MouseEvent): boolean {
   return event.button === 0 && event.ctrlKey && platform.startsWith("Mac");
 }
 
-/** Links and text fields keep the browser's menu: opening in a tab, spelling, pasting. */
+/**
+ * Links and text fields keep the browser's menu: opening in a tab, spelling, pasting. The
+ * address of a `link` or `email` cell does not: the grid's menu opens it.
+ */
 export function hasOwnMenu(target: EventTarget): boolean {
-  return (
-    target instanceof Element &&
-    target.closest('a[href], input, textarea, [contenteditable]:not([contenteditable="false"])') !==
-      null
+  if (!(target instanceof Element)) return false;
+  const own = target.closest(
+    'a[href], input, textarea, [contenteditable]:not([contenteditable="false"])',
   );
+  return own !== null && own.closest("[data-gridly-address]") === null;
 }
 
 /** The row that takes the place of a deleted one: the next that stays, or else the previous. */

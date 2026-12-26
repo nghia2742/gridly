@@ -268,7 +268,7 @@ describe("Grid toolbar", () => {
     tick(1);
     tick(2);
     expect(bar().getAttribute("aria-label")).toBe("Selected rows");
-    expect(buttons()).toEqual(["Clear selection", "Duplicate", "Delete"]);
+    expect(buttons()).toEqual(["Clear selection", "Duplicate", "Copy", "Delete"]);
     expect(bar().querySelector(".gridly-selection-count")?.textContent).toBe("2 rows selected");
     await pressed("Duplicate");
     expect(rows()).toBe(5);
@@ -283,6 +283,48 @@ describe("Grid toolbar", () => {
   it("shows renderSelectionActions in place of Duplicate and Delete", () => {
     show({ renderSelectionActions: () => createElement("button", null, "Archive") });
     fireEvent.click(screen.getByRole("checkbox", { name: "Select row 1" }));
-    expect(buttons()).toEqual(["Clear selection", "Archive"]);
+    expect(buttons()).toEqual(["Clear selection", "Archive", "Copy"]);
+  });
+
+  it("leaves ticked rows that a filter hides alone, and says how many it acts on", async () => {
+    const writeText = vi.fn<(text: string) => Promise<void>>(() => Promise.resolve());
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    const { rerender } = show({ selectableRows: true, columnFilters: [] });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select all rows" }));
+    const filtered = (value: string) =>
+      rerender(
+        createElement(Grid<Product>, {
+          data: products,
+          columns: productColumns,
+          getRowId,
+          createRow,
+          selectableRows: true,
+          columnFilters: [{ id: "name", value }],
+        }),
+      );
+    filtered("an");
+    expect(bar().querySelector(".gridly-selection-count")?.textContent).toBe("3 rows selected");
+    expect(buttons()).toEqual([
+      "Clear selection",
+      "Duplicate 1 of 3",
+      "Copy 1 of 3",
+      "Delete 1 of 3",
+    ]);
+    await pressed("Copy 1 of 3");
+    expect(writeText).toHaveBeenLastCalledWith("Banana\t2");
+    await pressed("Delete 1 of 3");
+    expect(bar().querySelector(".gridly-selection-count")?.textContent).toBe("2 rows selected");
+    // Nothing that passes the filter is ticked now.
+    expect(button("Delete 0 of 2").getAttribute("aria-disabled")).toBe("true");
+    filtered("");
+    expect(rows()).toBe(2);
+    expect(buttons()).toEqual(["Clear selection", "Duplicate", "Copy", "Delete"]);
+  });
+
+  it("keeps the number on an icon-only button for some of the ticked rows", () => {
+    fitsAt = 2;
+    show({ selectableRows: true, defaultColumnFilters: [{ id: "name", value: "" }] });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select all rows" }));
+    expect(button("Delete").querySelector(".gridly-toolbar-badge")).toBeNull();
   });
 });

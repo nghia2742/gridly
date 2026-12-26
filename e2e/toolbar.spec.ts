@@ -75,3 +75,21 @@ test("the right-click menu copies and pastes a cell", async ({ page }) => {
   await expect(cell(page, 1, COL.role)).toHaveText("Designer");
   await expect(cell(page, 1, COL.role)).toBeFocused();
 });
+
+test("copy takes the edited cell, although the edit left nothing selected", async ({ page }) => {
+  const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
+  // The clipboard holds another name before.
+  await page.getByRole("gridcell", { name: "Priya Shah", exact: true }).first().click();
+  await page.keyboard.press("ControlOrMeta+c");
+  await expect.poll(clipboard).toBe("Priya Shah");
+
+  await editCell(page, 0, COL.name, "New name");
+  await expect(page.locator('td[aria-selected="true"]')).toHaveCount(0);
+  await expect(cell(page, 0, COL.name)).toBeFocused();
+  await page.keyboard.press("ControlOrMeta+c");
+  await expect.poll(clipboard).toBe("New name");
+
+  await cell(page, 1, COL.name).click();
+  await page.keyboard.press("ControlOrMeta+v");
+  await expect(cell(page, 1, COL.name)).toHaveText("New name");
+});

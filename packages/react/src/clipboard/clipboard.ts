@@ -32,6 +32,30 @@ export interface ClipboardTable<TData = unknown> {
   };
 }
 
+/**
+ * These columns of these rows as if they were selected: the active cell while nothing is
+ * selected, and ticked rows. `firstColumn` is the place of the first one among the shown columns.
+ */
+export function blockOfCells<TData>(
+  table: Pick<ClipboardTable, "getHeaderGroups">,
+  rows: readonly { id: string; original: TData; getValue: (columnId: string) => unknown }[],
+  columnIds: readonly string[],
+  firstColumn = 0,
+): ClipboardTable<TData> {
+  return {
+    getSelectedCellCount: () => rows.length * columnIds.length,
+    getSelectedCellRangesData: () => [rows.map((row) => columnIds.map((id) => row.getValue(id)))],
+    getCellSelectionBounds: () => [{ minColumnIndex: firstColumn }],
+    getHeaderGroups: () => table.getHeaderGroups(),
+    getRowModel: () => ({
+      rows: rows.map((row) => ({
+        getAllCells: () =>
+          columnIds.map((id) => ({ getIsSelected: () => true, column: { id }, row })),
+      })),
+    }),
+  };
+}
+
 /** Builds TSV text from the current cell selection; null when nothing is selected. */
 export function selectionToTsv(
   table: ClipboardTable,

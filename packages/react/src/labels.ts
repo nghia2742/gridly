@@ -169,6 +169,7 @@ export const defaultLabels = {
     copy: "Copy",
     paste: "Paste",
     copyHeaders: "Copy with headers",
+    openLink: "Open link",
     clear: "Clear contents",
     filterBy: (value: string) => `Filter by “${value}”`,
     /** `shortcut` is the key hint of the menu, such as "Ctrl V". */
@@ -188,6 +189,10 @@ export const defaultLabels = {
     clearSelection: "Clear selection",
     duplicate: "Duplicate",
     delete: "Delete",
+    copy: "Copy",
+    /** A button for ticked rows while a filter hides some, such as "Delete 3 of 5". */
+    someOf: (action: string, count: number, total: number) =>
+      `${action} ${count.toLocaleString("en-US")} of ${total.toLocaleString("en-US")}`,
   },
   errors: {
     title: "Errors",
@@ -224,6 +229,7 @@ export const defaultLabels = {
       `${count.toLocaleString("en-US")} ${count === 1 ? "error" : "errors"} on other pages`,
     selectAll: (count: number) => `Select all ${count.toLocaleString("en-US")} rows`,
     selectPage: "Select all rows on this page",
+    clearSelection: "Clear selection",
     pastedElsewhere: (count: number) =>
       `${count.toLocaleString("en-US")} ${count === 1 ? "row" : "rows"} pasted on other pages`,
   },

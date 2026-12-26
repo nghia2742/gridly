@@ -40,11 +40,11 @@ describe("trying a key", () => {
     expect(says()).toContain("Select all cells");
   });
 
-  it("names the keys of the find bar and the row menu", () => {
+  it("names the keys of the find bar and the right-click menu", () => {
     const cell = screen.getByRole("gridcell", { name: "Maya Chen" });
     cell.focus();
     press({ key: "F10", shiftKey: true });
-    expect(says()).toContain("Open the row menu");
+    expect(says()).toContain("Open the right-click menu");
     fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
     fireEvent.keyDown(cell, { key: "f", ctrlKey: true });
     expect(says()).toContain("Find and replace");

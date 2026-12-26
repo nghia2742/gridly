@@ -10,8 +10,9 @@ const grid = (page: Page) => page.getByRole("grid", { name: "Items" });
 const rows = (page: Page) => grid(page).locator("tbody tr[data-index]");
 const at = (page: Page, row: number, column: number) =>
   rows(page).nth(row).locator("td").nth(column);
+/** What the bar above the grid says. */
 const says = (page: Page, text: string | RegExp) =>
-  expect(page.locator("main p[role=status]").first()).toHaveText(text);
+  expect(page.locator("#try-it .gridly-toolbar-status")).toHaveText(text);
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/docs/rows");
@@ -21,12 +22,12 @@ test.beforeEach(async ({ page }) => {
 test("insert, paste an invalid value, fix it, delete, undo and submit", async ({ page }) => {
   await page.getByRole("button", { name: "Add row" }).click();
   await expect(rows(page)).toHaveCount(4);
-  await says(page, "1 added");
+  await says(page, "1 added row");
   // The new row has the focus. Its empty name is only an error once the user saves.
   await expect(at(page, 3, 0)).toBeFocused();
   await expect(at(page, 3, NAME)).not.toHaveAttribute("aria-invalid", "true");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await says(page, "1 added. Fix the errors first.");
+  await says(page, "1 added row · Fix the errors first");
   await expect(at(page, 3, NAME)).toHaveAttribute("aria-invalid", "true");
 
   // Two rows on the last one: the second needs a new row. "many" is not a number.
@@ -53,10 +54,10 @@ test("insert, paste an invalid value, fix it, delete, undo and submit", async ({
   await expect(at(page, 0, NAME)).toHaveText("Green tea");
   await at(page, 1, NAME).click({ button: "right" });
   await page.getByRole("menuitem", { name: "Delete row" }).click();
-  await says(page, /^2 added, 1 deleted/);
+  await says(page, /^2 added rows · 1 deleted row/);
 
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await says(page, "The server got 0 changed, 2 added and 1 deleted.");
+  await expect(page.getByText("The server got 0 changed, 2 added and 1 deleted.")).toBeVisible();
   // The temporary IDs are replaced by those of the server.
   await expect(at(page, 2, 0)).toHaveText("10");
   await expect(at(page, 3, 0)).toHaveText("11");

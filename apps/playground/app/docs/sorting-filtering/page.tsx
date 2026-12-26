@@ -4,7 +4,7 @@ import { CodeBlock } from "@/components/docs/code-block";
 import { DemoTabs } from "@/components/docs/demo-tabs";
 import { DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
 import { GoodToKnow, HowToUse, Options, TopDemo } from "@/components/docs/frame";
-import { GridSketch, type GridSketchProps, type SketchCell } from "@/components/docs/grid-sketch";
+import { GridSketch, type GridSketchProps } from "@/components/docs/grid-sketch";
 import { BeforeAfter, PictureList } from "@/components/docs/picture-list";
 import { FilterDemo } from "@/components/demos/filter-demo";
 import { filterCode } from "@/components/demos/demo-code";
@@ -33,8 +33,6 @@ const code = `const columns: GridColumnDef<Member>[] = [
     { id: "score", value: { operator: "greaterThan", value: 50 } },
   ]}
 />;`;
-
-const active = (text: string): SketchCell => ({ text, mark: ["active", "selected"] });
 
 const nameScore = (sort: "none" | "asc" | "desc"): GridSketchProps["columns"] => [
   { label: "Name", width: 56 },
@@ -116,79 +114,6 @@ const filterPictures = [
       />
     ),
   },
-  {
-    title: "Filters add up",
-    caption: "Every filter must match. A header icon marks each.",
-    art: (
-      <GridSketch
-        columns={[
-          { label: "Name", width: 80, filtered: true },
-          { label: "Team", width: 80, filtered: true },
-        ]}
-        rows={[["Ada", "Data"]]}
-      />
-    ),
-  },
-  {
-    title: "Nothing left",
-    caption: 'The grid shows "No matching rows".',
-    art: (
-      <GridSketch
-        columns={[
-          { label: "Name", width: 80, filtered: true },
-          { label: "Team", width: 80, filtered: true },
-        ]}
-        rows={[]}
-        empty="No matching rows"
-      />
-    ),
-  },
-];
-
-const identityPictures = [
-  {
-    title: "Focus follows rows",
-    caption: "After sorting, the active cell and the selection corners stay on their rows.",
-    wide: true,
-    art: (
-      <BeforeAfter
-        before={
-          <GridSketch
-            columns={nameScore("none")}
-            rows={[source[0]!, ["Bo", active("92")], source[2]!]}
-          />
-        }
-        after={
-          <GridSketch
-            columns={nameScore("desc")}
-            rows={[["Bo", active("92")], source[0]!, source[2]!]}
-          />
-        }
-      />
-    ),
-  },
-  {
-    title: "Your data stays",
-    caption: (
-      <>
-        Edits, undo and <code>onSubmit</code> use all your rows, in their own order.
-      </>
-    ),
-    wide: true,
-    art: (
-      <div className="flex flex-wrap items-start justify-center gap-x-10 gap-y-5">
-        <Labelled label="Your data" columns={nameScore("none")} rows={source} />
-        <Labelled
-          label="Grid"
-          columns={[
-            { label: "Name", width: 56 },
-            { label: "Score", width: 84, sort: "desc", filtered: true },
-          ]}
-          rows={[highest[0]!, highest[1]!]}
-        />
-      </div>
-    ),
-  },
 ];
 
 const conditionRows: Array<[string, string]> = [
@@ -233,27 +158,11 @@ export default function SortingFilteringDocsPage() {
 
       <DocsSection title="Filtering">
         <p>
-          The menu offers conditions that fit the column. Every type also has Is empty and Is not
-          empty.
+          The menu offers conditions that fit the column, and every type also has Is empty and Is not
+          empty. Filters add up.
         </p>
-        <PictureList columns={2} items={filterPictures} />
+        <PictureList items={filterPictures} />
         <DocsTable head={["Column", "Conditions, the first is the default"]} rows={conditionRows} />
-      </DocsSection>
-
-      <DocsSection title="Row identity">
-        <p>
-          Gridly follows rows by the ID from <code>getRowId</code>, so focus and selection stay on
-          their rows.
-        </p>
-        <PictureList items={identityPictures} />
-      </DocsSection>
-
-      <DocsSection title="Controlled and uncontrolled">
-        <p>
-          Start with <code>default*</code> props, or own the state with <code>sorting</code> and{" "}
-          <code>columnFilters</code>. See <Link href="/docs/controlled-state#examples">Controlled state</Link>.
-        </p>
-        <CodeBlock title="members-grid.tsx" code={code} />
       </DocsSection>
 
       <Options
@@ -297,9 +206,25 @@ export default function SortingFilteringDocsPage() {
           },
           {
             question: "Do edits and save use only the shown rows?",
+            id: "row-identity",
             answer: (
               <>
-                No. Edits, undo and <code>onSubmit</code> use all your rows, in their own order.
+                No. Edits, undo and <code>onSubmit</code> use all your rows, in their own order. Gridly
+                follows rows by <code>getRowId</code>, so focus and selection stay on their rows.
+              </>
+            ),
+          },
+          {
+            question: "How do I start sorted or filtered, or keep the state myself?",
+            id: "controlled-and-uncontrolled",
+            answer: (
+              <>
+                <p>
+                  Start with <code>default*</code> props, or own the state with <code>sorting</code>{" "}
+                  and <code>columnFilters</code>. See{" "}
+                  <Link href="/docs/controlled-state">Controlled state</Link>.
+                </p>
+                <CodeBlock title="members-grid.tsx" code={code} />
               </>
             ),
           },
