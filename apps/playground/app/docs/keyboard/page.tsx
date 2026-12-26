@@ -53,7 +53,16 @@ export default function KeyboardDocsPage() {
   return (
     <DocsPage
       title="Keyboard shortcuts"
-      lead="Every key Gridly handles, each with a table to try it on. The list ticks off what you press."
+      lead={
+        <>
+          Every key Gridly handles.
+          {/* The tables are for a keyboard only, like this sentence about them. */}
+          <span className="pointer-coarse:hidden">
+            {" "}
+            Try each on its table, and the list ticks off what you press.
+          </span>
+        </>
+      }
     >
       <KeyPractice>
         <DocsSection title="Move and select">

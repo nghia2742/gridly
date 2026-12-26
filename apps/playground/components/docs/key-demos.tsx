@@ -87,11 +87,11 @@ const tasks: Task[] = [
 ];
 
 const taskColumns: GridColumnDef<Task>[] = [
-  { id: "id", header: "ID", width: 70 },
+  { id: "id", header: "ID", width: 90 },
   { id: "title", header: "Task", width: 130, editable: true },
   { id: "notes", header: "Notes", width: 105, editable: true, editor: "longtext" },
   { id: "tags", header: "Tags", width: 115, editable: true, editor: "multiselect", options: tags },
-  { id: "done", header: "Done", width: 95, editable: true, editor: "checkbox" },
+  { id: "done", header: "Done", width: 110, editable: true, editor: "checkbox" },
   { id: "link", header: "Link", width: 170, editable: true, editor: "link" },
 ];
 
