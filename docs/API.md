@@ -436,8 +436,8 @@ Example override (playground demonstrates this pattern with a theme toggle):
 
 ```css
 .my-grid {
-  --gridly-color-header-bg: #1e293b;
-  --gridly-color-header-text: #f8fafc;
+  --gridly-color-header-bg: #e2e8f0;
+  --gridly-color-header-text: #0f172a;
   --gridly-color-selection-bg: #fed7aa;
   --gridly-spacing-cell-x: 1rem;
 }
