@@ -209,6 +209,35 @@ describe("ServerStore", () => {
     expect(store.getView().positions[0]).toBe(50);
   });
 
+  it("loads the blocks in view again when the row count moved, and keeps the old rows until then", async () => {
+    const { store, answer, starts } = setup();
+    store.start();
+    await settle();
+    await answer(0);
+    store.setRange(5, 15);
+    // One row left the first block, so its last place now belongs to another row.
+    await answer(1, 99, "new");
+    expect(starts()).toEqual([0, 10, 0]);
+    expect(store.getView().ids).toEqual(rowsFrom(0, 10).map(({ id }) => id));
+    expect(store.getView().rowCount).toBe(100);
+    await answer(2, 99, "new");
+    expect(store.getView().ids).toEqual(rowsFrom(0, 20, "new").map(({ id }) => id));
+    expect(store.getView()).toMatchObject({ rowCount: 99, loading: false });
+  });
+
+  it("does not load forever while the row count moves with every answer", async () => {
+    const { store, answer, calls } = setup();
+    store.start();
+    await settle();
+    await answer(0);
+    store.setRange(5, 15);
+    let asked = 1;
+    for (; asked < calls.length && asked < 50; asked += 1) await answer(asked, 100 + asked);
+    expect(asked).toBeLessThan(10);
+    expect(store.getView()).toMatchObject({ loading: false, rowCount: 100 + asked - 1 });
+    expect(store.getView().ids).toHaveLength(20);
+  });
+
   it("shows a row once when two blocks have it, without asking forever", async () => {
     const report = vi.spyOn(console, "error").mockImplementation(() => {});
     const { store, calls, answer } = setup(2);

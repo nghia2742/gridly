@@ -4,6 +4,12 @@ import type { GridServerRequest, GridServerResult, ServerView } from "./types.js
 /** Shortest time between two rounds of requests while the user scrolls, in milliseconds. */
 const SCROLL_INTERVAL = 100;
 
+/**
+ * How often in a row the blocks in view are loaded again because the row count moved. A table
+ * that gets rows all the time would never settle otherwise.
+ */
+const MAX_REALIGNMENTS = 3;
+
 export interface ServerStoreOptions<TData> {
   getRows: (request: GridServerRequest) => Promise<GridServerResult<TData>>;
   getRowId: (row: TData) => string;
@@ -63,6 +69,7 @@ export class ServerStore<TData> {
   private held = false;
   /** Rows moved on the server while the view was held. */
   private outdated = false;
+  private realigned = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private runAgain = false;
   private readonly listeners = new Set<() => void>();
@@ -128,6 +135,7 @@ export class ServerStore<TData> {
     this.shown = nothing();
     this.next = null;
     this.outdated = false;
+    this.realigned = 0;
     this.range = { start: 0, end: 1 };
     this.rowsChanged = true;
     this.run();
@@ -163,6 +171,7 @@ export class ServerStore<TData> {
     this.abortAll();
     this.failed.clear();
     this.outdated = false;
+    this.realigned = 0;
     if (this.shown.rowCount !== null) this.next = nothing();
     this.run();
   };
@@ -216,6 +225,7 @@ export class ServerStore<TData> {
     if (!this.wanted().every((block) => blocks.has(block))) return;
     this.shown = this.next;
     this.next = null;
+    this.realigned = 0;
     this.rowsChanged = true;
   }
 
@@ -251,12 +261,18 @@ export class ServerStore<TData> {
     if (!Array.isArray(rows) || !Number.isInteger(rowCount) || rowCount < 0) {
       throw new Error("Gridly: getRows has to resolve to { rows, rowCount }.");
     }
-    const target = this.next ?? this.shown;
+    let target = this.next ?? this.shown;
     const moved = target.rowCount !== null && target.rowCount !== rowCount;
     if (moved && this.held && target.rowCount !== null) {
       // Taking blocks away could take the open editor away: refreshed once it closes.
       this.outdated = true;
       rowCount = target.rowCount;
+    }
+    if (moved && !this.held && this.realigned < MAX_REALIGNMENTS) {
+      // Rows came or went on the server, so no block loaded before may line up with this one.
+      // Those in view load again, and the old rows stay until they are all there.
+      this.realigned += 1;
+      target = this.next = { ...nothing(), totals: target.totals };
     }
     target.rowCount = rowCount;
     const due = (index: number) =>
@@ -269,7 +285,6 @@ export class ServerStore<TData> {
       );
     }
     if (moved && !this.held) {
-      // Rows came or went on the server, so blocks loaded before may not line up with this one.
       const wanted = this.wanted();
       for (const [index, { rows: known }] of [...target.blocks]) {
         if (!wanted.includes(index) || known.length !== due(index)) target.blocks.delete(index);

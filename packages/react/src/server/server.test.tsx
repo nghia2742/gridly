@@ -203,6 +203,19 @@ describe("loading", () => {
     expect(text(500)).toBe("Item 500");
   });
 
+  it("skips no row when one is deleted on the server between two blocks in view", async () => {
+    const server = fakeServer(300);
+    await showPlain(server);
+    server.rows = server.rows.filter(({ id }) => id !== "r10");
+    await scrollTo(94);
+    expect([98, 99, 100].map((position) => text(position))).toEqual([
+      "Item 99",
+      "Item 100",
+      "Item 101",
+    ]);
+    expect(now.data.rows.some(({ id }) => id === "r10")).toBe(false);
+  });
+
   it("offers to try again after an error", async () => {
     const server = fakeServer(1000);
     server.broken = true;
@@ -438,6 +451,31 @@ describe("the draft", () => {
       addedRows: [],
       deletedRows: [{ id: "r6" }],
     });
+  });
+
+  it("keeps the error of a refused row whose other fields are new objects in every answer", async () => {
+    const server = fakeServer(300);
+    await show(server, {
+      getRows: async (request) => {
+        const result = await server.getRows(request);
+        // As JSON from a server has them, in a field no column shows.
+        return { ...result, rows: result.rows.map((row) => ({ ...row, tags: ["a"] })) };
+      },
+      form: {
+        onSubmit: () => ({ saved: "others", errors: [{ rowId: "r1", message: "Row locked" }] }),
+      },
+    });
+    await edit(1, 0, "One");
+    await edit(2, 0, "Two");
+    await act(() => now.form.submit());
+    await settle();
+    const refused = [{ rowId: "r1", message: "Row locked" }];
+    expect(now.form.rowErrors).toEqual(refused);
+    act(() => now.data.refresh());
+    await settle();
+    expect(now.form.rowErrors).toEqual(refused);
+    await edit(1, 0, "Else");
+    expect(now.form.rowErrors).toEqual([]);
   });
 
   it("drops the error of a refused row when the server has the same values now", async () => {
