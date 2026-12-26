@@ -272,13 +272,12 @@ export function ThemeBuilder() {
         aria-hidden="true"
         className="theme-backdrop"
         style={
-          { "--accent-light": accentOf("light"), "--accent-dark": accentOf("dark") } as CSSProperties
+          {
+            "--accent-light": accentOf("light"),
+            "--accent-dark": accentOf("dark"),
+          } as CSSProperties
         }
-      >
-        <i />
-        <i />
-        <i />
-      </div>
+      />
       <header className="flex flex-wrap items-end justify-between gap-4 px-2 pt-3 pb-1">
         <div>
           <h1 className="text-[clamp(2.25rem,4vw,3rem)] leading-none font-bold tracking-[-0.04em]">

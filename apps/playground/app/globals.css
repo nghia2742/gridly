@@ -239,80 +239,64 @@ body {
   border: 0;
 }
 
-/* Home background: loose grid cells, sparse behind the content and dense at the sides. */
-body:has(.home-page) {
-  background-image: url("/home-cells.svg");
-  background-position: top center;
-  /* The cells are drawn in blue; keep only their lightness, so they read as greys of the page. */
-  background-blend-mode: luminosity;
-}
-
-.dark body:has(.home-page) {
-  background-image: url("/home-cells-dark.svg");
-}
-
 /*
- * Changelog: faint cells in the top corners of the page, fading downwards. They show above
- * the text and beside it; the text itself keeps a flat background.
+ * Every page stands on the same loose grid cells, faint, down its whole length. The theme builder
+ * draws them itself, in the accent of the theme being made.
  */
-.cell-backdrop {
+:root {
+  --page-cells: 0.13;
+}
+
+.dark {
+  --page-cells: 0.15;
+}
+
+body {
   position: relative;
   isolation: isolate;
 }
 
-.cell-backdrop::before,
-.cell-backdrop::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  z-index: -1;
-  width: min(100%, 1056px);
-  height: 480px;
-  background: linear-gradient(var(--primary) 20%, transparent);
-  mask: url("/corner-cells.svg") top right / 1056px 480px no-repeat;
-  opacity: 0.1;
-  pointer-events: none;
-}
-
-/* The same corner, mirrored. */
-.cell-backdrop::after {
-  right: auto;
-  left: 0;
-  transform: scaleX(-1);
-}
-
-.cell-backdrop-content {
-  background: var(--card);
-  box-shadow: 0 0 0 24px var(--card);
-}
-
-/*
- * Docs: the article is a sheet of paper on loose grid cells, which run down the whole page. The
- * outline gets a sheet of its own.
- */
-.docs-desk {
-  position: relative;
-  isolation: isolate;
-  background: var(--background);
-}
-
-.docs-desk::before {
+body::before,
+.theme-backdrop {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
   background: var(--primary);
-  mask: url("/docs-cells.svg") top center / 1920px 1440px repeat;
-  opacity: 0.13;
+  mask: url("/page-cells.svg") top center / 1920px 1440px repeat;
+  opacity: var(--page-cells);
   pointer-events: none;
 }
 
-.dark .docs-desk::before {
-  opacity: 0.15;
+body:has(.theme-page)::before {
+  display: none;
 }
 
-.docs-sheet {
+.theme-page {
+  position: relative;
+  isolation: isolate;
+}
+
+.theme-backdrop {
+  background: var(--accent-light);
+  transition: background-color 500ms ease;
+}
+
+.dark .theme-backdrop {
+  background: var(--accent-dark);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-backdrop {
+    transition: none;
+  }
+}
+
+/*
+ * Pages of text (docs, changelog): the text is on a sheet of paper over the cells. The docs outline
+ * gets a sheet of its own.
+ */
+.page-sheet {
   margin-inline: -8px;
   border-radius: 16px;
   background: var(--card);
@@ -320,7 +304,7 @@ body:has(.home-page) {
 }
 
 @media (min-width: 1024px) {
-  .docs-sheet {
+  .page-sheet {
     margin-inline: -32px;
     padding: 36px 32px 40px;
   }
@@ -335,56 +319,6 @@ body:has(.home-page) {
   }
 }
 
-/*
- * Theme builder: the same loose cells, in three strengths of the accent of the theme being made.
- */
-.theme-page {
-  position: relative;
-  isolation: isolate;
-}
-
-.theme-backdrop {
-  --backdrop-accent: var(--accent-light);
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.dark .theme-backdrop {
-  --backdrop-accent: var(--accent-dark);
-}
-
-.theme-backdrop > i {
-  position: absolute;
-  inset: 0;
-  background: color-mix(in oklab, var(--backdrop-accent) var(--strength), var(--background));
-  mask: var(--cells) top center / 1920px 1440px repeat;
-  transition: background-color 500ms ease;
-}
-
-.theme-backdrop > i:nth-child(1) {
-  --strength: 14%;
-  --cells: url("/theme-cells-1.svg");
-}
-
-.theme-backdrop > i:nth-child(2) {
-  --strength: 28%;
-  --cells: url("/theme-cells-2.svg");
-}
-
-.theme-backdrop > i:nth-child(3) {
-  --strength: 55%;
-  --cells: url("/theme-cells-3.svg");
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .theme-backdrop > i {
-    transition: none;
-  }
-}
-
 /* The version card above the docs menu, in the panel colour of the footer. */
 .version-card {
   --cell-opacity: 0.18;
@@ -394,17 +328,6 @@ body:has(.home-page) {
 
 .version-card.cell-corner::before {
   mask-size: 704px auto;
-}
-
-/* The playground has the home page's loose cells too. */
-body:has(.playground-page) {
-  background-image: url("/home-cells.svg");
-  background-position: top center;
-  background-blend-mode: luminosity;
-}
-
-.dark body:has(.playground-page) {
-  background-image: url("/home-cells-dark.svg");
 }
 
 /* Cells in the top right corner of a home section, tinted by the section. */
