@@ -2272,9 +2272,13 @@ export function GridCore<TData extends RowData>({
     } else if (event.key === "Tab") {
       // Leaving the field is what saves it, also an invalid value, and keeps the focus
       // from going where Tab would take it, which at the last column is out of the table.
-      event.preventDefault();
       pendingMove.current = { to: event.shiftKey ? "left" : "right", blurred: true };
-      (event.target as HTMLElement).blur();
+      // The browser's date field has a Tab stop for each of its parts. It goes through
+      // them itself, and the Tab that leaves the last one is what saves.
+      const field = event.target as HTMLInputElement;
+      if (field.type === "date" || field.type === "datetime-local") return;
+      event.preventDefault();
+      field.blur();
     }
   };
 
@@ -3414,6 +3418,10 @@ export function GridCore<TData extends RowData>({
                           key={`cell-${cell.column.id}`}
                           {...editingProps}
                           onKeyDownCapture={moveFromEditor}
+                          // A Tab that stayed in the field, between parts of a date.
+                          onKeyUpCapture={(event) => {
+                            if (event.key === "Tab") pendingMove.current = null;
+                          }}
                           // A choice picked with the pointer stays where it is.
                           onPointerDownCapture={() => {
                             pendingMove.current = null;

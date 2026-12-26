@@ -7,12 +7,12 @@ import { EditGrid } from "../testing/editGrid.js";
 import { stubGridLayout } from "../testing/gridLayout.js";
 import type { GridColumnDef, GridSortingState } from "./types.js";
 
-type Row = { id: string; name: string; notes: string; size: string; qty: number };
+type Row = { id: string; name: string; notes: string; size: string; qty: number; due: string };
 
 const rows: Row[] = [
-  { id: "1", name: "Apple", notes: "a", size: "S", qty: 1 },
-  { id: "2", name: "Banana", notes: "b", size: "M", qty: 2 },
-  { id: "3", name: "Cherry", notes: "c", size: "L", qty: 3 },
+  { id: "1", name: "Apple", notes: "a", size: "S", qty: 1, due: "2026-01-01" },
+  { id: "2", name: "Banana", notes: "b", size: "M", qty: 2, due: "2026-02-02" },
+  { id: "3", name: "Cherry", notes: "c", size: "L", qty: 3, due: "2026-03-03" },
 ];
 
 const columns: GridColumnDef<Row>[] = [
@@ -20,6 +20,7 @@ const columns: GridColumnDef<Row>[] = [
   { id: "notes", header: "Notes", editable: true, editor: "longtext" },
   { id: "size", header: "Size", editable: true, editor: "select", options: ["S", "M", "L"] },
   { id: "qty", header: "Qty", editable: true, editor: "number" },
+  { id: "due", header: "Due", editable: true, editor: "date" },
 ];
 
 beforeAll(stubGridLayout);
@@ -80,14 +81,27 @@ describe("Enter and Tab in an open editor", () => {
     await movedTo(1, 0);
   });
 
+  it("leaves Tab to the date field, which has a stop for each of its parts", async () => {
+    show();
+    await open(1, 4);
+    // Not cancelled, so the browser goes on to the next part.
+    expect(fireEvent.keyDown(editor()!, { key: "Tab" })).toBe(true);
+    expect(editor()).not.toBeNull();
+    fireEvent.keyUp(editor()!, { key: "Tab" });
+    // A click elsewhere after that is not a move.
+    act(() => cell(2, 0).focus());
+    await waitFor(() => expect(editor()).toBeNull());
+    expect(document.activeElement).toBe(cell(2, 0));
+  });
+
   it("stays on the cell at the last row and column, inside the table", async () => {
     show();
+    await open(2, 4, "2026-09-09");
+    await press("Enter");
+    await movedTo(2, 4);
     await open(2, 3, "9");
     await press("Tab");
-    await movedTo(2, 3);
-    await press("F2");
-    await press("Enter");
-    await movedTo(2, 3);
+    await movedTo(2, 4);
   });
 
   it("keeps the editor open on Enter with an invalid value, and saves it on Tab", async () => {
