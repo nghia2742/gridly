@@ -4,6 +4,8 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-26
+
 ### Upgrading from 0.2.0
 
 - **Tab moves from cell to cell,** and on to the next row at the end of one, both on a selected cell and in an open editor. Before, it left the grid. Press Escape, then Tab, to leave from the middle of the table.
@@ -139,6 +141,7 @@ The first release.
 - **Documentation site and playground** with guides, an API reference, live validation examples, and a link to the GitHub repository with its star count.
 - **Quality.** Unit and integration tests, Playwright journeys, a 10,000-row performance report, and a check that installs the packed packages into a clean project.
 
-[Unreleased]: https://github.com/nghia2742/gridly/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/nghia2742/gridly/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/nghia2742/gridly/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/nghia2742/gridly/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/nghia2742/gridly/releases/tag/v0.1.0
