@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { columnName } from "../columns/HeaderCell.js";
+import { mergeLabels, useLabels, type GridLabelOverrides } from "../labels.js";
 import type { GridForm } from "./useGridForm.js";
 
 /** Errors listed when `limit` is not given. */
@@ -13,6 +14,8 @@ export interface GridErrorListProps<TData> {
   /** Most errors listed; the count still covers all of them. Default 100. */
   limit?: number;
   className?: string;
+  /** Texts to use instead of the English ones. Inside `Grid` it follows the grid's `labels`. */
+  labels?: GridLabelOverrides;
 }
 
 /**
@@ -23,7 +26,10 @@ export function GridErrorList<TData>({
   form,
   limit = DEFAULT_LIMIT,
   className,
+  labels: overrides,
 }: GridErrorListProps<TData>): ReactNode {
+  const inherited = useLabels();
+  const labels = (overrides === undefined ? inherited : mergeLabels(overrides)).errors;
   const { errors, data, gridProps } = form;
   const rowNumbers = new Map(data.map((row, index) => [gridProps.getRowId(row, index), index + 1]));
   const names = new Map(
@@ -34,10 +40,10 @@ export function GridErrorList<TData>({
   return (
     <section
       className={["gridly-error-list", className].filter(Boolean).join(" ")}
-      aria-label="Errors"
+      aria-label={labels.title}
     >
       <p role="status" className="gridly-error-list-summary">
-        {count === 0 ? "No errors" : count === 1 ? "1 error" : `${count} errors`}
+        {labels.count(count)}
       </p>
       {shown.length > 0 ? (
         <ul className="gridly-error-list-items">
@@ -48,14 +54,18 @@ export function GridErrorList<TData>({
                 className="gridly-error-list-item"
                 onClick={() => form.goToCell({ rowId: error.rowId, columnId: error.columnId })}
               >
-                {`Row ${rowNumbers.get(error.rowId) ?? "?"}, ${names.get(error.columnId) ?? error.columnId}: ${error.message}`}
+                {labels.item(
+                  rowNumbers.get(error.rowId) ?? "?",
+                  names.get(error.columnId) ?? error.columnId,
+                  error.message,
+                )}
               </button>
             </li>
           ))}
         </ul>
       ) : null}
       {count > shown.length ? (
-        <p className="gridly-error-list-more">{`${count - shown.length} more not listed`}</p>
+        <p className="gridly-error-list-more">{labels.more(count - shown.length)}</p>
       ) : null}
     </section>
   );

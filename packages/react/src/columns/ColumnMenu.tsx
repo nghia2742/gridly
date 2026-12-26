@@ -4,6 +4,7 @@ import {
   useRef,
   useState,
   type ReactNode,
+  type Ref,
   type RefObject,
 } from "react";
 import { isFocusTarget } from "../focus/domFocus.js";
@@ -96,7 +97,8 @@ function Item({
   title?: string | undefined;
   pressed?: boolean;
   disabled?: boolean;
-  buttonRef?: RefObject<HTMLButtonElement | null>;
+  // `Ref` and not `RefObject`: the types of React 18 and 19 disagree on the latter.
+  buttonRef?: Ref<HTMLButtonElement>;
   onClick: () => void;
   children: ReactNode;
 }) {

@@ -1,5 +1,7 @@
 import { serializeTsv, type BatchCellEdit } from "@niano/gridly-core";
+import { isCellEditable } from "../columns/editable.js";
 import type { GridColumnMeta } from "../components/types.js";
+import { defaultLabels, type GridLabels } from "../labels.js";
 import type { WriteEdits } from "../data/writeCells.js";
 
 /**
@@ -67,13 +69,27 @@ export async function cutSelection<TData>(
   table: ClipboardTable<TData>,
   columns: readonly GridColumnMeta[],
   write: WriteEdits,
+  labels: GridLabels = defaultLabels,
 ): Promise<CutResult> {
+  const edits = clearEdits(table, columns);
+  if (edits.length === 0) {
+    return { ok: false, error: labels.grid.cutReadOnly };
+  }
+  if (!(await copySelection(table))) return { ok: false, error: labels.grid.cutFailed };
+  return write(edits) ? { ok: true } : { ok: false, error: labels.grid.cutConflict };
+}
+
+/** The edits that empty the selected editable cells, for cut and the Delete key. */
+export function clearEdits<TData>(
+  table: ClipboardTable<TData>,
+  columns: readonly GridColumnMeta[],
+): BatchCellEdit[] {
   const edits: BatchCellEdit[] = [];
   for (const row of table.getRowModel().rows) {
     for (const cell of row.getAllCells()) {
       if (!cell.getIsSelected()) continue;
       const column = columns.find((entry) => entry.id === cell.column.id);
-      if (column?.editable !== true) continue;
+      if (column === undefined || !isCellEditable(column, cell.row.original)) continue;
       // A checkbox clears to unchecked; everything else to empty text.
       edits.push({
         rowId: cell.row.id,
@@ -82,11 +98,7 @@ export async function cutSelection<TData>(
       });
     }
   }
-  if (edits.length === 0) {
-    return { ok: false, error: "Cut rejected: the selected cells are read-only" };
-  }
-  if (!(await copySelection(table))) return { ok: false, error: "Clipboard cut failed" };
-  return write(edits) ? { ok: true } : { ok: false, error: "Cut rejected: the data has changed" };
+  return edits;
 }
 
 /** Legacy document.execCommand fallback; returns false when unavailable or denied. */

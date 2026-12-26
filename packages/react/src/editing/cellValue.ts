@@ -46,8 +46,20 @@ export interface EditPolicy {
 export function columnValidator(
   column: GridColumnMeta | undefined,
   kind: CellKind,
+  row?: unknown,
 ): EditorValidate {
-  return column?.validate ?? defaultColumnValidate(kind, column?.schema, column?.options);
+  const validate = column?.validate as
+    ((value: unknown, row: unknown) => string | null) | undefined;
+  if (validate === undefined) return defaultColumnValidate(kind, column?.schema, column?.options);
+  return (value) => validate(value, rowWith(row, column, value));
+}
+
+/** The row as it will be once the cell holds `value`. */
+function rowWith(row: unknown, column: GridColumnMeta | undefined, value: unknown): unknown {
+  if (row == null || column === undefined) return row;
+  const field = column.accessorKey ?? column.id;
+  const record = row as Record<string, unknown>;
+  return Object.is(record[field], value) ? row : { ...record, [field]: value };
 }
 
 /**
@@ -56,13 +68,15 @@ export function columnValidator(
  *
  * `kindValue` is the value the cell kind is inferred from when the column has
  * no `editor`. `parse` reads `value` as text for number, checkbox and select cells; leave it out
- * for values that are written as they are (custom editors, cut, fill).
+ * for values that are written as they are (custom editors, cut, fill). `row` is the data of the
+ * cell's row, for validators that read other cells.
  */
 export function prepareCellValue(
   column: GridColumnMeta | undefined,
   kindValue: unknown,
   value: unknown,
   parse?: TextParse,
+  row?: unknown,
 ): PreparedValue {
   const kind = cellKind(column, kindValue);
   let parsed = value;
@@ -90,7 +104,7 @@ export function prepareCellValue(
       parsed = parseOption(normalizeOptions(column?.options), value);
     }
   }
-  const message = columnValidator(column, kind)(parsed);
+  const message = columnValidator(column, kind, row)(parsed);
   return message === null
     ? { ok: true, value: parsed }
     : { ok: false, reason: "validate", message, value: parsed };

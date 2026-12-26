@@ -93,8 +93,12 @@ export interface GridColumnMeta {
   header?: ReactNode;
   /** Decorative icon before the header text; hidden from screen readers. */
   icon?: ReactNode;
-  /** Cells in this column can be edited (double-click opens the editor). Default false. */
-  editable?: boolean;
+  /**
+   * Cells in this column can be edited (double-click opens the editor). Default false.
+   * A function decides per row: cells it returns `false` for are locked, and paste, cut,
+   * clear and fill skip them.
+   */
+  editable?: boolean | ((row: never) => boolean);
   /** Column can be filtered from its header menu. Default false. */
   filterable?: boolean;
   /** Column can be sorted from its header. Default true. */
@@ -133,8 +137,12 @@ export interface GridColumnMeta {
    * with a compatible `safeParse`. Gridly does not import Zod; install it only if you use it.
    */
   schema?: GridColumnSchema;
-  /** Optional plain validator (value) => error message or null; takes precedence over schema. */
-  validate?: (value: unknown) => string | null;
+  /**
+   * Optional plain validator: returns an error message or null; takes precedence over schema.
+   * `row` is the row with the new value in place, so a rule can compare cells. A validator that
+   * declares the `row` parameter also runs again when another cell of the row changes.
+   */
+  validate?: (value: unknown, row: never) => string | null;
 }
 
 /**
@@ -200,6 +208,8 @@ export type GridEditorRenderer<TData = unknown> = (context: GridEditorContext<TD
  * cell renderers and editors are provided with `cell` and `renderEditor`.
  */
 export interface GridColumnDef<TData = unknown> extends GridColumnMeta {
+  editable?: boolean | ((row: TData) => boolean);
+  validate?: (value: unknown, row: TData) => string | null;
   /** Optional custom cell content renderer; defaults to rendering the raw value. */
   cell?: GridCellRenderer<TData>;
   /** Optional custom editor renderer; takes precedence over the built-in editor. */

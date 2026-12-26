@@ -4,6 +4,7 @@ import { useForm } from "react-hook-form";
 import { useState, useRef, type KeyboardEvent } from "react";
 import { EDITOR_STYLE, EditorError } from "./EditorError.js";
 import type { PreparedValue } from "../editing/cellValue.js";
+import { useLabels } from "../labels.js";
 import { isImeKey } from "../editing/ime.js";
 
 export type EditorKind = "text" | "number";
@@ -46,6 +47,7 @@ export function EditorCell({
     defaultValues: { value: replace || initial == null ? "" : String(initial) },
   });
 
+  const labels = useLabels().editor;
   const committed = useRef(false);
   const touched = useRef(false);
   const [error, setError] = useState<string | null>(null);
@@ -126,7 +128,7 @@ export function EditorCell({
         autoFocus
         onKeyDown={handleKeyDown}
         onBlur={handleBlur}
-        aria-label="Cell editor"
+        aria-label={labels.cellEditor}
         aria-invalid={error !== null}
       />
       {error !== null ? <EditorError message={error} /> : null}

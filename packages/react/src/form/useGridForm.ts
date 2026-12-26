@@ -225,7 +225,10 @@ export function useGridForm<TData>({
 
   const lookup = useMemo(() => cellLookup(data, columns, getRowId), [data, columns, getRowId]);
 
-  const syncErrors = useMemo(() => validationErrors(changes, columns), [changes, columns]);
+  const syncErrors = useMemo(
+    () => validationErrors(changes, columns, lookup),
+    [changes, columns, lookup],
+  );
 
   // Submit and the checks read the latest render, not the one it was created in.
   const latest = useRef({ data, changes, syncErrors, stored, onSubmit, lookup });
@@ -386,27 +389,37 @@ export function useGridForm<TData>({
   };
 }
 
-/** Changed cells that fail the column's own validation. */
+/**
+ * Changed cells that fail the column's own validation, and the other cells of
+ * those rows whose validator reads the row: a new start date can make an
+ * untouched end date wrong.
+ */
 function validationErrors<TData>(
   changes: GridCellChange[],
   columns: GridColumnDef<TData>[],
+  lookup: Lookup<TData>,
 ): GridCellError[] {
   const byId = new Map(columns.map((column) => [column.id, column]));
   const found: GridCellError[] = [];
-  for (const change of changes) {
-    const column = byId.get(change.columnId);
+  const check = (rowId: string, columnId: string, original: unknown, value: unknown) => {
+    const column = byId.get(columnId);
     // Text left in a number cell is reported as the number it failed to be.
-    const asText =
-      typeof change.next === "string" && cellKind(column, change.previous) === "number";
-    const prepared = prepareCellValue(
-      column,
-      change.previous,
-      change.next,
-      asText ? "paste" : undefined,
-    );
-    if (!prepared.ok) {
-      const { rowId, columnId } = change;
+    const asText = typeof value === "string" && cellKind(column, original) === "number";
+    const row = lookup.rowOf(rowId);
+    const prepared = prepareCellValue(column, original, value, asText ? "paste" : undefined, row);
+    if (!prepared.ok)
       found.push({ rowId, columnId, message: prepared.message, source: "validation" });
+  };
+  for (const { rowId, columnId, previous, next } of changes) check(rowId, columnId, previous, next);
+
+  const readsRow = columns.filter((column) => (column.validate?.length ?? 0) > 1);
+  if (readsRow.length === 0) return found;
+  const changed = new Set(changes.map((change) => cellKey(change.rowId, change.columnId)));
+  for (const rowId of new Set(changes.map((change) => change.rowId))) {
+    for (const { id } of readsRow) {
+      if (changed.has(cellKey(rowId, id))) continue;
+      const value = lookup.valueOf(rowId, id);
+      check(rowId, id, value, value);
     }
   }
   return found;

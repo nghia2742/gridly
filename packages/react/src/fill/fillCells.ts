@@ -1,5 +1,7 @@
 import { fillSourceCell, type BatchCellEdit, type RangeBounds } from "@niano/gridly-core";
+import { isCellEditable } from "../columns/editable.js";
 import type { GridColumnMeta } from "../components/types.js";
+import { defaultLabels, type GridLabels } from "../labels.js";
 import type { SourceRow, WriteEdits } from "../data/writeCells.js";
 
 export interface FillResult {
@@ -19,8 +21,9 @@ export function fillCells<TData>(deps: {
   columns: readonly GridColumnMeta[];
   displayedRows: readonly SourceRow<TData>[];
   write: WriteEdits;
+  labels?: GridLabels;
 }): FillResult {
-  const { source, target, columnIds, columns, displayedRows, write } = deps;
+  const { source, target, columnIds, columns, displayedRows, write, labels = defaultLabels } = deps;
   const visibleColumns = columnIds.map((id) => columns.find((column) => column.id === id));
   const valueAt = (rowIndex: number, columnIndex: number): unknown => {
     const column = visibleColumns[columnIndex];
@@ -38,14 +41,14 @@ export function fillCells<TData>(deps: {
       columnIndex += 1
     ) {
       const column = visibleColumns[columnIndex];
-      if (column?.editable !== true) continue;
+      if (column === undefined || !isCellEditable(column, row.original)) continue;
       const from = fillSourceCell(source, { rowIndex, columnIndex });
       const value = valueAt(from.rowIndex, from.columnIndex);
       edits.push({ rowId: row.id, columnId: column.id, value });
     }
   }
   if (edits.length === 0) {
-    return { ok: false, error: "Fill rejected: the target cells are read-only" };
+    return { ok: false, error: labels.grid.fillReadOnly };
   }
-  return write(edits) ? { ok: true } : { ok: false, error: "Fill rejected: the data has changed" };
+  return write(edits) ? { ok: true } : { ok: false, error: labels.grid.fillConflict };
 }

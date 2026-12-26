@@ -1,15 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { GridErrorList } from "../form/GridErrorList.js";
 import type { GridFormBinding } from "../form/binding.js";
 import {
   useGridForm,
   type GridForm,
   type GridSubmission,
-  type GridSubmitOutcome,
   type GridSubmitResult,
 } from "../form/useGridForm.js";
+import { isEditableColumn } from "../columns/editable.js";
+import { LabelsContext, mergeLabels, useLabels } from "../labels.js";
 import { GridCore } from "./GridCore.js";
 
 type CoreProps<TData> = Parameters<typeof GridCore<TData & object>>[0];
@@ -50,15 +51,6 @@ interface ExternalFormProps<TData> {
 export type GridProps<TData> = SharedProps<TData> &
   (FormModeProps<TData> | ExternalFormProps<TData>);
 
-const outcomeText: Record<GridSubmitOutcome["status"], string> = {
-  submitted: "Saved",
-  unchanged: "Nothing to save",
-  busy: "Already saving",
-  blocked: "Fix the errors first",
-  rejected: "Some cells were rejected",
-  failed: "Saving failed",
-};
-
 /**
  * The grid. With at least one `editable` column it is a form: edits are kept
  * as a draft, invalid values stay in their cells as errors, and `onSubmit`
@@ -70,7 +62,7 @@ export function Grid<TData extends object>(props: GridProps<TData>): ReactNode {
     // `form` and `onDataChange` come together from `gridProps`.
     return <GridCore<TData> {...(props as CoreProps<TData>)} />;
   }
-  if (props.columns.some((column) => column.editable === true)) {
+  if (props.columns.some((column) => isEditableColumn(column))) {
     return <FormGrid {...props} />;
   }
   const { onSubmit, actions, renderActions, form, onDataChange, ...view } = props;
@@ -104,8 +96,9 @@ function FormGrid<TData extends object>({
     seen.current = data;
     reset(data);
   }, [data, reset]);
+  const labels = useMemo(() => mergeLabels(view.labels), [view.labels]);
   return (
-    <>
+    <LabelsContext.Provider value={labels}>
       {renderActions !== undefined ? (
         renderActions(form)
       ) : actions ? (
@@ -116,11 +109,12 @@ function FormGrid<TData extends object>({
         {...(form.gridProps as unknown as CoreProps<TData>)}
       />
       {actions && renderActions === undefined ? <GridErrorList form={form} /> : null}
-    </>
+    </LabelsContext.Provider>
   );
 }
 
 function FormActions<TData>({ form }: { form: GridForm<TData> }): ReactNode {
+  const labels = useLabels().form;
   const [message, setMessage] = useState<string | null>(null);
   const changed = form.changes.length;
   // A message about the last save does not describe edits made after it.
@@ -128,10 +122,8 @@ function FormActions<TData>({ form }: { form: GridForm<TData> }): ReactNode {
     if (changed > 0) setMessage(null);
   }, [changed]);
   const summary =
-    (changed === 0
-      ? "No changes"
-      : `${changed.toLocaleString("en-US")} changed ${changed === 1 ? "cell" : "cells"}`) +
-    (form.isValidating ? " · checking" : "") +
+    (changed === 0 ? labels.noChanges : labels.changedCells(changed)) +
+    (form.isValidating ? ` · ${labels.checking}` : "") +
     (message !== null ? ` · ${message}` : "");
   return (
     <div className="gridly-form-actions">
@@ -147,7 +139,7 @@ function FormActions<TData>({ form }: { form: GridForm<TData> }): ReactNode {
           setMessage(null);
         }}
       >
-        Discard changes
+        {labels.discard}
       </button>
       <button
         type="button"
@@ -156,10 +148,10 @@ function FormActions<TData>({ form }: { form: GridForm<TData> }): ReactNode {
         onClick={async () => {
           setMessage(null);
           const outcome = await form.submit();
-          setMessage(outcomeText[outcome.status]);
+          setMessage(labels[outcome.status]);
         }}
       >
-        {form.isSubmitting ? "Saving…" : "Save changes"}
+        {form.isSubmitting ? labels.saving : labels.save}
       </button>
     </div>
   );

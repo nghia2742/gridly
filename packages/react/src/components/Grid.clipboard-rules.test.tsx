@@ -124,7 +124,8 @@ describe("paste", () => {
     paste("X\tY");
     const next = await committed();
     expect(next[1]).toMatchObject({ name: "X", city: "Y" });
-    expect(next[2]).toEqual(users[2]);
+    // The block fits the two selected rows exactly twice, so it repeats.
+    expect(next[2]).toMatchObject({ name: "X", city: "Y" });
   });
 
   it("starts at the active cell when nothing is selected", async () => {
