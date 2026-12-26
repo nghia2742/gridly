@@ -35,6 +35,18 @@ function pressed(event: KeyboardEvent): string | null {
   const target = event.target as Element;
   if (event.nativeEvent.isComposing) return null;
   if (target.closest("[data-gridly-editor]") !== null) {
+    // The list of choices, whose search field keeps the focus.
+    if (target.getAttribute("role") === "combobox") {
+      const inList = {
+        ArrowUp: "option",
+        ArrowDown: "option",
+        PageUp: "optionPage",
+        PageDown: "optionPage",
+        " ": "optionTick",
+        Enter: "optionDone",
+      }[key];
+      if (inList !== undefined) return inList;
+    }
     if (key === "Enter" && target.matches("textarea") && (event.shiftKey || event.altKey)) {
       return "newline";
     }
@@ -42,7 +54,8 @@ function pressed(event: KeyboardEvent): string | null {
   }
   if (target.closest(".gridly-find-bar") !== null) {
     if (key === "Escape") return "closeFind";
-    if (key !== "Enter" || !target.matches("input")) return null;
+    // Enter in the Replace field replaces; only the Find field steps through matches.
+    if (key !== "Enter" || !target.matches('input[aria-label="Find"]')) return null;
     return event.shiftKey ? "previous" : "next";
   }
   if (target.closest(".gridly-row-menu") !== null) return null;
@@ -53,6 +66,7 @@ function pressed(event: KeyboardEvent): string | null {
   if (target.closest("thead") !== null) {
     if (key !== "Enter" && key !== " ") return null;
     if (target.matches("[aria-haspopup]")) return "menu";
+    if (!target.matches(".gridly-header-sort")) return null;
     return event.shiftKey ? "sortMore" : "sort";
   }
   const has = (selector: string) => target.querySelector(selector) !== null;
@@ -65,11 +79,14 @@ function pressed(event: KeyboardEvent): string | null {
   }
   if (event.altKey) return null;
   if (key === "ContextMenu" || (key === "F10" && event.shiftKey)) return "rowMenu";
-  if (key === " ") {
-    if (event.shiftKey) return "row";
-    return has(".gridly-checkbox") ? "tick" : "type";
+  if (key === " " && event.shiftKey) {
+    return target.closest("table")?.querySelector(".gridly-select-cell") ? "row" : null;
   }
+  // A checkbox cell takes Space and no other character.
+  if (has(".gridly-checkbox") && key.length === 1) return key === " " ? "tick" : null;
   if (key.startsWith("Arrow")) return event.shiftKey ? "extend" : "move";
+  // With Shift, the grid ignores these.
+  if (event.shiftKey && ["Enter", "Escape", "F2", "Delete", "Backspace"].includes(key)) return null;
   const named = {
     Enter: "down",
     Escape: "clear",
@@ -94,7 +111,9 @@ export function KeyArea({ groups, children }: { groups: ShortcutGroup[]; childre
   const leaving = useRef(false);
 
   const report = (id: string | null) => {
-    const found = groups.flatMap((group) => shortcuts[group]).find((item) => item.id === id);
+    // A drag can be cancelled on any of the tables.
+    const found = [...groups, "drag" as const]
+      .flatMap((group) => shortcuts[group]).find((item) => item.id === id);
     if (found === undefined) return;
     setLast(found);
     add(found.id);

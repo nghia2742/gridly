@@ -845,13 +845,15 @@ export const editKeysCode = `"use client";
 
 import { Grid, type GridColumnDef } from "@niano/gridly";
 
-type Task = { id: string; title: string; notes: string; done: boolean; link: string };
+type Task = { id: string; title: string; notes: string; tags: string[]; done: boolean; link: string };
 
 const columns: GridColumnDef<Task>[] = [
   { id: "id", header: "ID" }, // not editable, so Delete and paste skip it
   { id: "title", header: "Task", editable: true },
   // Alt + Enter starts a new line.
   { id: "notes", header: "Notes", editable: true, editor: "longtext" },
+  // A list of choices: arrows highlight, Space ticks, Enter saves.
+  { id: "tags", header: "Tags", editable: true, editor: "multiselect", options: ["Docs", "Bug"] },
   // Space ticks it.
   { id: "done", header: "Done", editable: true, editor: "checkbox" },
   // Ctrl/Cmd + Enter opens the address.
@@ -866,7 +868,7 @@ export function Tasks({ tasks }: { tasks: Task[] }) {
       getRowId={(row) => row.id}
       onSubmit={({ changedRows }) => console.log(changedRows)} // your API call
       // With createRow, the Shift + F10 menu also inserts and deletes rows.
-      createRow={() => ({ id: crypto.randomUUID(), title: "", notes: "", done: false, link: "" })}
+      createRow={() => ({ id: crypto.randomUUID(), title: "", notes: "", tags: [], done: false, link: "" })}
     />
   );
 }`;

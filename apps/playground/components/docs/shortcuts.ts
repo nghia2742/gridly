@@ -90,7 +90,7 @@ export const shortcuts = {
       id: "rowMenu",
       action: "Open the right-click menu",
       keys: ["Shift + F10"],
-      hint: "If rows can be added. The menu key works too.",
+      hint: "If rows can be added. Arrows move in it. The menu key works too.",
     },
     {
       id: "link",
@@ -113,6 +113,22 @@ export const shortcuts = {
       action: "Start a new line",
       keys: ["Alt + Enter", "Shift + Enter"],
       hint: "In a long text cell.",
+    },
+  ],
+  list: [
+    { id: "option", action: "Highlight a choice", keys: ["↑", "↓"] },
+    { id: "optionPage", action: "Skip through choices", keys: ["Page Up", "Page Down"] },
+    {
+      id: "optionTick",
+      action: "Tick or untick a choice",
+      keys: ["Space"],
+      hint: "When several can be chosen, before you type to search.",
+    },
+    {
+      id: "optionDone",
+      action: "Choose and save",
+      keys: ["Enter"],
+      hint: "While searching with several choices, it ticks the match.",
     },
   ],
   clipboard: [

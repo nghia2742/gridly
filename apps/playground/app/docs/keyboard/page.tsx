@@ -77,6 +77,7 @@ export default function KeyboardDocsPage() {
           </Try>
           <ShortcutList title="On a cell" items={shortcuts.edit} />
           <ShortcutList title="In an open editor" items={shortcuts.editor} />
+          <ShortcutList title="In a list of choices, such as Tags" items={shortcuts.list} />
           <p>
             A custom editor decides what its keys do. See{" "}
             <Link href="/docs/custom-cells">Custom cells</Link>.

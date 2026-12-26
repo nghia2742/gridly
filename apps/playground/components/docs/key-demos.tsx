@@ -55,13 +55,23 @@ export function MoveKeysDemo() {
 
 /* Edit: one column of each kind that has keys of its own. */
 
-type Task = { id: string; title: string; notes: string; done: boolean; link: string };
+type Task = {
+  id: string;
+  title: string;
+  notes: string;
+  tags: string[];
+  done: boolean;
+  link: string;
+};
+
+const tags = ["Design", "Docs", "Bug", "Release"];
 
 const tasks: Task[] = [
   {
     id: "T-1",
     title: "Draft the brief",
     notes: "Two pages.",
+    tags: ["Docs"],
     done: true,
     link: "https://example.com",
   },
@@ -69,18 +79,20 @@ const tasks: Task[] = [
     id: "T-2",
     title: "Review colors",
     notes: "Ask Maya.",
+    tags: ["Design"],
     done: false,
     link: "https://example.com",
   },
-  { id: "T-3", title: "Ship the beta", notes: "", done: false, link: "https://example.com" },
+  { id: "T-3", title: "Ship the beta", notes: "", tags: ["Release"], done: false, link: "https://example.com" },
 ];
 
 const taskColumns: GridColumnDef<Task>[] = [
-  { id: "id", header: "ID", width: 80 },
-  { id: "title", header: "Task", width: 150, editable: true },
-  { id: "notes", header: "Notes", width: 115, editable: true, editor: "longtext" },
-  { id: "done", header: "Done", width: 105, editable: true, editor: "checkbox" },
-  { id: "link", header: "Link", width: 175, editable: true, editor: "link" },
+  { id: "id", header: "ID", width: 70 },
+  { id: "title", header: "Task", width: 130, editable: true },
+  { id: "notes", header: "Notes", width: 105, editable: true, editor: "longtext" },
+  { id: "tags", header: "Tags", width: 115, editable: true, editor: "multiselect", options: tags },
+  { id: "done", header: "Done", width: 95, editable: true, editor: "checkbox" },
+  { id: "link", header: "Link", width: 170, editable: true, editor: "link" },
 ];
 
 let added = 0;
@@ -88,6 +100,7 @@ const createTask = (): Task => ({
   id: `T-new${++added}`,
   title: "",
   notes: "",
+  tags: [],
   done: false,
   link: "",
 });
@@ -95,7 +108,7 @@ const createTask = (): Task => ({
 export function EditKeysDemo() {
   const start = startAt("T-1", "title");
   return (
-    <KeyArea groups={["move", "edit", "editor", "clipboard"]}>
+    <KeyArea groups={["move", "edit", "editor", "list", "clipboard"]}>
       <Grid
         data={tasks}
         columns={taskColumns}
@@ -165,7 +178,7 @@ export function FindKeysDemo() {
 
 export function HeaderKeysDemo() {
   return (
-    <KeyArea groups={["move", "header", "drag"]}>
+    <KeyArea groups={["move", "header"]}>
       <Grid
         data={members}
         columns={memberColumns}

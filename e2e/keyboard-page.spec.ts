@@ -98,6 +98,18 @@ test("edit keys on a cell and in an open editor", async ({ page }) => {
   await expect(box).not.toHaveAttribute("data-checked", before ?? "");
   await expect(says(table)).toContainText("Tick or untick");
 
+  await cell(table, "Docs").click();
+  await page.keyboard.press("F2");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("PageDown");
+  await expect(says(table)).toContainText("Skip through choices");
+  await page.keyboard.press("PageUp");
+  await page.keyboard.press("Space");
+  await expect(says(table)).toContainText("Tick or untick a choice");
+  await page.keyboard.press("Enter");
+  await expect(editor).toHaveCount(0);
+  await expect(says(table)).toContainText("Choose and save");
+
   await cell(table, "Review colors").click();
   await page.keyboard.press("Delete");
   await expect(active(table)).toHaveText("");
@@ -114,7 +126,7 @@ test("edit keys on a cell and in an open editor", async ({ page }) => {
   // Ctrl + Enter opens the address in a new tab.
   await page.context().route("https://example.com/**", (route) => route.fulfill({ body: "ok" }));
   await cell(table, "T-1").click();
-  for (let step = 0; step < 4; step += 1) await page.keyboard.press("ArrowRight");
+  for (let step = 0; step < 5; step += 1) await page.keyboard.press("ArrowRight");
   const opened = page.waitForEvent("popup");
   await page.keyboard.press("Control+Enter");
   await (await opened).close();
