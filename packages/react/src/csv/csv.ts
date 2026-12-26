@@ -40,8 +40,8 @@ export type CsvParser = (text: string) => unknown;
 export interface CsvImportOptions {
   /**
    * Converts the text of a column's cells, keyed by column id. Overrides the
-   * default conversion. Columns without a parser stay text, except columns
-   * with the `number`, `select` or `checkbox` editor, which convert like pasted text.
+   * default conversion. Other columns convert like pasted text, by their `editor`;
+   * without one the cells stay text.
    */
   parsers?: Record<string, CsvParser>;
   /** First CSV row is a header row: validated against the column count and excluded from data rows. Default false. */
@@ -114,7 +114,7 @@ function headerText(column: GridColumnMeta): string {
 
 function cellText(value: unknown, column: GridColumnMeta): string {
   if (value instanceof Date) return Number.isNaN(value.getTime()) ? "" : value.toISOString();
-  if (typeof value === "object" && value !== null) {
+  if (typeof value === "object" && value !== null && column.editor !== "multiselect") {
     try {
       return JSON.stringify(value) ?? "";
     } catch {
@@ -129,8 +129,9 @@ function cellText(value: unknown, column: GridColumnMeta): string {
  * order, become data rows; the header row (column headers falling back to
  * column ids) is included by default. Pass the source `data` prop to export
  * source data; pass a displayed snapshot to export the currently displayed
- * rows. Cells serialize null/undefined as empty; objects as JSON; everything
- * else as String(value). Valid `Date` values are written as ISO 8601 so they read
+ * rows. Cells serialize null/undefined as empty, a multi-select as its values with commas,
+ * a formatted number with the decimal separator of its `locale`, other objects as JSON and
+ * everything else as String(value). Valid `Date` values are written as ISO 8601 so they read
  * back with `csvParsers.isoDate`. Fields resolve through `accessorKey` falling back to
  * the column id.
  */
@@ -164,8 +165,8 @@ export function exportCsv<TData>(
  * and validates every data row against the column count. Returns a preview
  * with all errors (row-indexed, actionable) instead of throwing; `ok` false
  * means no rows are committed. Cells map positionally to columns in
- * declaration order; `parsers` and the `number`, `select` and `checkbox` editors
- * convert their text, other cells stay strings.
+ * declaration order; `parsers` and the `editor` of a column convert its text,
+ * other cells stay strings.
  */
 export function importCsv(
   text: string,

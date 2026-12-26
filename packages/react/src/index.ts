@@ -10,6 +10,7 @@ export type {
   GridColumnFiltersState,
   GridColumnMeta,
   GridEditorKind,
+  GridNumberFormat,
   GridSelectOption,
   GridColumnOrderState,
   GridColumnPinningState,

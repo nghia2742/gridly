@@ -963,6 +963,109 @@ button.gridly-header-pin:hover {
   cursor: pointer;
 }
 
+/* The part of an editor that floats over the grid: a long text, or a list of options. */
+.gridly-editor-panel {
+  box-sizing: border-box;
+  max-width: calc(100vw - 8px);
+  padding: 0;
+  overflow: hidden;
+  color: var(--gridly-color-text);
+  background-color: var(--gridly-color-control-bg);
+  border: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-control-border);
+  border-radius: var(--gridly-border-radius);
+  box-shadow: 0 8px 24px rgb(31 42 56 / 20%);
+  font: inherit;
+}
+
+.gridly-editor-panel > .gridly-editor-error {
+  display: block;
+  border-width: 0 0 var(--gridly-border-width);
+  white-space: normal;
+}
+
+.gridly-editor-textarea {
+  display: block;
+  max-width: calc(100vw - 10px);
+  max-height: 60vh;
+  padding: var(--gridly-spacing-cell-y) var(--gridly-spacing-cell-x);
+  line-height: inherit;
+  resize: both;
+}
+
+.gridly-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 var(--gridly-spacing-cell-x);
+  cursor: pointer;
+}
+
+.gridly-option:hover {
+  background-color: var(--gridly-color-row-hover-bg);
+}
+
+.gridly-option[data-active] {
+  background-color: var(--gridly-color-selection-bg);
+}
+
+.gridly-option[aria-selected="true"] {
+  font-weight: 600;
+}
+
+.gridly-option > .gridly-checkbox {
+  flex: none;
+}
+
+.gridly-option-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gridly-option-empty:not(:empty) {
+  padding: var(--gridly-spacing-cell-y) var(--gridly-spacing-cell-x);
+  color: var(--gridly-color-muted);
+}
+
+/* The address of a link or email cell, and the button that opens it by touch. */
+.gridly-link-cell {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.gridly-link {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--gridly-color-active-ring);
+  text-decoration: underline;
+  text-overflow: ellipsis;
+  text-underline-offset: 2px;
+  cursor: inherit;
+}
+
+.gridly-link-open {
+  position: relative;
+  display: none;
+  flex: none;
+  margin-left: auto;
+  padding: 0 4px;
+  color: var(--gridly-color-active-ring);
+  text-decoration: none;
+}
+
+.gridly-cell-active .gridly-link-open {
+  display: inline;
+}
+
+@media (pointer: coarse) {
+  .gridly-link-open::after {
+    content: "";
+    position: absolute;
+    inset: -12px;
+  }
+}
+
 /* Safari on iPhone zooms the page into a focused field with smaller text, and stays there. */
 @media (pointer: coarse) {
   .gridly-editor-input,

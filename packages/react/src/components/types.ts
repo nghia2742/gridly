@@ -74,7 +74,33 @@ export type GridColumnVisibilityState = Record<string, boolean>;
 export type GridCellSelectionState = GridCellSelectionRange[];
 
 /** Built-in cell editors. */
-export type GridEditorKind = "text" | "number" | "select" | "checkbox";
+export type GridEditorKind =
+  | "text"
+  | "longtext"
+  | "number"
+  | "date"
+  | "datetime"
+  | "select"
+  | "multiselect"
+  | "checkbox"
+  | "link"
+  | "email";
+
+/** How a `number` column shows and reads its numbers. The cell still holds a plain number. */
+export type GridNumberFormat =
+  | {
+      style: "currency";
+      /** ISO 4217 code, such as `"USD"`. */
+      currency: string;
+      /** Digits shown after the decimal separator. Default: as usual for the currency. */
+      decimals?: number;
+    }
+  | {
+      /** 0.45 is shown as 45%. */
+      style: "percent";
+      /** Digits shown after the decimal separator. Default: up to 2. */
+      decimals?: number;
+    };
 
 /** One choice of a `select` column: a value, or a value with the label shown for it. */
 export type GridSelectOption = string | number | { value: string | number; label?: string };
@@ -119,11 +145,33 @@ export interface GridColumnMeta {
   maxWidth?: number;
   /**
    * Built-in editor kind; defaults to number for numeric values, text otherwise.
-   * `select` edits a value from `options` in a drop-down; `checkbox` edits a boolean.
+   * `select` edits a value from `options` in a drop-down; `multiselect` an array of them;
+   * `checkbox` edits a boolean. `date` holds text as `YYYY-MM-DD` and `datetime` as
+   * `YYYY-MM-DDTHH:mm`, the local time without a time zone. `longtext` is text with line
+   * breaks; `link` and `email` are text that can be opened.
    */
   editor?: GridEditorKind;
+  /** Shows and reads the numbers of a `number` column as money or as a percentage. */
+  format?: GridNumberFormat;
   /**
-   * The choices of a `select` editor. A value is a string or a number; a plain string or
+   * BCP 47 language tag, such as `"de-DE"`, for how a `date`, `datetime` or formatted number
+   * is shown, and for the separators read in a formatted number. Default `"en-US"`: it does
+   * not follow the browser, so the server and the browser render the same text.
+   */
+  locale?: string;
+  /**
+   * How a `date` or `datetime` column reads pasted text such as `01/02/2026`: day first
+   * (`"dmy"`) or month first (`"mdy"`). Without it such text is an error, unless it can only
+   * be read one way. `locale` does not set it.
+   */
+  dateOrder?: "dmy" | "mdy";
+  /**
+   * Opens a `select` as a list with a search field, for long lists. Default false: the
+   * browser's own drop-down. A `multiselect` always has the search field.
+   */
+  searchable?: boolean;
+  /**
+   * The choices of a `select` or `multiselect` editor. A value is a string or a number; a plain string or
    * number is its own label. The cell holds the value, never the label. Ignored by the
    * other editors.
    *

@@ -15,12 +15,14 @@ export const selectType: CellType = {
     if (value === "" || value == null) return null;
     const options = normalizeOptions(column?.options);
     if (options.some((option) => option.value === value)) return null;
+    // A long list would make an endless message.
+    if (column?.searchable === true) return labels.unknownOption(plainText(value));
     return labels.invalidOption(options.map((option) => String(option.value)));
   },
   empty: () => "",
   Editor: SelectCellEditor,
-  // A native drop-down has no text to type into.
-  opensByTyping: () => false,
+  // A native drop-down has no text to type into; the search field has.
+  opensByTyping: (column) => column?.searchable === true,
   togglesWithSpace: false,
   textIsUnread: false,
 };

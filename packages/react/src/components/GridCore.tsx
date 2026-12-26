@@ -46,7 +46,7 @@ import type {
   GridColumnVisibilityState,
   GridSortingState,
 } from "./types.js";
-import { cellTypeOf } from "../cellTypes/index.js";
+import { cellTypeOf, columnSort } from "../cellTypes/index.js";
 import { builtInContent } from "./CellContent.js";
 import { CellEditor } from "./CellEditor.js";
 import { CellError, EDITOR_STYLE, EditorError, MessageInset } from "./EditorError.js";
@@ -98,6 +98,8 @@ import {
   focusWithin,
   isFocusTarget,
   isInteractiveTarget,
+  isLinkGesture,
+  openCellLink,
   scrollCellIntoView,
   scrollColumnIntoView,
 } from "../focus/domFocus.js";
@@ -424,6 +426,7 @@ export function GridCore<TData extends RowData>({
         ...(typeof columnFilters.find(({ id }) => id === column.id)?.value === "string"
           ? { filterFn: "includesString" }
           : {}),
+        ...columnSort(column),
       }) as ColumnDef<typeof features, RowData, unknown>,
   );
   /** Next data made by a fill: its new selection must survive the reset on data changes. */
@@ -1172,6 +1175,7 @@ export function GridCore<TData extends RowData>({
       // Enter belongs to a focused button or link: sort control, cell renderer.
       if (event.target instanceof Element && isInteractiveTarget(event.target)) return;
       event.preventDefault();
+      if (isLinkGesture(event) && openCellLink(event.target)) return;
       navigate("down");
       return;
     }
@@ -1214,6 +1218,7 @@ export function GridCore<TData extends RowData>({
       current !== true,
       undefined,
       row.original,
+      labels.cells,
     );
     // Like paste, an invalid value is written and the form reports it.
     writeEdits([{ ...address, value: prepared.value }]);
@@ -1261,6 +1266,7 @@ export function GridCore<TData extends RowData>({
       value,
       undefined,
       row.original,
+      labels.cells,
     );
     if (!prepared.ok) {
       setEditorError(prepared.message);

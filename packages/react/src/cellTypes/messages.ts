@@ -12,6 +12,22 @@ export const defaultCellLabels = {
     `Invalid input: expected ${expected}, received ${received}`,
   invalidOption: (values: readonly string[]) =>
     `Invalid option: expected one of ${values.join("|")}`,
+  /** For the types with long lists: a searchable select and a multi-select. */
+  unknownOption: (value: string) => `Not an option: ${value}`,
+  invalidDate: "Invalid date",
+  invalidDateTime: "Invalid date and time",
+  /** `01/02/2026` in a column without `dateOrder`. */
+  ambiguousDate: "Ambiguous date: use YYYY-MM-DD",
+  dateTimeWithZone: "Use a date and time without a time zone",
+  invalidLink: "Invalid link",
+  invalidEmail: "Invalid email address",
+  /** Tooltip of a link and an email address. */
+  openLink: "Ctrl+click or Ctrl+Enter to open",
+  /** Placeholder of the search field of a list of options. */
+  search: "Search…",
+  /** Accessible name of the list of options. */
+  options: "Options",
+  noOptions: "No matches",
 };
 
 export type CellLabels = typeof defaultCellLabels;
