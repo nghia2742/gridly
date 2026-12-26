@@ -90,7 +90,7 @@ const docsPages: Array<[string, string, ComponentType]> = [
   ["/docs/translation", "Texts and translation", TranslationDocsPage],
   ["/docs/controlled-state", "Controlled and uncontrolled state", ControlledStateDocsPage],
   ["/docs/theming", "Theming", ThemingDocsPage],
-  ["/docs/compare", "Compare with other grids", CompareDocsPage],
+  ["/docs/compare", "Gridly or gridcn?", CompareDocsPage],
   ["/docs/performance", "Performance", PerformanceDocsPage],
   ["/docs/keyboard", "Keyboard shortcuts", KeyboardDocsPage],
   ["/docs/api", "API reference", ApiReferencePage],

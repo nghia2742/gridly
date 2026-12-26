@@ -700,23 +700,12 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         icon: "select",
         sections: [
           {
-            id: "when-to-pick-another",
-            title: "When to pick another library",
-            keywords: "choose alternative",
-          },
-          {
-            id: "at-a-glance",
-            title: "At a glance",
+            id: "feature-by-feature",
+            title: "Feature by feature",
             keywords:
-              "tanstack table ag grid react-datasheet-grid dice ui gridcn alternatives licence license",
+              "choose alternative dice ui gridcn ag grid community enterprise react-datasheet-grid tanstack table licence license",
           },
-          {
-            id: "where-gridly-is-weaker-today",
-            title: "Where Gridly is weaker today",
-            keywords: "limitations drawbacks",
-          },
-          { id: "how-this-was-checked", title: "How this was checked", keywords: "sources date" },
-          { id: "sources", title: "Sources" },
+          { id: "how-we-checked", title: "How we checked", keywords: "sources date limitations" },
         ],
       },
       {
