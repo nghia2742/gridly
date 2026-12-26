@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { type CSSProperties, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { LiveCodeBlock } from "@/components/docs/live-code-block";
 import { LineIcon } from "@/components/line-icon";
 import { Choice } from "@/components/playground/settings-panel";
@@ -267,6 +267,18 @@ export function ThemeBuilder() {
 
   return (
     <>
+      {/* Spans the page, not this column: it is placed against the page's wrapper. */}
+      <div
+        aria-hidden="true"
+        className="theme-backdrop"
+        style={
+          { "--accent-light": accentOf("light"), "--accent-dark": accentOf("dark") } as CSSProperties
+        }
+      >
+        <i />
+        <i />
+        <i />
+      </div>
       <header className="flex flex-wrap items-end justify-between gap-4 px-2 pt-3 pb-1">
         <div>
           <h1 className="text-[clamp(2.25rem,4vw,3rem)] leading-none font-bold tracking-[-0.04em]">

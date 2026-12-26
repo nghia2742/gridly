@@ -9,8 +9,10 @@ export const metadata: Metadata = {
 
 export default function ThemesPage() {
   return (
-    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-2 p-2 pt-(--header-height) sm:p-3 sm:pt-(--header-height)">
-      <ThemeBuilder />
+    <div className="theme-page">
+      <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-2 p-2 pt-(--header-height) sm:p-3 sm:pt-(--header-height)">
+        <ThemeBuilder />
+      </div>
     </div>
   );
 }

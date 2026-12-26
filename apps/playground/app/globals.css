@@ -252,7 +252,7 @@ body:has(.home-page) {
 }
 
 /*
- * Docs and changelog: faint cells in the top corners of the page, fading downwards. They show above
+ * Changelog: faint cells in the top corners of the page, fading downwards. They show above
  * the text and beside it; the text itself keeps a flat background.
  */
 .cell-backdrop {
@@ -285,6 +285,104 @@ body:has(.home-page) {
 .cell-backdrop-content {
   background: var(--card);
   box-shadow: 0 0 0 24px var(--card);
+}
+
+/*
+ * Docs: the article is a sheet of paper on loose grid cells, which run down the whole page. The
+ * outline gets a sheet of its own.
+ */
+.docs-desk {
+  position: relative;
+  isolation: isolate;
+  background: var(--background);
+}
+
+.docs-desk::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--primary);
+  mask: url("/docs-cells.svg") top center / 1920px 1440px repeat;
+  opacity: 0.13;
+  pointer-events: none;
+}
+
+.dark .docs-desk::before {
+  opacity: 0.15;
+}
+
+.docs-sheet {
+  margin-inline: -8px;
+  border-radius: 16px;
+  background: var(--card);
+  padding: 24px 16px 32px;
+}
+
+@media (min-width: 1024px) {
+  .docs-sheet {
+    margin-inline: -32px;
+    padding: 36px 32px 40px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .docs-outline > * {
+    margin-right: -32px;
+    border-radius: 12px;
+    background: var(--card);
+    padding: 16px;
+  }
+}
+
+/*
+ * Theme builder: the same loose cells, in three strengths of the accent of the theme being made.
+ */
+.theme-page {
+  position: relative;
+  isolation: isolate;
+}
+
+.theme-backdrop {
+  --backdrop-accent: var(--accent-light);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.dark .theme-backdrop {
+  --backdrop-accent: var(--accent-dark);
+}
+
+.theme-backdrop > i {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklab, var(--backdrop-accent) var(--strength), var(--background));
+  mask: var(--cells) top center / 1920px 1440px repeat;
+  transition: background-color 500ms ease;
+}
+
+.theme-backdrop > i:nth-child(1) {
+  --strength: 14%;
+  --cells: url("/theme-cells-1.svg");
+}
+
+.theme-backdrop > i:nth-child(2) {
+  --strength: 28%;
+  --cells: url("/theme-cells-2.svg");
+}
+
+.theme-backdrop > i:nth-child(3) {
+  --strength: 55%;
+  --cells: url("/theme-cells-3.svg");
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-backdrop > i {
+    transition: none;
+  }
 }
 
 /* The version card above the docs menu, in the panel colour of the footer. */

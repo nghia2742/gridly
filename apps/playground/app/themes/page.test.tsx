@@ -65,6 +65,14 @@ describe("theme builder", () => {
     expect(css()).toContain("--gridly-color-active-ring: #0f5f7a;");
   });
 
+  it("tints the page background with the accent of each mode", () => {
+    render(createElement(ThemesPage));
+    const backdrop = document.querySelector<HTMLElement>(".theme-backdrop")!;
+    fireEvent.click(screen.getByRole("button", { name: "Harbor" }));
+    expect(backdrop.style.getPropertyValue("--accent-light")).toBe("#0f5f7a");
+    expect(backdrop.style.getPropertyValue("--accent-dark")).not.toBe("#0f5f7a");
+  });
+
   it("keeps the theme in the address, and reads it back", async () => {
     window.history.replaceState(null, "", "/themes?accent=7a3aa8&header=tint");
     render(createElement(ThemesPage));
