@@ -23,6 +23,8 @@ export interface RowWindow {
   runOf: (index: number) => { first: number; last: number };
   /** Place on the server of a position, which skips the rows deleted in the draft. */
   serverPosition: (position: number) => number;
+  /** The opposite of `serverPosition`; null when there is no row. */
+  positionAt: (serverPosition: number) => number | null;
 }
 
 export function buildRowWindow(
@@ -99,5 +101,9 @@ export function buildRowWindow(
       }
       return place;
     },
+    positionAt: (place) =>
+      count === 0
+        ? null
+        : Math.min(count - 1, place - deleted.filter((position) => position < place).length),
   };
 }

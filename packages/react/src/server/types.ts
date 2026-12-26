@@ -56,12 +56,26 @@ export interface GridServerViewProps {
   loading: boolean;
 }
 
+/** Rows that have to stay loaded however far away they are, because something points at them. */
+export interface KeptRows {
+  has: (rowId: string) => boolean;
+  /** First and last row of what is selected, in any order; the rows between them stay, too. */
+  ranges: readonly (readonly [string, string])[];
+}
+
 export interface ServerBindingState {
   view: ServerView;
   /** The rows right now, also those not rendered yet. */
   current: () => ServerView;
   /** The grid reports which rows are in view; `end` is not included. */
   setRange: (start: number, end: number) => void;
+  /** Asked before rows far from the view are dropped. */
+  setKeeper: (keeper: (() => KeptRows) | null) => void;
+  /**
+   * Where a row of the draft stood when it was last loaded under this sort and filter. A form
+   * adds it; undefined when that is not known.
+   */
+  placeOf?: (rowId: string) => number | undefined;
   /** While held, a refresh waits: replacing the rows would take an open editor away. */
   setHeld: (held: boolean) => void;
   retry: () => void;

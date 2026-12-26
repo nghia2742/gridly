@@ -772,6 +772,7 @@ export function useGridForm<TData>({
     changes,
     deletedRows,
     draftRows: data,
+    originalIds,
     columns,
     getRowId,
     merge: mergeRows,

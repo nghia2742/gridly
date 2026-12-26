@@ -1,5 +1,5 @@
 import type { GridColumnFiltersState, GridSortingState } from "../components/types.js";
-import type { GridServerRequest, GridServerResult, ServerView } from "./types.js";
+import type { GridServerRequest, GridServerResult, KeptRows, ServerView } from "./types.js";
 
 /** Shortest time between two rounds of requests while the user scrolls, in milliseconds. */
 const SCROLL_INTERVAL = 100;
@@ -15,6 +15,12 @@ export interface ServerStoreOptions<TData> {
   getRowId: (row: TData) => string;
 }
 
+/**
+ * Rows that stay loaded away from the view. Every row that arrives costs time for all rows that
+ * are there, so without a limit a long scroll gets slower and slower.
+ */
+export const SPARE_ROWS = 5000;
+
 interface Query {
   sorting: GridSortingState;
   filters: GridColumnFiltersState;
@@ -29,6 +35,8 @@ interface Block<TData> {
   ids: readonly string[];
   /** Order of arrival: of two blocks with the same row, the newer one has it. */
   arrival: number;
+  /** When it was last in view, counted by `views`. */
+  seen: number;
 }
 
 /** Blocks that belong together: one sort, one filter, one state of the server. */
@@ -45,7 +53,8 @@ const nothing = <TData>(): Loaded<TData> => ({
 });
 
 /**
- * Loads blocks of rows and keeps them until the sort, the filters or the server's rows change.
+ * Loads blocks of rows and keeps them until the sort, the filters or the server's rows change,
+ * or until too many are loaded.
  * Every response is matched to the request that is still open for its block, so an answer that
  * was overtaken is dropped whatever order they come in.
  */
@@ -64,6 +73,8 @@ export class ServerStore<TData> {
   /** Positions in view; `end` is not included. */
   private range = { start: 0, end: 1 };
   private arrivals = 0;
+  private views = 0;
+  private keeper: (() => KeptRows) | null = null;
   private started = 0;
   private running = false;
   private held = false;
@@ -158,6 +169,10 @@ export class ServerStore<TData> {
     }, SCROLL_INTERVAL);
   };
 
+  readonly setKeeper = (keeper: (() => KeptRows) | null): void => {
+    this.keeper = keeper;
+  };
+
   readonly setHeld = (held: boolean): void => {
     if (this.held === held) return;
     this.held = held;
@@ -211,7 +226,10 @@ export class ServerStore<TData> {
         controller.abort();
       }
       const { blocks } = this.next ?? this.shown;
+      this.views += 1;
       for (const block of wanted) {
+        const known = blocks.get(block);
+        if (known !== undefined) known.seen = this.views;
         if (blocks.has(block) || this.requests.has(block) || this.failed.has(block)) continue;
         void this.request(block);
       }
@@ -295,8 +313,41 @@ export class ServerStore<TData> {
       rows: taken,
       ids: taken.map((row) => this.options.getRowId(row)),
       arrival: ++this.arrivals,
+      seen: this.views,
     });
-    if (target === this.shown) this.rowsChanged = true;
+    if (target !== this.shown) return;
+    this.rowsChanged = true;
+    this.dropSpare();
+  }
+
+  /** Drops the blocks that were in view the longest time ago; they load again when needed. */
+  private dropSpare(): void {
+    const { blocks } = this.shown;
+    const sizeOf = (list: Iterable<Block<TData>>) =>
+      [...list].reduce((sum, { rows }) => sum + rows.length, 0);
+    if (sizeOf(blocks.values()) <= SPARE_ROWS) return;
+    const { has, ranges } = this.keeper?.() ?? { has: () => false, ranges: [] };
+    const kept = new Set(this.wanted());
+    if (ranges.length > 0) {
+      const blockOf = new Map(
+        [...blocks].flatMap(([index, { ids }]) => ids.map((id) => [id, index] as const)),
+      );
+      for (const [from, to] of ranges) {
+        const a = blockOf.get(from);
+        const b = blockOf.get(to);
+        if (a === undefined || b === undefined) continue;
+        for (let index = Math.min(a, b); index <= Math.max(a, b); index += 1) kept.add(index);
+      }
+    }
+    const spare = [...blocks]
+      .filter(([index, { ids }]) => !kept.has(index) && !ids.some(has))
+      .sort(([, a], [, b]) => a.seen - b.seen);
+    let count = sizeOf(spare.map(([, block]) => block));
+    for (const [index, { rows }] of spare) {
+      if (count <= SPARE_ROWS) break;
+      blocks.delete(index);
+      count -= rows.length;
+    }
   }
 
   private publish(): void {

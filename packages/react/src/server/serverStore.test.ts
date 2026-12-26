@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ServerStore } from "./serverStore.js";
+import { ServerStore, SPARE_ROWS } from "./serverStore.js";
 import type { GridServerRequest, GridServerResult } from "./types.js";
 
 type Row = { id: string };
@@ -251,6 +251,48 @@ describe("ServerStore", () => {
     expect(store.getView().ids).toEqual(["r0", "r1", "r3"]);
     expect(report).toHaveBeenCalledWith(expect.stringContaining("at two places"));
     expect(calls).toHaveLength(2);
+  });
+
+  describe("with many rows loaded", () => {
+    const PAGE = 1000;
+    const spare = SPARE_ROWS / PAGE;
+    /** Blocks that are loaded. */
+    const loaded = (store: ServerStore<Row>) => [
+      ...new Set(store.getView().positions.map((position) => Math.floor(position / PAGE))),
+    ];
+    async function visit(blocks: number[], setUp?: (store: ServerStore<Row>) => void) {
+      vi.useFakeTimers();
+      const { store, calls, answer } = setup(PAGE);
+      setUp?.(store);
+      store.start();
+      await settle();
+      await answer(0, 100_000);
+      for (const block of blocks) {
+        const asked = calls.length;
+        store.setRange(block * PAGE, block * PAGE + 20);
+        vi.advanceTimersByTime(100);
+        if (calls.length > asked) await answer(asked, 100_000);
+      }
+      return { store, calls };
+    }
+    const upTo = (last: number) => Array.from({ length: last }, (_, index) => index + 1);
+
+    it("drops those that were in view the longest time ago, and loads them again", async () => {
+      const { store, calls } = await visit([1, 2, 3, 0, 4, 5, 6, 7]);
+      expect(loaded(store)).toEqual([0, 3, 4, 5, 6, 7]);
+      expect(loaded(store)).toHaveLength(spare + 1);
+      const asked = calls.length;
+      store.setRange(1000, 1020);
+      expect(calls.slice(asked).map(({ start }) => start)).toEqual([1000]);
+      expect(store.getView().rowCount).toBe(100_000);
+    });
+
+    it("keeps the blocks the grid needs, and all between the ends of a range", async () => {
+      const { store } = await visit(upTo(30), (store) =>
+        store.setKeeper(() => ({ has: (id) => id === "r1500", ranges: [["r7010", "r4990"]] })),
+      );
+      expect(loaded(store)).toEqual([1, 4, 5, 6, 7, 25, 26, 27, 28, 29, 30]);
+    });
   });
 
   it("aborts everything when it stops", async () => {
