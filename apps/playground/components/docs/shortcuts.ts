@@ -7,7 +7,7 @@ export interface Shortcut {
   hint?: string;
 }
 
-/** Shown on /docs/keyboard; the grid on that page names the ones the reader presses. */
+/** Shown on /docs/keyboard; the grids on that page tick off the ones the reader presses. */
 export const shortcuts = {
   move: [
     { id: "move", action: "Move one cell", keys: ["Arrow keys"], hint: "Stops at the edges." },
@@ -27,7 +27,7 @@ export const shortcuts = {
       id: "ends",
       action: "First or last column",
       keys: ["Home", "End"],
-      hint: "With Shift, these keys select up to there.",
+      hint: "Fn + ← or → on a Mac laptop. With Shift, selects up to there.",
     },
     {
       id: "corners",
@@ -38,6 +38,7 @@ export const shortcuts = {
       id: "page",
       action: "Move one screen",
       keys: ["Page Up", "Page Down"],
+      hint: "Fn + ↑ or ↓ on a Mac laptop.",
     },
     {
       id: "all",
@@ -55,7 +56,7 @@ export const shortcuts = {
       id: "down",
       action: "Move down a row",
       keys: ["Enter"],
-      hint: "On a button or link in a cell, it works that instead.",
+      hint: "With Shift, up. On a button or link in a cell, it works that instead.",
     },
     {
       id: "enter",
@@ -89,7 +90,7 @@ export const shortcuts = {
       id: "rowMenu",
       action: "Open the right-click menu",
       keys: ["Shift + F10"],
-      hint: "If rows can be added. The menu key works too.",
+      hint: "If rows can be added. Arrows move in it. The menu key works too.",
     },
     {
       id: "link",
@@ -99,12 +100,17 @@ export const shortcuts = {
     },
   ],
   editor: [
-    { id: "save", action: "Save", keys: ["Enter"], hint: "An invalid value keeps it open." },
+    {
+      id: "save",
+      action: "Save and move down",
+      keys: ["Enter"],
+      hint: "With Shift, up. An invalid value keeps it open.",
+    },
     {
       id: "leave",
-      action: "Save and leave",
+      action: "Save and move right",
       keys: ["Tab"],
-      hint: "Like a click outside. An invalid value stays, marked.",
+      hint: "With Shift, left. An invalid value is kept, marked.",
     },
     { id: "cancel", action: "Close without saving", keys: ["Escape"] },
     {
@@ -112,6 +118,22 @@ export const shortcuts = {
       action: "Start a new line",
       keys: ["Alt + Enter", "Shift + Enter"],
       hint: "In a long text cell.",
+    },
+  ],
+  list: [
+    { id: "option", action: "Highlight a choice", keys: ["↑", "↓"] },
+    { id: "optionPage", action: "Skip through choices", keys: ["Page Up", "Page Down"] },
+    {
+      id: "optionTick",
+      action: "Tick or untick a choice",
+      keys: ["Space"],
+      hint: "When several can be chosen, before you type to search.",
+    },
+    {
+      id: "optionDone",
+      action: "Choose and save",
+      keys: ["Enter"],
+      hint: "Then moves down. While searching with several choices, it ticks the match.",
     },
   ],
   clipboard: [

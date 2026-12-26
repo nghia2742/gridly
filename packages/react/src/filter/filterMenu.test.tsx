@@ -64,6 +64,14 @@ beforeEach(stubGridLayout);
 afterEach(cleanup);
 
 describe("filters by type", () => {
+  it("cancels the Enter that closes the menu, so it does not press the menu button again", () => {
+    setup();
+    const input = filterInput("Name");
+    // fireEvent returns false for a cancelled event.
+    expect(fireEvent.keyDown(input, { key: "Enter" })).toBe(false);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("keeps a plain string for text that contains, and offers the other conditions", () => {
     const onChange = setup();
     fireEvent.change(filterInput("Name"), { target: { value: "a" } });
@@ -228,6 +236,18 @@ describe("sorting by several columns", () => {
     expect(onSortingChange).toHaveBeenLastCalledWith([{ id: "state", desc: false }]);
     fireEvent.click(header("Name"));
     expect(onSortingChange).toHaveBeenLastCalledWith([{ id: "name", desc: false }]);
+  });
+
+  it("adds a column with Shift+Enter, without waiting for the click a browser makes of it", () => {
+    const onSortingChange = vi.fn();
+    setup({ onSortingChange, defaultSorting: [{ id: "state", desc: false }] });
+    // Cancelled, so the browser makes no second click of this key press.
+    expect(fireEvent.keyDown(header("Name"), { key: "Enter", shiftKey: true })).toBe(false);
+    expect(onSortingChange).toHaveBeenCalledTimes(1);
+    expect(onSortingChange).toHaveBeenLastCalledWith([
+      { id: "state", desc: false },
+      { id: "name", desc: false },
+    ]);
   });
 
   it("adds to the sort from the menu and leaves the other columns in it", () => {

@@ -30,17 +30,21 @@ const round = (value: number) => Math.round(value * 10) / 10;
 
 async function load(page: Page, query: string): Promise<number> {
   const started = Date.now();
-  await page.goto(`/playground${query}`, { waitUntil: "commit" });
-  // The added columns appear once the page has read the address.
+  // Row checkboxes are on by default; off, as in the runs of docs/performance.md.
+  await page.goto(`/playground${query}&selectRows=0`, { waitUntil: "commit" });
+  // The added columns appear once the page has read the address: Settings checks the column
+  // count in the same render that adds them.
   await page.waitForFunction(
     (columns) =>
-      [...document.querySelectorAll("label")]
-        .find((label) => label.textContent?.startsWith("Columns"))
-        ?.querySelector("select")?.value === columns,
+      !!document.querySelector(
+        `[role="radiogroup"][aria-label="Columns"] input[value="${columns}"]:checked`,
+      ),
     new URLSearchParams(query).get("columns"),
   );
   await page.locator("tbody tr[data-index]").first().waitFor();
   const elapsed = Date.now() - started;
+  // Settings start open beside the table; hidden, it has the width of those runs. Not timed.
+  await page.getByRole("button", { name: "Hide settings" }).click();
   await page.evaluate(() => {
     window.__longTasks = [];
     new PerformanceObserver((list) => {

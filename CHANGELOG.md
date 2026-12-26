@@ -24,6 +24,7 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 - **`GridSubmitOutcome` has a new status, `"partial"`,** and `GridEditorKind` has more members. A `switch` or `Record` that lists every one of them needs the new ones to compile. You only get `"partial"` when your `onSubmit` returns `saved`.
 - **`columnId` of a `GridServerError` is optional now.** Code that reads it from that type has to allow `undefined`.
 - **`reset(nextData)` while a submit runs** keeps `nextData` as the original rows. Before, the submitted rows replaced them when the submit ended.
+- **Enter and Tab in an editor move on, as in a spreadsheet.** Enter saves and goes down, Tab saves and goes right, and Shift goes the other way. Before, the focus stayed on the edited cell and Tab left the table. On a cell, Shift+Enter now goes up. Custom editors are not changed.
 - **Discard can be undone.** `reset()` without rows is now one undo step, so `canUndo` is true after it and Ctrl/Cmd+Z brings the changes back. Call `reset(nextData)` when they must not come back.
 - **`reset()` while a submit runs** no longer leaves the saved edits behind as reversed changes. The rows your server saved become the original rows. The Discard button is disabled while the form saves.
 - **New `data` on `Grid` during or after a save** no longer drops what is still unsaved. The new rows appear when the save ends, and refused edits stay with their errors. Without a save, new `data` still starts the form again.
@@ -51,11 +52,14 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 - **Your language.** `labels` replaces any text the grid shows or reads out. `defaultLabels` lists them.
 - **More keys.** Delete and Backspace clear the selected cells. Ctrl/Cmd+A selects all. Home, End, Page Up, Page Down and Ctrl/Cmd+arrow keys jump, and extend the selection with Shift. Shift+Space selects a row when rows can be selected.
 - **New docs pages** for rows, find, row selection and totals, saving, server data, and translation. The playground has the new features too.
+- **The Keyboard shortcuts page has a table for every group of keys,** and ticks off the keys you press.
 - **A new Compare page in the docs.** Pick one of five grids and see it next to Gridly, feature by feature.
 
 ### Fixed
 
 - **Copy, cut, Delete and Backspace after an edit, a paste or an undo** no longer do nothing on the cell that has the frame.
+- **Enter in a filter field** closes the column menu. The same key press used to open it again.
+- **Shift+Enter on a header in Firefox** adds the column to the sort. It used to sort by that column alone.
 - **The right-click menu in large tables** opened slowly, the more rows the longer. It no longer asks every cell whether it is selected.
 
 ### Changed

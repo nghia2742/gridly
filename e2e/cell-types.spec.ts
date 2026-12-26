@@ -53,3 +53,25 @@ test("a date is edited in the browser's date field", async ({ page }) => {
   await input.press("Enter");
   await expect(at(page, 0, DUE)).toHaveText("May 20, 2026");
 });
+
+test("Tab goes through the parts of a date before it leaves the cell", async ({
+  page,
+  browserName,
+}) => {
+  // Firefox and WebKit have date fields of their own; the parts below are Chromium's.
+  test.skip(browserName !== "chromium", "Chromium's date field");
+  await at(page, 0, DUE).click();
+  await page.keyboard.press("Delete");
+  await page.keyboard.press("F2");
+  await page.keyboard.type("1");
+  await page.keyboard.press("Tab");
+  await page.keyboard.type("2");
+  await page.keyboard.press("Tab");
+  await page.keyboard.type("2026");
+  // The year, the button of the calendar, then out to the next cell.
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(at(page, 0, DUE)).toHaveText("Jan 2, 2026");
+  await expect(at(page, 0, DUE + 1)).toBeFocused();
+  await expect(at(page, 0, DUE + 1)).toHaveText("Feb 1, 2026, 9:30 AM");
+});
