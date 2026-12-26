@@ -69,6 +69,7 @@ import { LabelsContext, mergeLabels, type GridLabelOverrides } from "../labels.j
 import { isImeKey, isTextKey } from "../editing/ime.js";
 import { prepareCellValue, type EditPolicy } from "../editing/cellValue.js";
 import { HISTORY_LIMIT, readFormBinding, type GridFormBinding } from "../form/binding.js";
+import { DISCARD_STEP } from "../form/discardStep.js";
 import type { GridHistoryOutcome } from "../form/useGridForm.js";
 import { exportCsv } from "../csv/csv.js";
 import { Icon } from "../columns/icons.js";
@@ -1837,7 +1838,8 @@ export function GridCore<TData extends RowData>({
             scrollRef.current !== null &&
             (scrollRef.current === scrollRef.current.ownerDocument.activeElement ||
               (bodyRef.current !== null && focusWithin(bodyRef.current))),
-          restored: direction === "undo",
+          // What a discard dropped or brings back is not new: it takes its sorted place.
+          restored: direction === "undo" || step.transaction.id === DISCARD_STEP,
           column: visibleActiveCell?.columnId ?? columnIds[0],
         },
       );
@@ -3564,6 +3566,7 @@ export function GridCore<TData extends RowData>({
           }}
         >
           <Toolbar
+            onHistoryKey={onDataChange === undefined ? undefined : stepHistory}
             {...resolveItems(toolbar === true ? ["default"] : toolbar, builtInTool)}
             form={formBar}
             ticked={

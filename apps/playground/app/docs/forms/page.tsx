@@ -215,8 +215,8 @@ export default function FormsDocsPage() {
 
       <DocsSection title="The error list" anchors={["go-to-a-cell"]}>
         <p>
-          <code>GridErrorList</code> counts the errors and has a button for each. A click goes to the
-          cell, also in a hidden column or a filtered-out row.
+          <code>GridErrorList</code> counts the errors and has a button for each. A click goes to
+          the cell, also in a hidden column or a filtered-out row.
         </p>
         <PictureList items={listPicture} />
       </DocsSection>
@@ -265,7 +265,12 @@ export default function FormsDocsPage() {
           head={["status", "What happened"]}
           rows={[
             [<code key="s">submitted</code>, "Saved. These rows are now the original."],
-            [<code key="s">partial</code>, <>Some rows are saved. <Link href="/docs/saving">Saving and drafts</Link></>],
+            [
+              <code key="s">partial</code>,
+              <>
+                Some rows are saved. <Link href="/docs/saving">Saving and drafts</Link>
+              </>,
+            ],
             [<code key="s">blocked</code>, "Cells have errors, listed in errors. Nothing is sent."],
             [<code key="s">rejected</code>, "onSubmit returned errors. The draft is kept."],
             [<code key="s">failed</code>, "onSubmit threw; see error. The draft is kept."],
@@ -280,9 +285,19 @@ export default function FormsDocsPage() {
         rows={[
           ["onSubmit", "Gets every change, once no cell has an error.", "None"],
           ["actions", "The bar above the grid and the error list.", "On"],
-          ["toolbar", <>What is in the bar. <Link href="/docs/toolbar">Menu bar and menus</Link></>, "On for a form"],
+          [
+            "toolbar",
+            <>
+              What is in the bar. <Link href="/docs/toolbar">Menu bar and menus</Link>
+            </>,
+            "On for a form",
+          ],
           ["renderActions", "(form) => your own bar above the grid.", "Built-in bar"],
-          ["initialData", "The rows of useGridForm. Read once; reset() loads new ones.", "Required"],
+          [
+            "initialData",
+            "The rows of useGridForm. Read once; reset() loads new ones.",
+            "Required",
+          ],
           [<code key="n">limit</code>, "On GridErrorList: how many errors are listed.", "100"],
         ]}
       />
@@ -319,7 +334,12 @@ export default function FormsDocsPage() {
               <DocsTable
                 head={["Use", "When"]}
                 rows={[
-                  ["The built-in bar", <>Its buttons, or your own added with <code key="t">toolbar</code>, are enough.</>],
+                  [
+                    "The built-in bar",
+                    <>
+                      Its buttons, or your own added with <code key="t">toolbar</code>, are enough.
+                    </>,
+                  ],
                   [<code key="r">renderActions</code>, "You want your own bar above the grid."],
                   [
                     <code key="u">useGridForm</code>,
@@ -347,8 +367,9 @@ export default function FormsDocsPage() {
               <>
                 <CodeBlock title="reset" code={resetCode} />
                 <p>
-                  Undo history stays; steps that no longer fit are skipped. A reload also drops the
-                  draft, unless you <Link href="/docs/saving#keep-a-draft-over-a-reload">keep it</Link>.
+                  Undo takes a <code>reset()</code> without rows back. A reload also drops the
+                  draft, unless you{" "}
+                  <Link href="/docs/saving#keep-a-draft-over-a-reload">keep it</Link>.
                 </p>
               </>
             ),
@@ -362,7 +383,8 @@ export default function FormsDocsPage() {
             answer: (
               <>
                 They stay changes. Added and deleted rows come as <code>addedRows</code> and{" "}
-                <code>deletedRows</code>; see <Link href="/docs/rows#save-the-rows">Save the rows</Link>.
+                <code>deletedRows</code>; see{" "}
+                <Link href="/docs/rows#save-the-rows">Save the rows</Link>.
               </>
             ),
           },
@@ -374,7 +396,8 @@ export default function FormsDocsPage() {
                 <code>aria-invalid</code>), <code>gridly-cell-error</code> and{" "}
                 <code>gridly-error-list</code>. Colors come from{" "}
                 <code>--gridly-color-changed-marker</code> and{" "}
-                <code>--gridly-color-invalid-bg</code>. <Link href="/docs/api#styling">All classes</Link>
+                <code>--gridly-color-invalid-bg</code>.{" "}
+                <Link href="/docs/api#styling">All classes</Link>
               </>
             ),
           },

@@ -8,11 +8,13 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import type { HistoryDirection } from "@niano/gridly-core";
 import { Icon } from "../columns/icons.js";
 import type { FormBar } from "../form/binding.js";
 import { useLabels } from "../labels.js";
 import { LAST_LEVEL, menuGroups, trimSeparators, type Entry, type Tool } from "./items.js";
 import { Menu } from "./Menu.js";
+import { historyShortcut } from "../state/historyShortcut.js";
 import { useFormStatus } from "./useFormStatus.js";
 
 /** Read out by a screen reader, but not shown. */
@@ -61,13 +63,22 @@ export interface ToolbarProps {
   form: FormBar | undefined;
   /** Absent in a grid without row selection. */
   ticked: ToolbarTicked | undefined;
+  /** Ctrl/Cmd+Z and redo on a button of the bar, where Discard leaves the focus. */
+  onHistoryKey?: ((direction: HistoryDirection) => void) | undefined;
 }
 
 /**
  * The bar above the grid. It drops labels, and then moves buttons into a menu, until it fits:
  * level 0 shows every label, `LAST_LEVEL` the least.
  */
-export function Toolbar({ entries, discard, save, form, ticked }: ToolbarProps): ReactNode {
+export function Toolbar({
+  entries,
+  discard,
+  save,
+  form,
+  ticked,
+  onHistoryKey,
+}: ToolbarProps): ReactNode {
   const labels = useLabels();
   const text = labels.toolbar;
   const status = useFormStatus(form);
@@ -159,6 +170,12 @@ export function Toolbar({ entries, discard, save, form, ticked }: ToolbarProps):
     const target = event.target as HTMLElement;
     // Controls of the consumer keep their keys.
     if (!target.hasAttribute("data-gridly-tool")) return;
+    const step = historyShortcut(event);
+    if (step !== undefined && onHistoryKey !== undefined) {
+      event.preventDefault();
+      onHistoryKey(step);
+      return;
+    }
     const all = Array.from(event.currentTarget.querySelectorAll<HTMLElement>("[data-gridly-tool]"));
     const at = all.indexOf(target);
     const next = {

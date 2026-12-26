@@ -56,6 +56,8 @@ test("the column count is a setting that keeps the page and the rows", async ({ 
   await page.goto("/playground");
   // The tabs of How to play appear once the page has hydrated, so the choice is not lost.
   await expect(page.getByRole("tablist", { name: "How to play" })).toBeVisible();
+  // The settings start closed in a window of this height.
+  await page.getByText("Settings", { exact: true }).click();
   await setting(page, "Columns", "300").check();
   const grid = page.getByRole("grid");
   await expect(grid).toHaveAttribute("aria-colcount", "300");
