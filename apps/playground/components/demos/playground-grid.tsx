@@ -203,7 +203,7 @@ function Workbench({
           // For the same reason a first press always opens.
           onClick={() => show(open !== true)}
         >
-          <LineIcon name="sliders" />
+          <LineIcon name="sliders" className="max-[380px]:hidden" />
           Settings
           <LineIcon
             name="chevron"
