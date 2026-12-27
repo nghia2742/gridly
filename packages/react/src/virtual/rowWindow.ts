@@ -51,8 +51,11 @@ const IDLE = 200;
 /** Frames a jump to a row keeps correcting itself while rows are measured. */
 const SETTLE_FRAMES = 20;
 
-/** How long after a turn of the wheel a scroll, however far, is taken to be its. */
+/** How long a turn of the wheel can still explain how far a scroll goes. */
 const WHEEL_MS = 500;
+
+/** What a wheel that counts in lines scrolls per line, at the most. */
+const LINE = 40;
 
 /** How long a cell that was scrolled to is kept in view while rows around it are measured. */
 const AIM_MS = 1000;
@@ -80,7 +83,8 @@ export function createRowWindow(initialHeight: number, render: () => void) {
   /** The last element attached to, and how far it was scrolled sideways. */
   let known: HTMLElement | null = null;
   let left = 0;
-  let wheeled = -Infinity;
+  /** What the wheel turned lately, in pixels. */
+  let turns: { at: number; by: number }[] = [];
   /** An offset the scrollbar has to be moved to, once the rows are rendered. */
   let thumb: number | null = null;
   let aim: { again: () => void; until: number } | null = null;
@@ -201,13 +205,23 @@ export function createRowWindow(initialHeight: number, render: () => void) {
     if (moved(before)) render();
   };
 
-  const onWheel = () => {
-    wheeled = Date.now();
+  /** How far the wheel can have scrolled lately, beyond what any scroll may. */
+  const wheeled = () => {
+    const since = Date.now() - WHEEL_MS;
+    turns = turns.filter((turn) => turn.at > since);
+    return turns.reduce((sum, turn) => sum + turn.by, 0);
+  };
+
+  const onWheel = (event: WheelEvent) => {
+    // In this order: Firefox answers in pixels when the distance is read before the mode.
+    const { deltaMode, deltaY } = event;
+    const unit = deltaMode === 1 ? LINE : deltaMode === 2 ? height : 1;
+    turns.push({ at: Date.now(), by: Math.abs(deltaY) * unit });
     aim = null;
   };
   /** A press, also on the scrollbar, ends what the wheel did. */
   const onPress = () => {
-    wheeled = -Infinity;
+    turns = [];
     aim = null;
   };
 
@@ -216,12 +230,14 @@ export function createRowWindow(initialHeight: number, render: () => void) {
     const before = scroll;
     const top = element.scrollTop;
     left = element.scrollLeft;
-    const wheel = Date.now() - wheeled < WHEEL_MS;
     if (excess() > 0) {
       const room = reach();
-      scroll = scrolled(before, top, room, wheel);
-      // Scrolling, not a drag of the scrollbar: make room before an end of the element is met.
-      if (top !== before.top && (wheel || Math.abs(top - before.top) <= JUMP)) {
+      const wheel = wheeled();
+      // Scrolling, not a drag of the scrollbar: no further than a scroll or the wheel goes.
+      const scrolling = Math.abs(top - before.top) <= JUMP + wheel;
+      scroll = scrolled(before, top, room, scrolling);
+      // Make room before an end of the element is met.
+      if (top !== before.top && scrolling) {
         if (recentred(scroll, room) !== undefined) scrollToOffset(offsetOf(scroll));
       }
     } else scroll = { top, shift: 0 };

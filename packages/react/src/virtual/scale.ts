@@ -32,20 +32,21 @@ const clamp = (value: number, max: number) => Math.max(0, Math.min(value, max));
 export const offsetOf = ({ top, shift }: Scroll): number => top + shift;
 
 /**
- * The state after the element reports `top`. The wheel scrolls by real pixels, however far. A
+ * The state after the element reports `top`. A `scrolling` move goes by real pixels, any other
+ * is a jump; without saying, a move up to `JUMP` is scrolling. A
  * shift is in whole pixels: a fraction moves the table by one, which ends a drag of the scrollbar.
  */
 export function scrolled(
   before: Scroll,
   top: number,
   { maxTop, excess }: Reach,
-  wheel = false,
+  scrolling = Math.abs(top - before.top) <= JUMP,
 ): Scroll {
   if (excess <= 0) return { top, shift: 0 };
   // The ends are always the ends.
   if (top <= 0) return { top, shift: 0 };
   if (top >= maxTop - 1) return { top, shift: excess };
-  if (wheel || Math.abs(top - before.top) <= JUMP) {
+  if (scrolling) {
     return { top, shift: clamp(before.shift, excess) };
   }
   return { top, shift: Math.round((top / maxTop) * excess) };
