@@ -146,8 +146,9 @@ export function PerformanceComparison() {
   const { race, start, stop } = useRace(rows);
 
   return (
-    <div className="mt-8 flex flex-col">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="mt-6 flex flex-col">
+      {/* Stays below the site header while the times scroll by; see globals.css. */}
+      <div className="race-controls">
         <fieldset className="flex flex-wrap gap-2">
           <legend className="mb-2 text-muted-foreground">Rows in the table</legend>
           {rowCounts.map((size) => (
@@ -169,25 +170,34 @@ export function PerformanceComparison() {
             </label>
           ))}
         </fieldset>
-        <Button className="h-12 px-5 text-base sm:h-12" onClick={() => start(null)}>
-          Watch it in real time
-        </Button>
+        <div className="race-play">
+          <Button
+            className="h-12 px-5 text-base max-[392px]:px-3 sm:h-12"
+            onClick={() => start(null)}
+          >
+            Watch it in real time
+          </Button>
+          {/*
+            Said once when a replay starts and once when it ends, never per frame. It has no width
+            of its own, so its words never move the button.
+          */}
+          <p
+            role="status"
+            className="flex min-h-12 w-0 min-w-0 flex-1 items-center text-xs leading-tight text-muted-foreground sm:text-sm"
+          >
+            {race === null ? "" : race.done ? "That was the real speed." : "Running in real time…"}
+          </p>
+        </div>
       </div>
 
-      <div className="mt-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 text-sm">
-        <ul aria-label="Legend" className="flex flex-wrap gap-x-5 gap-y-1">
-          {grids.map(({ id, name }) => (
-            <li key={id} className="flex items-center gap-2">
-              <span aria-hidden="true" className={cn("size-3 rounded-[3px]", COLORS[id])} />
-              {name}
-            </li>
-          ))}
-        </ul>
-        {/* Said once when a replay starts and once when it ends, never per frame. */}
-        <p role="status" className="text-muted-foreground">
-          {race === null ? "" : race.done ? "That was the real speed." : "Running in real time…"}
-        </p>
-      </div>
+      <ul aria-label="Legend" className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+        {grids.map(({ id, name }) => (
+          <li key={id} className="flex items-center gap-2">
+            <span aria-hidden="true" className={cn("size-3 rounded-[3px]", COLORS[id])} />
+            {name}
+          </li>
+        ))}
+      </ul>
 
       <ul aria-label="Time for each action" className="mt-3 border-t">
         {actions.map(({ op, label }) => {

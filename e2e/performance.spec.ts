@@ -53,6 +53,47 @@ test.describe("in motion", () => {
   });
 });
 
+test.describe("scrolled to the last action", () => {
+  test.use({ contextOptions: { reducedMotion: "no-preference" } });
+
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 360, height: 800 },
+  ]) {
+    test(`the button is still there to press, at ${viewport.width} px`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.goto("/docs/performance");
+      const last = page.locator("li[data-op]").last();
+      // At once: the page scrolls smoothly, and would still be on its way.
+      await last.evaluate((row) => row.scrollIntoView({ block: "center", behavior: "instant" }));
+      const button = page.getByRole("button", { name: "Watch it in real time", exact: true });
+      await expect(button).toBeInViewport({ ratio: 1 });
+
+      // The narrowest width of the last bar from here on, however short its run is.
+      const lastBar = last.locator("[data-bar]").last();
+      const full = (await lastBar.boundingBox())!.width;
+      await lastBar.evaluate((bar) => {
+        const seen = bar as HTMLElement & { narrowest?: number };
+        seen.narrowest = bar.getBoundingClientRect().width;
+        new MutationObserver(() => {
+          seen.narrowest = Math.min(seen.narrowest!, bar.getBoundingClientRect().width);
+        }).observe(bar, { attributes: true, attributeFilter: ["style"] });
+      });
+
+      // The mouse presses what is on top at that point; `click()` could scroll first.
+      const scrolled = await page.evaluate(() => window.scrollY);
+      const box = (await button.boundingBox())!;
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      await expect
+        .poll(() => lastBar.evaluate((bar) => (bar as unknown as { narrowest: number }).narrowest))
+        .toBeLessThan(full);
+      expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
+      // The status beside it now has words, which did not move it.
+      expect((await button.boundingBox())!.x).toBe(box.x);
+    });
+  }
+});
+
 test("with reduced motion the bars stay and only the times count", async ({ page }) => {
   await page.goto("/docs/performance");
   const full = await width(page, "sortText");
