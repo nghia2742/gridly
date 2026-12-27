@@ -180,6 +180,10 @@ test("keeps find, drag-selection, totals and pinned columns right at the end", a
   await page.mouse.down();
   await page.mouse.move(box.x + 25, view.y + view.height + 40, { steps: 5 });
   await expect(cell(page, LAST, COL.email)).toHaveAttribute("aria-selected", "true");
+  // The last row is selected as soon as it shows; the scrolling goes on while the button is held.
+  await expect
+    .poll(() => grid.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop))
+    .toBeLessThanOrEqual(1);
   await page.mouse.up();
 
   const boxes = await page.evaluate((index) => {
