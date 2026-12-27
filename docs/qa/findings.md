@@ -29,6 +29,13 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 | BUG-023 | ux | fixed | With rows of uneven height, Ctrl+End, Find and `goToCell` stop before the cell is in view |
 | BUG-024 | ux | fixed | Undo and redo in a sorted table scroll to where the row was |
 | BUG-025 | ux | fixed | The 1M button sticks out of the playground settings |
+| BUG-026 | ux | open | The doc comment of `GridColumnMeta` is gone from the types |
+| BUG-027 | ux | open | Performance page: the download bars do not stand on one line in a narrow window |
+| BUG-028 | bug | open | The "All rows" example says "more than 100%" when a share is cleared |
+| BUG-029 | ux | open | Sorting server rows from the app's own state loads a page nobody sees |
+| BUG-030 | ux | open | A cleared number is refused with "expected number, received undefined" |
+| BUG-031 | bug | open | `exportCsv` can write the same header twice, which `importCsv` then refuses |
+| BUG-032 | ux | open | The first edit with `unique: { within }` in 1,000,000 rows takes over a second |
 
 ## BUG-001 Copy, cut and Delete do nothing after an edit
 
@@ -229,3 +236,64 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 - **Steps:** open `/playground` at 1366 or 1440 px and look at Rows.
 - **Actual:** the last button ends 18 px outside its frame. On a phone it fits.
 - **Evidence:** `qa/0.4.0-53938b6/rows-setting-overflow.png`.
+
+## BUG-026 The doc comment of `GridColumnMeta` is gone
+
+- **Found:** 2026-12-27 on `ffefb2c`. Not in 0.3.0; it came with `unique` (`92e5512`).
+- **Steps:** hover `GridColumnMeta` in an editor.
+- **Expected:** its description, as in 0.3.0.
+- **Actual:** nothing.
+- **Cause:** `GridUniqueOptions` was put between the comment and its interface in `components/types.ts`.
+- **Evidence:** a script that reads the packed declarations with TypeScript. It needs a test outside `e2e/`.
+
+## BUG-027 The download bars do not stand on one line
+
+- **Found:** 2026-12-27 on `ffefb2c`. New page.
+- **Steps:** open `/docs/performance` at 768 or 360 px and look at "A smaller download".
+- **Expected:** three bars on one base line, so that their heights can be compared.
+- **Actual:** the bar of AG Grid ends 20 px higher at 768 px and 40 px higher at 360 px.
+- **Cause:** the bars are aligned by the end of their names, and "AG Grid Community 37.0.0" takes two or three lines there.
+- **Evidence:** "the download bars stand on one line, also in a narrow window" in `e2e/performance.spec.ts`; `qa/0.4.0-ffefb2c/download-bars-360.png`.
+
+## BUG-028 The "All rows" example reports a wrong error
+
+- **Found:** 2026-12-27 on `ffefb2c`. New example.
+- **Steps:** on `/docs/validation`, choose "All rows", click the first Share and press Delete. Or paste "abc".
+- **Expected:** only that cell is wrong; 30 and 20 are not more than 100.
+- **Actual:** the two others say "The shares add up to more than 100%".
+- **Cause:** the example adds `row.share`, which is text then, so `+` joins the texts: "" + 30 + 20 is 3020. A form keeps invalid values, so the type `number` does not hold there. Users will copy this code; the page and `docs/API.md` section 54 do not warn of it.
+- **Evidence:** "clearing a share does not say that the others add up to too much" in `e2e/core-features.spec.ts`; `qa/0.4.0-ffefb2c/validation-all-rows-delete.png`.
+
+## BUG-029 One page too many is loaded after a sort
+
+- **Found:** 2026-12-27 on `ffefb2c`. Not in 0.3.0.
+- **Steps:** with `useGridServerData` and controlled `sorting`, scroll down, then change `sorting` from the app (a button, not the header).
+- **Expected:** only the first page is loaded, as in 0.3.0 and after a click on the header.
+- **Actual:** the page at the old place is loaded too, with the new order. The rows shown are right.
+- **Cause, likely:** the window still says the old range in the render in which the sort changes, before it goes to the top.
+- **Evidence:** a script with the packages; it needs a test in `packages/react`.
+
+## BUG-030 A cleared number is refused in the words of a developer
+
+- **Found:** 2026-12-27 on `ffefb2c`. The same in 0.3.0.
+- **Steps:** on `/docs/validation`, choose "Built-in", press F2 on Qty, clear it and press Enter.
+- **Expected:** "Invalid number", as for a paste or the Delete key.
+- **Actual:** "Invalid input: expected number, received undefined". `labels` cannot translate it.
+- **Evidence:** "a cleared number is refused in plain words" in `e2e/core-features.spec.ts`; `qa/0.4.0-ffefb2c/cleared-number-message.png`.
+
+## BUG-031 An export with the same header twice
+
+- **Found:** 2026-12-27 on `ffefb2c`. Rare: it needs three columns with names like these.
+- **Steps:** export and import with the columns `{ id: "a", header: "Price" }`, `{ id: "b", header: "Price" }` and `{ id: "z", header: "a" }`.
+- **Expected:** the same rows, as `docs/API.md` section 23 promises.
+- **Actual:** the header is `a,b,a` and the import is refused: more than one column for "a".
+- **Cause:** `exportCsv` writes the ID for a shared header without checking that the ID leads back to the column.
+- **Evidence:** a script with `packages/react/dist`; it needs a test there.
+
+## BUG-032 The first edit with `within` in 1,000,000 rows
+
+- **Found:** 2026-12-27 on `ffefb2c`. New feature.
+- **Steps:** 1,000,000 rows, one column with `unique: { within: ["order", "sku"] }` and one with `unique`. Paste a value into a `unique` column.
+- **Expected:** "a few hundred ms", as `docs/API.md` section 54 says.
+- **Actual:** 1.1 to 1.4 s without a sign; 0.44 s with the plain `unique` column alone. Later edits take about 25 ms, and 100,000 rows less than 100 ms.
+- **Idea:** say it in the docs.

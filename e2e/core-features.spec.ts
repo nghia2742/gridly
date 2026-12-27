@@ -223,3 +223,60 @@ test("typing in an editor that was scrolled away shows its row, in 1,000,000 row
   const near = (await rowsInView(page))[0]!;
   expect(Math.abs(near - row)).toBeLessThan(50);
 });
+
+test("a value that has to be unique blocks the save on both rows, and one undo clears it", async ({
+  page,
+}) => {
+  await page.goto("/docs/validation");
+  await page.getByRole("button", { name: "Unique", exact: true }).click();
+  const example = page.getByRole("group", { name: "Unique values example" });
+  const line = (row: number) =>
+    example.locator(`tbody tr[data-index="${row}"]`).locator("td").nth(2);
+  const invalid = example.locator('td[aria-invalid="true"]');
+  // L7 over the L8 of the same order and SKU.
+  await line(0).click();
+  await page.keyboard.press(mod("c"));
+  await expect.poll(() => readClipboard(page)).toBe("L7");
+  await line(1).click();
+  await page.keyboard.press(mod("v"));
+  await expect(line(1)).toContainText("L7");
+  await expect(invalid).toHaveCount(2);
+  await example.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(invalid).toHaveCount(2);
+  await expect(example.getByText("1 changed cell")).toBeVisible();
+  await line(1).click();
+  await page.keyboard.press(mod("z"));
+  await expect(line(1)).toHaveText("L8");
+  await expect(invalid).toHaveCount(0);
+  // The same ID under another SKU is no duplicate.
+  await line(2).click();
+  await page.keyboard.press(mod("v"));
+  await expect(line(2)).toHaveText("L7");
+  await expect(invalid).toHaveCount(0);
+});
+
+// BUG-028
+test.fail("clearing a share does not say that the others add up to too much", async ({ page }) => {
+  await page.goto("/docs/validation");
+  await page.getByRole("button", { name: "All rows", exact: true }).click();
+  const example = page.getByRole("group", { name: "Rules over all rows example" });
+  const share = example.locator('tbody tr[data-index="0"] td').nth(1);
+  await share.click();
+  await page.keyboard.press("Delete");
+  await expect(share).toHaveAttribute("aria-invalid", "true");
+  await expect(example.getByText("add up to more than 100%")).toHaveCount(0, { timeout: 2_000 });
+});
+
+// BUG-030
+test.fail("a cleared number is refused in plain words", async ({ page }) => {
+  await page.goto("/docs/validation");
+  await page.getByRole("button", { name: "Built-in", exact: true }).click();
+  const example = page.getByRole("group", { name: /example$/ }).filter({ visible: true });
+  await example.locator('tbody tr[data-index="0"] td').nth(1).click();
+  await page.keyboard.press("F2");
+  await page.keyboard.press(mod("a"));
+  await page.keyboard.press("Delete");
+  await page.keyboard.press("Enter");
+  await expect(example.getByRole("alert")).toBeVisible();
+  await expect(example.getByRole("alert")).not.toContainText("undefined", { timeout: 2_000 });
+});

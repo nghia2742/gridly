@@ -76,3 +76,17 @@ test("the page fits a 360 px phone, light and dark", async ({ page }) => {
     }
   }
 });
+
+// BUG-027
+test.fail("the download bars stand on one line, also in a narrow window", async ({ page }) => {
+  for (const width of [768, 360]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/docs/performance");
+    const ends = await page
+      .locator("section", { has: page.getByRole("heading", { name: "A smaller download" }) })
+      .locator("li > span[aria-hidden]")
+      .evaluateAll((bars) => bars.map((bar) => Math.round(bar.getBoundingClientRect().bottom)));
+    expect(ends).toHaveLength(3);
+    expect(new Set(ends).size, `${width} px: ${ends.join(", ")}`).toBe(1);
+  }
+});
