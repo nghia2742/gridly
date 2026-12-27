@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 
-import { StrictMode, type ComponentProps } from "react";
+import { StrictMode, useState, type ComponentProps } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Grid } from "../components/Grid.js";
 import { GridCore } from "../components/GridCore.js";
-import type { GridColumnDef } from "../components/types.js";
+import type { GridColumnDef, GridSortingState } from "../components/types.js";
 import {
   useGridForm,
   type GridForm,
@@ -257,6 +257,42 @@ describe("sorting and filtering on the server", () => {
     await settle();
     expect(server.calls.at(-1)!.filters).toEqual([{ id: "name", value: "Item 499" }]);
     expect(now.data.rowCount).toBe(11);
+  });
+
+  it("loads only the first page when the app changes the sort further down", async () => {
+    const server = fakeServer(100_000);
+    function Harness() {
+      const [sorting, setSorting] = useState<GridSortingState>([]);
+      const data = useGridServerData<Item>({
+        getRows: server.getRows,
+        getRowId: (row) => row.id,
+        sorting,
+        onSortingChange: setSorting,
+      });
+      return (
+        <>
+          <button onClick={() => setSorting([{ id: "qty", desc: true }])}>Sort from the app</button>
+          <GridCore<Item> {...data.gridProps} columns={itemColumns} />
+        </>
+      );
+    }
+    render(<Harness />);
+    await settle();
+    await scrollTo(70_050);
+    const asked = server.calls.length;
+    // As in a browser, the scroll event of a write comes later than the rows of a fast server.
+    const scroller = grid();
+    const dispatch = scroller.dispatchEvent.bind(scroller);
+    vi.spyOn(scroller, "dispatchEvent").mockImplementation((event) => {
+      if (event.type !== "scroll") return dispatch(event);
+      setTimeout(() => dispatch(event), 16);
+      return true;
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Sort from the app" }));
+    await settle();
+    await settle();
+    expect(server.ranges().slice(asked)).toEqual([[0, 100]]);
+    expect(text(0)).toBe("Item 99999");
   });
 
   it("never shows the answer to an earlier filter", async () => {

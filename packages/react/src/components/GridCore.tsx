@@ -1483,11 +1483,10 @@ export function GridCore<TData>(props: {
   useLayoutEffect(() => {
     if (listVersion.current === serverView?.version) return;
     listVersion.current = serverView?.version;
-    rowScroller.forgetPositions();
+    rowScroller.restart();
     awaitedCell.current = null;
     setEditingCell(null);
     if (cellSelection.length > 0) setCellSelection([]);
-    if (scrollRef.current !== null) scrollRef.current.scrollTop = 0;
   }, [serverView?.version]);
   const isEditing = editingCell !== null;
   useEffect(() => {

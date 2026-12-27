@@ -414,10 +414,15 @@ export function createRowWindow(initialHeight: number, render: () => void) {
     rename: (ids: ReadonlyMap<string, string>) => {
       for (const entry of measured.values()) entry.id = ids.get(entry.id) ?? entry.id;
     },
-    /** Another list: heights seen at a position say nothing about the rows that will be there. */
-    forgetPositions: () => {
+    /** Another list, from its top. Heights seen at a position say nothing about its rows. */
+    restart: () => {
       for (const entry of measured.values()) entry.position = -1;
       layout = [];
+      thumb = null;
+      aim = null;
+      // Known at once: the scroll event comes later, and rows can arrive before it.
+      scrollToOffset(0);
+      render();
     },
   };
 }
