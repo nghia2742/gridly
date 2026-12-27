@@ -161,8 +161,7 @@ export interface RowChecksInput<TData> {
 export class RowChecks<TData> {
   /** The rows the maps describe, and by which fields. */
   private unique?:
-    | { data: readonly TData[]; signature: string; groups: (Groups | undefined)[] }
-    | undefined;
+    { data: readonly TData[]; signature: string; groups: (Groups | undefined)[] } | undefined;
   private last?: { key: unknown[]; errors: GridCellError[] };
 
   /** The errors in no particular order; the same array while the draft is the same. */
