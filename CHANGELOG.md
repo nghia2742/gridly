@@ -4,7 +4,9 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
-### Upgrading
+## [0.4.0] - 2026-12-27
+
+### Upgrading from 0.3.0
 
 - **`importCsv` with `hasHeaderRow` matches columns by name,** not by place. A file with other header texts than your columns' `header` or `id` is no longer loaded by place: pass `matchBy: "position"` to keep that. A file with more or fewer columns is no longer rejected; check `unmatched` and `missing`.
 
@@ -20,7 +22,7 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 - **A CSV file with reordered columns no longer imports values into the wrong fields.**
 - **`exportCsv` writes no header that `importCsv` refuses,** also when headers and column IDs repeat each other.
 - **A cleared number says "Invalid number"** (`labels.cells.invalidNumber`), as after Delete and paste.
-- **Tables taller than the browser allows,** about 500,000 rows of 35px in Firefox and 950,000 in Chrome, can be scrolled to the last row.
+- **Tables taller than the browser allows,** about 500,000 rows of 35px in Firefox and 950,000 in Chrome, can be scrolled to the last row. In Firefox the header also stays in place there; it used to scroll away from about 256,000 rows.
 
 ### Changed
 
@@ -166,7 +168,8 @@ The first release.
 - **Documentation site and playground** with guides, an API reference, live validation examples, and a link to the GitHub repository with its star count.
 - **Quality.** Unit and integration tests, Playwright journeys, a 10,000-row performance report, and a check that installs the packed packages into a clean project.
 
-[Unreleased]: https://github.com/nghia2742/gridly/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/nghia2742/gridly/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/nghia2742/gridly/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/nghia2742/gridly/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/nghia2742/gridly/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/nghia2742/gridly/releases/tag/v0.1.0
