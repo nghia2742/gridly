@@ -25,17 +25,23 @@ const BAR_COLORS = { prev: "bg-(--bar-prev)", next: "bg-primary", ag: "bg-(--bar
 
 function Downloads() {
   const max = Math.max(...downloads.map(({ kB }) => kB));
+  const height = (kB: number) => (kB / max) * 150;
   return (
-    <ul className="mt-3 grid grid-cols-3 items-end gap-2">
+    // Three shared rows, so names that wrap do not move a bar off the base line.
+    <ul className="mt-3 grid grid-cols-3 gap-2">
       {downloads.map(({ id, name, kB }) => (
-        <li key={id} className="flex min-w-0 flex-col gap-2 text-sm">
-          <strong className="text-[clamp(1.25rem,5cqw,2.2rem)] leading-tight font-bold tracking-[-0.035em] tabular-nums">
+        <li key={id} className="row-span-3 grid min-w-0 grid-rows-subgrid text-sm">
+          <strong
+            className="relative self-end text-[clamp(1.25rem,5cqw,2.2rem)] leading-tight font-bold tracking-[-0.035em] tabular-nums"
+            // Down to its own bar, which is lower than the tallest.
+            style={{ top: `${150 - height(kB)}px` }}
+          >
             {kB} kB
           </strong>
           <span
             aria-hidden="true"
-            className={cn("rounded-t-sm", BAR_COLORS[id])}
-            style={{ height: `${(kB / max) * 150}px` }}
+            className={cn("self-end rounded-t-sm", BAR_COLORS[id])}
+            style={{ height: `${height(kB)}px` }}
           />
           {name}
         </li>

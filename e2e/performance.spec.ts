@@ -77,8 +77,7 @@ test("the page fits a 360 px phone, light and dark", async ({ page }) => {
   }
 });
 
-// BUG-027
-test.fail("the download bars stand on one line, also in a narrow window", async ({ page }) => {
+test("the download bars stand on one line, also in a narrow window", async ({ page }) => {
   for (const width of [768, 360]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/docs/performance");
