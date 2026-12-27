@@ -323,7 +323,10 @@ const columns: GridColumnDef<Row>[] = [
 
 // All shares together, at most 100.
 const checkShares: GridValidateRows<Row> = (rows) => {
-  const total = rows.reduce((sum, row) => sum + row.share, 0);
+  const total = rows.reduce(
+    (sum, row) => sum + (Number.isFinite(row.share) ? row.share : 0),
+    0,
+  );
   if (total <= 100) return [];
   return rows.map((row) => ({
     rowId: row.id,

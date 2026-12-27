@@ -62,7 +62,10 @@ const rowRuleCode = `{
 
 
 const checkSharesCode = `validateRows: (rows) => {
-  const total = rows.reduce((sum, row) => sum + row.share, 0);
+  const total = rows.reduce(
+    (sum, row) => sum + (Number.isFinite(row.share) ? row.share : 0),
+    0,
+  );
   if (total <= 100) return [];
   return rows.map((row) => ({
     rowId: row.id,
@@ -204,8 +207,8 @@ export default function ValidationDocsPage() {
         <p>
           <code>validateRows</code> gets the draft rows and returns{" "}
           <code>{"{ rowId, columnId, message }"}</code> for each wrong cell. It reads every row after
-          each change, so keep it fast on large tables. Try it under <strong>All rows</strong>{" "}
-          above.
+          each change, so keep it fast on large tables. The draft can hold values that are not valid
+          yet, such as text in a number cell. Try it under <strong>All rows</strong> above.
         </p>
         <CodeBlock title="shares.ts" code={checkSharesCode} />
       </DocsSection>

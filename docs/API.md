@@ -1374,7 +1374,7 @@ Both are checks of a form (`useGridForm`, or a `Grid` with an editable column; `
 
 **`validateRows(rows, context)`** (`GridValidateRows`)
 
-- `rows` is the draft without deleted rows (`form.data`). Return one `{ rowId, columnId, message }` per wrong cell, of any row; entries with an unknown row or column are ignored.
+- `rows` is the draft without deleted rows (`form.data`). The draft can hold values that are not valid yet, such as text in a number cell. Return one `{ rowId, columnId, message }` per wrong cell, of any row; entries with an unknown row or column are ignored.
 - `context.getRowId(row)` gives a row's id; `context.changedRowIds` has the ids of edited and added rows.
 - It runs each time the rows change while the draft differs from the original data, and not while nothing is changed. It does not run again because something outside the rows changed. **It reads every row**: keep it cheap for large tables.
 - Every error it returns blocks, also on rows nobody edited. To leave old data alone, as `unique` does, return errors only when a row of the problem is in `changedRowIds`.

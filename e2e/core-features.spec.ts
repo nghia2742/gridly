@@ -255,8 +255,7 @@ test("a value that has to be unique blocks the save on both rows, and one undo c
   await expect(invalid).toHaveCount(0);
 });
 
-// BUG-028
-test.fail("clearing a share does not say that the others add up to too much", async ({ page }) => {
+test("clearing a share does not say that the others add up to too much", async ({ page }) => {
   await page.goto("/docs/validation");
   await page.getByRole("button", { name: "All rows", exact: true }).click();
   const example = page.getByRole("group", { name: "Rules over all rows example" });
