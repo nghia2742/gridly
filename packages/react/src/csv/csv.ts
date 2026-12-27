@@ -32,6 +32,10 @@ export interface CsvImportResult {
   rows: Array<Record<string, unknown>> | null;
   /** Header cells when `hasHeaderRow` consumed them; otherwise null. */
   header: string[] | null;
+  /** Header texts of file columns that match no column; their cells are not imported. Empty without header matching. */
+  unmatched: string[];
+  /** Ids of columns the file has no column for; `rows` have no field for them. Empty without header matching. */
+  missing: string[];
 }
 
 /** Converts the text of one CSV cell to a value. Throw an `Error` to report that the text is invalid; its message is reported in `CsvImportResult.errors`. */
@@ -44,8 +48,15 @@ export interface CsvImportOptions {
    * without one the cells stay text.
    */
   parsers?: Record<string, CsvParser>;
-  /** First CSV row is a header row: validated against the column count and excluded from data rows. Default false. */
+  /** First CSV row is a header row, excluded from data rows. Default false. */
   hasHeaderRow?: boolean;
+  /**
+   * How file columns find their column. `"header"` (default with `hasHeaderRow`): by the
+   * header text, then the column id, ignoring case and surrounding spaces. `"position"`:
+   * the first file column is the first column, and so on; the file needs exactly as many.
+   * Without a header row, position is the only way.
+   */
+  matchBy?: "header" | "position";
 }
 
 export interface CsvExportOptions {
@@ -112,6 +123,94 @@ function headerText(column: GridColumnMeta): string {
   return typeof column.header === "string" && column.header.length > 0 ? column.header : column.id;
 }
 
+/** The name of a column whose header text and id both lead to other columns. */
+const fullName = (column: GridColumnMeta) => `${headerText(column)} [${column.id}]`;
+
+const exactly = (name: string) => name;
+const anyCase = (name: string) => name.toLowerCase();
+
+type NameOf = (column: GridColumnMeta) => string;
+
+/**
+ * Finds the column a name means among these ways of naming one, in order, and the same case
+ * before any case. Null when no column has the name, `"many"` when it could be more than one.
+ */
+function finderBy(ways: ReadonlyArray<readonly [readonly GridColumnMeta[], NameOf]>) {
+  const passes = ways.flatMap(([columns, nameOf]) =>
+    [exactly, anyCase].map((fold) => {
+      const found = new Map<string, GridColumnMeta | "many">();
+      for (const column of columns) {
+        const name = fold(nameOf(column).trim());
+        found.set(name, found.has(name) ? "many" : column);
+      }
+      return { fold, found };
+    }),
+  );
+  return (text: string): GridColumnMeta | "many" | null => {
+    const name = text.trim();
+    let several = false;
+    for (const { fold, found } of passes) {
+      const column = found.get(fold(name));
+      if (column === "many") several = true;
+      else if (column !== undefined) return column;
+    }
+    return several ? "many" : null;
+  };
+}
+
+/**
+ * Finds the column a header cell means: its `header` text before its id. A column that neither
+ * leads to is found by its full name.
+ */
+function columnFinder(columns: readonly GridColumnMeta[]) {
+  const plain = [
+    [columns, headerText],
+    [columns, (column: GridColumnMeta) => column.id],
+  ] as const;
+  const named = new Set<GridColumnMeta>();
+  let find = finderBy(plain);
+  // A full name can be another column's header, which then needs its own.
+  for (;;) {
+    const hidden = columns.filter(
+      (column) =>
+        !named.has(column) && find(headerText(column)) !== column && find(column.id) !== column,
+    );
+    if (hidden.length === 0) return find;
+    for (const column of hidden) named.add(column);
+    find = finderBy([[[...named], fullName], ...plain]);
+  }
+}
+
+/** The column of each file column by its header, and what is wrong with the header row. */
+function matchHeader(header: string[], columns: readonly GridColumnMeta[]) {
+  const find = columnFinder(columns);
+  const errors: CsvImportError[] = [];
+  const unmatched: string[] = [];
+  const taken = new Set<GridColumnMeta>();
+  const places = header.map((text) => {
+    const column = find(text);
+    if (column === "many") {
+      errors.push({ row: 1, message: `Header row: "${text}" matches more than one column` });
+    } else if (column === null) unmatched.push(text);
+    else if (taken.has(column)) {
+      errors.push({
+        row: 1,
+        message: `Header row: more than one column for "${headerText(column)}"`,
+        column: column.id,
+      });
+    } else {
+      taken.add(column);
+      return column;
+    }
+    return undefined;
+  });
+  if (errors.length === 0 && taken.size === 0) {
+    errors.push({ row: 1, message: "Header row: no header matches a column" });
+  }
+  const missing = columns.filter((column) => !taken.has(column)).map((column) => column.id);
+  return { places, errors, unmatched, missing };
+}
+
 function cellText(value: unknown, column: GridColumnMeta): string {
   if (value instanceof Date) return Number.isNaN(value.getTime()) ? "" : value.toISOString();
   if (typeof value === "object" && value !== null && column.editor !== "multiselect") {
@@ -133,7 +232,9 @@ function cellText(value: unknown, column: GridColumnMeta): string {
  * a formatted number with the decimal separator of its `locale`, other objects as JSON and
  * everything else as String(value). Valid `Date` values are written as ISO 8601 so they read
  * back with `csvParsers.isoDate`. Fields resolve through `accessorKey` falling back to
- * the column id.
+ * the column id. A header text that would not lead `importCsv` back to its column, because
+ * another column shares it, is written as the column id, or as `header [id]` when the id
+ * leads elsewhere too.
  */
 export function exportCsv<TData>(
   rows: TData[],
@@ -146,7 +247,14 @@ export function exportCsv<TData>(
   const includeHeader = options?.includeHeader ?? true;
   const matrix: string[][] = [];
   if (includeHeader) {
-    matrix.push(columns.map((column) => headerText(column)));
+    // Among all columns, as `importCsv` gets them: a name is written only if it leads back.
+    const find = columnFinder(allColumns);
+    matrix.push(
+      columns.map(
+        (column) =>
+          [headerText(column), column.id].find((name) => find(name) === column) ?? fullName(column),
+      ),
+    );
   }
   for (const row of rows) {
     const record = row as Record<string, unknown>;
@@ -162,10 +270,11 @@ export function exportCsv<TData>(
 
 /**
  * Imports CSV text: parses the basic dialect, consumes an optional header row,
- * and validates every data row against the column count. Returns a preview
- * with all errors (row-indexed, actionable) instead of throwing; `ok` false
- * means no rows are committed. Cells map positionally to columns in
- * declaration order; `parsers` and the `editor` of a column convert its text,
+ * and validates every data row against the field count of the file. Returns a
+ * preview with all errors (row-indexed, actionable) instead of throwing; `ok`
+ * false means no rows are committed. With a header row, file columns find their
+ * column by name (see `matchBy`); without one they map positionally to columns in
+ * declaration order. `parsers` and the `editor` of a column convert its text,
  * other cells stay strings.
  */
 export function importCsv(
@@ -178,34 +287,42 @@ export function importCsv(
   const matrix = parseCsv(text);
 
   let header: string[] | null = null;
-  let dataRows: string[][];
+  let dataRows = matrix;
+  /** The column of each file column; undefined for one that is not imported. */
+  let places: readonly (GridColumnMeta | undefined)[] = columns;
+  let unmatched: string[] = [];
+  let missing: string[] = [];
+  const rejected = (errors: CsvImportError[]): CsvImportResult => ({
+    ok: false,
+    errors,
+    rows: null,
+    header,
+    unmatched,
+    missing,
+  });
   if (hasHeaderRow) {
     if (matrix.length === 0) {
-      return {
-        ok: false,
-        errors: [{ row: null, message: "CSV document is empty; expected a header row" }],
-        rows: null,
-        header: null,
-      };
+      return rejected([{ row: null, message: "CSV document is empty; expected a header row" }]);
     }
     header = matrix[0] ?? [];
-    if (header.length !== columns.length) {
-      return {
-        ok: false,
-        errors: [
-          {
-            row: 1,
-            message: `Header row: expected ${columns.length} fields, found ${header.length}`,
-          },
-        ],
-        rows: null,
-        header,
-      };
-    }
     dataRows = matrix.slice(1);
-  } else {
-    dataRows = matrix;
+    if (options?.matchBy === "position") {
+      if (header.length !== columns.length) {
+        const message = `Header row: expected ${columns.length} fields, found ${header.length}`;
+        return rejected([{ row: 1, message }]);
+      }
+    } else {
+      const matched = matchHeader(header, columns);
+      ({ places, unmatched, missing } = matched);
+      if (matched.errors.length > 0) return rejected(matched.errors);
+    }
   }
+  // Values are set in column order, whatever order the file has them in.
+  const sources = columns.flatMap((column) => {
+    const at = places.indexOf(column);
+    return at === -1 ? [] : [{ column, at }];
+  });
+  const fieldCount = places.length;
 
   const headerLines = hasHeaderRow ? 1 : 0;
   const rows: Array<Record<string, unknown>> = [];
@@ -213,17 +330,17 @@ export function importCsv(
   const conversionErrors: CsvImportError[] = [];
   dataRows.forEach((cells, index) => {
     const row = index + 1 + headerLines;
-    if (cells.length !== columns.length) {
+    if (cells.length !== fieldCount) {
       errors.push({
         row,
-        message: `Row ${row}: expected ${columns.length} fields, found ${cells.length}`,
+        message: `Row ${row}: expected ${fieldCount} fields, found ${cells.length}`,
       });
       return;
     }
     const record: Record<string, unknown> = {};
-    columns.forEach((column, columnIndex) => {
+    sources.forEach(({ column, at }) => {
       const field = column.accessorKey ?? column.id;
-      const text = cells[columnIndex] ?? "";
+      const text = cells[at] ?? "";
       const parser =
         parsers !== undefined && Object.prototype.hasOwnProperty.call(parsers, column.id)
           ? parsers[column.id]
@@ -248,6 +365,6 @@ export function importCsv(
     rows.push(record);
   });
 
-  if (errors.length > 0) return { ok: false, errors, rows: null, header };
-  return { ok: true, errors: conversionErrors, rows, header };
+  if (errors.length > 0) return rejected(errors);
+  return { ok: true, errors: conversionErrors, rows, header, unmatched, missing };
 }

@@ -71,6 +71,7 @@ export class AsyncChecks<TData> {
 
   /** The result for the cell while it holds `value`. */
   resultOf(rowId: string, columnId: string, value: unknown): Result | undefined {
+    if (this.results.size === 0) return undefined;
     const result = this.results.get(cellKey(rowId, columnId));
     return result !== undefined && Object.is(result.value, value) ? result : undefined;
   }
@@ -78,8 +79,13 @@ export class AsyncChecks<TData> {
   /** Whether `value` of the cell is being checked. */
   isPending(rowId: string, columnId: string, value: unknown): boolean {
     const values = this.batches.get(columnId)?.values;
+    if (values === undefined) return false;
     const key = cellKey(rowId, columnId);
-    return values?.has(key) === true && Object.is(values.get(key), value);
+    return values.has(key) && Object.is(values.get(key), value);
+  }
+
+  get hasResults(): boolean {
+    return this.results.size > 0;
   }
 
   get busy(): boolean {

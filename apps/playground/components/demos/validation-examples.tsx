@@ -1,6 +1,11 @@
 "use client";
 
-import type { GridAsyncValidate, GridColumnDef, GridSubmission } from "@niano/gridly";
+import type {
+  GridAsyncValidate,
+  GridColumnDef,
+  GridSubmission,
+  GridValidateRows,
+} from "@niano/gridly";
 import type { ReactNode } from "react";
 import { z } from "zod";
 import { DateEditor } from "@/components/demos/cell-editors";
@@ -419,6 +424,83 @@ export function ServerExample({ files }: ExampleProps) {
       getRowId={byId}
       files={files}
       onSubmit={savePrices}
+    />
+  );
+}
+
+/* Unique values ---------------------------------------------------------- */
+
+type LineRow = { id: string; order: string; sku: string; line: string };
+
+const lineRows: LineRow[] = [
+  { id: "l1", order: "A-100", sku: "MUG", line: "L7" },
+  { id: "l2", order: "A-100", sku: "MUG", line: "L8" },
+  { id: "l3", order: "A-100", sku: "CUP", line: "L1" },
+];
+
+export const uniqueColumns: GridColumnDef<LineRow>[] = [
+  { id: "order", header: "Order" },
+  { id: "sku", header: "SKU", editable: true },
+  { id: "line", header: "Line", editable: true, unique: { within: ["order", "sku"] } },
+];
+
+export function UniqueExample({ files }: ExampleProps) {
+  return (
+    <ValidationExample
+      label="Unique values example"
+      hint={
+        <>
+          Type <code>L7</code> in the second Line cell and press <Keys>Enter</Keys>. Both cells turn
+          red.
+        </>
+      }
+      initialData={lineRows}
+      columns={uniqueColumns}
+      getRowId={byId}
+      files={files}
+    />
+  );
+}
+
+/* Rules over all rows ---------------------------------------------------- */
+
+type ShareRow = { id: string; channel: string; share: number };
+
+const shareRows: ShareRow[] = [
+  { id: "h1", channel: "Shop", share: 50 },
+  { id: "h2", channel: "Web", share: 30 },
+  { id: "h3", channel: "Partners", share: 20 },
+];
+
+export const shareColumns: GridColumnDef<ShareRow>[] = [
+  { id: "channel", header: "Channel" },
+  { id: "share", header: "Share %", editable: true, editor: "number" },
+];
+
+const checkShares: GridValidateRows<ShareRow> = (rows) => {
+  const total = rows.reduce((sum, row) => sum + (Number.isFinite(row.share) ? row.share : 0), 0);
+  if (total <= 100) return [];
+  return rows.map((row) => ({
+    rowId: row.id,
+    columnId: "share",
+    message: "The shares add up to more than 100%",
+  }));
+};
+
+export function ValidateRowsExample({ files }: ExampleProps) {
+  return (
+    <ValidationExample
+      label="Rules over all rows example"
+      hint={
+        <>
+          Type <code>60</code> in the first Share cell. Then lower another one.
+        </>
+      }
+      initialData={shareRows}
+      columns={shareColumns}
+      getRowId={byId}
+      validateRows={checkShares}
+      files={files}
     />
   );
 }

@@ -98,6 +98,12 @@ export function CsvDemo() {
                 Score is converted to a number and Active to a boolean. Cells that cannot be
                 converted keep their text and are listed below.
               </p>
+              {importReport.unmatched.length > 0 ? (
+                <p className="mt-2">Not imported: {importReport.unmatched.join(", ")}</p>
+              ) : null}
+              {importReport.missing.length > 0 ? (
+                <p className="mt-2">Not in the file: {importReport.missing.join(", ")}</p>
+              ) : null}
               <ul className="mt-2 list-inside list-disc text-destructive">
                 {importReport.errors.map((error) => (
                   <li key={`${error.row ?? "document"}-${error.column ?? ""}`}>{error.message}</li>

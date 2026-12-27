@@ -65,7 +65,7 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
           {
             id: "large-pastes",
             title: "Large pastes",
-            keywords: "performance 10,000 rows speed",
+            keywords: "performance 1,000,000 10,000 rows speed large",
           },
         ],
       },
@@ -421,6 +421,16 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
             keywords: "validate row cross-field start end date",
           },
           {
+            id: "unique-values",
+            title: "Unique values",
+            keywords: "unique duplicate within across rows",
+          },
+          {
+            id: "rules-over-all-rows",
+            title: "Rules over all rows",
+            keywords: "validateRows cross-row total sum",
+          },
+          {
             id: "check-a-column",
             title: "Check on a server",
             keywords: "validateAsync unique username server async batch abort signal race",
@@ -648,7 +658,7 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
           {
             id: "rows",
             title: "Rows",
-            keywords: "virtualization overscan rowHeight 10,000 performance",
+            keywords: "virtualization overscan rowHeight 1,000,000 large performance",
           },
           {
             id: "loading-and-empty",
@@ -826,14 +836,25 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         icon: "score",
         sections: [
           {
-            id: "at-a-glance",
-            title: "At a glance",
-            keywords: "10,000 rows virtualization paste sort edit columns speed chart",
+            id: "before-and-after",
+            title: "Before and after",
+            keywords:
+              "1,000,000 100,000 10,000 rows benchmark speed fast slow open sort filter edit paste undo find scroll FPS memory virtualization",
           },
           {
-            id: "good-to-know",
-            title: "Good to know",
-            keywords: "benchmark report limits slow large paste measure",
+            id: "a-smaller-download",
+            title: "A smaller download",
+            keywords: "bundle size gzip kB",
+          },
+          {
+            id: "where-ag-grid-is-still-ahead",
+            title: "Where AG Grid is still ahead",
+            keywords: "compare slower",
+          },
+          {
+            id: "try-it-yourself",
+            title: "Try it yourself",
+            keywords: "playground measure report pnpm bench method",
           },
         ],
       },

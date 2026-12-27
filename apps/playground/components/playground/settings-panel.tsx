@@ -121,14 +121,14 @@ function Choice<Value extends number | string>({
       <div
         role="radiogroup"
         aria-label={groupLabel}
-        className="flex rounded-lg bg-background p-[3px] tabular-nums"
+        className="flex flex-wrap rounded-lg bg-background p-[3px] tabular-nums"
       >
         {options.map((option) => (
           <label
             key={String(option)}
             title={describe?.(option)}
             className={cn(
-              "relative flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[5px] px-1 whitespace-nowrap text-muted-foreground has-checked:bg-primary has-checked:font-semibold has-checked:text-primary-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring pointer-fine:h-7",
+              "relative flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[5px] px-0.5 whitespace-nowrap text-muted-foreground has-checked:bg-primary has-checked:font-semibold has-checked:text-primary-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring pointer-fine:h-7",
               !disabled && "cursor-pointer hover:not-has-checked:text-foreground",
             )}
           >
@@ -152,6 +152,13 @@ function Choice<Value extends number | string>({
 }
 
 const count = (value: number) => value.toLocaleString("en-US");
+/** Fits five choices side by side. */
+const shortCount = (value: number) =>
+  value >= 1_000_000
+    ? `${value / 1_000_000}M`
+    : value >= 10_000
+      ? `${value / 1000}k`
+      : count(value);
 
 /** Lines as close together as the rows will be. */
 function RowLines({ gap }: { gap: number }) {
@@ -215,7 +222,8 @@ export function SettingsPanel({
           label="Rows"
           value={settings.rows}
           options={rowCounts}
-          format={count}
+          format={shortCount}
+          describe={count}
           onChange={(rows) => onChange({ rows })}
         />
         <Choice

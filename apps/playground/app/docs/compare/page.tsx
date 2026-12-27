@@ -68,7 +68,7 @@ export default function CompareDocsPage() {
       <GridCompare />
       <p className="mt-9 max-w-[62ch]">
         Want to write all the markup yourself? Use{" "}
-        <Ext href="https://tanstack.com/table">TanStack Table</Ext>. Gridly is built on it. See also
+        <Ext href="https://tanstack.com/table">TanStack Table</Ext>. See also
         the{" "}
         <Link href="/docs/forms" className={link}>
           Forms and errors

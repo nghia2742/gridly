@@ -9,4 +9,4 @@ Read this when adding, changing, exporting, or documenting anything a consumer c
 - Provide callbacks for committed changes and relevant interaction state.
 - Avoid breaking changes in patch/minor releases.
 - Document breaking changes and migration steps for major releases.
-- Do not expose TanStack-specific types as the only public API unless the project deliberately commits to that dependency as part of its contract.
+- Do not expose a dependency's types as the only public API unless the project deliberately commits to that dependency as part of its contract.

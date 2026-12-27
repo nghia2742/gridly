@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  transpilePackages: ["@niano/gridly-core", "@niano/gridly", "@niano/gridly-themes"],
+  transpilePackages: ["@niano/gridly", "@niano/gridly-themes"],
   env: {
     // The text for /changelog. Pages are rendered again on the server after a deploy, where the
     // file at the root of the repository may be missing, so the build carries it.

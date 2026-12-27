@@ -32,28 +32,53 @@ function pick<T>(items: readonly T[], index: number): T {
   return items[index % items.length] as T;
 }
 
+// Built once: a million rows would otherwise format the same texts again and again.
+const names = firstNames.flatMap((first) => lastNames.map((last) => `${first} ${last}`));
+const addresses = names.map((name) => name.replace(" ", ".").toLowerCase());
+const twoDigits = Array.from({ length: 100 }, (_, value) => String(value).padStart(2, "0"));
+
+function personAt(index: number): Person {
+  const name = (index % firstNames.length) * lastNames.length + (index % lastNames.length);
+  return {
+    id: `p${index + 1}`,
+    name: names[name]!,
+    email: `${addresses[name]}${index + 1}@example.com`,
+    role: pick(roles, index),
+    team: pick(teams, index),
+    location: pick(locations, index),
+    status: pick(rowStatuses, index),
+    score: 40 + ((index * 37) % 61),
+    salary: 42_000 + ((index * 1_700) % 78_000),
+    startDate: `${2016 + (index % 10)}-${twoDigits[1 + ((index * 5) % 12)]}-${twoDigits[1 + ((index * 11) % 28)]}`,
+    remote: index % 2 === 0,
+    phone: `555-01${twoDigits[index % 100]}`,
+    notes: pick(notes, index),
+  };
+}
+
 export function createPeople(count = ROW_COUNT): Person[] {
-  return Array.from({ length: count }, (_, index) => {
-    const first = pick(firstNames, index);
-    const last = pick(lastNames, index);
-    const month = String(1 + ((index * 5) % 12)).padStart(2, "0");
-    const day = String(1 + ((index * 11) % 28)).padStart(2, "0");
-    return {
-      id: `p${index + 1}`,
-      name: `${first} ${last}`,
-      email: `${first}.${last}${index + 1}@example.com`.toLowerCase(),
-      role: pick(roles, index),
-      team: pick(teams, index),
-      location: pick(locations, index),
-      status: pick(rowStatuses, index),
-      score: 40 + ((index * 37) % 61),
-      salary: 42_000 + ((index * 1_700) % 78_000),
-      startDate: `${2016 + (index % 10)}-${month}-${day}`,
-      remote: index % 2 === 0,
-      phone: `555-01${String(index % 100).padStart(2, "0")}`,
-      notes: pick(notes, index),
-    };
-  });
+  return Array.from({ length: count }, (_, index) => personAt(index));
+}
+
+/** Rows made before the page gets to answer again. */
+const CHUNK = 20_000;
+
+/**
+ * `createPeople` in pieces, so that a large table does not freeze the page. Stops, and returns
+ * null, when `wanted` says no.
+ */
+export async function createPeopleInChunks(
+  count: number,
+  wanted: () => boolean = () => true,
+): Promise<Person[] | null> {
+  const rows: Person[] = [];
+  while (rows.length < count) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    if (!wanted()) return null;
+    const end = Math.min(count, rows.length + CHUNK);
+    for (let index = rows.length; index < end; index += 1) rows.push(personAt(index));
+  }
+  return rows;
 }
 
 let added = 0;
@@ -248,14 +273,13 @@ export function addExtraValues(rows: Person[], count: number): Person[] {
   return rows;
 }
 
-/** How many columns a CSV file has, going by its header: the extra ones have to follow in order. */
+/** How many columns a CSV file asks for: up to the last "Column N" its header names. */
 export function csvColumnCount(text: string): number {
-  const header = text.slice(0, text.indexOf("\n") >>> 0).trim();
-  const extra = header.split(",").slice(peopleColumns.length);
-  const inOrder = extra.every(
-    (name, index) => name === `Column ${peopleColumns.length + 1 + index}`,
+  const header = text.slice(0, text.indexOf("\n") >>> 0);
+  const numbers = Array.from(header.matchAll(/(?:^|,)\s*Column (\d+)\s*(?=,|$)/g), (match) =>
+    Number(match[1]),
   );
-  return inOrder ? peopleColumns.length + extra.length : peopleColumns.length;
+  return Math.max(peopleColumns.length, ...numbers.filter((number) => number <= 1000));
 }
 
 /** Turns CSV text into rows; any problem rejects the whole file. */
@@ -265,6 +289,14 @@ export function parsePeople(text: string): { rows: Person[]; errors: string[] } 
   if (!result.ok || result.rows === null) {
     return { rows: [], errors: result.errors.map((error) => error.message) };
   }
+  // The playground wants whole people: no column left out, none it does not know.
+  const wrong = [
+    ...result.missing.map(
+      (id) => `Missing column: ${String(columns.find((column) => column.id === id)?.header ?? id)}`,
+    ),
+    ...result.unmatched.map((name) => `Unknown column: ${name}`),
+  ];
+  if (wrong.length > 0) return { rows: [], errors: wrong };
   const errors: string[] = [];
   const rows = result.rows.map((record, index) => {
     const row: Record<string, unknown> = { ...record, id: `csv${index + 1}` };

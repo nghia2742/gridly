@@ -15,6 +15,10 @@ const columns: GridColumnMeta[] = [
   { id: "c" },
 ];
 const columnIds = ["a", "b", "c"];
+const view = (list: { id: string; original: unknown }[]) => ({
+  idAt: (position: number) => list[position]?.id,
+  rowAt: (position: number) => list[position]?.original as never,
+});
 const bounds = (r0: number, r1: number, c0: number, c1: number) => ({
   minRowIndex: r0,
   maxRowIndex: r1,
@@ -34,7 +38,7 @@ function run(
     target,
     columnIds,
     columns,
-    displayedRows: rows,
+    rows: view(rows),
     switched,
     write: (edits) => {
       written.push(edits);
@@ -100,7 +104,7 @@ describe("fillCells", () => {
         { id: "done", editable: true, editor: "checkbox" },
         { id: "status", editable: true, editor: "select", options: ["open", "wip"] },
       ],
-      displayedRows: flags,
+      rows: view(flags),
       write: (edits) => {
         written.push(edits);
         return true;
@@ -140,7 +144,7 @@ describe("fillCells", () => {
           { id: "m5", editable: true, editor: "select", options: [10, 20] },
           { id: "m6", editable: true },
         ],
-        displayedRows: [{ id: "r", original }],
+        rows: view([{ id: "r", original }]),
         write: (edits) => {
           written.push(edits);
           return true;
@@ -168,7 +172,7 @@ describe("fillCells", () => {
         target: bounds(0, 0, 0, 1),
         columnIds: ["text", "to"],
         columns: [{ id: "text" }, { ...column, editable: true }],
-        displayedRows: [{ id: "r", original: { text, to: current } }],
+        rows: view([{ id: "r", original: { text, to: current } }]),
         write: (edits) => written.push(...edits) > 0,
         policy: { kindValue: (_row, _column, value) => value },
       });

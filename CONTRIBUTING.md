@@ -42,7 +42,7 @@ Run these from the repository root; some tests resolve files from the current di
 | Test         | `pnpm test`         | Build workspace packages, then run Vitest unit and integration tests       |
 | Build        | `pnpm build`        | Run `build` in every workspace package                                     |
 | End to end   | `pnpm e2e`          | Real-browser journeys with Playwright; run `pnpm build` first              |
-| Performance  | `pnpm perf`         | The 10,000-row benchmark; see [`docs/performance.md`](docs/performance.md) |
+| Performance  | `pnpm bench`        | The stress benchmark; see [`bench/README.md`](bench/README.md)             |
 | Consumer     | `pnpm consumer`     | Install the packed packages into a clean project; see `docs/API.md` §38    |
 | Demo video   | `pnpm demo:video`   | Record `docs/assets/gridly-demo.webm`; run `pnpm build` first              |
 | Demo convert | `pnpm demo:convert` | Make `gridly-demo.mp4` and `.gif` from the webm; needs ffmpeg (see below)  |
@@ -70,7 +70,7 @@ The playground imports the library through workspace package exports, as a real 
 
 - `/`: the landing page.
 - `/docs`: getting started, the guides, the keyboard shortcuts at `/docs/keyboard` and the API reference at `/docs/api`. The pages and sections in the sidebar are listed in `apps/playground/components/docs/docs-pages.ts`.
-- `/playground`: every feature in one 10,000-row grid, with a controlled-state inspector, a theme toggle and CSV import and export.
+- `/playground`: every feature in one grid (10,000 rows by default, up to 1,000,000), with a controlled-state inspector, a theme toggle and CSV import and export.
 
 The playground uses shadcn/ui (Base UI preset) and Tailwind CSS for its own UI only; Gridly has no shadcn or Tailwind dependency.
 

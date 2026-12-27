@@ -46,14 +46,3 @@ export function cellTypeOf(column: GridColumnMeta | undefined, currentValue?: un
 export function valueKindOf(column: GridColumnMeta | undefined, sample?: unknown): ValueKind {
   return cellTypeOf(column, sample).valueKind;
 }
-
-/** What the table needs to sort a column whose type has an order of its own. */
-export function columnSort(column: GridColumnMeta) {
-  const { compare } = cellTypeOf(column);
-  if (compare === undefined) return {};
-  type Row = { getValue: (columnId: string) => unknown };
-  return {
-    sortFn: (a: Row, b: Row, id: string) => compare(a.getValue(id), b.getValue(id), column),
-    sortDescFirst: false,
-  };
-}

@@ -16,7 +16,7 @@ Follow these steps for every release. Run every command from the repository root
 - [ ] `pnpm test`: unit, integration and package-contract tests.
 - [ ] `pnpm build`, then `pnpm e2e`: the Playwright journeys.
 - [ ] `pnpm consumer`: packs the packages, installs them in a clean project, compiles, renders on the server and hydrates (`docs/API.md` section 38).
-- [ ] `pnpm perf`: compare with [`performance.md`](performance.md), and update it if the numbers moved.
+- [ ] `pnpm bench --label <name>`: compare with the last release (`prev`), and, if the numbers moved, `pnpm bench:report <name>` to rewrite [`performance.md`](performance.md) and the data of `/docs/performance`.
 - [ ] Open the playground preview (Vercel deploys one for each push to `develop`) and try paste, fill, undo, sort, filter, the error list and submit.
 
 ## 3. Prepare

@@ -1,6 +1,6 @@
 # Gridly
 
-**A typed React data grid that edits like a spreadsheet.** Select, paste, fill, validate and undo, over 10,000 rows.
+**A typed React data grid that edits like a spreadsheet.** Select, paste, fill, validate and undo. Tested with up to 1,000,000 rows.
 
 [![npm](https://img.shields.io/npm/v/@niano/gridly?label=npm)](https://www.npmjs.com/package/@niano/gridly)
 [![types: TypeScript](https://img.shields.io/badge/types-TypeScript-3178c6.svg)](https://www.typescriptlang.org/)
@@ -72,7 +72,7 @@ export function MembersGrid() {
 - **Spreadsheet editing.** Range selection, copy, cut and paste with Excel and Google Sheets, drag to fill, find and replace, undo and redo.
 - **Menus.** A menu bar above the grid and a right-click menu on every cell; choose the buttons or add your own.
 - **Rows.** Add, insert, duplicate and delete rows, also by pasting past the last one.
-- **Validation.** A function, a Zod schema or async checks per column. Invalid cells are kept and listed.
+- **Validation.** A function, a Zod schema or async checks per column, `unique` columns and rules over all rows. Invalid cells are kept and listed.
 - **Bulk-edit forms.** `onSubmit` gets every change at once; `useGridForm` lets you build your own toolbar. Save some rows and refuse others, and keep a draft over a page reload.
 - **Rows from a server.** `useGridServerData` loads rows as the user scrolls, while your server sorts and filters.
 - **Columns.** Sort, filter by type, resize, pin, reorder, group and hide, with totals at the bottom.

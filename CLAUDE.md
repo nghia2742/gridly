@@ -17,7 +17,8 @@ pnpm typecheck                      # builds packages first
 pnpm test                           # builds packages first, then vitest run
 pnpm build
 pnpm e2e                            # real-browser journeys; needs pnpm build first and Chromium (see docs/agents/testing.md)
-pnpm perf                           # 10,000-row benchmark, not in CI; see docs/performance.md
+pnpm bench                          # stress benchmark up to 1,000,000 rows, not in CI; see bench/README.md
+pnpm bench:size                     # bundle size; limits are in tests/size-budget.test.ts
 pnpm consumer                       # packs the packages, npm-installs them into a temp project, compiles, SSR-renders and hydrates; needs network (docs/API.md section 38)
 pnpm demo:video                     # records docs/assets/gridly-demo.webm from the built playground; needs pnpm build first
 pnpm format:check                   # not run by CI; skips docs/, backlogs/ and AGENTS.md
@@ -60,12 +61,14 @@ Undo and redo (`stepHistory` in `GridCore.tsx`) use core's `TransactionHistory` 
 
 A column's data field is always `accessorKey ?? id`. Validation precedence is `validate`, then `schema` (Zod), then the default for the editor kind.
 
+Rows and cells are memoised (`components/GridRow.tsx`, `GridCell.tsx`). A cell shows only what its props say, and its handlers read the last render through `RowApi` (`components/rowTypes.ts`). Anything new that changes how a cell looks has to reach it as a prop, a flag or part of `RowShape`.
+
 ### Grid state
 
 - Sorting, column filters, column widths, pinned columns, column order, cell selection, row selection and active cell all go through `useControllableState` (`packages/react/src/state/`), which gives each a single owner: the consumer's prop when defined, otherwise internal state. Use it for any new controllable state.
-- Sorting, filtering, selection, pinning and column order are fed into TanStack Table V9 as controlled state. Column widths are Gridly's own (`packages/react/src/columns/layout.ts`). Active cell is Gridly's own (`packages/react/src/focus/`). The open editor is local state in `Grid`. Active cell, selection and editing are deliberately independent.
-- TanStack Virtual renders from the final sorted and filtered row model, with spacer rows above and below.
-- TanStack types stay internal; consumers see the `Grid*` types in `packages/react/src/components/types.ts`.
+- Sorting, filtering, pages and cell selection are Gridly's own row model (`packages/react/src/rowModel/`). Column widths are Gridly's own (`packages/react/src/columns/layout.ts`). Active cell is Gridly's own (`packages/react/src/focus/`). The open editor is local state in `Grid`. Active cell, selection and editing are deliberately independent.
+- Rows and columns are windowed by `packages/react/src/virtual/`, from the final sorted and filtered row model, with spacer rows above and below. Measured row heights belong to rows and follow them through a sort.
+- Consumers see the `Grid*` types in `packages/react/src/components/types.ts`.
 - Grid shortcuts ignore IME composition, text inputs and anything inside `[data-gridly-editor]`. Keep those guards when adding shortcuts.
 
 ## Testing
@@ -74,5 +77,7 @@ A column's data field is always `accessorKey ?? id`. Validation precedence is `v
 - jsdom has no layout, so most tests rendering `Grid` stub `clientHeight`/`clientWidth` on `HTMLElement.prototype` to make the virtualizer render rows.
 - `tests/themes-contract.test.ts` requires every `--gridly-*` token to have a default in the `:where(:root)` block of `packages/themes/src/styles.css` and to be documented in `docs/API.md`. It also checks a hard-coded list of semantic classes; add new classes there.
 - `tests/ci-contract.test.ts` asserts on the contents of `.github/workflows/ci.yml`.
+- `tests/size-budget.test.ts` limits the bundle and packed sizes. Raise a limit only on purpose.
+- `scripts/build-package.mjs` builds core and react: no source maps, no comments in the JavaScript, declarations only for what `index.d.ts` reaches.
 - `tests/package-contract.test.ts` checks what the packages ship and export (`files`, `exports`, peers, declared imports in `dist/`, a strict ESM consumer resolving the types). It needs the packages built; `pnpm test` does that. See `docs/API.md` section 37.
 - Playwright journeys live in `e2e/` and run against the built playground (`playwright.config.ts` starts `next start` on port 3100). `pnpm build` first, then `pnpm e2e`. Vitest excludes `e2e/`. See `docs/agents/testing.md` for browser limits.

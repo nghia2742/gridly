@@ -2,7 +2,8 @@ import { fillSourceCell, type BatchCellEdit, type RangeBounds } from "@niano/gri
 import { isCellEditable } from "../columns/editable.js";
 import type { GridColumnMeta } from "../components/types.js";
 import { defaultLabels, type GridLabels } from "../labels.js";
-import type { SourceRow, WriteEdits } from "../data/writeCells.js";
+import type { WriteEdits } from "../data/writeCells.js";
+import type { RowView } from "../rowModel/view.js";
 import { cellTypeOf } from "../cellTypes/index.js";
 import type { EditPolicy } from "../editing/cellValue.js";
 import { detectSeries, type Series } from "./series.js";
@@ -32,26 +33,18 @@ export function fillCells<TData>(deps: {
   target: RangeBounds;
   columnIds: string[];
   columns: readonly GridColumnMeta[];
-  displayedRows: readonly SourceRow<TData>[];
+  /** The rows shown, which the bounds count in. */
+  rows: Pick<RowView<TData>, "idAt" | "rowAt"> & Partial<Pick<RowView, "note">>;
   write: WriteEdits;
   policy?: EditPolicy;
   switched?: boolean;
   labels?: GridLabels;
 }): FillResult {
-  const {
-    source,
-    target,
-    columnIds,
-    columns,
-    displayedRows,
-    write,
-    policy,
-    labels = defaultLabels,
-  } = deps;
+  const { source, target, columnIds, columns, rows, write, policy, labels = defaultLabels } = deps;
   const visibleColumns = columnIds.map((id) => columns.find((column) => column.id === id));
   const valueAt = (rowIndex: number, columnIndex: number): unknown => {
     const column = visibleColumns[columnIndex];
-    const row = displayedRows[rowIndex]?.original as Record<string, unknown> | undefined;
+    const row = rows.rowAt(rowIndex) as Record<string, unknown> | undefined;
     return column === undefined ? undefined : row?.[column.accessorKey ?? column.id];
   };
 
@@ -91,15 +84,18 @@ export function fillCells<TData>(deps: {
 
   const edits: BatchCellEdit[] = [];
   for (let rowIndex = target.minRowIndex; rowIndex <= target.maxRowIndex; rowIndex += 1) {
-    const row = displayedRows[rowIndex];
-    if (row === undefined) continue;
+    const original = rows.rowAt(rowIndex);
+    const rowId = rows.idAt(rowIndex);
+    if (original === undefined || rowId === undefined) continue;
+    // Writing to the row finds it by its ID.
+    rows.note?.(rowIndex);
     for (
       let columnIndex = target.minColumnIndex;
       columnIndex <= target.maxColumnIndex;
       columnIndex += 1
     ) {
       const column = visibleColumns[columnIndex];
-      if (column === undefined || !isCellEditable(column, row.original)) continue;
+      if (column === undefined || !isCellEditable(column, original)) continue;
       const from = fillSourceCell(source, { rowIndex, columnIndex });
       const series =
         useSeries && !holdsChoice(column)
@@ -109,11 +105,11 @@ export function fillCells<TData>(deps: {
       const value = series?.(index) ?? valueAt(from.rowIndex, from.columnIndex);
       const isForeign = visibleColumns[from.columnIndex] !== column;
       edits.push({
-        rowId: row.id,
+        rowId,
         columnId: column.id,
         value:
           isForeign && typeof value === "string"
-            ? readFor(column, row.id, valueAt(rowIndex, columnIndex), value)
+            ? readFor(column, rowId, valueAt(rowIndex, columnIndex), value)
             : value,
       });
     }

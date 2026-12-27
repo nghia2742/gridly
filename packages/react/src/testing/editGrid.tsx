@@ -10,15 +10,12 @@ type CoreProps<TData extends object> = ComponentProps<typeof GridCore<TData>>;
  * data the form proposes; a new `data` array starts the form again from those
  * rows. `getRowId` is required, as in a form.
  */
-export function EditGrid<TData extends object>({
-  data,
-  columns,
-  getRowId,
-  onDataChange,
-  ...view
-}: Omit<CoreProps<TData>, "getRowId"> & {
-  getRowId: (row: TData, index: number) => string;
-}): ReactNode {
+export function EditGrid<TData extends object>(
+  props: Omit<CoreProps<TData>, "getRowId"> & {
+    getRowId: (row: TData, index: number) => string;
+  },
+): ReactNode {
+  const { data, columns, getRowId, onDataChange, ...view } = props;
   const form = useGridForm<TData>({ initialData: data, columns, getRowId });
   const seen = useRef(data);
   const { reset } = form;
@@ -31,6 +28,7 @@ export function EditGrid<TData extends object>({
   return createElement(GridCore<TData>, {
     ...view,
     ...(form.gridProps as unknown as CoreProps<TData>),
+    parentProps: props,
     onDataChange: (next: TData[]) => {
       formOnDataChange(next);
       onDataChange?.(next);

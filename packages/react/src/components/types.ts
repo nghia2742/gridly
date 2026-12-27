@@ -142,6 +142,14 @@ export type GridNumberFormat =
 /** One choice of a `select` column: a value, or a value with the label shown for it. */
 export type GridSelectOption = string | number | { value: string | number; label?: string };
 
+/** The options of `unique`. */
+export interface GridUniqueOptions {
+  /** IDs of the columns that have to match as well for two rows to be duplicates. */
+  within?: readonly string[];
+  /** The error message. Default: `labels.cells.duplicate`. */
+  message?: string;
+}
+
 /**
  * Non-renderer column metadata shared by renderer/editor contexts and the CSV
  * helpers. Keeping this type free of `cell`/`renderEditor` avoids recursive
@@ -249,6 +257,12 @@ export interface GridColumnMeta {
    */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   validate?: (value: unknown, row?: any) => string | null;
+  /**
+   * No two rows of a form may have the same value in this column; `within` narrows that to rows
+   * with the same values in those columns (column IDs). Every cell of a duplicate is an error
+   * once one of its rows was edited or added. Empty cells do not count.
+   */
+  unique?: boolean | GridUniqueOptions;
 }
 
 /**
@@ -319,8 +333,8 @@ export interface GridValidate<TData = unknown> {
 /**
  * Typed column adapter for the Grid component.
  *
- * Aligned with the TanStack V9 plain object-key form (`accessorKey`); the
- * column ID doubles as the accessor when `accessorKey` is absent. Custom
+ * The column ID names the field
+ * when `accessorKey` is absent. Custom
  * cell renderers and editors are provided with `cell` and `renderEditor`.
  */
 export interface GridColumnDef<TData = unknown> extends GridColumnMeta {

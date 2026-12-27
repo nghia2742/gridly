@@ -2,7 +2,7 @@
 
 ## 1. Goals
 
-Gridly is a reusable React data-grid library designed initially for a 10,000-row dataset.
+Gridly is a reusable React data-grid library. Rows are virtualized and tested up to 1,000,000 in the browser.
 
 The architecture must support:
 - Cell-based editing.
@@ -16,91 +16,34 @@ The architecture must support:
 - Custom renderers, editors and styling.
 - Use in a consumer project without Next.js.
 
-The architecture should remain small enough for a solo portfolio project.
+The architecture should remain small enough for one maintainer.
 
-## 2. High-level structure
+## 2. Packages
 
 ```text
-gridly/
-├── apps/
-│   └── playground/              # Next.js consumer/demo
-├── packages/
-│   ├── core/                    # Framework-independent logic
-│   │   └── src/
-│   │       ├── data/            # Updates, batches and transactions
-│   │       ├── history/         # Undo/redo
-│   │       ├── selection/       # Range and fill calculations
-│   │       ├── clipboard/       # TSV and CSV
-│   │       └── types/
-│   ├── react/                   # React components and TanStack integration
-│   │   └── src/
-│   │       ├── components/      # Grid, editors, public types
-│   │       ├── data/            # Turns cell edits into next data
-│   │       ├── clipboard/       # Copy, cut and paste
-│   │       ├── fill/            # Drag to fill
-│   │       ├── columns/         # Header, menu, resize, reorder
-│   │       ├── drag/            # Pointer tracking and auto-scroll
-│   │       ├── focus/           # Active cell and DOM focus
-│   │       ├── csv/             # CSV import and export
-│   │       ├── state/           # Controlled/uncontrolled state
-│   │       ├── testing/         # Shared test helpers
-│   │       └── index.ts
-│   └── themes/                  # Optional default styles
-│       └── src/
-└── docs/
+apps/playground  ──>  @niano/gridly  ──>  @niano/gridly-core
+                      React: Grid,        no React, no browser:
+                      useGridForm         updates, history, TSV/CSV, ranges
+                      @niano/gridly-themes   optional CSS, on its own
 ```
 
-The package split is a logical boundary. It is acceptable to keep some modules together initially if extracting them would add needless complexity. Do not create empty abstractions just to fill the folder tree.
+| `packages/react/src/` | What is in it |
+|---|---|
+| `components/` | `Grid`, the engine, rows, cells, editors, public types |
+| `cellTypes/` | What each cell type stores, shows, reads and compares |
+| `rowModel/`, `rowSelection/`, `pagination/` | Sorting, filtering, pages, selection |
+| `virtual/` | Which rows and columns are mounted |
+| `focus/`, `state/` | Active cell, controlled and uncontrolled state |
+| `clipboard/`, `fill/`, `find/`, `data/` | The edits and the one write path |
+| `form/`, `draft/`, `server/` | `useGridForm`, stored drafts, server rows |
+| `columns/`, `filter/`, `toolbar/`, `rows/` | Headers, menus, filters, toolbar, row menu |
 
-## 3. Package responsibilities
+## 3. Boundaries
 
-### `packages/core`
-
-Framework-independent modules:
-- Row/cell identity and types.
-- Data update operations.
-- Batch updates and transactions.
-- Undo/redo history.
-- TSV and CSV parsing and serialization.
-- Comparing two versions of the rows into cell changes (`diffRows`), used by form mode.
-- Selection range and fill calculations that the table library does not supply.
-
-It must not import React, Next.js, or browser-only APIs.
-
-### `packages/react`
-
-React integration:
-- Public `Grid` component.
-- Form mode: `useGridForm` (changed cells, kept invalid values, async checks, submit) and `GridErrorList`, built on the same edit path as `Grid`.
-- CSV import and export helpers.
-- Shared cell-value parsing and validation used by editors, cut, paste and fill.
-- React hooks and adapters.
-- Cell and row rendering.
-- Active editor lifecycle.
-- Focus management, keyboard navigation and DOM integration.
-- TanStack Table and TanStack Virtual adapters.
-- Custom renderer/editor extension points.
-
-It must not import Next.js APIs.
-
-### `packages/themes`
-
-Optional default CSS:
-- CSS variables/design tokens, with a light and a dark palette.
-- Default grid styles.
-- Focus, selection, hover and validation states.
-
-Consumers must be able to override styles without adopting Tailwind.
-
-### `apps/playground`
-
-- Next.js demo.
-- Example datasets and column definitions.
-- Feature demonstrations.
-- Performance test page.
-- Accessibility and keyboard demonstrations.
-
-The playground must import the library through workspace package exports, just as a real consumer would.
+- `core` must not import React, Next.js or browser-only APIs.
+- `react` must not import Next.js APIs.
+- Themes can be overridden without Tailwind.
+- The playground imports the library through the package exports, as a consumer does.
 
 ## 4. State ownership
 
@@ -109,18 +52,18 @@ Keep each state domain under one authoritative owner.
 | State domain | Owner |
 |---|---|
 | Source data | Consumer via `data`; a grid with an editable column keeps a draft in a form and returns it through `onSubmit` (`docs/API.md` section 36) |
-| Table row/column model | TanStack Table integration |
-| Sorting/filtering | Table state, controlled or uncontrolled |
-| Cell selection | TanStack feature; controlled or uncontrolled |
+| Row and column model | Gridly React layer (`rowModel/`, `columns/`) |
+| Sorting/filtering | Gridly React layer; controlled or uncontrolled |
+| Cell selection | Gridly React layer (`rowModel/selection.ts`); controlled or uncontrolled |
 | Row selection | Gridly React layer; controlled or uncontrolled |
 | Page | Gridly React layer (`pagination/`); controlled or uncontrolled |
 | Added and deleted rows | The form (`useGridForm`), as transactions in the same history |
 | Active cell / focus | Gridly React interaction layer; controlled or uncontrolled |
-| Column pinning / order | TanStack feature; controlled or uncontrolled |
+| Column pinning / order | Gridly React layer; controlled or uncontrolled |
 | Column widths | Gridly React layer; controlled or uncontrolled |
-| Editing session | React integration; RHF for active editor only |
+| Editing session | The open editor; no other cell has state |
 | History | Gridly core transaction/history layer |
-| Virtual range | TanStack Virtual integration |
+| Virtual range | `packages/react/src/virtual/` |
 
 Do not create duplicate writable state for the same concept. In particular, selection and active focus are related but not interchangeable. Active cell, cell selection, row selection, sorting, column filters, column widths, pinned columns and column order each have single-owner controlled/uncontrolled modes; see `docs/API.md` section 26.
 
@@ -155,7 +98,7 @@ A typical edit follows this flow:
 1. User focuses a cell.
 2. User enters edit mode.
 3. React mounts the active editor.
-4. RHF manages the active editor's input lifecycle.
+4. The editor keeps the typed text and its error.
 5. A built-in check, a column `validate` function or a column `schema` (Zod 4 or any `safeParse`-shaped validator) checks the proposed value.
 6. Gridly turns the edit into immutable next data and one transaction.
 7. History records the transaction as one undo step.
@@ -183,7 +126,7 @@ Do not implement collaborative conflict resolution or persistent event sourcing 
 
 ## 8. Virtualization and performance
 
-- Virtualize rows; do not mount all 10,000 rows.
+- Virtualize rows; never mount every row.
 - Calculate the virtual row range from the final displayed row model after sorting and filtering.
 - Render visible rows plus a configurable overscan.
 - Keep column and row identifiers stable.
@@ -215,7 +158,7 @@ Design for:
 - Callbacks for committed changes and relevant state changes.
 - Optional styling and class-name hooks.
 
-Do not expose internal stores or require consumers to understand internal transaction classes. Avoid making TanStack-specific types the only way to configure Gridly unless that dependency is intentionally part of the public contract.
+Do not expose internal stores or require consumers to understand internal transaction classes. Avoid making a dependency's types the only way to configure Gridly unless it is intentionally part of the public contract.
 
 See `API.md` for the current API contract.
 
@@ -237,42 +180,13 @@ What this means for apps, and how `pnpm consumer` checks it, is in `docs/API.md`
 - Do not require Tailwind in consumer applications.
 - Keep playground-specific styling out of published package code.
 
-## 12. Testing boundaries
+## 12. Testing and release
 
-Core unit tests:
-- Data operations.
-- Transactions and history.
-- Selection calculations.
-- Navigation calculations.
-- Clipboard parser/serializer.
+| Layer | Covers |
+|---|---|
+| Core unit tests | Data operations, history, selection, TSV and CSV |
+| React integration tests | Editing, focus, selection, custom editors, controlled state, virtualization |
+| Playwright (`e2e/`) | Keyboard, clipboard, paste and undo, sorting, filtering, validation |
+| `pnpm consumer` | The packed packages in a clean project, with SSR and hydration |
 
-React integration tests:
-- Editing lifecycle.
-- Focus and selection.
-- Custom editors/renderers.
-- Controlled and uncontrolled modes.
-- Virtualized rows.
-
-Playwright:
-- Keyboard navigation.
-- Clipboard flows.
-- Multi-cell paste and undo.
-- Sorting/filtering interactions.
-- Validation errors.
-- Importing the package through the playground consumer.
-
-These run from `e2e/` (see `docs/agents/testing.md`).
-
-## 13. Release boundary
-
-Before publishing:
-1. Build the packages.
-2. Generate declarations.
-3. Verify package exports.
-4. Pack the package.
-5. Install the tarball in a clean fixture project.
-6. Test a minimal consumer app.
-7. Verify SSR import behavior.
-8. Publish with semantic versioning and a changelog.
-
-Steps 1 to 7 run in CI (`build`, `test` and `consumer` jobs). The full procedure is in [`docs/RELEASE.md`](RELEASE.md), and the changelog is [`CHANGELOG.md`](../CHANGELOG.md).
+See [`docs/agents/testing.md`](agents/testing.md). Releases follow [`docs/RELEASE.md`](RELEASE.md) and [`CHANGELOG.md`](../CHANGELOG.md).

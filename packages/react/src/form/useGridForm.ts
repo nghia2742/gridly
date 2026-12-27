@@ -1,16 +1,12 @@
 "use client";
 
-import { diffRows, TransactionHistory } from "@niano/gridly-core";
+import { TransactionHistory } from "@niano/gridly-core";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { GridColumnDef } from "../components/types.js";
-import {
-  toCoreColumns,
-  writeCells,
-  type NewRow,
-  type RowEdits,
-  type SourceRow,
-} from "../data/writeCells.js";
-import { prepareCellValue } from "../editing/cellValue.js";
+import { writeCells, type NewRow, type RowEdits } from "../data/writeCells.js";
+import { rowIndexOf, rowIndexWithIds, type RowIndex } from "../data/rowIndex.js";
+import { readDraft, type Draft, type Lookup } from "./draft.js";
+import { RowChecks, uniqueRules, type GridValidateRows } from "./rowChecks.js";
 import {
   cellKey,
   createFormBinding,
@@ -22,8 +18,7 @@ import {
   type GridNavigator,
 } from "./binding.js";
 import { discardStep } from "./discardStep.js";
-import { cellTypeOf } from "../cellTypes/index.js";
-import { mergeLabels, type GridLabelOverrides, type GridLabels } from "../labels.js";
+import { mergeLabels, type GridLabelOverrides } from "../labels.js";
 import { AsyncChecks, type ColumnChecks } from "./asyncChecks.js";
 import {
   identifyRows,
@@ -66,6 +61,12 @@ export interface UseGridFormOptions<TData> {
    */
   initialData: TData[];
   columns: GridColumnDef<TData>[];
+  /**
+   * Checks rows against each other, for rules that `validate` and `unique` cannot express. It
+   * gets every draft row, so it reads them all, each time the rows change while the draft
+   * differs from the original data. Its errors block `submit`, also on rows nobody edited.
+   */
+  validateRows?: GridValidateRows<TData> | undefined;
   /**
    * Required: changes are matched to rows by these IDs. To add or delete rows
    * the ID has to come from the row itself, not from `index`.
@@ -124,7 +125,7 @@ export interface GridCellError {
   columnId: string;
   message: string;
   /**
-   * `validation`: the column's own rules; `async`: its `validateAsync`;
+   * `validation`: the column's own rules, `unique` and `validateRows`; `async`: its `validateAsync`;
    * `server`: returned by `onSubmit`.
    */
   source: "validation" | "async" | "server";
@@ -341,12 +342,30 @@ interface FormState<TData> {
 
 const NO_ROWS: ReadonlySet<string> = new Set();
 
+const NO_CELLS: { rowId: string; columnId: string }[] = [];
+
 interface StoredError {
   rowId: string;
   columnId: string;
   value: unknown;
   message: string;
   source: GridCellError["source"];
+}
+
+type CellMap<T> = Map<string, Map<string, T>>;
+
+/** What each cell has, by row and then column. */
+function cellMap<C extends { rowId: string; columnId: string }, T>(
+  cells: readonly C[],
+  value: (cell: C) => T,
+): CellMap<T> {
+  const map: CellMap<T> = new Map();
+  for (const cell of cells) {
+    let row = map.get(cell.rowId);
+    if (row === undefined) map.set(cell.rowId, (row = new Map()));
+    row.set(cell.columnId, value(cell));
+  }
+  return map;
 }
 
 /**
@@ -372,6 +391,7 @@ export function useFormEngine<TData>({
   warnOnLeave = false,
   labels: labelOverrides,
   server,
+  validateRows,
 }: UseGridFormOptions<TData>): { form: GridForm<TData>; takeRows: (rows: TData[]) => void } {
   const cellLabels = useMemo(() => mergeLabels(labelOverrides).cells, [labelOverrides]);
   const [state, setState] = useState<FormState<TData>>(() => ({
@@ -402,13 +422,17 @@ export function useFormEngine<TData>({
   const [, historyChanged] = useReducer((version: number) => version + 1, 0);
 
   // Submit, the checks and the row actions read the latest options, not those they were created with.
-  const latest = useRef({ columns, getRowId, createRow, setRowId, onSubmit, cellLabels });
-  latest.current = { columns, getRowId, createRow, setRowId, onSubmit, cellLabels };
+  const rules = useMemo(() => uniqueRules(columns), [columns]);
+  const options = { columns, getRowId, createRow, setRowId, onSubmit, cellLabels, validateRows };
+  const latest = useRef({ ...options, rules });
+  latest.current = { ...options, rules };
 
+  const lastDraft = useRef<Draft<TData> | undefined>(undefined);
   const draft = useMemo(
-    () => readDraft({ base, data, created }, columns, getRowId, cellLabels),
+    () => readDraft({ base, data, created }, columns, getRowId, cellLabels, lastDraft.current),
     [base, data, created, columns, getRowId, cellLabels],
   );
+  lastDraft.current = draft;
   const { changes, checked, addedRows, deletedRows, lookup, syncErrors } = draft;
   const rendered = useRef({ state, columns, getRowId, draft });
   rendered.current = { state, columns, getRowId, draft };
@@ -418,8 +442,24 @@ export function useFormEngine<TData>({
     const seen = rendered.current;
     return seen.state === store.current
       ? seen.draft
-      : readDraft(store.current, columns, getRowId, cellLabels);
+      : readDraft(store.current, columns, getRowId, cellLabels, seen.draft);
   }, []);
+
+  const [rowChecks] = useState(() => new RowChecks<TData>());
+  /** The errors of `unique` and `validateRows`, for a draft. */
+  const checkRows = useCallback(
+    (draft: Draft<TData>) => {
+      const { columns, rules, getRowId, cellLabels, validateRows } = latest.current;
+      const { duplicate } = cellLabels;
+      return rowChecks.read({ draft, columns, rules, getRowId, duplicate, validateRows });
+    },
+    [rowChecks],
+  );
+  const crossErrors = checkRows(draft);
+  const ruleErrors = useMemo(
+    () => mergeErrors(syncErrors, crossErrors, lookup),
+    [syncErrors, crossErrors, lookup],
+  );
 
   const [draftOwner] = useState((): DraftOwner<TData> => ({
     rows: () => store.current,
@@ -522,22 +562,23 @@ export function useFormEngine<TData>({
 
   const errors = useMemo(
     () => {
-      const all = collectErrors(checked, syncErrors, checks, stored, lookup);
-      const waiting = new Set(
-        checked
-          .filter((cell) => cell.untouched === true && !submittedNew.has(cell.rowId))
-          .map((cell) => cellKey(cell.rowId, cell.columnId)),
-      );
+      const all = collectErrors(checked, ruleErrors, checks, stored, lookup);
+      const waiting = new Set<string>();
+      for (const cell of checked) {
+        if (cell.untouched === true && !submittedNew.has(cell.rowId)) {
+          waiting.add(cellKey(cell.rowId, cell.columnId));
+        }
+      }
       // Nobody had the chance to fill in a new row yet, so its empty cells are no mistakes.
-      return waiting.size === 0
-        ? all
-        : all.filter(
-            (error) =>
-              error.source === "server" || !waiting.has(cellKey(error.rowId, error.columnId)),
-          );
+      if (waiting.size === 0) return all;
+      // A value that another row has is a mistake also in a row nobody filled in.
+      for (const error of crossErrors) waiting.delete(cellKey(error.rowId, error.columnId));
+      return all.filter(
+        (error) => error.source === "server" || !waiting.has(cellKey(error.rowId, error.columnId)),
+      );
     },
     // A settled check changes `checks` in place.
-    [checked, syncErrors, checks, stored, lookup, submittedNew, checkVersion],
+    [checked, ruleErrors, crossErrors, checks, stored, lookup, submittedNew, checkVersion],
   );
 
   const rowErrors = useMemo(
@@ -558,9 +599,11 @@ export function useFormEngine<TData>({
 
   const pendingCells = useMemo(
     () =>
-      checked
-        .filter((cell) => checks.isPending(cell.rowId, cell.columnId, cell.next))
-        .map(({ rowId, columnId }) => ({ rowId, columnId })),
+      checks.busy
+        ? checked
+            .filter((cell) => checks.isPending(cell.rowId, cell.columnId, cell.next))
+            .map(({ rowId, columnId }) => ({ rowId, columnId }))
+        : NO_CELLS,
     // A started or settled check changes `checks` in place.
     [checked, checks, checkVersion],
   );
@@ -582,57 +625,67 @@ export function useFormEngine<TData>({
   const undo = useCallback(() => step("undo"), [step]);
   const redo = useCallback(() => step("redo"), [step]);
 
+  /** The row index of the draft right now, also when it is not rendered yet. */
+  const dataIndex = useCallback(
+    (): RowIndex<TData> => rowIndexOf(store.current.data, latest.current.getRowId),
+    [],
+  );
+
   /** Applies one row action: next data, one undo step, and the grid follows the rows. */
   const writeRows = useCallback(
-    (rows: SourceRow<TData>[], edits: RowEdits<TData>, newRows: NewRow<TData>[] = []) => {
+    (edits: RowEdits<TData>, newRows: NewRow<TData>[] = []) => {
       const { columns, getRowId } = latest.current;
-      const result = writeCells(rows, columns, [], edits);
+      const result = writeCells(dataIndex(), columns, [], edits);
       if (result === null) return rejected("unknown-row");
-      const { nextData, transaction } = result;
-      const removed = new Set(edits.remove);
-      const { insertedRows = [], deletedRows = [] } = transaction;
-      const nextIds = new Map([
-        ...rows.filter((row) => !removed.has(row.id)).map((row) => [row.original, row.id] as const),
-        ...newRows.map((row) => [row.original, row.id] as const),
-      ]);
+      const { nextData, transaction, ids } = result;
       // An ID taken from the row's position would now belong to another row.
-      if (nextData.some((row, index) => getRowId(row, index) !== nextIds.get(row))) {
-        return rejected("unstable-id");
+      if (ids !== null) {
+        for (let index = 0; index < nextData.length; index += 1) {
+          if (getRowId(nextData[index]!, index) !== ids[index]) return rejected("unstable-id");
+        }
+        rowIndexWithIds(nextData, getRowId, ids);
       }
       update((current) => ({ data: nextData, created: withCreated(current.created, newRows) }));
       history.commit(transaction);
       historyChanged();
+      const { insertedRows = [], deletedRows = [] } = transaction;
       const added = insertedRows.map((row) => row.rowId);
       const gone = deletedRows.map((row) => row.rowId);
       navigator.current?.rowsEdited({ data: nextData, added, removed: gone });
       return { status: "applied" as const, rowIds: [...added, ...gone] };
     },
-    [update, history],
+    [dataIndex, update, history],
   );
 
-  const sourceRows = useCallback(
-    () =>
-      store.current.data.map((row, index) => ({
-        id: latest.current.getRowId(row, index),
-        original: row,
-      })),
-    [],
+  const identify = useCallback(
+    (rows: { row: TData; created: TData }[]) => {
+      const { getRowId } = latest.current;
+      const index = dataIndex();
+      const original = rowIndexOf(store.current.base, getRowId);
+      // Deleted rows keep their ID: an undo or the next submit still refers to them. One pass
+      // over the IDs for the ones asked about, instead of a set of all of them.
+      const wanted = new Set(rows.map(({ row }, at) => getRowId(row, index.count + at)));
+      const used = new Set<string>();
+      const only = wanted.size === 1 ? [...wanted][0] : undefined;
+      // Arrays that differ only in values have the same IDs, so one of them is enough.
+      const both = original.identity === index.identity ? [index] : [original, index];
+      for (const rowsOf of both) {
+        for (let at = 0; at < rowsOf.count; at += 1) {
+          const id = rowsOf.idAt(at);
+          if (only === undefined ? wanted.has(id) : id === only) used.add(id);
+        }
+      }
+      return identifyRows(rows, getRowId, used, index.count);
+    },
+    [dataIndex],
   );
-  const identify = useCallback((rows: { row: TData; created: TData }[]) => {
-    const { getRowId } = latest.current;
-    const { base, data } = store.current;
-    // Deleted rows keep their ID: an undo or the next submit still refers to them.
-    const used = new Set([...base.map(getRowId), ...data.map(getRowId)]);
-    return identifyRows(rows, getRowId, used, data.length);
-  }, []);
 
   const createRows = useCallback(
     (at: { before: string } | { after: string } | undefined, count: number): GridRowsOutcome => {
       const { createRow } = latest.current;
       if (createRow === undefined) return rejected("no-create-row");
-      const rows = sourceRows();
       const target = at === undefined ? undefined : "before" in at ? at.before : at.after;
-      if (target !== undefined && !rows.some((row) => row.id === target)) {
+      if (target !== undefined && dataIndex().indexOf(target) === -1) {
         return rejected("unknown-row");
       }
       const wanted = Math.floor(count);
@@ -640,9 +693,9 @@ export function useFormEngine<TData>({
       const made = Array.from({ length: wanted }, () => createRow());
       const identified = identify(made.map((row) => ({ row, created: row })));
       if (!identified.ok) return rejected(identified.reason);
-      return writeRows(rows, { insert: { rows: identified.rows, at } }, identified.rows);
+      return writeRows({ insert: { rows: identified.rows, at } }, identified.rows);
     },
-    [identify, sourceRows, writeRows],
+    [identify, dataIndex, writeRows],
   );
   const addRows = useCallback((count = 1) => createRows(undefined, count), [createRows]);
   const insertRow = useCallback(
@@ -655,14 +708,10 @@ export function useFormEngine<TData>({
     (rowIds: readonly string[]): GridRowsOutcome => {
       const { createRow, getRowId, setRowId } = latest.current;
       if (createRow === undefined) return rejected("no-create-row");
-      const wanted = new Set(rowIds);
-      const rows = sourceRows();
-      const sources = rows.filter((row) => wanted.has(row.id));
+      const sources = rowsWithIds(dataIndex(), rowIds);
       const last = sources.at(-1);
       if (last === undefined) return rejected("unknown-row");
-      const originals = new Map(
-        store.current.base.map((row, index) => [getRowId(row, index), row]),
-      );
+      const originals = rowIndexOf(store.current.base, getRowId);
       const made = sources.map((source) => ({ source, row: createRow() }));
       const identified = identify(made.map(({ row }) => ({ row, created: row })));
       if (!identified.ok) return rejected(identified.reason);
@@ -672,32 +721,34 @@ export function useFormEngine<TData>({
         const copy = withRowId(source.original, id, getRowId, setRowId, row);
         if (copy === null) return rejected("unstable-id");
         // The kind of a cell comes from the row the copy goes back to, as it does in that row.
+        const at = originals.indexOf(source.id);
         const started =
-          originals.get(source.id) ?? store.current.created.get(source.id) ?? source.original;
+          (at === -1 ? store.current.created.get(source.id) : originals.rowAt(at)) ??
+          source.original;
         copies.push({ id, original: copy, created: started });
       }
-      return writeRows(rows, { insert: { rows: copies, at: { after: last.id } } }, copies);
+      return writeRows({ insert: { rows: copies, at: { after: last.id } } }, copies);
     },
-    [identify, sourceRows, writeRows],
+    [identify, dataIndex, writeRows],
   );
   const duplicateRow = useCallback((rowId: string) => duplicateRows([rowId]), [duplicateRows]);
 
   const deleteRows = useCallback(
     (rowIds: readonly string[]): GridRowsOutcome => {
-      const wanted = new Set(rowIds);
-      const rows = sourceRows();
-      const remove = rows.filter((row) => wanted.has(row.id)).map((row) => row.id);
+      const remove = rowsWithIds(dataIndex(), rowIds).map((row) => row.id);
       // The caller may not know which rows are loaded, so none is left out silently.
-      if (server !== undefined && remove.length < wanted.size) return rejected("unknown-row");
-      return remove.length === 0 ? rejected("unknown-row") : writeRows(rows, { remove });
+      if (server !== undefined && remove.length < new Set(rowIds).size) {
+        return rejected("unknown-row");
+      }
+      return remove.length === 0 ? rejected("unknown-row") : writeRows({ remove });
     },
-    [sourceRows, writeRows, server !== undefined],
+    [dataIndex, writeRows, server !== undefined],
   );
 
   const canCreate = createRow !== undefined;
   const rowActions = useMemo(
     (): FormRows => ({
-      current: sourceRows,
+      current: dataIndex as unknown as () => RowIndex<unknown>,
       create: canCreate ? () => latest.current.createRow?.() : undefined,
       pasteAdds: canCreate && pasteOverflow === "addRows",
       identify: (rows) => identify(rows as { row: TData; created: TData }[]),
@@ -709,31 +760,50 @@ export function useFormEngine<TData>({
       duplicate: duplicateRows,
       remove: deleteRows,
     }),
-    [canCreate, pasteOverflow, sourceRows, identify, update, createRows, duplicateRows, deleteRows],
+    [canCreate, pasteOverflow, dataIndex, identify, update, createRows, duplicateRows, deleteRows],
   );
 
-  const originalIds = useMemo(() => new Set(base.map(getRowId)), [base, getRowId]);
-  const hasOriginal = useCallback((rowId: string) => originalIds.has(rowId), [originalIds]);
+  const hasOriginal = useCallback(
+    (rowId: string) => rowIndexOf(base, getRowId).indexOf(rowId) !== -1,
+    [base, getRowId],
+  );
+  /** Every original ID, which only rows from a server need. */
+  const hasServer = server !== undefined;
+  const originalIds = useMemo(
+    () => new Set(hasServer ? base.map(getRowId) : []),
+    [hasServer, base, getRowId],
+  );
 
   const bindingState = useMemo((): Omit<FormBindingState, "bar"> => {
-    const rows = new Map(base.map((row, index) => [getRowId(row, index), row]));
     const fields = new Map(columns.map((column) => [column.id, column.accessorKey ?? column.id]));
-    const changed = new Set(changes.map((change) => cellKey(change.rowId, change.columnId)));
-    const messages = new Map(
-      errors.map((error) => [cellKey(error.rowId, error.columnId), error.message]),
-    );
-    const pending = new Set(pendingCells.map((cell) => cellKey(cell.rowId, cell.columnId)));
+    // Each made when the grid first asks: a form used without a grid needs none of them.
+    // By row and column: the grid asks about every mounted cell on every render.
+    let changed: CellMap<true> | undefined;
+    let messages: CellMap<string> | undefined;
+    let pending: CellMap<true> | undefined;
     return {
       originalValue: (rowId, columnId) => {
         const field = fields.get(columnId);
-        const row = (rows.get(rowId) ?? created.get(rowId)) as Record<string, unknown> | undefined;
+        const originals = rowIndexOf(base, getRowId);
+        const at = originals.indexOf(rowId);
+        const row = (at === -1 ? created.get(rowId) : originals.rowAt(at)) as
+          Record<string, unknown> | undefined;
         return field === undefined ? undefined : row?.[field];
       },
       hasOriginal,
-      isChanged: (rowId, columnId) => changed.has(cellKey(rowId, columnId)),
-      errorOf: (rowId, columnId) => messages.get(cellKey(rowId, columnId)),
+      isChanged: (rowId, columnId) => {
+        changed ??= cellMap(changes, () => true);
+        return changed.get(rowId)?.has(columnId) === true;
+      },
+      errorOf: (rowId, columnId) => {
+        messages ??= cellMap(errors, (error) => error.message);
+        return messages.get(rowId)?.get(columnId);
+      },
       errorCells: errors,
-      isPending: (rowId, columnId) => pending.has(cellKey(rowId, columnId)),
+      isPending: (rowId, columnId) => {
+        pending ??= cellMap(pendingCells, () => true);
+        return pending.get(rowId)?.has(columnId) === true;
+      },
       register,
       history: () => history,
       historyChanged,
@@ -779,7 +849,7 @@ export function useFormEngine<TData>({
       const { data: snapshot, stored } = store.current;
       const blocking = collectErrors(
         current.checked,
-        current.syncErrors,
+        mergeErrors(current.syncErrors, checkRows(current), current.lookup),
         checks,
         stored,
         current.lookup,
@@ -877,7 +947,18 @@ export function useFormEngine<TData>({
       waitingRows.current = null;
       if (rows !== null && mounted.current) takeRows(rows, true);
     }
-  }, [getRowId, checks, needs, currentDraft, update, history, draftSaved, moveTo, takeRows]);
+  }, [
+    getRowId,
+    checks,
+    needs,
+    currentDraft,
+    checkRows,
+    update,
+    history,
+    draftSaved,
+    moveTo,
+    takeRows,
+  ]);
 
   const isDirty = changes.length + addedRows.length + deletedRows.length > 0;
   useEffect(() => {
@@ -1089,133 +1170,22 @@ function realIds<TData>(
   return { ids: accepted as ReadonlyMap<string, string>, rename };
 }
 
-/** A cell the form validates. */
-interface CheckedCell extends GridCellChange {
-  /** In an added row: the value it was created with. Only the column's own rules look at it. */
-  untouched?: boolean;
-}
-
-interface Draft<TData> {
-  changes: GridCellChange[];
-  addedRows: TData[];
-  addedIds: string[];
-  deletedRows: TData[];
-  deletedIds: string[];
-  /** The changed cells, and the cells of added rows that need a look. */
-  checked: CheckedCell[];
-  lookup: Lookup<TData>;
-  syncErrors: GridCellError[];
-}
-
-/** Everything that follows from the original rows and the draft, by comparing them. */
-function readDraft<TData>(
-  { base, data, created }: Pick<FormState<TData>, "base" | "data" | "created">,
-  columns: GridColumnDef<TData>[],
-  getRowId: (row: TData, index: number) => string,
-  labels: GridLabels["cells"],
-): Draft<TData> {
-  const toRows = (rows: TData[]) =>
-    rows.map((row, index) => ({ id: getRowId(row, index), data: row }));
-  const before = toRows(base);
-  const after = base === data ? before : toRows(data);
-  const changes = diffRows(before, after, toCoreColumns(columns)).map(
-    ({ address, previous, next }) => ({ ...address, previous, next }),
-  );
-  const beforeIds = new Set(before.map((row) => row.id));
-  const afterIds = new Set(after.map((row) => row.id));
-  const added = after.filter((row) => !beforeIds.has(row.id));
-  const deleted = before.filter((row) => !afterIds.has(row.id));
-  const lookup = cellLookup(data, columns, getRowId);
-  const checked: CheckedCell[] = [
-    ...changes,
-    ...added.flatMap(({ id, data }) => addedCells(id, data, created.get(id), columns)),
-  ];
-  return {
-    changes,
-    addedRows: added.map((row) => row.data),
-    addedIds: added.map((row) => row.id),
-    deletedRows: deleted.map((row) => row.data),
-    deletedIds: deleted.map((row) => row.id),
-    checked,
-    lookup,
-    syncErrors: validationErrors(checked, columns, lookup, labels),
-  };
-}
-
-/** The cells of an added row that have a rule of their own or were filled in since. */
-function addedCells<TData>(
-  rowId: string,
-  row: TData,
-  created: TData | undefined,
-  columns: GridColumnDef<TData>[],
-): CheckedCell[] {
-  return columns.flatMap((column): CheckedCell[] => {
-    const field = column.accessorKey ?? column.id;
-    const next = (row as Record<string, unknown>)[field];
-    const previous = ((created ?? row) as Record<string, unknown>)[field];
-    const untouched = Object.is(previous, next);
-    if (untouched && !hasRule(column) && column.validateAsync === undefined) return [];
-    return [{ rowId, columnId: column.id, previous, next, untouched }];
-  });
-}
-
-function hasRule<TData>(column: GridColumnDef<TData> | undefined): boolean {
-  return column?.validate !== undefined || column?.schema !== undefined;
-}
-
-/**
- * Changed cells that fail the column's own validation, and the other cells of
- * those rows whose validator reads the row: a new start date can make an
- * untouched end date wrong.
- */
-function validationErrors<TData>(
-  changes: CheckedCell[],
-  columns: GridColumnDef<TData>[],
+/** The column rules' errors and those across rows, one per cell; a cell's own rule wins. */
+function mergeErrors<TData>(
+  own: GridCellError[],
+  across: GridCellError[],
   lookup: Lookup<TData>,
-  labels: GridLabels["cells"],
 ): GridCellError[] {
-  const byId = new Map(columns.map((column) => [column.id, column]));
-  const found: GridCellError[] = [];
-  const check = (rowId: string, columnId: string, original: unknown, value: unknown) => {
-    const column = byId.get(columnId);
-    // Text left in a number or date cell is reported as the value it failed to be.
-    const type = cellTypeOf(column, original);
-    const asText = typeof value === "string" && type.textIsUnread;
-    const row = lookup.rowOf(rowId);
-    const parse = asText ? "paste" : undefined;
-    const prepared = prepareCellValue(column, original, value, parse, row, labels);
-    // Text that could be read but was not, such as "1 Feb 2026" from a custom editor, is no
-    // value either, unless the cell came with it. The rule of a plain number column may accept
-    // text: it always could.
-    const isOwnMatter = hasRule(column) && type.valueKind === "number" && !column?.format;
-    const wasRead = Object.is(prepared.value, value) || Object.is(original, value);
-    const message = !prepared.ok
-      ? prepared.message
-      : asText && !wasRead && !isOwnMatter
-        ? type.validate(value, column, labels)
-        : null;
-    if (message !== null) found.push({ rowId, columnId, message, source: "validation" });
-  };
-  for (const { rowId, columnId, previous, next, untouched } of changes) {
-    // Without a rule, a cell nobody filled in is not an error: `createRow` may leave it out.
-    if (untouched === true && !hasRule(byId.get(columnId))) continue;
-    check(rowId, columnId, previous, next);
-  }
-
-  const readsRow = columns.filter((column) => (column.validate?.length ?? 0) > 1);
-  if (readsRow.length === 0) return found;
-  const changed = new Set(changes.map((change) => cellKey(change.rowId, change.columnId)));
-  for (const rowId of new Set(changes.map((change) => change.rowId))) {
-    for (const { id } of readsRow) {
-      if (changed.has(cellKey(rowId, id))) continue;
-      const value = lookup.valueOf(rowId, id);
-      check(rowId, id, value, value);
+  if (across.length === 0) return own;
+  const found = new Map<string, GridCellError>();
+  for (const errors of [own, across]) {
+    for (const error of errors) {
+      const key = cellKey(error.rowId, error.columnId);
+      if (!found.has(key)) found.set(key, error);
     }
   }
-  return found;
+  return [...found.values()].sort(lookup.compare);
 }
-
-type Lookup<TData> = ReturnType<typeof cellLookup<TData>>;
 
 /** Every error of the form, one per cell, in data order, then column order. */
 function collectErrors<TData>(
@@ -1225,8 +1195,10 @@ function collectErrors<TData>(
   stored: StoredError[],
   lookup: Lookup<TData>,
 ): GridCellError[] {
+  // Validation errors alone are in order already.
+  if (stored.length === 0 && !checks.hasResults) return syncErrors;
   const found = new Map(syncErrors.map((error) => [cellKey(error.rowId, error.columnId), error]));
-  for (const { rowId, columnId, next } of changes) {
+  for (const { rowId, columnId, next } of checks.hasResults ? changes : []) {
     const key = cellKey(rowId, columnId);
     const message = found.has(key) ? null : checks.resultOf(rowId, columnId, next)?.message;
     if (message != null) found.set(key, { rowId, columnId, message, source: "async" });
@@ -1251,11 +1223,12 @@ function asyncNeeds<TData>(
   columns: GridColumnDef<TData>[],
   lookup: Lookup<TData>,
 ): Map<string, ColumnChecks<TData>> {
-  const invalid = new Set(syncErrors.map((error) => cellKey(error.rowId, error.columnId)));
   const needs = new Map<string, ColumnChecks<TData>>();
-  for (const column of columns) {
-    const validate = column.validateAsync;
-    if (validate === undefined) continue;
+  const checking = columns.filter((column) => column.validateAsync !== undefined);
+  if (checking.length === 0) return needs;
+  const invalid = new Set(syncErrors.map((error) => cellKey(error.rowId, error.columnId)));
+  for (const column of checking) {
+    const validate = column.validateAsync!;
     const cells = changes
       .filter((change) => change.columnId === column.id)
       .filter((change) => !invalid.has(cellKey(change.rowId, change.columnId)))
@@ -1273,27 +1246,17 @@ function withoutServer(stored: StoredError[]): StoredError[] {
   return stored.filter((entry) => entry.source !== "server");
 }
 
-/** Reads cells of the rows by ID, and orders cells as the rows and columns are. */
-function cellLookup<TData>(
-  data: TData[],
-  columns: GridColumnDef<TData>[],
-  getRowId: (row: TData, index: number) => string,
-) {
-  const fields = new Map(columns.map((column) => [column.id, column.accessorKey ?? column.id]));
-  const columnOrder = new Map(columns.map((column, index) => [column.id, index]));
-  const rowOrder = new Map(data.map((row, index) => [getRowId(row, index), index]));
-  const position = (cell: { rowId: string; columnId: string }) =>
-    (rowOrder.get(cell.rowId) ?? data.length) * (columns.length + 1) +
-    (columnOrder.get(cell.columnId) ?? columns.length);
-  const rowsById = new Map(data.map((row, index) => [getRowId(row, index), row]));
-  return {
-    valueOf: (rowId: string, columnId: string): unknown => {
-      const field = fields.get(columnId);
-      const row = rowsById.get(rowId) as Record<string, unknown> | undefined;
-      return field === undefined ? undefined : row?.[field];
-    },
-    rowOf: (rowId: string) => rowsById.get(rowId),
-    compare: (a: { rowId: string; columnId: string }, b: { rowId: string; columnId: string }) =>
-      position(a) - position(b),
-  };
+/** The rows with one of these IDs, in data order. */
+function rowsWithIds<TData>(rows: RowIndex<TData>, rowIds: readonly string[]) {
+  const wanted = new Set(rowIds);
+  const found: { id: string; original: TData }[] = [];
+  // One ID, as from the row menu, is compared and not looked up: a set hashes every ID it is asked.
+  const only = wanted.size === 1 ? rowIds[0] : undefined;
+  for (let index = 0; index < rows.count; index += 1) {
+    const id = rows.idAt(index);
+    if (only === undefined ? wanted.has(id) : id === only) {
+      found.push({ id, original: rows.rowAt(index) });
+    }
+  }
+  return found;
 }

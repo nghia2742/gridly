@@ -23,10 +23,12 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "e2e": "playwright test",
-    "perf": "playwright test -c playwright.perf.config.ts",
     "demo:video": "playwright test -c playwright.demo.config.ts",
     "demo:convert": "node scripts/demo-convert.mjs",
-    "consumer": "pnpm --filter \"./packages/*\" run build && node scripts/consumer-fixture.mjs"
+    "consumer": "pnpm --filter \"./packages/*\" run build && node scripts/consumer-fixture.mjs",
+    "bench": "pnpm --filter \"./packages/*\" run build && pnpm --filter ./bench run bench:build && node bench/run.mjs",
+    "bench:size": "pnpm --filter \"./packages/*\" run build && node bench/size.mjs",
+    "bench:report": "pnpm --filter \"./packages/*\" run build && node bench/report.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

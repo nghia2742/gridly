@@ -5,7 +5,7 @@ import { cellAtPoint, startEdgeScroll, type GridElements, type Point } from "./p
 /**
  * Keeps a selection drag going past the visible cells (#62).
  *
- * TanStack extends the range when the mouse enters a cell, which cannot happen
+ * The grid extends the range when the mouse enters a cell, which cannot happen
  * outside the grid. While the pointer is near or beyond an edge this scrolls
  * the grid and calls `onExtend` with the closest visible cell instead.
  */

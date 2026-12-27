@@ -1,17 +1,20 @@
 import { useMemo, useRef } from "react";
 import type { GridRowSelectionState } from "../components/types.js";
+import type { RowIndex } from "../data/rowIndex.js";
+import { viewIds, type RowView } from "../rowModel/view.js";
 import { useControllableState } from "../state/useControllableState.js";
 
 /** The rows from one to the other, both included, in display order; only `to` when either is gone. */
-export function rowsBetween(
-  shownIds: readonly string[],
+function rowsBetween(
+  rows: Pick<RowView, "idAt" | "positionOf">,
   from: string | null,
   to: string,
 ): readonly string[] {
-  const a = from === null ? -1 : shownIds.indexOf(from);
-  const b = shownIds.indexOf(to);
+  const a = from === null ? -1 : rows.positionOf(from);
+  const b = rows.positionOf(to);
   if (a === -1 || b === -1) return [to];
-  return shownIds.slice(Math.min(a, b), Math.max(a, b) + 1);
+  const start = Math.min(a, b);
+  return Array.from({ length: Math.abs(a - b) + 1 }, (_, i) => rows.idAt(start + i)!);
 }
 
 export interface RowSelection {
@@ -44,17 +47,17 @@ export function useRowSelection({
   value,
   defaultValue,
   onChange,
-  rowIds,
-  shownIds,
+  index,
+  rows,
   loaded,
 }: {
   value: GridRowSelectionState | undefined;
   defaultValue: GridRowSelectionState | undefined;
   onChange: ((next: GridRowSelectionState) => void) | undefined;
-  /** Every row, in the order of `data`. */
-  rowIds: readonly string[];
+  /** Every row of `data`. */
+  index: Pick<RowIndex<unknown>, "identity" | "indexOf">;
   /** The rows the filters leave, in display order. */
-  shownIds: readonly string[];
+  rows: RowView;
   /** Given when more rows exist than are loaded, as with rows from a server. */
   loaded?:
     | {
@@ -80,20 +83,33 @@ export function useRowSelection({
   const partial = loaded !== undefined;
   /** Rows that are not loaded stay selected; nothing says that they are gone. */
   const known = (ids: ReadonlySet<string>): GridRowSelectionState => {
-    const present = rowIds.filter((id) => ids.has(id));
-    if (loaded === undefined || present.length === ids.size) return present;
-    const presentIds = new Set(present);
-    const away = [...ids].filter((id) => !presentIds.has(id) && !loaded.isDeleted(id));
-    return [...present, ...away];
+    const places: { id: string; at: number }[] = [];
+    const missing: string[] = [];
+    for (const id of ids) {
+      const at = index.indexOf(id);
+      if (at === -1) missing.push(id);
+      else places.push({ id, at });
+    }
+    const present = places.sort((a, b) => a.at - b.at).map(({ id }) => id);
+    if (loaded === undefined || missing.length === 0) return present;
+    return [...present, ...missing.filter((id) => !loaded.isDeleted(id))];
   };
   const selectedIds = useMemo(
     () => (selected.size === 0 ? NO_ROWS : known(selected)),
-    [selected, rowIds, partial],
+    [selected, index.identity, partial],
   );
   const shown = useMemo(() => {
-    const count = selected.size === 0 ? 0 : shownIds.filter((id) => selected.has(id)).length;
-    return count === 0 ? "none" : count === shownIds.length ? "all" : "some";
-  }, [selected, shownIds]);
+    let count = 0;
+    // Whichever side is smaller is walked.
+    if (selected.size <= rows.count) {
+      for (const id of selected) if (rows.positionOf(id) !== -1) count += 1;
+    } else {
+      for (let position = 0; position < rows.count; position += 1) {
+        if (selected.has(rows.idAt(position)!)) count += 1;
+      }
+    }
+    return count === 0 ? "none" : count === rows.count ? "all" : "some";
+  }, [selected, rows.order, rows.from, rows.count, index.identity]);
 
   const change = (ids: readonly string[], select: boolean) =>
     setState((current) => {
@@ -110,11 +126,11 @@ export function useRowSelection({
     isSelected: (rowId) => selected.has(rowId),
     shown: shown === "all" && loaded?.complete === false ? "some" : shown,
     toggle: (rowId, extend = false) => {
-      let ids = extend ? rowsBetween(shownIds, lastToggled.current, rowId) : [rowId];
+      let ids = extend ? rowsBetween(rows, lastToggled.current, rowId) : [rowId];
       if (
         loaded !== undefined &&
         ids.length > 1 &&
-        !loaded.isWhole(shownIds.indexOf(ids[0]!), shownIds.indexOf(ids.at(-1)!))
+        !loaded.isWhole(rows.positionOf(ids[0]!), rows.positionOf(ids.at(-1)!))
       ) {
         ids = [rowId];
         loaded.onLimited(null);
@@ -124,8 +140,8 @@ export function useRowSelection({
     },
     toggleShown: () => {
       lastToggled.current = null;
-      change(shownIds, shown !== "all");
-      if (shown !== "all" && loaded?.complete === false) loaded.onLimited(shownIds.length);
+      change(viewIds(rows), shown !== "all");
+      if (shown !== "all" && loaded?.complete === false) loaded.onLimited(rows.count);
     },
     add: (ids) => change(ids, true),
     remove: (ids) => change(ids, false),

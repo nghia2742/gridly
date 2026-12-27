@@ -1,6 +1,5 @@
 "use client";
 
-import { useForm } from "react-hook-form";
 import { useState, useRef, type KeyboardEvent } from "react";
 import { EDITOR_STYLE, EditorError } from "./EditorError.js";
 import type { PreparedValue } from "../editing/cellValue.js";
@@ -34,8 +33,7 @@ export interface EditorCellProps {
 /**
  * Active-cell editor mounted only for the editing cell (GRID-015).
  *
- * One React Hook Form instance per active editor session; no form instance is
- * created for any other cell. Enter commits, Escape cancels, Tab commits and
+ * The text lives in the input itself; only the error is React state. Enter commits, Escape cancels, Tab commits and
  * closes, blur cancels (restores the original value) unless `commitOnBlur`
  * saves the value as it is.
  */
@@ -51,27 +49,19 @@ export function EditorCell({
   dateInput,
   inputMode = kind === "number" ? "decimal" : undefined,
 }: EditorCellProps) {
-  const { register, handleSubmit, getValues } = useForm<{ value: string }>({
-    defaultValues: { value: replace ? "" : initialText },
-  });
-
   const labels = useLabels();
   const committed = useRef(false);
   const touched = useRef(false);
   const [error, setError] = useState<string | null>(null);
-  const field = register("value", {
-    onChange: () => {
-      touched.current = true;
-      setError(null);
-    },
-  });
-
-  const input = useRef<HTMLInputElement | null>(null);
-  const { ref: fieldRef, ...inputProps } = field;
+  // The input is uncontrolled: its text is read when it is saved, and new data
+  // arriving while the cell is edited does not replace what is being typed.
+  const [startText] = useState(replace ? "" : initialText);
+  const input = useRef<HTMLInputElement>(null);
+  const text = () => input.current!.value;
   /** Half a date was typed, which the browser hides from the value. */
   const isHalfDate = () => dateInput !== undefined && input.current?.validity.badInput === true;
 
-  const commit = handleSubmit((data) => {
+  const commit = () => {
     if (committed.current) return;
     if (isHalfDate()) {
       setError(dateInput === "date" ? labels.cells.invalidDate : labels.cells.invalidDateTime);
@@ -83,14 +73,14 @@ export function EditorCell({
       onCancel();
       return;
     }
-    const prepared = prepare(data.value);
+    const prepared = prepare(text());
     if (!prepared.ok) {
       setError(prepared.message);
       return;
     }
     committed.current = true;
     onCommit(prepared.value);
-  });
+  };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     // Enter confirms and Escape cancels the IME composition, not the cell.
@@ -116,7 +106,7 @@ export function EditorCell({
       onCancel();
       return;
     }
-    const raw = getValues("value");
+    const raw = text();
     if ((replace && !touched.current) || isHalfDate()) {
       onCancel();
       return;
@@ -138,10 +128,11 @@ export function EditorCell({
       onSubmit={(event) => event.preventDefault()}
     >
       <input
-        {...inputProps}
-        ref={(element) => {
-          fieldRef(element);
-          input.current = element;
+        ref={input}
+        defaultValue={startText}
+        onChange={() => {
+          touched.current = true;
+          setError(null);
         }}
         className="gridly-editor-input"
         // In a form a number cell can hold invalid text, which type="number" would
