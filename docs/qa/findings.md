@@ -36,6 +36,8 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 | BUG-030 | ux | fixed | A cleared number is refused with "expected number, received undefined" |
 | BUG-031 | bug | fixed | `exportCsv` can write the same header twice, which `importCsv` then refuses |
 | BUG-032 | ux | fixed | The first edit with `unique: { within }` in 1,000,000 rows takes over a second |
+| BUG-033 | bug | fixed | Firefox: past 8.9 million pixels of rows the header scrolls away |
+| BUG-034 | bug | fixed | A far scroll right after the wheel lands away from the scrollbar |
 
 ## BUG-001 Copy, cut and Delete do nothing after an edit
 
@@ -232,7 +234,7 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 
 ## BUG-025 The 1M button sticks out of the settings
 
-- **Found:** 2026-12-26 on `53938b6`. New with the row counts of 0.4.0. **Fixed** in `87faf06`: 10,000 reads "10k".
+- **Found:** 2026-12-26 on `53938b6`. New with the row counts of 0.4.0. **Fixed** in `87faf06`: 10,000 reads "10k". With another font a button still stuck out (CI, 2026-12-27); the buttons are now narrower and wrap when they do not fit.
 - **Steps:** open `/playground` at 1366 or 1440 px and look at Rows.
 - **Actual:** the last button ends 18 px outside its frame. On a phone it fits.
 - **Evidence:** `qa/0.4.0-53938b6/rows-setting-overflow.png`.
@@ -297,3 +299,15 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 - **Expected:** "a few hundred ms", as `docs/API.md` section 54 says.
 - **Actual:** 1.1 to 1.4 s without a sign; 0.44 s with the plain `unique` column alone. Later edits take about 25 ms, and 100,000 rows less than 100 ms.
 - **Idea:** say it in the docs.
+
+## BUG-033 Firefox: the header scrolls away in very tall tables
+
+- **Found:** 2026-12-27, CI's Firefox on `f8ae67b`. **Fixed:** the cap on the rows' height is 8,000,000px instead of 15,000,000px.
+- **Steps:** in Firefox, open `/playground?rows=1000000` and go to the last row.
+- **Actual:** past a scroll position of 8,947,848px (2^29 sixtieths of a pixel) the sticky header moves off with the rows, and Find and drag-selection miss their row.
+
+## BUG-034 A far scroll right after the wheel
+
+- **Found:** 2026-12-27, CI's Chromium on `f8ae67b`. **Fixed:** the wheel explains a scroll only as far as it turned.
+- **Steps:** in 1,000,000 rows, turn the wheel and within half a second set the scroll position far away, as a drag of the scrollbar with no press reported does.
+- **Actual:** the rows move by as many pixels as the scroll position did, so the table ends hundreds of thousands of rows from the thumb.
