@@ -4,6 +4,7 @@ import { AnnotatedSample } from "@/components/docs/annotated-sample";
 import { BulkEditTour } from "@/components/docs/bulk-edit-tour";
 import { TopDemo } from "@/components/docs/frame";
 import { CodeBlock } from "@/components/docs/code-block";
+import { duration, timing } from "@/components/docs/performance-data";
 import { DocsPage, DocsSection } from "@/components/docs/docs-page";
 import { GridSketch, type GridSketchProps } from "@/components/docs/grid-sketch";
 import { PictureList } from "@/components/docs/picture-list";
@@ -142,6 +143,9 @@ const savePictures = [
   },
 ];
 
+const paste = timing("paste5k", 10_000, "next");
+const pasted = "value" in paste ? duration(paste.value) : "";
+
 export default function BulkEditWalkthroughPage() {
   return (
     <DocsPage
@@ -277,8 +281,8 @@ export default function BulkEditWalkthroughPage() {
 
       <DocsSection title="Large pastes">
         <p>
-          Pasting 5,000 cells into the playground&apos;s 10,000 rows takes under half a second on a
-          laptop (<Link href="/docs/performance">Performance</Link>).
+          Pasting 5,000 cells at once took {pasted} with 10,000 rows in our benchmark (
+          <Link href="/docs/performance">Performance</Link>).
         </p>
       </DocsSection>
     </DocsPage>

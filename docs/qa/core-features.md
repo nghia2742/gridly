@@ -2,7 +2,7 @@
 
 What Gridly promises its users, and the test that proves it. A change that makes a line untrue is a regression, unless Niano approved it. How to use this file: `docs/agents/qa.md`.
 
-Last checked in full: 2026-12-26, with the 0.3.0 branch at `beeeb44` (before release). 1,586 unit tests and 196 journeys passed in Chromium. Firefox and WebKit run in CI.
+Last checked in full: 2026-12-27, with 0.4.0 at `ffefb2c` (before release). 1,789 unit tests and 218 journeys passed in Chromium. Firefox and WebKit run in CI. Open findings of that round: BUG-026 to BUG-032 in `docs/qa/findings.md`.
 
 Every keyboard shortcut is in `docs/qa/shortcuts.md`.
 
@@ -74,12 +74,14 @@ Every keyboard shortcut is in `docs/qa/shortcuts.md`.
 | Promise | Proof |
 |---|---|
 | Errors block the save, and each can be reached and fixed | `e2e/bulk-edit.spec.ts › Phase 2 exit: paste a block with errors, go to each error, fix it and save once` |
+| A value that has to be unique is marked on every row that has it, blocks the save, and one undo clears it | `e2e/core-features.spec.ts › a value that has to be unique blocks the save on both rows, and one undo clears it` |
 | Discard puts the first values back | `e2e/form.spec.ts › Discard puts the original values back` |
 | Discard is one undo step | `e2e/discard.spec.ts › Discard is one step: Undo brings every change back, Redo drops it again` |
 | Good rows are saved, refused ones stay, and a reload keeps them | `e2e/saving.spec.ts › saves the good rows, keeps the refused ones, and restores them after a reload` |
 | Changes on several pages are saved together | `e2e/pagination.spec.ts › changes on two pages are saved together` |
 | Edits to server rows survive scrolling and sorting | `e2e/server-data.spec.ts › scrolls far, edits, sorts, comes back and submits` |
 | A CSV export imports as the same table | `e2e/core-features.spec.ts › an exported CSV imports as the same table` |
+| A CSV file with its columns in another order imports into the right ones | `e2e/csv.spec.ts › a CSV file with reordered columns imports by header name` |
 
 ## Speed, phone and docs
 

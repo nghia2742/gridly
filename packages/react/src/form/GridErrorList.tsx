@@ -2,8 +2,9 @@
 
 import type { ReactNode } from "react";
 import { columnName } from "../columns/HeaderCell.js";
+import { rowIndexOf } from "../data/rowIndex.js";
 import { mergeLabels, useLabels, type GridLabelOverrides } from "../labels.js";
-import { readServerBinding } from "../server/types.js";
+import { readServerBinding, type ServerView } from "../server/types.js";
 import type { GridForm } from "./useGridForm.js";
 
 /** Errors listed when `limit` is not given. */
@@ -33,11 +34,7 @@ export function GridErrorList<TData>({
   const labels = (overrides === undefined ? inherited : mergeLabels(overrides)).errors;
   const { errors, rowErrors, data, gridProps } = form;
   const server = readServerBinding(gridProps.server)?.view;
-  const rowNumbers = new Map(
-    server === undefined
-      ? data.map((row, index) => [gridProps.getRowId(row, index), index + 1])
-      : server.ids.map((id, index) => [id, (server.positions[index] ?? 0) + 1]),
-  );
+  const rowNumberOf = rowNumbers(data, gridProps.getRowId, server);
   const names = new Map(
     gridProps.columns.map((column) => [column.id, columnName(column.header, column.id)]),
   );
@@ -58,7 +55,7 @@ export function GridErrorList<TData>({
         <ul className="gridly-error-list-items">
           {shownRows.map(({ rowId, message }, index) => (
             <li key={JSON.stringify([rowId, null, index])}>
-              {rowNumbers.has(rowId) ? (
+              {rowNumberOf(rowId) !== undefined ? (
                 <button
                   type="button"
                   className="gridly-error-list-item"
@@ -67,7 +64,7 @@ export function GridErrorList<TData>({
                     void gridProps.columns.some(({ id }) => form.goToCell({ rowId, columnId: id }))
                   }
                 >
-                  {labels.rowItem(rowNumbers.get(rowId) ?? "?", message)}
+                  {labels.rowItem(rowNumberOf(rowId) ?? "?", message)}
                 </button>
               ) : (
                 labels.deletedRowItem(rowId, message)
@@ -82,7 +79,7 @@ export function GridErrorList<TData>({
                 onClick={() => form.goToCell({ rowId: error.rowId, columnId: error.columnId })}
               >
                 {labels.item(
-                  rowNumbers.get(error.rowId) ?? "?",
+                  rowNumberOf(error.rowId) ?? "?",
                   names.get(error.columnId) ?? error.columnId,
                   error.message,
                 )}
@@ -96,4 +93,23 @@ export function GridErrorList<TData>({
       ) : null}
     </section>
   );
+}
+
+/** The number of a row as it is read out. Only the listed rows are asked for, not every row. */
+function rowNumbers<TData>(
+  data: TData[],
+  getRowId: (row: TData, index: number) => string,
+  server: ServerView | undefined,
+): (rowId: string) => number | undefined {
+  if (server !== undefined) {
+    let places: Map<string, number> | undefined;
+    return (rowId) => {
+      places ??= new Map(server.ids.map((id, at) => [id, (server.positions[at] ?? 0) + 1]));
+      return places.get(rowId);
+    };
+  }
+  return (rowId) => {
+    const at = rowIndexOf(data, getRowId).indexOf(rowId);
+    return at === -1 ? undefined : at + 1;
+  };
 }

@@ -1,10 +1,11 @@
 import { cellKind } from "../cellTypes/index.js";
 import type { GridColumnDef } from "../components/types.js";
 import { toCoreColumns } from "../data/writeCells.js";
-import { idRows, placeRows, placesOf, type PlacedRow } from "../form/placeRows.js";
+import { rowIndexOf } from "../data/rowIndex.js";
+import { idRows, placeRows, type PlacedRow } from "../form/placeRows.js";
 import { isEmptyCell } from "../filter/isEmptyCell.js";
 import type { GridCellChange } from "../form/useGridForm.js";
-import { sameValue } from "../rows/heldRows.js";
+import { sameValue } from "../rowModel/values.js";
 import { decodeValue, encodeValue } from "./encodeValue.js";
 
 /** One change of a stored draft that did not go back into the form. */
@@ -78,6 +79,29 @@ interface DraftChanges<TData> {
   deleted: { rowId: string; print: string }[];
 }
 
+/** The rows that are not in `base`, each with the nearest row before it that is. */
+function addedPlaces<TData>(
+  base: TData[],
+  data: TData[],
+  getRowId: ReadRowId<TData>,
+): PlacedRow<TData>[] {
+  const placed: PlacedRow<TData>[] = [];
+  if (base === data) return placed;
+  const originals = rowIndexOf(base, getRowId);
+  const rows = rowIndexOf(data, getRowId);
+  let anchor = -1;
+  for (let index = 0; index < data.length; index += 1) {
+    const row = data[index]!;
+    // The same object in the same place is an original row, without reading its ID.
+    if (row === base[index] || originals.indexOf(rows.idAt(index), index) !== -1) anchor = index;
+    else {
+      const after = anchor === -1 ? null : rows.idAt(anchor);
+      placed.push({ id: rows.idAt(index), row, after });
+    }
+  }
+  return placed;
+}
+
 export function toStoredDraft<TData>(
   { base, data, created, changes, deletedRows, deletedIds }: DraftSource<TData>,
   columns: readonly GridColumnDef<TData>[],
@@ -101,8 +125,7 @@ export function toStoredDraft<TData>(
       draft.lost.push({ kind: "cell", rowId, columnId });
     } else draft.cells.push([rowId, columnId, original, value]);
   }
-  const baseIds = new Set(base.map(getRowId));
-  for (const { id, row, after } of placesOf(idRows(data, getRowId), (id) => baseIds.has(id))) {
+  for (const { id, row, after } of addedPlaces(base, data, getRowId)) {
     const start = created.get(id) ?? row;
     const encoded = encodeValue(row);
     const encodedStart = sameValue(start, row) ? encoded : encodeValue(start);
@@ -182,7 +205,6 @@ function readLive<TData>(
   columns: readonly GridColumnDef<TData>[],
   getRowId: ReadRowId<TData>,
 ): DraftChanges<TData> {
-  const baseIds = new Set(base.map(getRowId));
   return {
     cells: changes.map(({ rowId, columnId, previous, next }) => ({
       rowId,
@@ -190,7 +212,7 @@ function readLive<TData>(
       original: previous,
       value: next,
     })),
-    added: placesOf(idRows(data, getRowId), (id) => baseIds.has(id)).map((placed) => ({
+    added: addedPlaces(base, data, getRowId).map((placed) => ({
       ...placed,
       created: created.get(placed.id) ?? placed.row,
     })),

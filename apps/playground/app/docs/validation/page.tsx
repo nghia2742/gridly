@@ -15,7 +15,9 @@ import {
   PrecedenceExample,
   SchemaExample,
   ServerExample,
+  UniqueExample,
   ValidateExample,
+  ValidateRowsExample,
 } from "@/components/demos/validation-examples";
 import {
   asyncCode,
@@ -28,8 +30,10 @@ import {
   schemaCode,
   schemaExcerpt,
   serverCode,
+  uniqueCode,
   validateCode,
   validateExcerpt,
+  validateRowsCode,
 } from "@/components/demos/validation-code";
 
 export const metadata: Metadata = {
@@ -56,6 +60,19 @@ const rowRuleCode = `{
     String(value) < row.start ? "End must be after start" : null,
 }`;
 
+
+const checkSharesCode = `validateRows: (rows) => {
+  const total = rows.reduce(
+    (sum, row) => sum + (Number.isFinite(row.share) ? row.share : 0),
+    0,
+  );
+  if (total <= 100) return [];
+  return rows.map((row) => ({
+    rowId: row.id,
+    columnId: "share",
+    message: "The shares add up to more than 100%",
+  }));
+}`;
 
 const requiredCode = `{
   id: "name",
@@ -86,6 +103,15 @@ export default function ValidationDocsPage() {
             {
               name: "Which wins",
               demo: <PrecedenceExample files={columnsFile(precedenceCode)} />,
+            },
+            { name: "Unique", demo: <UniqueExample files={columnsFile(uniqueCode)} /> },
+            {
+              name: "All rows",
+              demo: (
+                <ValidateRowsExample
+                  files={highlightFiles([{ title: "shares-grid.tsx", code: validateRowsCode }])}
+                />
+              ),
             },
             {
               name: "Custom editor",
@@ -159,6 +185,34 @@ export default function ValidationDocsPage() {
         <CodeBlock title="columns.tsx" code={rowRuleCode} />
       </DocsSection>
 
+      <DocsSection title="Unique values" anchors={["unique"]}>
+        <p>
+          Choose <strong>Unique</strong> above to try it. <code>unique</code> marks every cell of a repeated value, once one of its rows was edited
+          or added. Empty cells do not count.
+        </p>
+        <DocsTable
+          head={["Setting", "No two rows with"]}
+          rows={[
+            [<code key="a">unique: true</code>, "this value"],
+            [
+              <code key="b">{'unique: { within: ["order"] }'}</code>,
+              "this value in the same order",
+            ],
+            [<code key="c">{'unique: { message: "Taken" }'}</code>, "this value, with your own text"],
+          ]}
+        />
+      </DocsSection>
+
+      <DocsSection title="Rules over all rows">
+        <p>
+          <code>validateRows</code> gets the draft rows and returns{" "}
+          <code>{"{ rowId, columnId, message }"}</code> for each wrong cell. It reads every row after
+          each change, so keep it fast on large tables. The draft can hold values that are not valid
+          yet, such as text in a number cell. Try it under <strong>All rows</strong> above.
+        </p>
+        <CodeBlock title="shares.ts" code={checkSharesCode} />
+      </DocsSection>
+
       <DocsSection
         title="Check on a server"
         id="check-a-column"
@@ -185,6 +239,7 @@ export default function ValidationDocsPage() {
           ],
           ["schema", "A Zod schema, or anything with a safeParse like it.", "None"],
           ["validateAsync", "(cells, { signal }) => one message or null per cell.", "None"],
+          ["unique", "true, or { within, message }.", "Off"],
           ["editor", "Decides the check when there is no rule.", "Number for a number, else text"],
         ]}
       />
@@ -250,7 +305,8 @@ export default function ValidationDocsPage() {
                     [
                       <code key="validation">validation</code>,
                       <>
-                        <code>validate</code>, <code>schema</code> or the editor default
+                        <code>validate</code>, <code>schema</code>, the editor default,{" "}
+                        <code>unique</code> or <code>validateRows</code>
                       </>,
                     ],
                     [<code key="async">async</code>, <code key="from">validateAsync</code>],
@@ -276,11 +332,20 @@ export default function ValidationDocsPage() {
             ),
           },
           {
-            question: "Where do rules over several rows go?",
+            question: "Do duplicates already in my data block Save?",
             answer: (
               <>
-                A <code>schema</code> sees one value and <code>validate</code> one row. Check a unique
-                code across rows in <code>onSubmit</code>.
+                With <code>unique</code>, no: not until one of those rows is edited.{" "}
+                <code>validateRows</code> runs once something changed, and every cell it returns
+                blocks. Use its <code>changedRowIds</code> to skip rows nobody touched.
+              </>
+            ),
+          },
+          {
+            question: "Is every row compared with server data?",
+            answer: (
+              <>
+                No, only the loaded ones. Ask the server with <code>validateAsync</code>.
               </>
             ),
           },

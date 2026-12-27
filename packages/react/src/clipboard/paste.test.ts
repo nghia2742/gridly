@@ -15,7 +15,15 @@ const columns: GridColumnMeta[] = [
   { id: "qty", editable: true },
   { id: "note" },
 ];
-const orders = { rowIds: ["r1", "r2", "r3"], columnIds: ["name", "qty", "note"] };
+const orders = {
+  rows: {
+    count: rows.length,
+    idAt: (position: number) => rows[position]?.id,
+    rowAt: (position: number) => rows[position]?.original,
+    positionOf: (id: string) => rows.findIndex((row) => row.id === id),
+  },
+  columnIds: ["name", "qty", "note"],
+};
 const policy = { kindValue: (_rowId: string, _columnId: string, current: unknown) => current };
 
 function run(
@@ -30,7 +38,6 @@ function run(
     anchor,
     orders,
     columns: cols,
-    displayedRows: rows,
     policy,
     write: (edits) => {
       written.push(edits);
@@ -99,9 +106,14 @@ describe("pasteTsv", () => {
     pasteTsv<Row>({
       tsv: "7",
       anchor: { rowId: "r1", columnId: "qty" },
-      orders,
+      orders: {
+        ...orders,
+        rows: {
+          ...orders.rows,
+          rowAt: () => ({ id: "r1", name: "Apple", qty: "x" as never }),
+        },
+      },
       columns,
-      displayedRows: [{ id: "r1", original: { id: "r1", name: "Apple", qty: "x" as never } }],
       policy: { kindValue: () => 5 },
       write: (edits) => written.push(edits) > 0,
     });

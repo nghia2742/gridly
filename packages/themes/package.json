@@ -1,8 +1,8 @@
 {
   "name": "@niano/gridly-themes",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "The optional stylesheets for Gridly: the default theme, and one that follows shadcn/ui tokens.",
-  "keywords": ["react", "data-grid", "datagrid", "spreadsheet", "editable-table", "typescript", "tanstack-table", "virtualized"],
+  "keywords": ["react", "data-grid", "datagrid", "spreadsheet", "editable-table", "typescript", "virtualized"],
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -27,10 +27,5 @@
   },
   "sideEffects": [
     "**/*.css"
-  ],
-  "scripts": {
-    "typecheck": "tsc -p tsconfig.json",
-    "build": "tsc -p tsconfig.build.json",
-    "lint": "eslint src"
-  }
+  ]
 }

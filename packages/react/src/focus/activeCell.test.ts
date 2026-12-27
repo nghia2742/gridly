@@ -1,8 +1,15 @@
 import { describe, it, expect } from "vitest";
 import { moveFocus, focusIsVisible, type FocusOrders } from "./activeCell.js";
 
+/** The rows of a grid that shows these IDs, in this order. */
+const rows = (ids: string[]): FocusOrders["rows"] => ({
+  count: ids.length,
+  idAt: (position) => ids[position],
+  positionOf: (id) => ids.indexOf(id),
+});
+
 const orders: FocusOrders = {
-  rowIds: ["r1", "r2", "r3"],
+  rows: rows(["r1", "r2", "r3"]),
   columnIds: ["c1", "c2", "c3"],
 };
 
@@ -55,7 +62,7 @@ describe("moveFocus", () => {
 
   it("recomputes positions after rows reorder while preserving identity", () => {
     const reversed: FocusOrders = {
-      rowIds: ["r3", "r2", "r1"],
+      rows: rows(["r3", "r2", "r1"]),
       columnIds: ["c1", "c2", "c3"],
     };
     // r2 sits at index 1 in both orders; moving up yields r3 after the sort.
@@ -76,7 +83,7 @@ describe("focusIsVisible", () => {
     expect(
       focusIsVisible(
         { rowId: "r2", columnId: "c2" },
-        { rowIds: ["r3", "r2", "r1"], columnIds: ["c1", "c2", "c3"] },
+        { rows: rows(["r3", "r2", "r1"]), columnIds: ["c1", "c2", "c3"] },
       ),
     ).toBe(true);
   });
@@ -85,7 +92,7 @@ describe("focusIsVisible", () => {
     expect(
       focusIsVisible(
         { rowId: "r2", columnId: "c2" },
-        { rowIds: ["r1", "r3"], columnIds: ["c1", "c2", "c3"] },
+        { rows: rows(["r1", "r3"]), columnIds: ["c1", "c2", "c3"] },
       ),
     ).toBe(false);
   });
@@ -94,7 +101,7 @@ describe("focusIsVisible", () => {
     expect(
       focusIsVisible(
         { rowId: "r2", columnId: "c2" },
-        { rowIds: ["r1", "r2", "r3"], columnIds: ["c1", "c3"] },
+        { rows: rows(["r1", "r2", "r3"]), columnIds: ["c1", "c3"] },
       ),
     ).toBe(false);
   });

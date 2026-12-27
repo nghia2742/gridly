@@ -4,6 +4,33 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-27
+
+### Upgrading from 0.3.0
+
+- **`importCsv` with `hasHeaderRow` matches columns by name,** not by place. A file with other header texts than your columns' `header` or `id` is no longer loaded by place: pass `matchBy: "position"` to keep that. A file with more or fewer columns is no longer rejected; check `unmatched` and `missing`.
+
+### Added
+
+- **`unique` columns,** alone or within other columns: `unique: { within: ["order", "sku"] }`. Every cell of a duplicate is marked and blocks Save.
+- **`validateRows`** for rules over all rows, on `useGridForm` and `Grid`.
+- **`labels.cells.duplicate`,** the text for a `unique` error.
+- **`importCsv` options and results:** `matchBy`, `unmatched` and `missing`.
+
+### Fixed
+
+- **A CSV file with reordered columns no longer imports values into the wrong fields.**
+- **`exportCsv` writes no header that `importCsv` refuses,** also when headers and column IDs repeat each other.
+- **A cleared number says "Invalid number"** (`labels.cells.invalidNumber`), as after Delete and paste.
+- **Tables taller than the browser allows,** about 500,000 rows of 35px in Firefox and 950,000 in Chrome, can be scrolled to the last row. In Firefox the header also stays in place there; it used to scroll away from about 256,000 rows.
+
+### Changed
+
+- **Only rows and cells that change render again.**
+- **Large tables sort, filter and edit much faster.** Gridly has its own row model and its own virtualization, and no longer depends on `@tanstack/react-table` or `@tanstack/react-virtual`. The public API is the same. With 1,000,000 rows in [our benchmark](docs/performance.md), sorting text went from 8.3 s to 1.3 s, one edit from 4.4 s to 23 ms and opening the table from 3.7 s to 77 ms.
+- **About 31 kB (gzip) smaller,** 109.6 kB down to 78.3 kB of JavaScript. `@niano/gridly` no longer depends on `react-hook-form` and TanStack; the cell editor behaves as before.
+- **The npm packages are about half the size.** No source maps (they pointed at files that were never published), no comments in the JavaScript, and declarations only for what you can import. Doc comments on the public types stay.
+
 ## [0.3.0] - 2026-12-27
 
 ### Upgrading from 0.2.0
@@ -141,7 +168,8 @@ The first release.
 - **Documentation site and playground** with guides, an API reference, live validation examples, and a link to the GitHub repository with its star count.
 - **Quality.** Unit and integration tests, Playwright journeys, a 10,000-row performance report, and a check that installs the packed packages into a clean project.
 
-[Unreleased]: https://github.com/nghia2742/gridly/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/nghia2742/gridly/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/nghia2742/gridly/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/nghia2742/gridly/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/nghia2742/gridly/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/nghia2742/gridly/releases/tag/v0.1.0

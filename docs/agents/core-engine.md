@@ -7,12 +7,12 @@ Read this when working on data, row/column identity, state ownership, transactio
 Keep these concepts distinct:
 
 - Source data: owned by the Gridly data layer or controlled by the consumer.
-- Table model: owned by the selected TanStack Table integration.
-- Selection: use the table library's supported selection feature if it meets requirements; otherwise use a Gridly selection module.
+- Row model (sorting, filtering, pages): `packages/react/src/rowModel/`.
+- Selection: Gridly, in `rowModel/selection.ts` and `rowSelection/`.
 - Focus / active cell: Gridly interaction layer.
-- Editing session: React integration, with RHF limited to the active editor.
+- Editing session: React integration; only the active editor holds state.
 - History: Gridly transaction/history layer.
-- Virtualization: TanStack Virtual integration.
+- Virtualization: `packages/react/src/virtual/`.
 
 Do not maintain two writable copies of the same state. If a consumer controls a state value, Gridly must treat the consumer's value as authoritative.
 

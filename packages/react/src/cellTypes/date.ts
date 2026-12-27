@@ -4,12 +4,6 @@ import { describeValue, type CellLabels } from "./messages.js";
 import { plainText, type CellType, type ParsedText } from "./types.js";
 import type { GridColumnMeta } from "../components/types.js";
 
-/** Stored values sort as text, because the largest unit comes first. Empty cells come first. */
-function compareText(a: unknown, b: unknown): number {
-  const [left, right] = [plainText(a), plainText(b)];
-  return left === right ? 0 : left < right ? -1 : 1;
-}
-
 function dateLikeType(
   valueKind: "date" | "datetime",
   isValid: (value: unknown) => value is string,
@@ -31,7 +25,8 @@ function dateLikeType(
       return valueKind === "date" ? labels.invalidDate : labels.invalidDateTime;
     },
     empty: () => "",
-    compare: compareText,
+    // Stored values sort as text, because the largest unit comes first. Empty cells come first.
+    sortText: plainText,
     Editor,
     opensByTyping: () => true,
     togglesWithSpace: false,

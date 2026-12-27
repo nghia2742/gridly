@@ -11,7 +11,7 @@ export const itemColumns: GridColumnDef<Item>[] = [
   { id: "kind", header: "Kind", filterable: true },
 ];
 
-export const makeItems = (count: number): Item[] =>
+const makeItems = (count: number): Item[] =>
   Array.from({ length: count }, (_, index) => ({
     id: `r${index}`,
     name: `Item ${index}`,

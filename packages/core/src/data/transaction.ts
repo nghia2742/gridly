@@ -106,25 +106,44 @@ export function applyTransaction<TData>(
     if (taken.has(rowId)) return { status: "rejected", reason: "duplicate-row" };
     taken.add(rowId);
   }
-  return { status: "updated", rows: placeRows(result.rows, insertedRows) };
+  const placed = placeInto(result.rows, (index) => result.rows[index]!.id, insertedRows);
+  return {
+    status: "updated",
+    rows: placed.items.map((item, index) =>
+      // A placed row is its data alone until here.
+      placed.from[index] !== -1
+        ? (item as GridRow<TData>)
+        : { id: placed.ids[index]!, data: item as TData },
+    ),
+  };
 }
 
 /**
  * Puts rows back next to the neighbours they had: after the previous one, or
  * else before the next one, or else at the old index. Grows with rows +
  * placements, so restoring thousands of rows stays quick.
+ *
+ * `items` are the rows that are there, with their IDs by `idAt`; a placed row is its data.
+ * `from` is the index in `items` of each result, or -1 for a placed one.
  */
-function placeRows<TData>(rows: GridRow<TData>[], placements: RowPlacement[]): GridRow<TData>[] {
+export function placeInto(
+  items: readonly unknown[],
+  idAt: (index: number) => RowId,
+  placements: RowPlacement[],
+): { items: unknown[]; ids: RowId[]; from: number[] } {
+  const wanted = new Set<RowId | null>();
+  for (const { previousId, nextId } of placements) wanted.add(previousId).add(nextId);
   const indexById = new Map<RowId, number>();
-  rows.forEach((row, index) => {
-    if (!indexById.has(row.id)) indexById.set(row.id, index);
-  });
+  for (let index = 0; index < items.length; index += 1) {
+    const id = idAt(index);
+    if (wanted.has(id) && !indexById.has(id)) indexById.set(id, index);
+  }
   // New rows by the gap they go into: gap `i` is before row `i`, the last one after all rows.
-  const gaps = new Map<number, GridRow<TData>[]>();
+  const gaps = new Map<number, RowPlacement[]>();
   const gapOf = new Map<RowId, number>();
   const ordered = [...placements].sort((a, b) => a.index - b.index);
-  ordered.forEach(({ rowId, data, index, previousId, nextId }, position) => {
-    const row = { id: rowId, data: data as TData };
+  ordered.forEach((placement, position) => {
+    const { rowId, index, previousId, nextId } = placement;
     const inserted = previousId === null ? undefined : gapOf.get(previousId);
     const previous = previousId === null ? undefined : indexById.get(previousId);
     const next = nextId === null ? undefined : indexById.get(nextId);
@@ -133,24 +152,36 @@ function placeRows<TData>(rows: GridRow<TData>[], placements: RowPlacement[]): G
     else if (previous !== undefined) gap = previous + 1;
     else if (next !== undefined) gap = next;
     // `position` rows of this insertion stand before it already.
-    else gap = Math.max(0, Math.min(index - position, rows.length));
+    else gap = Math.max(0, Math.min(index - position, items.length));
     const group = gaps.get(gap) ?? [];
     const last = group.at(-1);
-    if (inserted !== undefined && last?.id !== previousId) {
-      group.splice(group.findIndex((entry) => entry.id === previousId) + 1, 0, row);
+    if (inserted !== undefined && last?.rowId !== previousId) {
+      group.splice(group.findIndex((entry) => entry.rowId === previousId) + 1, 0, placement);
     } else {
-      group.push(row);
+      group.push(placement);
     }
     gaps.set(gap, group);
     gapOf.set(rowId, gap);
   });
-  const placed: GridRow<TData>[] = [];
-  for (let gap = 0; gap <= rows.length; gap += 1) {
-    for (const row of gaps.get(gap) ?? []) placed.push(row);
-    const row = rows[gap];
-    if (row !== undefined) placed.push(row);
+  const placed: unknown[] = [];
+  const ids: RowId[] = [];
+  const from: number[] = [];
+  for (let gap = 0; gap <= items.length; gap += 1) {
+    const group = gaps.get(gap);
+    if (group !== undefined) {
+      for (const { rowId, data } of group) {
+        placed.push(data);
+        ids.push(rowId);
+        from.push(-1);
+      }
+    }
+    if (gap < items.length) {
+      placed.push(items[gap]);
+      ids.push(idAt(gap));
+      from.push(gap);
+    }
   }
-  return placed;
+  return { items: placed, ids, from };
 }
 
 /**

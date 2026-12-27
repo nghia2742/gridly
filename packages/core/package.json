@@ -1,8 +1,8 @@
 {
   "name": "@niano/gridly-core",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Framework-independent data, selection, clipboard and history logic for Gridly.",
-  "keywords": ["react", "data-grid", "datagrid", "spreadsheet", "editable-table", "typescript", "tanstack-table", "virtualized"],
+  "keywords": ["react", "data-grid", "datagrid", "spreadsheet", "editable-table", "typescript", "virtualized"],
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -31,7 +31,7 @@
   "sideEffects": false,
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "build": "tsc -p tsconfig.build.json",
+    "build": "node ../../scripts/build-package.mjs",
     "test": "vitest run",
     "lint": "eslint src"
   }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, type DependencyList, type PointerEvent } from "react";
 import type { CellPosition } from "@niano/gridly-core";
 import { cellAtPoint, startEdgeScroll, type GridElements, type Point } from "../drag/pointer.js";
+import { useElementEffect } from "../virtual/useElementEffect.js";
 
 /** Press time before a still finger starts a range selection, in milliseconds. */
 export const LONG_PRESS_MS = 450;
@@ -165,15 +166,14 @@ export function useTouchCells<A>(
   // Must exist before the finger lands: the browser decides at touchstart whether
   // the gesture's touchmove events can be cancelled. Only the first move of a pan
   // waits for it; the browser sends later ones without waiting.
-  useEffect(() => {
-    const container = getElements()?.container;
-    if (container === undefined) return;
+  const holdPan = (container: HTMLElement) => {
     const stopPan = (move: TouchEvent) => {
       if (selecting.current && move.cancelable) move.preventDefault();
     };
     container.addEventListener("touchmove", stopPan, { passive: false });
     return () => container.removeEventListener("touchmove", stopPan);
-  }, []);
+  };
+  useElementEffect(() => getElements()?.container ?? null, holdPan);
 
   return { start, takeEditRequest, isSelecting, lastWasTouch };
 }

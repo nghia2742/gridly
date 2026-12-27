@@ -55,8 +55,8 @@ export interface CellType {
   empty: () => unknown;
   /** Whether two values are the same; absent: `Object.is`. */
   equals?: (a: unknown, b: unknown) => boolean;
-  /** Sort order; absent: worked out from the values. */
-  compare?: (a: unknown, b: unknown, column: GridColumnMeta | undefined) => number;
+  /** The text the type sorts by, compared by UTF-16 code units; absent: worked out from the values. */
+  sortText?: (value: unknown, column: GridColumnMeta | undefined) => string;
   Editor: ComponentType<CellTypeEditorProps>;
   /** Typing on a cell opens its editor with what is typed. */
   opensByTyping: (column: GridColumnMeta | undefined) => boolean;

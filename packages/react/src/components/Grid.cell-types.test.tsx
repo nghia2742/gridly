@@ -732,6 +732,28 @@ describe("sorting and labels", () => {
     expect(document.querySelector(".gridly-editor-error")?.textContent).toBe(cells.invalidDate);
   });
 
+  it("says invalid number for a cleared number editor, and leaves a schema its message", async () => {
+    const clear = async () => {
+      open(0);
+      type("");
+      key("Enter");
+      await settle();
+      return document.querySelector(".gridly-editor-error")?.textContent;
+    };
+    const cells = { invalidNumber: "Số không hợp lệ" };
+    show({ editor: "number" }, [1], { cells });
+    expect(await clear()).toBe(cells.invalidNumber);
+    fireEvent.blur(editor());
+    await settle();
+    expect(errors()).toEqual([cells.invalidNumber]);
+    cleanup();
+    const schema = {
+      safeParse: () => ({ success: false, error: { issues: [{ message: "Own words" }] } }),
+    };
+    show({ editor: "number", schema }, [1], { cells });
+    expect(await clear()).toBe("Own words");
+  });
+
   it("hands the labels of a self-managed grid to its form", async () => {
     render(
       createElement(Grid<Row>, {

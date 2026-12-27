@@ -20,6 +20,24 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 | BUG-014 | ux | fixed | Two headers of the Edit table on the Keyboard page are cut off |
 | BUG-015 | ux | fixed | High contrast theme: Find, Replace and filter fields have no visible edge in dark mode |
 | BUG-016 | ux | fixed | A second Tab leaves the table: Tab on a selected cell does not move to the next one |
+| BUG-017 | bug | fixed | A second error in a row is not marked in its cell |
+| BUG-018 | bug | fixed | Above about 428,000 rows the scrollbar falls behind the pointer |
+| BUG-019 | bug | fixed | Showing or hiding the toolbar at runtime leaves the grid without rows |
+| BUG-020 | bug | fixed | In 1,000,000 rows, typing in an editor that was scrolled away shows other rows |
+| BUG-021 | bug | fixed | In 1,000,000 rows, a table hidden by React `Activity` jumps on the first scroll |
+| BUG-022 | ux | fixed | Typing in an editor that was scrolled away leaves it under the header |
+| BUG-023 | ux | fixed | With rows of uneven height, Ctrl+End, Find and `goToCell` stop before the cell is in view |
+| BUG-024 | ux | fixed | Undo and redo in a sorted table scroll to where the row was |
+| BUG-025 | ux | fixed | The 1M button sticks out of the playground settings |
+| BUG-026 | ux | fixed | The doc comment of `GridColumnMeta` is gone from the types |
+| BUG-027 | ux | fixed | Performance page: the download bars do not stand on one line in a narrow window |
+| BUG-028 | bug | fixed | The "All rows" example says "more than 100%" when a share is cleared |
+| BUG-029 | ux | fixed | Sorting server rows from the app's own state loads a page nobody sees |
+| BUG-030 | ux | fixed | A cleared number is refused with "expected number, received undefined" |
+| BUG-031 | bug | fixed | `exportCsv` can write the same header twice, which `importCsv` then refuses |
+| BUG-032 | ux | fixed | The first edit with `unique: { within }` in 1,000,000 rows takes over a second |
+| BUG-033 | bug | fixed | Firefox: past 8.9 million pixels of rows the header scrolls away |
+| BUG-034 | bug | fixed | A far scroll right after the wheel lands away from the scrollbar |
 
 ## BUG-001 Copy, cut and Delete do nothing after an edit
 
@@ -146,3 +164,158 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 - **Expected:** the next cell again, as in Excel. Niano chose this on 2026-12-26.
 - **Actual:** the first Tab saves and moves right, the second leaves the table.
 - **Evidence:** "Tab goes from cell to cell and on to the next row" in `e2e/shortcuts.spec.ts`.
+
+## BUG-017 A second error in a row is not marked
+
+- **Found:** 2026-12-26 on `53938b6` (0.4.0). Not in 0.3.0. **Fixed** in `73219a5`: the errors of a row are compared place by place.
+- **Steps:** on `/docs/rows`, press "Add row". Paste "many" into Stock of the new row, then press Save.
+- **Expected:** Name ("required") and Stock are both marked, as in 0.3.0.
+- **Actual:** only Stock is. The error list has both, and Save stays blocked. It lasts until something else in the row changes.
+- **Cause:** `sameList` in `components/GridRow.tsx`. The list of errors has holes for the cells without one, and `every` skips holes, so an error added to a row that has one is not seen as a change.
+- **Evidence:** "a second error in a row is marked in its cell too" in `e2e/core-features.spec.ts`; `qa/0.4.0-53938b6/second-error-0.3.0.png` and `second-error-0.4.0.png`.
+
+## BUG-018 The scrollbar falls behind the pointer
+
+- **Found:** 2026-12-26 on `53938b6`. New: 0.3.0 has no such tables on the site, and 400,000 rows are right in both. **Fixed** in `9492bd4`: a jump moves by whole pixels. Two related cases too: the thumb follows when a filter is cleared, and a wheel scroll of more than 12,000 px is no longer taken as a jump.
+- **Steps:** open `/playground?rows=1000000`, press on the scrollbar and drag it down slowly.
+- **Expected:** the thumb stays under the pointer, and the end of the track is the last row.
+- **Actual:** it moves about two thirds of the way. A drag past the bottom stopped at rows 797,000 to 898,000 and needs a second one.
+- **Cause:** a jump makes a `shift` with a fraction (`scrolled` in `virtual/scale.ts`), so the table is 1 px higher or lower after each one, and Chromium then drops the next move. With `Math.round` around the shift, in a copy of the bundle, the drag was exact.
+- **Evidence:** `e2e/scrollbar.spec.ts`; `qa/0.4.0-53938b6/1m-scrollbar-dragged-past-end.png`.
+
+## BUG-019 No rows after the toolbar is shown or hidden
+
+- **Found:** 2026-12-26 on `53938b6`. Not in 0.3.0. **Fixed** in `9492bd4`: the grid attaches to the new scroll container and keeps its position.
+- **Steps:** render a `Grid` with `toolbar`, then with `toolbar={false}`, or the other way round. Changing `actions` or `renderActions` does the same.
+- **Expected:** the rows stay.
+- **Actual:** only the header is left, also after scrolling, resizing or showing the toolbar again. The draft is kept.
+- **Cause:** the scroll container is another element then, but `useRowWindow` (`virtual/useRowWindow.ts`) attaches to the first one only. That one reports a height of 0.
+- **Evidence:** `qa/0.4.0-53938b6/toolbar-off-0.3.0.png` and `toolbar-off-0.4.0.png`. No page of the site changes it, so it has no journey; it needs a test in `packages/react`.
+
+## BUG-020 Typing in an editor scrolled away shows other rows
+
+- **Found:** 2026-12-26 on `53938b6`, only in tables above the height limit. **Fixed** in `b7def9a`: a key in the editor brings its row back before the browser scrolls.
+- **Steps:** on `/playground?rows=1000000`, scroll to the middle, press F2 on a name and type. Drag the scrollbar further down and type another letter.
+- **Expected:** the grid goes back to the row of the editor.
+- **Actual:** it goes to rows about 400,000 away. Nothing is lost: Enter saves to the right row and goes back to it.
+- **Cause, likely:** the row of the editor stands at a place that is not its own (`place` in `virtual/rowWindow.ts`), and the browser scrolls there.
+- **Evidence:** "typing in an editor that was scrolled away shows its row, in 1,000,000 rows" in `e2e/core-features.spec.ts`; `qa/0.4.0-53938b6/1m-editor-bar-typed.png`.
+
+## BUG-021 A hidden table of 1,000,000 rows jumps on the first scroll
+
+- **Found:** 2026-12-26 on `53938b6`, only in tables above the height limit. **Fixed** in `9492bd4`: attaching again keeps the position.
+- **Steps:** put the grid in React's `<Activity>`, scroll to the middle, hide it, show it, and turn the wheel once.
+- **Expected:** the next rows, as with 10,000 rows.
+- **Actual:** from row 500,011 to row 214,294.
+- **Cause:** `attach` in `virtual/rowWindow.ts` sets `shift` to 0 but keeps the scroll position.
+- **Evidence:** a script with the packages; no page of the site uses `Activity`.
+
+## BUG-022 An editor scrolled away comes back under the header
+
+- **Found:** 2026-12-26 on `53938b6`. The same in 0.3.0. **Fixed** in `b7def9a`: a key in the editor brings it below the header first.
+- **Steps:** with 100,000 rows, press F2 in the middle, scroll far down and type.
+- **Expected:** the cell comes into view.
+- **Actual:** its row stands behind the header: the typing cannot be seen.
+
+## BUG-023 Uneven rows: a jump stops before the cell
+
+- **Found:** 2026-12-26 on `53938b6`. The same in 0.3.0. **Fixed** in `b7def9a`: the cell is scrolled to again as the rows around it are measured, before they are painted.
+- **Steps:** let long text wrap (`white-space: normal`), so that some rows are higher. Press Ctrl+End, step through Find, or call `form.goToCell`.
+- **Expected:** the active cell is in view.
+- **Actual:** it is active 100 to 400 px below the view. The next key often shows it.
+- **Cause, likely:** `revealCell` scrolls once, before the new rows are measured.
+
+## BUG-024 Undo and redo in a sorted table scroll to the old place
+
+- **Found:** 2026-12-26 on `53938b6`. The same in 0.3.0. **Fixed** in `b7def9a`: the view scrolls once the row stands at its new place.
+- **Steps:** sort 100,000 rows by a number, change it in the fourth row so that the row moves far down, then press Ctrl+Z, Ctrl+Y, Ctrl+Z.
+- **Expected:** the view follows the active cell.
+- **Actual:** after the redo the view stays at the top while the active cell is at row 94,000; after the next undo it is the other way round.
+
+## BUG-025 The 1M button sticks out of the settings
+
+- **Found:** 2026-12-26 on `53938b6`. New with the row counts of 0.4.0. **Fixed** in `87faf06`: 10,000 reads "10k". With another font a button still stuck out (CI, 2026-12-27); the buttons are now narrower and wrap when they do not fit.
+- **Steps:** open `/playground` at 1366 or 1440 px and look at Rows.
+- **Actual:** the last button ends 18 px outside its frame. On a phone it fits.
+- **Evidence:** `qa/0.4.0-53938b6/rows-setting-overflow.png`.
+
+## BUG-026 The doc comment of `GridColumnMeta` is gone
+
+- **Found:** 2026-12-27 on `ffefb2c`. Not in 0.3.0; it came with `unique` (`92e5512`). **Fixed** in `326b9a8`: `GridUniqueOptions` stands above the comment. `tests/package-contract.test.ts` reads it from the built types.
+- **Steps:** hover `GridColumnMeta` in an editor.
+- **Expected:** its description, as in 0.3.0.
+- **Actual:** nothing.
+- **Cause:** `GridUniqueOptions` was put between the comment and its interface in `components/types.ts`.
+- **Evidence:** a script that reads the packed declarations with TypeScript. It needs a test outside `e2e/`.
+
+## BUG-027 The download bars do not stand on one line
+
+- **Found:** 2026-12-27 on `ffefb2c`. New page. **Fixed** in `dfe1678`: the three downloads share their rows, so the names can wrap under one base line.
+- **Steps:** open `/docs/performance` at 768 or 360 px and look at "A smaller download".
+- **Expected:** three bars on one base line, so that their heights can be compared.
+- **Actual:** the bar of AG Grid ends 20 px higher at 768 px and 40 px higher at 360 px.
+- **Cause:** the bars are aligned by the end of their names, and "AG Grid Community 37.0.0" takes two or three lines there.
+- **Evidence:** "the download bars stand on one line, also in a narrow window" in `e2e/performance.spec.ts`; `qa/0.4.0-ffefb2c/download-bars-360.png`.
+
+## BUG-028 The "All rows" example reports a wrong error
+
+- **Found:** 2026-12-27 on `ffefb2c`. New example. **Fixed** in `84d7ff1`: the example adds up numbers only, and the page and API section 54 say that the draft can hold values that are not valid yet.
+- **Steps:** on `/docs/validation`, choose "All rows", click the first Share and press Delete. Or paste "abc".
+- **Expected:** only that cell is wrong; 30 and 20 are not more than 100.
+- **Actual:** the two others say "The shares add up to more than 100%".
+- **Cause:** the example adds `row.share`, which is text then, so `+` joins the texts: "" + 30 + 20 is 3020. A form keeps invalid values, so the type `number` does not hold there. Users will copy this code; the page and `docs/API.md` section 54 do not warn of it.
+- **Evidence:** "clearing a share does not say that the others add up to too much" in `e2e/core-features.spec.ts`; `qa/0.4.0-ffefb2c/validation-all-rows-delete.png`.
+
+## BUG-029 One page too many is loaded after a sort
+
+- **Found:** 2026-12-27 on `ffefb2c`. Not in 0.3.0. **Fixed** in `804c4fd`: the row window goes to the top at once, not at the next scroll event. Test in `server/server.test.tsx`.
+- **Steps:** with `useGridServerData` and controlled `sorting`, scroll down, then change `sorting` from the app (a button, not the header).
+- **Expected:** only the first page is loaded, as in 0.3.0 and after a click on the header.
+- **Actual:** the page at the old place is loaded too, with the new order. The rows shown are right.
+- **Cause, likely:** the window still says the old range in the render in which the sort changes, before it goes to the top.
+- **Evidence:** a script with the packages; it needs a test in `packages/react`.
+
+## BUG-030 A cleared number is refused in the words of a developer
+
+- **Found:** 2026-12-27 on `ffefb2c`. The same in 0.3.0. **Fixed** in `28663ea`: it says "Invalid number", through `labels`; a column's own `validate` or `schema` keeps its message.
+- **Steps:** on `/docs/validation`, choose "Built-in", press F2 on Qty, clear it and press Enter.
+- **Expected:** "Invalid number", as for a paste or the Delete key.
+- **Actual:** "Invalid input: expected number, received undefined". `labels` cannot translate it.
+- **Evidence:** "a cleared number is refused in plain words" in `e2e/core-features.spec.ts`; `qa/0.4.0-ffefb2c/cleared-number-message.png`.
+
+## BUG-031 An export with the same header twice
+
+- **Found:** 2026-12-27 on `ffefb2c`. Rare: it needs three columns with names like these. **Fixed** in `27ef739`: such a column is written as `header [id]`. `csv/csv.test.ts` tries colliding headers and IDs.
+- **Steps:** export and import with the columns `{ id: "a", header: "Price" }`, `{ id: "b", header: "Price" }` and `{ id: "z", header: "a" }`.
+- **Expected:** the same rows, as `docs/API.md` section 23 promises.
+- **Actual:** the header is `a,b,a` and the import is refused: more than one column for "a".
+- **Cause:** `exportCsv` writes the ID for a shared header without checking that the ID leads back to the column.
+- **Evidence:** a script with `packages/react/dist`; it needs a test there.
+
+## BUG-032 The first edit with `within` in 1,000,000 rows
+
+- **Found:** 2026-12-27 on `ffefb2c`. New feature. **Fixed** in `0e751be`: only the edited `unique` columns are mapped, so the paste above costs what the plain column alone costs, about 0.4 s in Node. An edit that needs the `within` column still takes 0.2 to 1.2 s with 1,000,000 rows, by the shape of the data; API section 54 says so.
+- **Steps:** 1,000,000 rows, one column with `unique: { within: ["order", "sku"] }` and one with `unique`. Paste a value into a `unique` column.
+- **Expected:** "a few hundred ms", as `docs/API.md` section 54 says.
+- **Actual:** 1.1 to 1.4 s without a sign; 0.44 s with the plain `unique` column alone. Later edits take about 25 ms, and 100,000 rows less than 100 ms.
+- **Idea:** say it in the docs.
+
+## BUG-033 Firefox: the header scrolls away in very tall tables
+
+- **Found:** 2026-12-27, CI's Firefox on `f8ae67b`. **Fixed:** the cap on the rows' height is 8,000,000px instead of 15,000,000px.
+- **Steps:** in Firefox, open `/playground?rows=1000000` and go to the last row.
+- **Actual:** past a scroll position of 8,947,848px (2^29 sixtieths of a pixel) the sticky header moves off with the rows, and Find and drag-selection miss their row.
+
+## BUG-034 A far scroll right after the wheel
+
+- **Found:** 2026-12-27, CI's Chromium on `f8ae67b`. **Fixed:** the wheel explains a scroll only as far as it turned.
+- **Steps:** in 1,000,000 rows, turn the wheel and within half a second set the scroll position far away, as a drag of the scrollbar with no press reported does.
+- **Actual:** the rows move by as many pixels as the scroll position did, so the table ends hundreds of thousands of rows from the thumb.
+
+## BUG-035 Firefox: the mouse wheel loses part of a turn very far down
+
+- **Found:** 2026-12-27, Firefox 162 under Xvfb, not on a real desktop. **Open.**
+- **Steps:** in Firefox with its default smooth scrolling, turn a mouse wheel above a scroll position of about 1,118,481px (about 32,000 rows of 35px).
+- **Expected:** the table moves as far as the wheel turned.
+- **Actual:** part of the turn is lost: ten notches moved 420 to 820 of 1,020px. Trackpad deltas, the keyboard and dragging the scrollbar are not affected. Both ends stay reachable.
+- **Evidence:** a plain hand-written virtualized table shows it too.

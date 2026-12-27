@@ -42,6 +42,7 @@ import SizingDocsPage from "./sizing/page.js";
 import AccessibilityDocsPage from "./accessibility/page.js";
 import CellTypesDocsPage from "./cell-types/page.js";
 import PerformanceDocsPage from "./performance/page.js";
+import { headlineEdit } from "@/components/docs/performance-data";
 
 const route = vi.hoisted(() => ({ pathname: "/docs/editing" }));
 
@@ -92,7 +93,7 @@ const docsPages: Array<[string, string, ComponentType]> = [
   ["/docs/accessibility", "Accessibility", AccessibilityDocsPage],
   ["/docs/api", "API reference", ApiReferencePage],
   ["/docs/controlled-state", "Controlled state", ControlledStateDocsPage],
-  ["/docs/performance", "Performance", PerformanceDocsPage],
+  ["/docs/performance", `One edit in a million rows takes ${headlineEdit}`, PerformanceDocsPage],
   ["/docs/compare", "Gridly or gridcn?", CompareDocsPage],
 ];
 
@@ -100,6 +101,7 @@ const knownRoutes = new Set([
   "/",
   "/playground",
   "/playground?columns=120",
+  "/playground?rows=1000000",
   "/themes",
   "/changelog",
   ...docsPages.map(([href]) => href),

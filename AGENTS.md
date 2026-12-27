@@ -14,7 +14,7 @@ This file is the entry point for agent instructions. Read only the rule files re
 |---|---|
 | Product scope, MVP boundaries, non-goals | `docs/agents/product.md` |
 | Repo layout, package boundaries, where code belongs | `docs/agents/architecture.md` |
-| Stack choices, dependency selection, versions, TanStack verification | `docs/agents/technology.md` |
+| Stack choices, dependency selection, versions | `docs/agents/technology.md` |
 | Core data/state, identity, transactions, selection/history logic | `docs/agents/core-engine.md` |
 | React UI, rendering, editing, keyboard/clipboard, styling, a11y | `docs/agents/react-ui.md` |
 | Public API shape, exports, controlled/uncontrolled contracts, compatibility | `docs/agents/public-api.md` |

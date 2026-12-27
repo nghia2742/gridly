@@ -5,6 +5,13 @@ import { defaultCellLabels } from "./cellTypes/messages.js";
  * Every text the grid shows or reads out, in English. One group per part of
  * the grid; texts with a value in them are functions.
  */
+/**
+ * A count as English writes it. Small ones need no formatter, whose first use costs tens of
+ * milliseconds: that would be part of the first edit.
+ */
+const formatCount = (count: number) =>
+  count < 1000 ? String(count) : count.toLocaleString("en-US");
+
 export const defaultLabels = {
   grid: {
     noMatchingRows: "No matching rows",
@@ -126,7 +133,7 @@ export const defaultLabels = {
   form: {
     noChanges: "No changes",
     changedCells: (count: number) =>
-      `${count.toLocaleString("en-US")} changed ${count === 1 ? "cell" : "cells"}`,
+      `${formatCount(count)} changed ${count === 1 ? "cell" : "cells"}`,
     checking: "checking",
     discard: "Discard",
     save: "Save",
@@ -139,29 +146,26 @@ export const defaultLabels = {
     rejectedRows: "Some rows were rejected",
     /** Some rows were saved; `left` still have unsaved changes. */
     partial: (saved: number, left: number) =>
-      `${saved.toLocaleString("en-US")} ${saved === 1 ? "row" : "rows"} saved, ${left.toLocaleString("en-US")} not saved`,
+      `${formatCount(saved)} ${saved === 1 ? "row" : "rows"} saved, ${formatCount(left)} not saved`,
     failed: "Saving failed",
   },
   draft: {
     restored: "Unsaved changes restored",
     /** `dropped` is the number of changes that did not come back. */
     dropped: (dropped: number) =>
-      `${dropped.toLocaleString("en-US")} unsaved ${dropped === 1 ? "change" : "changes"} could not be restored`,
+      `${formatCount(dropped)} unsaved ${dropped === 1 ? "change" : "changes"} could not be restored`,
   },
   rows: {
     menu: "Row actions",
     insertAbove: (count: number) =>
-      count === 1 ? "Insert row above" : `Insert ${count.toLocaleString("en-US")} rows above`,
+      count === 1 ? "Insert row above" : `Insert ${formatCount(count)} rows above`,
     insertBelow: (count: number) =>
-      count === 1 ? "Insert row below" : `Insert ${count.toLocaleString("en-US")} rows below`,
+      count === 1 ? "Insert row below" : `Insert ${formatCount(count)} rows below`,
     duplicate: (count: number) =>
-      count === 1 ? "Duplicate row" : `Duplicate ${count.toLocaleString("en-US")} rows`,
-    delete: (count: number) =>
-      count === 1 ? "Delete row" : `Delete ${count.toLocaleString("en-US")} rows`,
-    added: (count: number) =>
-      `${count.toLocaleString("en-US")} added ${count === 1 ? "row" : "rows"}`,
-    deleted: (count: number) =>
-      `${count.toLocaleString("en-US")} deleted ${count === 1 ? "row" : "rows"}`,
+      count === 1 ? "Duplicate row" : `Duplicate ${formatCount(count)} rows`,
+    delete: (count: number) => (count === 1 ? "Delete row" : `Delete ${formatCount(count)} rows`),
+    added: (count: number) => `${formatCount(count)} added ${count === 1 ? "row" : "rows"}`,
+    deleted: (count: number) => `${formatCount(count)} deleted ${count === 1 ? "row" : "rows"}`,
     duplicateId: "No rows added: a new row has an ID that is already used",
     invalidId: "No rows added: a new row has no valid ID",
     failed: "The rows could not be changed",
@@ -192,7 +196,7 @@ export const defaultLabels = {
     copy: "Copy",
     /** A button for ticked rows while a filter hides some, such as "Delete 3 of 5". */
     someOf: (action: string, count: number, total: number) =>
-      `${action} ${count.toLocaleString("en-US")} of ${total.toLocaleString("en-US")}`,
+      `${action} ${formatCount(count)} of ${formatCount(total)}`,
   },
   errors: {
     title: "Errors",
@@ -212,26 +216,25 @@ export const defaultLabels = {
     count: (count: number) =>
       count === 0
         ? "No rows selected"
-        : `${count.toLocaleString("en-US")} ${count === 1 ? "row" : "rows"} selected`,
+        : `${formatCount(count)} ${count === 1 ? "row" : "rows"} selected`,
   },
   pagination: {
     title: "Pages",
     pageSize: "Rows per page",
     range: (first: number, last: number, count: number) =>
-      `${first.toLocaleString("en-US")}–${last.toLocaleString("en-US")} of ${count.toLocaleString("en-US")}`,
-    page: (page: number, count: number) =>
-      `Page ${page.toLocaleString("en-US")} of ${count.toLocaleString("en-US")}`,
+      `${formatCount(first)}–${formatCount(last)} of ${formatCount(count)}`,
+    page: (page: number, count: number) => `Page ${formatCount(page)} of ${formatCount(count)}`,
     first: "First page",
     previous: "Previous page",
     next: "Next page",
     last: "Last page",
     errorsElsewhere: (count: number) =>
-      `${count.toLocaleString("en-US")} ${count === 1 ? "error" : "errors"} on other pages`,
-    selectAll: (count: number) => `Select all ${count.toLocaleString("en-US")} rows`,
+      `${formatCount(count)} ${count === 1 ? "error" : "errors"} on other pages`,
+    selectAll: (count: number) => `Select all ${formatCount(count)} rows`,
     selectPage: "Select all rows on this page",
     clearSelection: "Clear selection",
     pastedElsewhere: (count: number) =>
-      `${count.toLocaleString("en-US")} ${count === 1 ? "row" : "rows"} pasted on other pages`,
+      `${formatCount(count)} ${count === 1 ? "row" : "rows"} pasted on other pages`,
   },
   summary: {
     row: "Totals",
@@ -247,7 +250,7 @@ export const defaultLabels = {
     notLoaded: "Nothing was done: some of these rows are not loaded yet. Scroll to them first",
     selectionStops: "The selection stops at rows that are not loaded yet",
     selectedLoaded: (count: number) =>
-      `Only ${count.toLocaleString("en-US")} loaded ${count === 1 ? "row is" : "rows are"} selected`,
+      `Only ${formatCount(count)} loaded ${count === 1 ? "row is" : "rows are"} selected`,
     notShown:
       "That row is not among the loaded rows. Scroll on, or change the sort or the filters, to find it",
     changedElsewhere: "This changed rows that are not shown",
@@ -256,14 +259,14 @@ export const defaultLabels = {
     /** `kind` is a text of the totals row, such as "Sum". */
     loadedTotal: (kind: string) => `${kind} of loaded rows`,
     addAtEnd: (count: number) =>
-      count === 1 ? "Add row at the end" : `Add ${count.toLocaleString("en-US")} rows at the end`,
+      count === 1 ? "Add row at the end" : `Add ${formatCount(count)} rows at the end`,
     conflicts: (count: number) =>
-      `${count.toLocaleString("en-US")} ${count === 1 ? "cell" : "cells"} also changed on the server`,
+      `${formatCount(count)} ${count === 1 ? "cell" : "cells"} also changed on the server`,
     /** Rows of `form.rowConflicts`, by which side deleted them. */
     deletedRowsChanged: (count: number) =>
-      `${count.toLocaleString("en-US")} deleted ${count === 1 ? "row" : "rows"} changed on the server`,
+      `${formatCount(count)} deleted ${count === 1 ? "row" : "rows"} changed on the server`,
     editedRowsDeleted: (count: number) =>
-      `${count.toLocaleString("en-US")} edited ${count === 1 ? "row was" : "rows were"} deleted on the server`,
+      `${formatCount(count)} edited ${count === 1 ? "row was" : "rows were"} deleted on the server`,
   },
   view: {
     loading: "Loading…",

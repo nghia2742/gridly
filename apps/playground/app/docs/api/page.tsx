@@ -58,6 +58,11 @@ const gridProps = [
     '"clip" | "addRows"',
     'What a paste does past the last row. Default "clip"; "addRows" needs createRow.',
   ],
+  [
+    "validateRows",
+    "(rows, { getRowId, changedRowIds }) => { rowId, columnId, message }[]",
+    "Rules over all rows. Runs after each change; its errors block Save.",
+  ],
   ["setRowId", "(row, rowId) => TData", "Writes a row ID, when it is not simply one field."],
   [
     "persistDraft",
@@ -276,6 +281,11 @@ const columnProps = [
     "Custom editor for editable cells.",
   ],
   [
+    "unique",
+    "boolean | { within?: string[]; message?: string }",
+    "No two rows with this value, or within the same values of other columns. Forms only.",
+  ],
+  [
     "validateAsync",
     "(cells, { signal }) => Promise<(string | null)[]>",
     "Async check of changed, otherwise valid cells, one call per column. Forms only.",
@@ -344,6 +354,8 @@ const csvCode = `exportCsv(rows, columns, {
 
 importCsv(text, columns, {
   hasHeaderRow?: boolean;
+  // with a header row; default "header"
+  matchBy?: "header" | "position";
   // throw to reject a cell
   parsers?: Record<columnId, (text: string) => unknown>;
 }) : {
@@ -355,6 +367,8 @@ importCsv(text, columns, {
   }>;
   rows: Array<Record<string, unknown>> | null;
   header: string[] | null;
+  unmatched: string[]; // file headers left out
+  missing: string[]; // column ids not in the file
 }
 
 csvParsers.number | csvParsers.boolean | csvParsers.isoDate`;
@@ -368,6 +382,10 @@ const formCode = `useGridForm<TData>(options: {
   createRow?: () => TData;
   pasteOverflow?: "clip" | "addRows"; // default "clip"
   setRowId?: (row: TData, rowId: string) => TData;
+  validateRows?: (
+    rows: TData[], // the draft, without deleted rows
+    context: { getRowId: (row: TData) => string; changedRowIds: ReadonlySet<string> },
+  ) => Array<{ rowId: string; columnId: string; message: string }>;
   // plain text in localStorage, not for secret data
   persistDraft?: {
     key: string;

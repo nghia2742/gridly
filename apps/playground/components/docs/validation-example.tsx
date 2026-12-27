@@ -8,6 +8,7 @@ import {
   type GridColumnDef,
   type GridSubmission,
   type GridSubmitResult,
+  type GridValidateRows,
 } from "@niano/gridly";
 import { DemoTabsView, type DemoCodeFile } from "@/components/docs/demo-tabs-view";
 import { Badge } from "@/components/ui/badge";
@@ -32,6 +33,8 @@ export interface ValidationExampleProps<TData extends object> {
   onSubmit?: (
     submission: GridSubmission<TData>,
   ) => void | GridSubmitResult | Promise<void | GridSubmitResult>;
+  /** Rules over all rows. */
+  validateRows?: GridValidateRows<TData>;
   /** Shown under the grid, such as text to paste. */
   children?: ReactNode;
 }
@@ -51,12 +54,14 @@ export function ValidationExample<TData extends object>({
   getRowId,
   files,
   onSubmit,
+  validateRows,
   children,
 }: ValidationExampleProps<TData>) {
   const form = useGridForm({
     initialData,
     columns,
     getRowId,
+    validateRows,
     onSubmit: onSubmit ?? (() => {}),
   });
 

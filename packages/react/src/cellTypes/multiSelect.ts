@@ -44,10 +44,7 @@ export const multiSelectType: CellType = {
   empty: () => [],
   // Every way to hold no choice is the same, so clearing an empty cell changes nothing.
   equals: (a, b) => sameChoices(a, b) || (isEmptyCell(a) && isEmptyCell(b)),
-  compare: (a, b, column) => {
-    const [left, right] = [labelsOf(a, column), labelsOf(b, column)];
-    return left === right ? 0 : left < right ? -1 : 1;
-  },
+  sortText: labelsOf,
   Editor: MultiSelectCellEditor,
   opensByTyping: () => true,
   togglesWithSpace: false,

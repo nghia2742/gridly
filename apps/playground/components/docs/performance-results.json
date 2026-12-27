@@ -1,0 +1,790 @@
+{
+  "environment": {
+    "date": "2026-12-27",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.80GHz",
+    "cores": 4,
+    "memoryGB": 16,
+    "os": "Linux 6.18.44-fc-v5796",
+    "node": "v22.24.0",
+    "browser": "Chromium 159.0.8154.112",
+    "react": "19.3.1",
+    "viewport": "1200x700 grid, row height 35"
+  },
+  "versions": {
+    "prev": "0.3.0",
+    "next": "0.4.0",
+    "ag": "37.0.0"
+  },
+  "sizes": {
+    "prev": {
+      "minified": 357766,
+      "gzip": 112277
+    },
+    "next": {
+      "minified": 236613,
+      "gzip": 80148
+    },
+    "ag": {
+      "minified": 1083618,
+      "gzip": 304409
+    },
+    "prevCss": {
+      "minified": 51433,
+      "gzip": 8554
+    },
+    "nextCss": {
+      "minified": 51433,
+      "gzip": 8554
+    }
+  },
+  "ops": {
+    "mount": "render to first rows",
+    "sortText": "sort a text column ascending",
+    "sortNumber": "sort a number column ascending",
+    "filter": "text column contains \"ab\"",
+    "edit": "commit an open editor (opening and typing not timed)",
+    "edit1000": "1000 edits one after another at 10k rows: average of open, type, commit (dom: commit to DOM)",
+    "scroll": "3 s of vertical scrolling, 300 px a frame",
+    "lastRow": "jump to the true last row (10 s limit)",
+    "scrollWide": "3 s of horizontal scrolling over 120 columns, 100 px a frame (rows capped at 100k)",
+    "paste5k": "paste 5,000 cells",
+    "paste50k": "paste 50,000 cells",
+    "undo": "undo a 5,000-cell paste",
+    "selectAll": "Ctrl+A",
+    "find": "type a value into the find bar"
+  },
+  "results": {
+    "10000": {
+      "mount": {
+        "prev": {
+          "runs": 5,
+          "ms": 94.3,
+          "domMs": 89.1,
+          "heapMount": 11.8
+        },
+        "next": {
+          "runs": 5,
+          "ms": 49.7,
+          "domMs": 45.4,
+          "heapMount": 5.2
+        },
+        "ag": {
+          "runs": 5,
+          "ms": 125.5,
+          "domMs": 112,
+          "heapMount": 11.6
+        }
+      },
+      "sortText": {
+        "prev": {
+          "runs": 5,
+          "ms": 58.3,
+          "domMs": 54.3,
+          "heapMount": 11.8
+        },
+        "next": {
+          "runs": 5,
+          "ms": 29.2,
+          "domMs": 25.4,
+          "heapMount": 5.2
+        },
+        "ag": {
+          "runs": 5,
+          "ms": 62.7,
+          "domMs": 52.3,
+          "heapMount": 11.6
+        }
+      },
+      "sortNumber": {
+        "prev": {
+          "runs": 5,
+          "ms": 52.4,
+          "domMs": 48.5,
+          "heapMount": 11.8
+        },
+        "next": {
+          "runs": 5,
+          "ms": 28.8,
+          "domMs": 24.7,
+          "heapMount": 5.2
+        },
+        "ag": {
+          "runs": 5,
+          "ms": 61,
+          "domMs": 50.6,
+          "heapMount": 11.6
+        }
+      },
+      "filter": {
+        "prev": {
+          "runs": 5,
+          "ms": 39.1,
+          "domMs": 34.8,
+          "heapMount": 11.8
+        },
+        "next": {
+          "runs": 5,
+          "ms": 22.2,
+          "domMs": 17.8,
+          "heapMount": 5.2
+        },
+        "ag": {
+          "runs": 5,
+          "ms": 57.7,
+          "domMs": 46.5,
+          "heapMount": 11.6
+        }
+      },
+      "edit": {
+        "prev": {
+          "runs": 5,
+          "ms": 66,
+          "domMs": 61.5,
+          "heapMount": 11.8
+        },
+        "next": {
+          "runs": 5,
+          "ms": 29.8,
+          "domMs": 8.4,
+          "heapMount": 5.2
+        },
+        "ag": {
+          "runs": 5,
+          "ms": 25,
+          "domMs": 7.9,
+          "heapMount": 11.6
+        }
+      },
+      "edit1000": {
+        "prev": {
+          "runs": 5,
+          "ms": 38.1,
+          "domMs": 22.4,
+          "heapMount": 11.8
+        },
+        "next": {
+          "runs": 5,
+          "ms": 9.5,
+          "domMs": 2.2,
+          "heapMount": 5.2
+        },
+        "ag": {
+          "runs": 5,
+          "ms": 8,
+          "domMs": 2,
+          "heapMount": 11.6
+        }
+      },
+      "scroll": {
+        "prev": {
+          "runs": 5,
+          "heapMount": 11.8,
+          "fps": 58,
+          "framesOver20": 6,
+          "blankFrames": 0
+        },
+        "next": {
+          "runs": 5,
+          "heapMount": 5.2,
+          "fps": 60,
+          "framesOver20": 0,
+          "blankFrames": 0
+        },
+        "ag": {
+          "runs": 5,
+          "heapMount": 11.6,
+          "fps": 60,
+          "framesOver20": 0,
+          "blankFrames": 0
+        }
+      },
+      "lastRow": {
+        "prev": {
+          "runs": 5,
+          "ms": 34.2,
+          "domMs": 20.6,
+          "heapMount": 11.8
+        },
+        "next": {
+          "runs": 5,
+          "ms": 18.8,
+          "domMs": 15.4,
+          "heapMount": 5.2
+        },
+        "ag": {
+          "runs": 5,
+          "ms": 62.4,
+          "domMs": 44.4,
+          "heapMount": 11.6
+        }
+      },
+      "scrollWide": {
+        "prev": {
+          "runs": 5,
+          "heapMount": 52,
+          "fps": 49.4,
+          "framesOver20": 23,
+          "blankFrames": 0
+        },
+        "next": {
+          "runs": 5,
+          "heapMount": 44.6,
+          "fps": 60,
+          "framesOver20": 0,
+          "blankFrames": 0
+        },
+        "ag": {
+          "runs": 5,
+          "heapMount": 51,
+          "fps": 60,
+          "framesOver20": 0,
+          "blankFrames": 0
+        }
+      },
+      "paste5k": {
+        "prev": {
+          "runs": 5,
+          "ms": 78.3,
+          "domMs": 75.3,
+          "heapMount": 11.8
+        },
+        "next": {
+          "runs": 5,
+          "ms": 46.3,
+          "domMs": 43.5,
+          "heapMount": 5.2
+        }
+      },
+      "paste50k": {
+        "prev": {
+          "runs": 5,
+          "ms": 198.1,
+          "domMs": 195.1,
+          "heapMount": 11.8
+        },
+        "next": {
+          "runs": 5,
+          "ms": 136.5,
+          "domMs": 133.1,
+          "heapMount": 5.2
+        }
+      },
+      "undo": {
+        "prev": {
+          "runs": 5,
+          "ms": 54.9,
+          "domMs": 41,
+          "heapMount": 11.8
+        },
+        "next": {
+          "runs": 5,
+          "ms": 21.4,
+          "domMs": 17.8,
+          "heapMount": 5.2
+        }
+      },
+      "selectAll": {
+        "prev": {
+          "runs": 5,
+          "ms": 27.4,
+          "domMs": 14.2,
+          "heapMount": 11.8
+        },
+        "next": {
+          "runs": 5,
+          "ms": 25.6,
+          "domMs": 11,
+          "heapMount": 5.2
+        }
+      },
+      "find": {
+        "prev": {
+          "runs": 5,
+          "ms": 54.3,
+          "domMs": 25.4,
+          "heapMount": 11.8
+        },
+        "next": {
+          "runs": 5,
+          "ms": 33.6,
+          "domMs": 15.6,
+          "heapMount": 5.2
+        }
+      }
+    },
+    "100000": {
+      "mount": {
+        "prev": {
+          "runs": 5,
+          "ms": 369.4,
+          "domMs": 363.9,
+          "heapMount": 82
+        },
+        "next": {
+          "runs": 5,
+          "ms": 53.7,
+          "domMs": 49.3,
+          "heapMount": 24.5
+        },
+        "ag": {
+          "runs": 5,
+          "ms": 211.1,
+          "domMs": 195.6,
+          "heapMount": 48.8
+        }
+      },
+      "sortText": {
+        "prev": {
+          "runs": 5,
+          "ms": 595.7,
+          "domMs": 591.2,
+          "heapMount": 82
+        },
+        "next": {
+          "runs": 5,
+          "ms": 111.5,
+          "domMs": 106.8,
+          "heapMount": 24.5
+        },
+        "ag": {
+          "runs": 5,
+          "ms": 336.6,
+          "domMs": 324,
+          "heapMount": 48.8
+        }
+      },
+      "sortNumber": {
+        "prev": {
+          "runs": 5,
+          "ms": 452.3,
+          "domMs": 448.3,
+          "heapMount": 82
+        },
+        "next": {
+          "runs": 5,
+          "ms": 59.7,
+          "domMs": 54.8,
+          "heapMount": 24.5
+        },
+        "ag": {
+          "runs": 5,
+          "ms": 272.8,
+          "domMs": 262.1,
+          "heapMount": 48.8
+        }
+      },
+      "filter": {
+        "prev": {
+          "runs": 5,
+          "ms": 208.7,
+          "domMs": 204.3,
+          "heapMount": 82
+        },
+        "next": {
+          "runs": 5,
+          "ms": 29.4,
+          "domMs": 25.5,
+          "heapMount": 24.5
+        },
+        "ag": {
+          "runs": 5,
+          "ms": 104.1,
+          "domMs": 93,
+          "heapMount": 48.8
+        }
+      },
+      "edit": {
+        "prev": {
+          "runs": 5,
+          "ms": 335.4,
+          "domMs": 329,
+          "heapMount": 82
+        },
+        "next": {
+          "runs": 5,
+          "ms": 24.8,
+          "domMs": 7.2,
+          "heapMount": 24.5
+        },
+        "ag": {
+          "runs": 5,
+          "ms": 22.8,
+          "domMs": 7.6,
+          "heapMount": 48.8
+        }
+      },
+      "scroll": {
+        "prev": {
+          "runs": 5,
+          "heapMount": 82,
+          "fps": 29.7,
+          "framesOver20": 89,
+          "blankFrames": 0
+        },
+        "next": {
+          "runs": 5,
+          "heapMount": 24.5,
+          "fps": 59.7,
+          "framesOver20": 1,
+          "blankFrames": 0
+        },
+        "ag": {
+          "runs": 5,
+          "heapMount": 48.8,
+          "fps": 60,
+          "framesOver20": 0,
+          "blankFrames": 0
+        }
+      },
+      "lastRow": {
+        "prev": {
+          "runs": 5,
+          "ms": 60.9,
+          "domMs": 34.3,
+          "heapMount": 82
+        },
+        "next": {
+          "runs": 5,
+          "ms": 19.8,
+          "domMs": 16.2,
+          "heapMount": 24.5
+        },
+        "ag": {
+          "runs": 5,
+          "ms": 46.8,
+          "domMs": 42.7,
+          "heapMount": 48.8
+        }
+      },
+      "scrollWide": {
+        "prev": {
+          "runs": 5,
+          "heapMount": 476.4,
+          "fps": 28.4,
+          "framesOver20": 80,
+          "blankFrames": 0
+        },
+        "next": {
+          "runs": 5,
+          "heapMount": 418,
+          "fps": 59.7,
+          "framesOver20": 1,
+          "blankFrames": 0
+        },
+        "ag": {
+          "runs": 5,
+          "heapMount": 442.4,
+          "fps": 60,
+          "framesOver20": 0,
+          "blankFrames": 0
+        }
+      },
+      "paste5k": {
+        "prev": {
+          "runs": 5,
+          "ms": 388.1,
+          "domMs": 383.2,
+          "heapMount": 82
+        },
+        "next": {
+          "runs": 5,
+          "ms": 49.1,
+          "domMs": 45.7,
+          "heapMount": 24.5
+        }
+      },
+      "paste50k": {
+        "prev": {
+          "runs": 5,
+          "ms": 487.9,
+          "domMs": 482.8,
+          "heapMount": 82
+        },
+        "next": {
+          "runs": 5,
+          "ms": 139,
+          "domMs": 135.7,
+          "heapMount": 24.5
+        }
+      },
+      "undo": {
+        "prev": {
+          "runs": 5,
+          "ms": 265.5,
+          "domMs": 260.2,
+          "heapMount": 82
+        },
+        "next": {
+          "runs": 5,
+          "ms": 20.6,
+          "domMs": 17.2,
+          "heapMount": 24.5
+        }
+      },
+      "selectAll": {
+        "prev": {
+          "runs": 5,
+          "ms": 29.4,
+          "domMs": 26.9,
+          "heapMount": 82
+        },
+        "next": {
+          "runs": 5,
+          "ms": 28.5,
+          "domMs": 10.1,
+          "heapMount": 24.5
+        }
+      },
+      "find": {
+        "prev": {
+          "runs": 5,
+          "ms": 216.6,
+          "domMs": 130.6,
+          "heapMount": 82
+        },
+        "next": {
+          "runs": 5,
+          "ms": 93.1,
+          "domMs": 76.2,
+          "heapMount": 24.5
+        }
+      }
+    },
+    "1000000": {
+      "mount": {
+        "prev": {
+          "runs": 3,
+          "ms": 3741.9,
+          "domMs": 3736.4,
+          "heapMount": 764
+        },
+        "next": {
+          "runs": 3,
+          "ms": 76.5,
+          "domMs": 71.9,
+          "heapMount": 216.9
+        },
+        "ag": {
+          "runs": 3,
+          "ms": 1222.5,
+          "domMs": 1206.7,
+          "heapMount": 414.4
+        }
+      },
+      "sortText": {
+        "prev": {
+          "runs": 3,
+          "ms": 8252,
+          "domMs": 8247.8,
+          "heapMount": 764
+        },
+        "next": {
+          "runs": 3,
+          "ms": 1329.1,
+          "domMs": 1324.9,
+          "heapMount": 216.9
+        },
+        "ag": {
+          "runs": 3,
+          "ms": 4787.2,
+          "domMs": 4776.9,
+          "heapMount": 414.4
+        }
+      },
+      "sortNumber": {
+        "prev": {
+          "runs": 3,
+          "ms": 6566.8,
+          "domMs": 6562.4,
+          "heapMount": 764
+        },
+        "next": {
+          "runs": 3,
+          "ms": 441.7,
+          "domMs": 437.5,
+          "heapMount": 216.9
+        },
+        "ag": {
+          "runs": 3,
+          "ms": 3800.5,
+          "domMs": 3789.9,
+          "heapMount": 414.4
+        }
+      },
+      "filter": {
+        "prev": {
+          "runs": 3,
+          "ms": 2701.7,
+          "domMs": 2697.3,
+          "heapMount": 764
+        },
+        "next": {
+          "runs": 3,
+          "ms": 103,
+          "domMs": 98.9,
+          "heapMount": 216.9
+        },
+        "ag": {
+          "runs": 3,
+          "ms": 451.3,
+          "domMs": 438.7,
+          "heapMount": 414.4
+        }
+      },
+      "edit": {
+        "prev": {
+          "runs": 3,
+          "ms": 4392.5,
+          "domMs": 4388.2,
+          "heapMount": 764
+        },
+        "next": {
+          "runs": 3,
+          "ms": 23.4,
+          "domMs": 9.5,
+          "heapMount": 216.9
+        },
+        "ag": {
+          "runs": 3,
+          "ms": 23.6,
+          "domMs": 7.9,
+          "heapMount": 414.4
+        }
+      },
+      "scroll": {
+        "prev": {
+          "runs": 3,
+          "heapMount": 764,
+          "fps": 7.3,
+          "framesOver20": 22,
+          "blankFrames": 0
+        },
+        "next": {
+          "runs": 3,
+          "heapMount": 216.9,
+          "fps": 59.7,
+          "framesOver20": 1,
+          "blankFrames": 0
+        },
+        "ag": {
+          "runs": 3,
+          "heapMount": 414.4,
+          "fps": 59.3,
+          "framesOver20": 2,
+          "blankFrames": 0
+        }
+      },
+      "lastRow": {
+        "prev": {
+          "runs": 2,
+          "failed": true
+        },
+        "next": {
+          "runs": 3,
+          "ms": 24.2,
+          "domMs": 19,
+          "heapMount": 216.9
+        },
+        "ag": {
+          "runs": 3,
+          "ms": 54.4,
+          "domMs": 50.4,
+          "heapMount": 414.4
+        }
+      },
+      "scrollWide": {
+        "prev": {
+          "runs": 3,
+          "heapMount": 476.4,
+          "fps": 30,
+          "framesOver20": 78,
+          "blankFrames": 0
+        },
+        "next": {
+          "runs": 3,
+          "heapMount": 418,
+          "fps": 59.7,
+          "framesOver20": 1,
+          "blankFrames": 0
+        },
+        "ag": {
+          "runs": 3,
+          "heapMount": 442.4,
+          "fps": 60,
+          "framesOver20": 0,
+          "blankFrames": 0
+        }
+      },
+      "paste5k": {
+        "prev": {
+          "runs": 3,
+          "ms": 4596.3,
+          "domMs": 4592.9,
+          "heapMount": 764
+        },
+        "next": {
+          "runs": 3,
+          "ms": 59.5,
+          "domMs": 55.8,
+          "heapMount": 216.9
+        }
+      },
+      "paste50k": {
+        "prev": {
+          "runs": 3,
+          "ms": 4805.3,
+          "domMs": 4802,
+          "heapMount": 764
+        },
+        "next": {
+          "runs": 3,
+          "ms": 152.5,
+          "domMs": 149.4,
+          "heapMount": 216.9
+        }
+      },
+      "undo": {
+        "prev": {
+          "runs": 3,
+          "ms": 4959.6,
+          "domMs": 4955.4,
+          "heapMount": 764
+        },
+        "next": {
+          "runs": 3,
+          "ms": 33,
+          "domMs": 29.5,
+          "heapMount": 216.9
+        }
+      },
+      "selectAll": {
+        "prev": {
+          "runs": 3,
+          "ms": 152.9,
+          "domMs": 150,
+          "heapMount": 764
+        },
+        "next": {
+          "runs": 3,
+          "ms": 19.1,
+          "domMs": 12.8,
+          "heapMount": 216.9
+        }
+      },
+      "find": {
+        "prev": {
+          "runs": 3,
+          "ms": 1712.3,
+          "domMs": 1114,
+          "heapMount": 764
+        },
+        "next": {
+          "runs": 3,
+          "ms": 669.5,
+          "domMs": 664.1,
+          "heapMount": 216.9
+        }
+      }
+    }
+  }
+}

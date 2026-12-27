@@ -14,7 +14,6 @@ const contextOptions = { reducedMotion: "reduce" } as const;
 // docs/agents/testing.md.
 const clipboardSpecs = [
   // A project's testIgnore replaces the top-level one, so repeat it.
-  "**/perf/**",
   "**/demo/**",
   "**/clipboard.spec.ts",
   "**/core-features.spec.ts",
@@ -44,8 +43,8 @@ const chromiumOnlySpecs = [
  */
 export default defineConfig({
   testDir: "./e2e",
-  // The benchmark and the demo recording have their own configs.
-  testIgnore: ["**/perf/**", "**/demo/**"],
+  // The demo recording has its own config.
+  testIgnore: ["**/demo/**"],
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,

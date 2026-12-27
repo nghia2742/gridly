@@ -5,7 +5,7 @@ Read this when working on React components, rendering, focus, editing, clipboard
 ## React and rendering
 
 - Render only visible rows plus a configurable overscan range.
-- Do not render 10,000 DOM rows.
+- Never render every row of a large table; 1,000,000 rows are tested.
 - Keep cell components small and avoid broad subscriptions that rerender the entire grid for one cell edit.
 - Use stable callbacks and memoization only where profiling shows value.
 - Do not access `window`, `document`, or other browser globals during module initialization.
@@ -21,7 +21,7 @@ Read this when working on React components, rendering, focus, editing, clipboard
 - Validate the proposed value before committing it.
 - Keep parsing, validation, and formatting responsibilities explicit.
 - Handle IME composition, including Vietnamese input. Do not commit or navigate while an IME composition is active.
-- Do not couple the core data engine to React Hook Form.
+- Do not couple the core data engine to a form or UI library.
 
 ## Clipboard and keyboard
 

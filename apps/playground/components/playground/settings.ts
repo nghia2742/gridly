@@ -71,7 +71,7 @@ export const defaultSettings: PlaygroundSettings = {
   submitFails: false,
 };
 
-export const rowCounts = [100, 1_000, 10_000] as const;
+export const rowCounts = [100, 1_000, 10_000, 100_000, 1_000_000] as const;
 export const columnCounts = [12, 30, 120, 300] as const;
 export const rowHeights = [28, 35, 44] as const;
 export const overscans = [2, 5, 20] as const;

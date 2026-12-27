@@ -1165,6 +1165,87 @@ body:has(.theme-page) {
   }
 }
 
+/*
+ * Performance page: the button stays below the site header while the times scroll by. In a wide
+ * window that is not low, the row counts stay with it; elsewhere they would take too much room.
+ * The box that is `contents` has no box, so these rules show on the other one only.
+ */
+.race-controls,
+.race-play {
+  position: sticky;
+  top: var(--header-height);
+  z-index: 10; /* below the site header and the docs menu */
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-inline: -16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+  padding: 8px 16px;
+  /* Closes the gap below the floating header. */
+  box-shadow: 0 calc(-1 * var(--header-inset)) 0 var(--card);
+}
+
+.race-controls {
+  display: contents;
+}
+
+.race-play {
+  align-items: center;
+  margin-top: var(--header-inset);
+}
+
+li[data-op] button {
+  scroll-margin-top: 80px;
+}
+
+@media (min-height: 560px) {
+  @container (min-width: 640px) {
+    .race-controls {
+      display: flex;
+    }
+
+    .race-play {
+      display: contents;
+    }
+
+    /* The status stands before the button, which stays at the end of the row. */
+    .race-play > button {
+      order: 1;
+    }
+
+    .race-play > p {
+      justify-content: flex-end;
+      text-align: right;
+    }
+
+    li[data-op] button {
+      scroll-margin-top: 112px;
+    }
+  }
+}
+
+/* Below the docs menu too, which is 52px high and stays on top. */
+@media (max-width: 767.98px) {
+  .race-controls,
+  .race-play {
+    top: calc(var(--header-height) + 52px);
+  }
+
+  li[data-op] button {
+    scroll-margin-top: 132px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .race-controls,
+  .race-play {
+    margin-inline: -32px;
+    padding-inline: 32px;
+  }
+}
+
 /* Docs drawings: the cells of a fill appear one by one, and stay. */
 @media (prefers-reduced-motion: no-preference) {
   .sketch-step {
