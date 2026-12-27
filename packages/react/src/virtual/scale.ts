@@ -1,12 +1,13 @@
 /**
- * Browsers stop laying out an element somewhere past 17 million pixels (Firefox) or 33 million
- * (Chrome). Above `MAX_HEIGHT` the rows are placed in a shorter area: the offset among all rows is
- * the scroll position plus a `shift`. Scrolling keeps the shift, so wheel, touch and keys move by
- * real pixels; only a jump, as from the scrollbar, picks a new shift in proportion.
+ * Browsers stop working somewhere past 8 million pixels. Firefox keeps a sticky header stuck only
+ * while the scroll position is below 2^29 sixtieths of a pixel (8,947,848px), and lays out nothing
+ * past 17 million; Chrome stops at 33 million. Above `MAX_HEIGHT` the rows are placed in a shorter
+ * area: the offset among all rows is the scroll position plus a `shift`. Scrolling keeps the shift,
+ * so wheel, touch and keys move by real pixels; only a jump, as from the scrollbar, picks a new
+ * shift in proportion.
  */
-export const MAX_HEIGHT = 15_000_000;
+export const MAX_HEIGHT = 8_000_000;
 
-/** A scroll event that moved further than this is a jump, not scrolling. */
 export const JUMP = 12_000;
 
 /** Closer to an end than this, the scroll position is moved to where it can reach that end. */

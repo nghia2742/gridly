@@ -16,6 +16,13 @@ const rows = 35_000_000;
 const reach: Reach = { maxTop: MAX_HEIGHT - view, excess: rows - MAX_HEIGHT };
 const end = rows - view;
 
+describe("the cap", () => {
+  it("stays where Firefox keeps a sticky header stuck, with room for what stands around the rows", () => {
+    // Past 2^29 app units (60 to a pixel) the header of a Firefox table scrolls away.
+    expect(MAX_HEIGHT + 100_000).toBeLessThan(2 ** 29 / 60);
+  });
+});
+
 describe("scrolled", () => {
   it("changes nothing below the cap", () => {
     const below = { maxTop: 1000, excess: 0 };
