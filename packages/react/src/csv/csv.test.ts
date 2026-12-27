@@ -431,3 +431,44 @@ describe("importCsv by header name", () => {
     expect(load(hidden, cols).rows?.[0]).toEqual({ x: "1", n: "3", Name: "5", amount: 6.5 });
   });
 });
+
+describe("header names that collide", () => {
+  const roundTrip = (all: GridColumnDef[], exported: GridColumnDef[]) => {
+    const row = Object.fromEntries(exported.map((column) => [column.id, `value of ${column.id}`]));
+    const visibility = Object.fromEntries(
+      all.map((column) => [column.id, exported.includes(column)]),
+    );
+    const csv = exportCsv([row], all, { columnVisibility: visibility });
+    const result = importCsv(csv, all, { hasHeaderRow: true });
+    expect({ csv, errors: result.errors, rows: result.rows }).toEqual({
+      csv,
+      errors: [],
+      rows: [row],
+    });
+  };
+
+  it("finds a column whose header is shared and whose ID is another column's header", () => {
+    const all = [
+      { id: "a", header: "Price" },
+      { id: "b", header: "Price" },
+      { id: "z", header: "a" },
+    ];
+    expect(exportCsv([], all)).toBe("Price [a],b,a");
+    roundTrip(all, all);
+    roundTrip(all, [all[0]!]);
+  });
+
+  it("reads back what it writes, whatever headers and IDs share", () => {
+    const names = ["a", "b", "c", "A", "Price", "price", " b ", "Price [a]", ""];
+    // Seeded, so a failure comes back.
+    let seed = 1;
+    const below = (limit: number) => (seed = (seed * 48271) % 2147483647) % limit;
+    for (let run = 0; run < 3000; run += 1) {
+      const ids = ["a", "b", "c", "A", "Price"].filter(() => below(3) > 0);
+      if (ids.length === 0) continue;
+      const all = ids.map((id) => ({ id, header: names[below(names.length)]! }));
+      const some = all.filter(() => below(3) > 0);
+      roundTrip(all, some.length > 0 ? some : all);
+    }
+  });
+});

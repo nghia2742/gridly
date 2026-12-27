@@ -123,15 +123,20 @@ function headerText(column: GridColumnMeta): string {
   return typeof column.header === "string" && column.header.length > 0 ? column.header : column.id;
 }
 
+/** The name of a column whose header text and id both lead to other columns. */
+const fullName = (column: GridColumnMeta) => `${headerText(column)} [${column.id}]`;
+
 const exactly = (name: string) => name;
 const anyCase = (name: string) => name.toLowerCase();
 
+type NameOf = (column: GridColumnMeta) => string;
+
 /**
- * Finds the column a header cell means: its `header` text before its id, and the same case
+ * Finds the column a name means among these ways of naming one, in order, and the same case
  * before any case. Null when no column has the name, `"many"` when it could be more than one.
  */
-function columnFinder(columns: readonly GridColumnMeta[]) {
-  const passes = [headerText, (column: GridColumnMeta) => column.id].flatMap((nameOf) =>
+function finderBy(ways: ReadonlyArray<readonly [readonly GridColumnMeta[], NameOf]>) {
+  const passes = ways.flatMap(([columns, nameOf]) =>
     [exactly, anyCase].map((fold) => {
       const found = new Map<string, GridColumnMeta | "many">();
       for (const column of columns) {
@@ -151,6 +156,29 @@ function columnFinder(columns: readonly GridColumnMeta[]) {
     }
     return several ? "many" : null;
   };
+}
+
+/**
+ * Finds the column a header cell means: its `header` text before its id. A column that neither
+ * leads to is found by its full name.
+ */
+function columnFinder(columns: readonly GridColumnMeta[]) {
+  const plain = [
+    [columns, headerText],
+    [columns, (column: GridColumnMeta) => column.id],
+  ] as const;
+  const named = new Set<GridColumnMeta>();
+  let find = finderBy(plain);
+  // A full name can be another column's header, which then needs its own.
+  for (;;) {
+    const hidden = columns.filter(
+      (column) =>
+        !named.has(column) && find(headerText(column)) !== column && find(column.id) !== column,
+    );
+    if (hidden.length === 0) return find;
+    for (const column of hidden) named.add(column);
+    find = finderBy([[[...named], fullName], ...plain]);
+  }
 }
 
 /** The column of each file column by its header, and what is wrong with the header row. */
@@ -205,7 +233,8 @@ function cellText(value: unknown, column: GridColumnMeta): string {
  * everything else as String(value). Valid `Date` values are written as ISO 8601 so they read
  * back with `csvParsers.isoDate`. Fields resolve through `accessorKey` falling back to
  * the column id. A header text that would not lead `importCsv` back to its column, because
- * another column shares it, is written as the column id.
+ * another column shares it, is written as the column id, or as `header [id]` when the id
+ * leads elsewhere too.
  */
 export function exportCsv<TData>(
   rows: TData[],
@@ -218,14 +247,13 @@ export function exportCsv<TData>(
   const includeHeader = options?.includeHeader ?? true;
   const matrix: string[][] = [];
   if (includeHeader) {
-    // Among all columns, as `importCsv` gets them: a header that another column shares would
-    // not find its way back, so the id stands there.
+    // Among all columns, as `importCsv` gets them: a name is written only if it leads back.
     const find = columnFinder(allColumns);
     matrix.push(
-      columns.map((column) => {
-        const name = headerText(column);
-        return find(name) === column ? name : column.id;
-      }),
+      columns.map(
+        (column) =>
+          [headerText(column), column.id].find((name) => find(name) === column) ?? fullName(column),
+      ),
     );
   }
   for (const row of rows) {

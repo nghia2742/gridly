@@ -315,7 +315,7 @@ React helpers exported from `@niano/gridly`:
 
 `matchBy: "position"` takes the first file column as the first column, and so on; the header row then needs exactly `columns.length` fields. Without a header row, position is the only way.
 
-`exportCsv` writes the header text of each column, or its id where the text would not lead back to it (two columns with one header), so a file it wrote imports into the same fields, also with columns reordered or hidden. Pass `exportCsv` the same column list as `importCsv`; use `columnVisibility` to leave columns out.
+`exportCsv` writes the header text of each column, or its id where the text would not lead back to it (two columns with one header). Where the id leads to another column too (it is another column's header text), it writes `header [id]`, which `importCsv` reads for such a column only, so a file it wrote imports into the same fields, also with columns reordered or hidden. Pass `exportCsv` the same column list as `importCsv`; use `columnVisibility` to leave columns out.
 
 ## 24. Styling and theme tokens contract (GRID-021)
 
