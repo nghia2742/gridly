@@ -72,7 +72,7 @@ Gridly is young (0.x) and lacks features a mature suite has; read [Known limitat
 - **Ten cell types.** Text, long text, number (also currency and percent), date, date and time, select with search, multi-select, checkbox, link and email, or your own.
 - **Your language.** Every text of the grid can be replaced with `labels`.
 - **Touch and IME.** Tap, long-press selection and composed input, tested by emulation only.
-- **1,000,000 rows.** Rows are virtualized, and a browser test edits and scrolls a million of them. Speed depends on your machine and columns; see [the stress benchmark](bench/README.md).
+- **1,000,000 rows.** Rows are virtualized, and a browser test edits and scrolls a million of them. Speed depends on your machine and columns; see [the benchmark results](docs/performance.md).
 - **Any height.** Set `height` to a number of pixels or a CSS length such as `"60vh"`; the default is 400 px.
 - **Keyboard and screen readers.** Arrow keys, Enter, F2, Escape and clipboard shortcuts, with grid semantics.
 - **Theming without Tailwind.** One optional stylesheet with `--gridly-*` CSS variables, semantic class names, and a light and a dark theme. Make your own in the [Theme builder](https://gridly-beta.vercel.app/themes). On shadcn/ui, a second stylesheet takes your app's colors.
@@ -144,7 +144,7 @@ Then open <http://localhost:3000>. The site has:
 In the repository:
 
 - [`docs/API.md`](docs/API.md): the full public API contract.
-- [`docs/performance.md`](docs/performance.md): 10,000-row measurements and how to repeat them.
+- [`docs/performance.md`](docs/performance.md): benchmark results up to 1,000,000 rows, next to the last release and AG Grid Community.
 - [`docs/ROADMAP.md`](docs/ROADMAP.md): what is done and what comes next.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): how the packages fit together.
 - [`CHANGELOG.md`](CHANGELOG.md): what each release contains.

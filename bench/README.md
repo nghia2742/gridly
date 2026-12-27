@@ -8,6 +8,7 @@ pnpm bench                                       # everything; on an idle machin
 pnpm bench --grids next,ag --rows 10k --ops mount,edit --runs 2
 pnpm bench --label baseline                      # results/baseline.json
 pnpm bench:size                                  # minified and gzip size of each grid
+pnpm bench:report v040                           # results/v040.json to docs/performance.md and the site
 ```
 
 - Options: `--grids`, `--rows` (10k, 50k, 100k, 500k, 1M), `--ops`, `--runs` (5; 3 at 1M),

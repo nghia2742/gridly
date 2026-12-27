@@ -1,120 +1,128 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
 import Link from "next/link";
 import { DocsPage, DocsSection } from "@/components/docs/docs-page";
-import { performance } from "@/components/docs/performance-data";
+import { PerformanceComparison } from "@/components/docs/performance-comparison";
+import {
+  agAhead,
+  count,
+  downloads,
+  environment,
+  headlineEdit,
+  runs,
+  versions,
+} from "@/components/docs/performance-data";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Performance",
-  description: "How fast Gridly is with 10,000 rows, in a few numbers.",
+  description: `Gridly ${versions.next} next to ${versions.prev} and AG Grid Community, up to 1,000,000 rows.`,
 };
 
-const report = "https://github.com/nghia2742/gridly/blob/main/docs/performance.md";
+const repository = "https://github.com/nghia2742/gridly/blob/main";
 
-const count = (value: number) => value.toLocaleString("en-US");
-const seconds = (ms: number) => `${(ms / 1000).toFixed(2)} s`;
+const BAR_COLORS = { prev: "bg-(--bar-prev)", next: "bg-primary", ag: "bg-(--bar-ag)" };
 
-/** A grid far longer and wider than the window: only the framed part is in the page. */
-function WindowDrawing() {
+function Downloads() {
+  const max = Math.max(...downloads.map(({ kB }) => kB));
   return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 240 104"
-      className="h-auto w-full max-w-[260px]"
-      fill="none"
-    >
-      <path
-        d={[
-          ...Array.from({ length: 13 }, (_, row) => `M0 ${row * 8 + 4}H240`),
-          ...Array.from({ length: 9 }, (_, column) => `M${column * 30} 4V100`),
-        ].join("")}
-        stroke="var(--border)"
-      />
-      <rect
-        x="30"
-        y="28"
-        width="90"
-        height="40"
-        rx="2"
-        strokeWidth="2"
-        stroke="var(--primary)"
-        fill="color-mix(in oklab, var(--primary) 22%, transparent)"
-      />
-    </svg>
-  );
-}
-
-/** Horizontal bars on one scale. Every time is written out; the bar only compares. */
-function Bars() {
-  const max = Math.max(...performance.actions.map(({ median }) => median));
-  return (
-    <ul className="flex w-full flex-col gap-4">
-      {performance.actions.map(({ action, median }) => (
-        <li key={action} className="flex flex-col gap-1.5">
-          <span className="flex justify-between gap-3">
-            <span>{action}</span>
-            <span className="font-semibold tabular-nums">{seconds(median)}</span>
-          </span>
+    <ul className="mt-3 grid grid-cols-3 items-end gap-2">
+      {downloads.map(({ id, name, kB }) => (
+        <li key={id} className="flex min-w-0 flex-col gap-2 text-sm">
+          <strong className="text-[clamp(1.25rem,5cqw,2.2rem)] leading-tight font-bold tracking-[-0.035em] tabular-nums">
+            {kB} kB
+          </strong>
           <span
             aria-hidden="true"
-            className="h-2 rounded-r-sm bg-primary"
-            style={{ width: `${(median / max) * 100}%` }}
+            className={cn("rounded-t-sm", BAR_COLORS[id])}
+            style={{ height: `${(kB / max) * 150}px` }}
           />
+          {name}
         </li>
       ))}
     </ul>
   );
 }
 
-function Figure({ caption, children }: { caption: string; children: ReactNode }) {
-  return (
-    <figure className="flex min-w-0 flex-col gap-2">
-      <div className="flex flex-col items-center gap-3 rounded-lg bg-secondary/60 p-4 dark:bg-foreground/5">
-        {children}
-      </div>
-      <figcaption className="leading-snug font-semibold">{caption}</figcaption>
-    </figure>
-  );
-}
-
 export default function PerformanceDocsPage() {
   return (
     <DocsPage
-      title="Performance"
-      lead={<>Gridly stays quick with {count(performance.totalRows)} rows. Here is why.</>}
+      className="max-w-none! [--bar-ag:#c26a1b] [--bar-prev:#a5a59f] dark:[--bar-ag:#d98439] dark:[--bar-prev:#77776f]"
+      header={
+        <header data-docs-wide className="@container flex flex-col gap-5">
+          <h1 className="text-[clamp(2.35rem,7.5cqw,4.5rem)] leading-[1.06] font-bold tracking-[-0.045em] text-balance">
+            One edit in a million rows takes{" "}
+            {/* Drawn as the grid's active cell, with its fill handle. */}
+            <span className="relative inline-block bg-primary/12 px-[0.14em] pb-[0.06em] whitespace-nowrap text-primary outline-[0.045em] -outline-offset-[0.045em] outline-primary outline-solid after:absolute after:-right-[0.07em] after:-bottom-[0.07em] after:size-[0.16em] after:border-[0.03em] after:border-card after:bg-primary">
+              {headlineEdit}
+            </span>
+          </h1>
+          <p className="max-w-[60ch] text-muted-foreground">
+            Version {versions.next} has a new engine. Here it is next to {versions.prev} and AG Grid
+            Community on the same computer.
+          </p>
+        </header>
+      }
     >
-      <DocsSection title="At a glance">
-        <div className="flex flex-col gap-8">
-          <Figure caption="It draws only the rows you can see.">
-            <WindowDrawing />
-            <p className="text-center">
-              <strong className="tabular-nums">{performance.mountedRows}</strong> of{" "}
-              {count(performance.totalRows)} rows are in the page at a time.
-            </p>
-          </Figure>
-          <Figure caption="So everyday actions take a fraction of a second.">
-            <Bars />
-          </Figure>
+      <section id="before-and-after" className="@container">
+        <span id="at-a-glance" />
+        <h2 className="sr-only">Before and after</h2>
+        <PerformanceComparison />
+      </section>
+
+      <DocsSection title="A smaller download">
+        <p>JavaScript your users download for the grid, compressed (gzip).</p>
+        <div className="@container">
+          <Downloads />
         </div>
-        <p>
-          Wide tables work the same way: from 30 columns, Gridly draws only{" "}
-          <Link href="/docs/columns#wide-grids">the columns you can see</Link>.
-        </p>
       </DocsSection>
 
-      <DocsSection title="Good to know">
-        <ul>
-          <li>A very large paste, such as 50,000 cells, freezes the page for a moment.</li>
-          <li>
-            The times come from one computer, in Chromium, on {performance.date}. Yours will differ.
-          </li>
-          <li>
-            <a href={report} target="_blank" rel="noreferrer">
-              The full report
-            </a>{" "}
-            has every number and how to measure it yourself.
-          </li>
-        </ul>
+      {agAhead.length > 0 ? (
+        <DocsSection title="Where AG Grid is still ahead">
+          <ul>
+            {agAhead.map(({ op, label, sizes, format, reason }) => (
+              <li key={op}>
+                <strong>{label}:</strong>{" "}
+                {sizes
+                  .map(
+                    ({ rows, ag, next }) =>
+                      `${format(next)} against ${format(ag)} at ${count(rows)} rows`,
+                  )
+                  .join(", ")}
+                .{reason ? ` ${reason}` : ""}
+              </li>
+            ))}
+          </ul>
+        </DocsSection>
+      ) : null}
+
+      <DocsSection title="Try it yourself" anchors={["good-to-know"]}>
+        <div>
+          <Link
+            href="/playground?rows=1000000"
+            className={cn(buttonVariants(), "h-12 px-5 text-base text-primary-foreground! no-underline! sm:h-12")}
+          >
+            Open 1,000,000 rows
+          </Link>
+        </div>
+        <p className="text-muted-foreground">
+          Medians of {runs.usual} runs ({runs.largest} at 1,000,000 rows) in headless{" "}
+          {environment.browser} on {environment.cpu}, {environment.cores} cores,{" "}
+          {environment.memoryGB} GB, on {environment.date}. Gridly {versions.prev} from npm, Gridly{" "}
+          {versions.next}, AG Grid Community {versions.ag}, React {environment.react}. Gridly runs as
+          a form that keeps a draft and checks values; AG Grid runs without. Yours will differ.
+        </p>
+        <p>
+          Run it with{" "}
+          <a href={`${repository}/bench/README.md`} target="_blank" rel="noreferrer">
+            <code>pnpm bench</code>
+          </a>
+          , or read{" "}
+          <a href={`${repository}/docs/performance.md`} target="_blank" rel="noreferrer">
+            the full report
+          </a>
+          .
+        </p>
       </DocsSection>
     </DocsPage>
   );

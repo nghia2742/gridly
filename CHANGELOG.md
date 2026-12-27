@@ -23,8 +23,8 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 ### Changed
 
 - **Only rows and cells that change render again.**
-- **Large tables sort, filter and edit much faster.** Gridly has its own row model and its own virtualization, and no longer depends on `@tanstack/react-table` or `@tanstack/react-virtual`. The public API is the same.
-- **About 13 kB (gzip) smaller.** `@niano/gridly` no longer depends on `react-hook-form`; the cell editor behaves as before.
+- **Large tables sort, filter and edit much faster.** Gridly has its own row model and its own virtualization, and no longer depends on `@tanstack/react-table` or `@tanstack/react-virtual`. The public API is the same. With 1,000,000 rows in [our benchmark](docs/performance.md), sorting text went from 8.3 s to 1.3 s, one edit from 4.4 s to 23 ms and opening the table from 3.7 s to 77 ms.
+- **About 31 kB (gzip) smaller,** 109.6 kB down to 78.3 kB of JavaScript. `@niano/gridly` no longer depends on `react-hook-form` and TanStack; the cell editor behaves as before.
 - **The npm packages are about half the size.** No source maps (they pointed at files that were never published), no comments in the JavaScript, and declarations only for what you can import. Doc comments on the public types stay.
 
 ## [0.3.0] - 2026-12-27
