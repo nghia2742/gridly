@@ -1370,7 +1370,7 @@ Both are checks of a form (`useGridForm`, or a `Grid` with an editable column; `
 - Empty cells (`""`, `null`, `undefined`, `[]`) are not compared, also not in a `within` column. Deleted rows do not count.
 - Values are compared as stored: `1` and `"1"` differ, text is not trimmed and case counts. Dates compare by time, lists of choices in any order, other objects by their JSON.
 - The message is `labels.cells.duplicate` ("Already used in another row"), or your `message`.
-- Cost: nothing until the first edit that needs it. That edit reads every row once (a few hundred ms for 1,000,000 rows); later edits of cells only move the edited rows. Adding or deleting rows, `reset` and new data read every row again on the next look.
+- Cost: nothing until the first edit that needs it. That edit reads every row once for each `unique` column it is about, its `within` columns included: for 1,000,000 rows about half a second per column, and up to about a second and a half with `within`. Later edits of cells only move the edited rows. Added rows are compared in every `unique` column. Adding or deleting rows, `reset` and new data read every row again on the next look.
 
 **`validateRows(rows, context)`** (`GridValidateRows`)
 

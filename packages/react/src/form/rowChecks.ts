@@ -2,8 +2,8 @@
  * The checks across rows: `unique` columns and `validateRows`. Both are read from the draft,
  * so nothing has to be cleared when a value goes back.
  *
- * `unique` keeps the rows of each value in a map, made on the first edit that needs it, and
- * moves only the edited rows in it afterwards.
+ * `unique` keeps the rows of each value in a map per column, made on the first edit that needs
+ * it, and moves only the edited rows in it afterwards.
  */
 import type { GridColumnDef, GridColumnMeta } from "../components/types.js";
 import { changedBetween, rowIndexOf, type ReadId, type RowIndex } from "../data/rowIndex.js";
@@ -160,7 +160,9 @@ export interface RowChecksInput<TData> {
 /** Keeps the maps of the `unique` columns, and the last answer. One per form. */
 export class RowChecks<TData> {
   /** The rows the maps describe, and by which fields. */
-  private unique?: { data: readonly TData[]; signature: string; groups: Groups[] } | undefined;
+  private unique?:
+    | { data: readonly TData[]; signature: string; groups: (Groups | undefined)[] }
+    | undefined;
   private last?: { key: unknown[]; errors: GridCellError[] };
 
   /** The errors in no particular order; the same array while the draft is the same. */
@@ -198,7 +200,8 @@ export class RowChecks<TData> {
       return;
     }
     rules.forEach(({ fields }, rule) => {
-      const groups = kept.groups[rule]!;
+      const groups = kept.groups[rule];
+      if (groups === undefined) return;
       for (const at of touched) {
         const before = kept.data[at];
         const after = data[at];
@@ -226,8 +229,10 @@ export class RowChecks<TData> {
         if (!row.added && !row.cells.some((cell) => columnIds.has(cell.columnId))) continue;
         // Nothing to compare, so no reason to make the maps.
         if (fields.some((field) => cellKeyOf(row.row, field) === undefined)) continue;
-        this.unique ??= { data, signature, groups: rules.map((each) => groupsOf(data, each)) };
-        const group = groupOf(this.unique.groups[rule]!, fields, row.row);
+        this.unique ??= { data, signature, groups: [] };
+        // Only the columns that were edited: each map reads every row.
+        const groups = (this.unique.groups[rule] ??= groupsOf(data, rules[rule]!));
+        const group = groupOf(groups, fields, row.row);
         if (typeof group !== "object" || seen.has(group)) continue;
         seen.add(group);
         for (const at of group) {

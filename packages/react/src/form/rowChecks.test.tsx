@@ -66,6 +66,37 @@ const submit = async () => {
 };
 
 describe("unique", () => {
+  it("reads all rows only for the columns that were edited", async () => {
+    let reads = 0;
+    const counted = rows.map((row) => ({ ...row }));
+    // Row "c" is never edited, so only a look at every row reads its SKU.
+    Object.defineProperty(counted[2]!, "sku", { get: () => ((reads += 1), "cup") });
+    const two: GridColumnDef<Line>[] = [...columns.slice(0, 3), { ...columns[3]!, unique: true }];
+    const checks = new RowChecks<Line>();
+    const readsAfter = (change: Partial<Line>) => {
+      const data = counted.map((row, at) => (at === 1 ? { ...row, ...change } : row));
+      const draft = readDraft(
+        { base: counted, data, created: new Map() },
+        two,
+        (row) => row.id,
+        defaultLabels.cells,
+      );
+      reads = 0;
+      checks.read({
+        draft,
+        columns: two,
+        rules: uniqueRules(two),
+        getRowId: (row) => row.id,
+        duplicate: DUPLICATE,
+        validateRows: undefined,
+      });
+      return reads;
+    };
+    // Qty has a map of its own, which the SKU is no part of.
+    expect(readsAfter({ qty: 2 })).toBe(0);
+    expect(readsAfter({ lineId: "L9" })).toBeGreaterThan(0);
+  });
+
   it("flags both cells of a pasted duplicate, blocks the save, and undo clears them", async () => {
     const onSubmit = vi.fn();
     show({ onSubmit });
