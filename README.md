@@ -21,23 +21,30 @@
 
 [![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/nghia2742/gridly/tree/main/examples/stackblitz?file=src/App.tsx)
 
-## New in 0.3.0
+## New in 0.4.0
 
-The whole table is now a form: a menu bar, a right-click menu, and rows you can add and delete.
+A new engine: tables open, sort, filter and edit up to 1,000,000 rows.
 
-[![A Gridly table with its menu bar, two changed cells, one invalid email listed as an error, and the right-click menu open on a cell](docs/assets/readme-grid.png)](https://gridly-beta.vercel.app/playground)
+| With 1,000,000 rows | 0.3.0  | 0.4.0  | AG Grid Community |
+| ------------------- | ------ | ------ | ----------------- |
+| Open the table      | 3.7 s  | 77 ms  | 1.2 s             |
+| Edit a cell         | 4.4 s  | 23 ms  | 24 ms             |
+| Sort by text        | 8.3 s  | 1.3 s  | 4.8 s             |
+| Filter              | 2.7 s  | 103 ms | 451 ms            |
+| Scroll              | 7 FPS  | 60 FPS | 59 FPS            |
+| Download (gzip)     | 110 kB | 78 kB  | 297 kB            |
 
-| New                                                                                                                                                                               | What you get                                                                                     |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| [Menu bar and right-click menu](https://gridly-beta.vercel.app/docs/toolbar)                                                                                                      | Undo, add row, find, columns and save above the grid; cut, copy, paste and row actions on a cell |
-| [Add and delete rows](https://gridly-beta.vercel.app/docs/rows)                                                                                                                   | Insert, duplicate and delete, also by pasting past the last row. Part of the same draft          |
-| [Six more cell types](https://gridly-beta.vercel.app/docs/cell-types)                                                                                                             | Date, date and time, long text, link, email and multi-select, plus currency and percent          |
-| [Find and replace](https://gridly-beta.vercel.app/docs/find), [filters by type](https://gridly-beta.vercel.app/docs/sorting-filtering)                                            | Ctrl/Cmd+F, conditions for text, numbers and dates, sort by several columns                      |
-| [Row selection](https://gridly-beta.vercel.app/docs/row-selection), [totals](https://gridly-beta.vercel.app/docs/totals), [pages](https://gridly-beta.vercel.app/docs/pagination) | Bulk actions, a sum or average at the bottom, and one draft over all pages                       |
-| [Saving](https://gridly-beta.vercel.app/docs/saving) and [server data](https://gridly-beta.vercel.app/docs/server-data)                                                           | Save some rows and refuse others, keep a draft over a reload, load rows as the user scrolls      |
-| React 18 and [your language](https://gridly-beta.vercel.app/docs/translation)                                                                                                     | Works with React 18 and 19, and every text can be replaced                                       |
+Medians from one computer; yours will differ. AG Grid is still a little faster at single edits in smaller tables. [See every number](https://gridly-beta.vercel.app/docs/performance) or [open 1,000,000 rows](https://gridly-beta.vercel.app/playground?rows=1000000).
 
-Upgrading from 0.2.0? A few defaults changed, such as Tab moving to the next cell. Read [what to check](https://gridly-beta.vercel.app/changelog#v0.3.0).
+**Catch duplicate rows before saving.** One option on a column, and every copy is marked:
+
+```tsx
+{ id: "line", header: "Line", editable: true, unique: { within: ["order", "sku"] } }
+```
+
+[Unique values and rules over all rows](https://gridly-beta.vercel.app/docs/validation#unique-values) · [CSV import now matches columns by name](https://gridly-beta.vercel.app/docs/csv)
+
+Upgrading from 0.3.0? Only `importCsv` changed. Read [what to check](https://gridly-beta.vercel.app/changelog#v0.4.0).
 
 ## Why Gridly
 
@@ -53,6 +60,8 @@ Gridly sits in the middle: an MIT-licensed grid that already behaves like a spre
 Gridly is young (0.x) and lacks features a mature suite has; read [Known limitations](#known-limitations) and the [comparison with other grids](https://gridly-beta.vercel.app/docs/compare) before you choose it.
 
 ## Features
+
+[![A Gridly table with its menu bar, two changed cells, one invalid email listed as an error, and the right-click menu open on a cell](docs/assets/readme-grid.png)](https://gridly-beta.vercel.app/playground)
 
 - **Typed columns.** `GridColumnDef<TData>` checks your columns and cell renderers against your row type.
 - **Validation before your data changes.** A function, a Zod schema or the editor's own rules, plus async checks per column, `unique` columns and rules over all rows.

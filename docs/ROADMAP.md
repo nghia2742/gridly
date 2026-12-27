@@ -16,6 +16,7 @@ Release by release in [`CHANGELOG.md`](../CHANGELOG.md); behavior in [`API.md`](
 | 2. Table as a form | Changed cells, error list, async validation, one submit | 30 to 36 |
 | 3. Into users' hands | Theme and `shadcn.css`, ten cell types, npm packages, docs | 24, 37, 38, 42 |
 | 0.3.0 | Rows, toolbar, menus, filters, find, row selection, totals, pages, server rows, drafts | 41 to 53 |
+| 0.4.0 | 1,000,000 rows on Gridly's own engine, smaller packages, duplicate checks across rows, CSV by column name | 14, 23, 54 |
 
 ## Open
 

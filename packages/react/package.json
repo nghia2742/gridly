@@ -1,6 +1,6 @@
 {
   "name": "@niano/gridly",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "A typed React data grid that edits like a spreadsheet.",
   "keywords": ["react", "data-grid", "datagrid", "spreadsheet", "editable-table", "typescript", "virtualized"],
   "license": "MIT",
