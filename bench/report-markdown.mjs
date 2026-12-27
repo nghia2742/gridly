@@ -7,11 +7,17 @@ const table = (head, rows) =>
   [head, head.map(() => "---"), ...rows].map((cells) => `| ${cells.join(" | ")} |`).join("\n");
 
 /** Operations Gridly has and AG Grid Community does not, so it has no number for them. */
-const NOT_IN_COMMUNITY = ["paste5k", "paste50k", "undo", "find"];
+const NOT_IN_COMMUNITY = {
+  paste5k: "Enterprise only",
+  paste50k: "Enterprise only",
+  // Community can undo; the measured undo takes back a paste.
+  undo: "Paste is Enterprise only",
+  find: "Enterprise only",
+};
 
 function cell(entry, grid, op, metric) {
   if (!entry) {
-    return grid === "ag" && NOT_IN_COMMUNITY.includes(op) ? "Enterprise only" : "Not measured";
+    return (grid === "ag" && NOT_IN_COMMUNITY[op]) || "Not measured";
   }
   if (entry[metric] === undefined) return op === "lastRow" ? "Could not reach it" : "Failed";
   return `${number(entry[metric])}${entry.failed ? " (some runs failed)" : ""}`;

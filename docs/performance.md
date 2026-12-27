@@ -77,8 +77,8 @@ Cells are edited the same way in both grids, with DOM events: click, F2, type, E
 | `paste5k` | ms to DOM | 75.3 | 43.5 | Enterprise only |
 | `paste50k` | ms | 198 | 137 | Enterprise only |
 | `paste50k` | ms to DOM | 195 | 133 | Enterprise only |
-| `undo` | ms | 54.9 | 21.4 | Enterprise only |
-| `undo` | ms to DOM | 41 | 17.8 | Enterprise only |
+| `undo` | ms | 54.9 | 21.4 | Paste is Enterprise only |
+| `undo` | ms to DOM | 41 | 17.8 | Paste is Enterprise only |
 | `selectAll` | ms | 27.4 | 25.6 | Not measured |
 | `selectAll` | ms to DOM | 14.2 | 11 | Not measured |
 | `find` | ms | 54.3 | 33.6 | Enterprise only |
@@ -111,8 +111,8 @@ Cells are edited the same way in both grids, with DOM events: click, F2, type, E
 | `paste5k` | ms to DOM | 383 | 45.7 | Enterprise only |
 | `paste50k` | ms | 488 | 139 | Enterprise only |
 | `paste50k` | ms to DOM | 483 | 136 | Enterprise only |
-| `undo` | ms | 266 | 20.6 | Enterprise only |
-| `undo` | ms to DOM | 260 | 17.2 | Enterprise only |
+| `undo` | ms | 266 | 20.6 | Paste is Enterprise only |
+| `undo` | ms to DOM | 260 | 17.2 | Paste is Enterprise only |
 | `selectAll` | ms | 29.4 | 28.5 | Not measured |
 | `selectAll` | ms to DOM | 26.9 | 10.1 | Not measured |
 | `find` | ms | 217 | 93.1 | Enterprise only |
@@ -145,8 +145,8 @@ Cells are edited the same way in both grids, with DOM events: click, F2, type, E
 | `paste5k` | ms to DOM | 4593 | 55.8 | Enterprise only |
 | `paste50k` | ms | 4805 | 153 | Enterprise only |
 | `paste50k` | ms to DOM | 4802 | 149 | Enterprise only |
-| `undo` | ms | 4960 | 33 | Enterprise only |
-| `undo` | ms to DOM | 4955 | 29.5 | Enterprise only |
+| `undo` | ms | 4960 | 33 | Paste is Enterprise only |
+| `undo` | ms to DOM | 4955 | 29.5 | Paste is Enterprise only |
 | `selectAll` | ms | 153 | 19.1 | Not measured |
 | `selectAll` | ms to DOM | 150 | 12.8 | Not measured |
 | `find` | ms | 1712 | 670 | Enterprise only |
