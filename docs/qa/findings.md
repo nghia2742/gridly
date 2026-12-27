@@ -311,3 +311,11 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 - **Found:** 2026-12-27, CI's Chromium on `f8ae67b`. **Fixed:** the wheel explains a scroll only as far as it turned.
 - **Steps:** in 1,000,000 rows, turn the wheel and within half a second set the scroll position far away, as a drag of the scrollbar with no press reported does.
 - **Actual:** the rows move by as many pixels as the scroll position did, so the table ends hundreds of thousands of rows from the thumb.
+
+## BUG-035 Firefox: the mouse wheel loses part of a turn very far down
+
+- **Found:** 2026-12-27, Firefox 162 under Xvfb, not on a real desktop. **Open.**
+- **Steps:** in Firefox with its default smooth scrolling, turn a mouse wheel above a scroll position of about 1,118,481px (about 32,000 rows of 35px).
+- **Expected:** the table moves as far as the wheel turned.
+- **Actual:** part of the turn is lost: ten notches moved 420 to 820 of 1,020px. Trackpad deltas, the keyboard and dragging the scrollbar are not affected. Both ends stay reachable.
+- **Evidence:** a plain hand-written virtualized table shows it too.
