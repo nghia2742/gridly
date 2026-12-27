@@ -263,7 +263,10 @@ test("clearing a share does not say that the others add up to too much", async (
   await share.click();
   await page.keyboard.press("Delete");
   await expect(share).toHaveAttribute("aria-invalid", "true");
-  await expect(example.getByText("add up to more than 100%")).toHaveCount(0, { timeout: 2_000 });
+  await expect(example.locator('td[aria-invalid="true"]')).toHaveCount(1);
+  // The Code tab of the example holds the same words, hidden.
+  const message = example.getByText("add up to more than 100%").filter({ visible: true });
+  await expect(message).toHaveCount(0, { timeout: 2_000 });
 });
 
 test("a cleared number is refused in plain words", async ({ page }) => {
