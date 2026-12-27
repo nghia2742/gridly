@@ -1,8 +1,8 @@
 import type { Grid, GridColumnDef, GridColumnFiltersState, GridSortingState } from "@niano/gridly";
 import { useState } from "react";
 import { columnId, COLUMN_WIDTH, isNumberColumn, ROW_HEIGHT, type Row } from "../data.js";
-import { sleep, waitFor } from "../measure.js";
-import { query, typeInto, type GridlyAdapter, type Setup } from "./types.js";
+import { waitFor } from "../measure.js";
+import { clickCell, key, query, typeInto, type GridlyAdapter, type Setup } from "./types.js";
 
 /**
  * Either version of Gridly, as its normal `Grid`: a form when columns are editable. Sorting and
@@ -51,18 +51,11 @@ export function gridlyAdapter(Component: typeof Grid, setup: Setup): GridlyAdapt
     );
   };
   const focused = () => document.activeElement as HTMLElement;
-  const key = (target: HTMLElement, name: string, ctrlKey = false) =>
-    target.dispatchEvent(new KeyboardEvent("keydown", { key: name, ctrlKey, bubbles: true }));
-  const focusCell = async (row: number, column: number) => {
-    const target = cell(row, column)!;
-    for (const type of ["mousedown", "mouseup", "click"]) {
-      target.dispatchEvent(new MouseEvent(type, { bubbles: true, button: 0 }));
-    }
-    target.focus({ preventScroll: true });
-    // The next key acts on the active cell, which React has to render first.
-    await waitFor(() => cell(row, column)?.getAttribute("aria-current") === "true", "cell active");
-    await sleep();
-  };
+  const focusCell = (row: number, column: number) =>
+    clickCell(
+      () => cell(row, column),
+      () => cell(row, column)?.getAttribute("aria-current") === "true",
+    );
   const editor = () => query<HTMLInputElement>(".gridly-editor-input");
 
   return {

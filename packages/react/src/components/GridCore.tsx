@@ -3194,6 +3194,9 @@ export function GridCore<TData>(props: {
         ...position,
         ...editorFocusHandlers,
         role: "gridcell",
+        // Out of the Tab order, but still focusable: without the attribute the browser has to
+        // style the page before the editor opens, to take the focus off the cell.
+        tabIndex: -1,
         className: ["gridly-cell", pinned && "gridly-cell-pinned", "gridly-cell-editing"]
           .filter(Boolean)
           .join(" "),

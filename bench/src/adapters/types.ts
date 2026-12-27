@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { Row } from "../data.js";
+import { sleep, waitFor } from "../measure.js";
 
 export type Setup = { rows: Row[]; columns: number; form: boolean };
 
@@ -33,6 +34,21 @@ export interface GridlyAdapter extends Adapter {
 export function typeInto(input: HTMLInputElement, value: string) {
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
   input.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+export const key = (target: HTMLElement, name: string, ctrlKey = false) =>
+  target.dispatchEvent(new KeyboardEvent("keydown", { key: name, ctrlKey, bubbles: true }));
+
+/** A click on a cell, then a wait until the grid says it is the focused one. */
+export async function clickCell(cell: () => HTMLElement | null, focused: () => boolean) {
+  const target = cell()!;
+  for (const type of ["mousedown", "mouseup", "click"]) {
+    target.dispatchEvent(new MouseEvent(type, { bubbles: true, button: 0 }));
+  }
+  target.focus({ preventScroll: true });
+  // The next key acts on the focused cell, which the grid has to have noted first.
+  await waitFor(focused, "cell focused");
+  await sleep();
 }
 
 export const query = <T extends HTMLElement = HTMLElement>(selector: string) =>

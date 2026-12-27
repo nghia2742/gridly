@@ -85,7 +85,7 @@ export function Toolbar({
   const barRef = useRef<HTMLDivElement>(null);
   const saveRef = useRef<HTMLButtonElement>(null);
   const [level, setLevel] = useState(0);
-  const [, measureAgain] = useReducer((version: number) => version + 1, 0);
+  const [measured, measureAgain] = useReducer((version: number) => version + 1, 0);
   const [current, setCurrent] = useState<string | null>(null);
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
   const count = ticked?.rowIds.length ?? 0;
@@ -109,6 +109,8 @@ export function Toolbar({
     [save && status.isSaving, save && status.changes, discard && status.hasDraft],
   ]);
   const fitted = useRef("");
+  // Measuring lays the page out, so it runs only when the buttons or the size of the bar can
+  // have changed, and not on every render of the grid. The observer below reports sizes.
   useLayoutEffect(() => {
     const bar = barRef.current;
     // Hidden, so there is nothing to measure.
@@ -127,7 +129,7 @@ export function Toolbar({
       }
     }
     if (level < LAST_LEVEL && bar.scrollWidth > bar.clientWidth) setLevel(level + 1);
-  });
+  }, [signature, level, measured, labels]);
   useEffect(() => {
     const bar = barRef.current;
     if (bar === null || typeof ResizeObserver === "undefined") return;

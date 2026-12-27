@@ -20,9 +20,15 @@ pnpm bench:size                                  # minified and gzip size of eac
 An operation ends when its result is in the DOM and two frames have passed (`ms`; `ms to DOM` is
 without the frames). Each one checks the cell text it should produce; a wrong one is a failure.
 
+Both grids are edited the same way, with DOM events: click the cell, F2, type, Enter. Enter saves
+and moves one row down in both (`enterNavigatesVerticallyAfterEdit` in AG Grid). `edit` times the
+Enter; `edit1000` times the whole sequence, which includes the same two waits for the focused cell
+in both.
+
 What is not equal, so read the ratios with it in mind:
 
-- AG Grid is driven through its API, Gridly by DOM events and its controlled sort and filter props.
+- Sort, filter and the jump to the last row use AG Grid's API, and Gridly's controlled sort and
+  filter props (the jump sets `scrollTop`).
 - Gridly runs as a form, with drafts, validation and a toolbar (one row less on screen). AG Grid
   edits its row objects in place and keeps no draft.
 - AG Grid virtualizes columns always; Gridly from a number of columns up.
