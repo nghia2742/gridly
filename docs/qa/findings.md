@@ -29,13 +29,13 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 | BUG-023 | ux | fixed | With rows of uneven height, Ctrl+End, Find and `goToCell` stop before the cell is in view |
 | BUG-024 | ux | fixed | Undo and redo in a sorted table scroll to where the row was |
 | BUG-025 | ux | fixed | The 1M button sticks out of the playground settings |
-| BUG-026 | ux | open | The doc comment of `GridColumnMeta` is gone from the types |
-| BUG-027 | ux | open | Performance page: the download bars do not stand on one line in a narrow window |
-| BUG-028 | bug | open | The "All rows" example says "more than 100%" when a share is cleared |
-| BUG-029 | ux | open | Sorting server rows from the app's own state loads a page nobody sees |
-| BUG-030 | ux | open | A cleared number is refused with "expected number, received undefined" |
-| BUG-031 | bug | open | `exportCsv` can write the same header twice, which `importCsv` then refuses |
-| BUG-032 | ux | open | The first edit with `unique: { within }` in 1,000,000 rows takes over a second |
+| BUG-026 | ux | fixed | The doc comment of `GridColumnMeta` is gone from the types |
+| BUG-027 | ux | fixed | Performance page: the download bars do not stand on one line in a narrow window |
+| BUG-028 | bug | fixed | The "All rows" example says "more than 100%" when a share is cleared |
+| BUG-029 | ux | fixed | Sorting server rows from the app's own state loads a page nobody sees |
+| BUG-030 | ux | fixed | A cleared number is refused with "expected number, received undefined" |
+| BUG-031 | bug | fixed | `exportCsv` can write the same header twice, which `importCsv` then refuses |
+| BUG-032 | ux | fixed | The first edit with `unique: { within }` in 1,000,000 rows takes over a second |
 
 ## BUG-001 Copy, cut and Delete do nothing after an edit
 
@@ -239,7 +239,7 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 
 ## BUG-026 The doc comment of `GridColumnMeta` is gone
 
-- **Found:** 2026-12-27 on `ffefb2c`. Not in 0.3.0; it came with `unique` (`92e5512`).
+- **Found:** 2026-12-27 on `ffefb2c`. Not in 0.3.0; it came with `unique` (`92e5512`). **Fixed** in `326b9a8`: `GridUniqueOptions` stands above the comment. `tests/package-contract.test.ts` reads it from the built types.
 - **Steps:** hover `GridColumnMeta` in an editor.
 - **Expected:** its description, as in 0.3.0.
 - **Actual:** nothing.
@@ -248,7 +248,7 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 
 ## BUG-027 The download bars do not stand on one line
 
-- **Found:** 2026-12-27 on `ffefb2c`. New page.
+- **Found:** 2026-12-27 on `ffefb2c`. New page. **Fixed** in `dfe1678`: the three downloads share their rows, so the names can wrap under one base line.
 - **Steps:** open `/docs/performance` at 768 or 360 px and look at "A smaller download".
 - **Expected:** three bars on one base line, so that their heights can be compared.
 - **Actual:** the bar of AG Grid ends 20 px higher at 768 px and 40 px higher at 360 px.
@@ -257,7 +257,7 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 
 ## BUG-028 The "All rows" example reports a wrong error
 
-- **Found:** 2026-12-27 on `ffefb2c`. New example.
+- **Found:** 2026-12-27 on `ffefb2c`. New example. **Fixed** in `84d7ff1`: the example adds up numbers only, and the page and API section 54 say that the draft can hold values that are not valid yet.
 - **Steps:** on `/docs/validation`, choose "All rows", click the first Share and press Delete. Or paste "abc".
 - **Expected:** only that cell is wrong; 30 and 20 are not more than 100.
 - **Actual:** the two others say "The shares add up to more than 100%".
@@ -266,7 +266,7 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 
 ## BUG-029 One page too many is loaded after a sort
 
-- **Found:** 2026-12-27 on `ffefb2c`. Not in 0.3.0.
+- **Found:** 2026-12-27 on `ffefb2c`. Not in 0.3.0. **Fixed** in `804c4fd`: the row window goes to the top at once, not at the next scroll event. Test in `server/server.test.tsx`.
 - **Steps:** with `useGridServerData` and controlled `sorting`, scroll down, then change `sorting` from the app (a button, not the header).
 - **Expected:** only the first page is loaded, as in 0.3.0 and after a click on the header.
 - **Actual:** the page at the old place is loaded too, with the new order. The rows shown are right.
@@ -275,7 +275,7 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 
 ## BUG-030 A cleared number is refused in the words of a developer
 
-- **Found:** 2026-12-27 on `ffefb2c`. The same in 0.3.0.
+- **Found:** 2026-12-27 on `ffefb2c`. The same in 0.3.0. **Fixed** in `28663ea`: it says "Invalid number", through `labels`; a column's own `validate` or `schema` keeps its message.
 - **Steps:** on `/docs/validation`, choose "Built-in", press F2 on Qty, clear it and press Enter.
 - **Expected:** "Invalid number", as for a paste or the Delete key.
 - **Actual:** "Invalid input: expected number, received undefined". `labels` cannot translate it.
@@ -283,7 +283,7 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 
 ## BUG-031 An export with the same header twice
 
-- **Found:** 2026-12-27 on `ffefb2c`. Rare: it needs three columns with names like these.
+- **Found:** 2026-12-27 on `ffefb2c`. Rare: it needs three columns with names like these. **Fixed** in `27ef739`: such a column is written as `header [id]`. `csv/csv.test.ts` tries colliding headers and IDs.
 - **Steps:** export and import with the columns `{ id: "a", header: "Price" }`, `{ id: "b", header: "Price" }` and `{ id: "z", header: "a" }`.
 - **Expected:** the same rows, as `docs/API.md` section 23 promises.
 - **Actual:** the header is `a,b,a` and the import is refused: more than one column for "a".
@@ -292,7 +292,7 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 
 ## BUG-032 The first edit with `within` in 1,000,000 rows
 
-- **Found:** 2026-12-27 on `ffefb2c`. New feature.
+- **Found:** 2026-12-27 on `ffefb2c`. New feature. **Fixed** in `0e751be`: only the edited `unique` columns are mapped, so the paste above costs what the plain column alone costs, about 0.4 s in Node. An edit that needs the `within` column still takes 0.2 to 1.2 s with 1,000,000 rows, by the shape of the data; API section 54 says so.
 - **Steps:** 1,000,000 rows, one column with `unique: { within: ["order", "sku"] }` and one with `unique`. Paste a value into a `unique` column.
 - **Expected:** "a few hundred ms", as `docs/API.md` section 54 says.
 - **Actual:** 1.1 to 1.4 s without a sign; 0.44 s with the plain `unique` column alone. Later edits take about 25 ms, and 100,000 rows less than 100 ms.

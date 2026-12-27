@@ -18,6 +18,8 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 ### Fixed
 
 - **A CSV file with reordered columns no longer imports values into the wrong fields.**
+- **`exportCsv` writes no header that `importCsv` refuses,** also when headers and column IDs repeat each other.
+- **A cleared number says "Invalid number"** (`labels.cells.invalidNumber`), as after Delete and paste.
 - **Tables taller than the browser allows,** about 500,000 rows of 35px in Firefox and 950,000 in Chrome, can be scrolled to the last row.
 
 ### Changed
