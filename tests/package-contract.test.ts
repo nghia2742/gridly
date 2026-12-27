@@ -190,6 +190,21 @@ describe("built packages", () => {
     }
   });
 
+  it("keep the doc comment of each type on that type", () => {
+    const file = join(packageDir("react"), "dist", "components", "types.d.ts");
+    const source = ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.ES2022);
+    const comment = (name: string) => {
+      const found = source.statements.find(
+        (node): node is ts.InterfaceDeclaration =>
+          ts.isInterfaceDeclaration(node) && node.name.text === name,
+      );
+      const ranges = ts.getLeadingCommentRanges(source.text, found!.pos) ?? [];
+      return ranges.map(({ pos, end }) => source.text.slice(pos, end));
+    };
+    expect(comment("GridColumnMeta")).toEqual([expect.stringContaining("column metadata")]);
+    expect(comment("GridUniqueOptions")).toEqual([expect.stringContaining("options of `unique`")]);
+  });
+
   it("contain no test or test-helper files", () => {
     const names = filesUnder(join(packageDir("react"), "dist"), ".js").map((file) =>
       relative(packageDir("react"), file).replaceAll("\\", "/"),

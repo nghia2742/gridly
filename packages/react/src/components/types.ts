@@ -142,11 +142,6 @@ export type GridNumberFormat =
 /** One choice of a `select` column: a value, or a value with the label shown for it. */
 export type GridSelectOption = string | number | { value: string | number; label?: string };
 
-/**
- * Non-renderer column metadata shared by renderer/editor contexts and the CSV
- * helpers. Keeping this type free of `cell`/`renderEditor` avoids recursive
- * generic variance and lets typed and untyped column definitions interoperate.
- */
 /** The options of `unique`. */
 export interface GridUniqueOptions {
   /** IDs of the columns that have to match as well for two rows to be duplicates. */
@@ -155,6 +150,11 @@ export interface GridUniqueOptions {
   message?: string;
 }
 
+/**
+ * Non-renderer column metadata shared by renderer/editor contexts and the CSV
+ * helpers. Keeping this type free of `cell`/`renderEditor` avoids recursive
+ * generic variance and lets typed and untyped column definitions interoperate.
+ */
 export interface GridColumnMeta {
   /** Stable column identifier. Required. */
   id: string;
