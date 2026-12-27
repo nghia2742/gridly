@@ -89,7 +89,12 @@ export function prepareCellValue(
     }
     if (result !== undefined) parsed = result.value;
   }
-  const message = columnValidator(column, cellKind(column, kindValue), row, labels)(parsed);
+  let message = columnValidator(column, cellKind(column, kindValue), row, labels)(parsed);
+  // A cleared number editor reads as Delete and paste do; a column's own rule keeps its words.
+  const cleared = parse === "editor" && value === "" && parsed === undefined;
+  if (message !== null && cleared && !column?.validate && !column?.schema) {
+    message = labels.invalidNumber;
+  }
   return message === null
     ? { ok: true, value: parsed }
     : { ok: false, reason: "validate", message, value: parsed };

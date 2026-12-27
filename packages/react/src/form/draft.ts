@@ -280,8 +280,12 @@ function rowValidator<TData>(columns: GridColumnDef<TData>[], labels: GridLabels
       // text: it always could.
       const isOwnMatter = hasRule(column) && type.valueKind === "number" && !column?.format;
       const wasRead = Object.is(prepared.value, value) || Object.is(original, value);
+      // A cleared number editor that closed on leaving it saved no value.
+      const cleared = value === undefined && type.valueKind === "number" && !hasRule(column);
       const message = !prepared.ok
-        ? prepared.message
+        ? cleared
+          ? labels.invalidNumber
+          : prepared.message
         : asText && !wasRead && !isOwnMatter
           ? type.validate(value, column, labels)
           : null;

@@ -267,8 +267,7 @@ test.fail("clearing a share does not say that the others add up to too much", as
   await expect(example.getByText("add up to more than 100%")).toHaveCount(0, { timeout: 2_000 });
 });
 
-// BUG-030
-test.fail("a cleared number is refused in plain words", async ({ page }) => {
+test("a cleared number is refused in plain words", async ({ page }) => {
   await page.goto("/docs/validation");
   await page.getByRole("button", { name: "Built-in", exact: true }).click();
   const example = page.getByRole("group", { name: /example$/ }).filter({ visible: true });
