@@ -121,14 +121,14 @@ function Choice<Value extends number | string>({
       <div
         role="radiogroup"
         aria-label={groupLabel}
-        className="flex rounded-lg bg-background p-[3px] tabular-nums"
+        className="flex flex-wrap rounded-lg bg-background p-[3px] tabular-nums"
       >
         {options.map((option) => (
           <label
             key={String(option)}
             title={describe?.(option)}
             className={cn(
-              "relative flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[5px] px-1 whitespace-nowrap text-muted-foreground has-checked:bg-primary has-checked:font-semibold has-checked:text-primary-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring pointer-fine:h-7",
+              "relative flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[5px] px-0.5 whitespace-nowrap text-muted-foreground has-checked:bg-primary has-checked:font-semibold has-checked:text-primary-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring pointer-fine:h-7",
               !disabled && "cursor-pointer hover:not-has-checked:text-foreground",
             )}
           >

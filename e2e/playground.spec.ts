@@ -106,3 +106,21 @@ for (const width of [1366, 1440]) {
     expect(sticking).toBe(0);
   });
 }
+
+// Fonts differ between machines: the choices have to stay in their frame with wider text too.
+test("the settings fit their frame with wider text", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await openPlayground(page);
+  await page.addStyleTag({ content: '[role="radiogroup"] label { font-size: 1.1rem !important }' });
+  const sticking = await page.locator('[role="radiogroup"]').evaluateAll(
+    (groups) =>
+      groups.filter((group) => {
+        const frame = group.getBoundingClientRect();
+        return [...group.children].some((choice) => {
+          const box = choice.getBoundingClientRect();
+          return box.right > frame.right + 1 || box.bottom > frame.bottom + 1;
+        });
+      }).length,
+  );
+  expect(sticking).toBe(0);
+});
