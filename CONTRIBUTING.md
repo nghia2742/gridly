@@ -1,10 +1,21 @@
 # Contributing to Gridly
 
-Thanks for helping. This guide covers the setup, the scripts, the tests and how changes get merged.
+Thanks for helping, and welcome if this is your first contribution. This guide covers what we accept, the setup, the scripts, the tests and how changes get merged.
+
+## What we accept
+
+| Your change                                                     | What to do                                                                                          |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| A bug report                                                    | [Open an issue](https://github.com/nghia2742/gridly/issues/new/choose) with steps to reproduce      |
+| A bug fix you can reproduce, a docs fix or a real-world example | Open a pull request, and say how to reproduce the bug if it fixes one                               |
+| A new feature, a public API change or a new dependency          | [Open an issue](https://github.com/nghia2742/gridly/issues/new/choose) first and wait for agreement |
+| Only new tests, or a large refactor nobody asked for            | Please don't send it; we don't accept these                                                         |
+
+Tests that come with a fix or a feature are welcome, and expected. Gridly aims to stay small and simple to use, so a good idea can still be turned down if it grows the API too much. Asking in an issue first saves you that work.
 
 ## Before you start
 
-- Look for an existing [issue](https://github.com/nghia2742/gridly/issues), or open one, before a large change, so the scope is agreed first. The planned work is in [`backlogs/`](backlogs/README.md) and [`docs/ROADMAP.md`](docs/ROADMAP.md).
+- Look for an existing [issue](https://github.com/nghia2742/gridly/issues) before you start, so you don't repeat work someone else is doing. The planned work is in [`backlogs/`](backlogs/README.md) and [`docs/ROADMAP.md`](docs/ROADMAP.md).
 - Product scope, package boundaries and the public API are described in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/TECH_STACK.md`](docs/TECH_STACK.md) and [`docs/API.md`](docs/API.md).
 - Rules for coding agents live in [`AGENTS.md`](AGENTS.md), [`CLAUDE.md`](CLAUDE.md) and [`docs/agents/`](docs/agents/). They apply to human contributors too.
 
