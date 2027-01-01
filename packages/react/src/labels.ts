@@ -28,6 +28,9 @@ export const defaultLabels = {
     cutConflict: "Cut rejected: the data has changed",
     pasteHidden: "Paste rejected: the target cell is not visible",
     pasteConflict: "Paste rejected: the data has changed",
+    pastedHeader: "The header row was left out",
+    pastedMerged: (count: number) =>
+      `${formatCount(count)} ${count === 1 ? "cell" : "cells"} filled from merged cells`,
     fillConflict: "Fill rejected: the data has changed",
     undoConflict: "Undo unavailable: the data has changed",
     redoConflict: "Redo unavailable: the data has changed",

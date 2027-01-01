@@ -281,6 +281,10 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 - Every pasted value is converted before the write (by the column's cell type, sections 39 and 42, inferred from the cell's value in the original data when `editor` is not set, as in the editor; blank text is not a number). Invalid values are written anyway and reported as errors by the form (section 31); no paste is rejected for its values.
 - The whole paste is one edit of the draft and one undo step (section 27).
 
+**Merged cells.** A spreadsheet copies a merged cell as its value in the first place and nothing in the others. When the HTML beside the text shows the merge, every cell it covers gets the value, and the grid says how many were filled. `pasteMerged="first"` keeps only the first. A paste from the right-click menu reads text alone, so it does not fill them.
+
+**Header row.** When more than one row is pasted and every cell of the first one names the column it would go into, by `header` or `id` without regard to case, that row is left out and the grid says so.
+
 ## 22. Sorting and filtering contract (GRID-019)
 
 - Sorting and filtering are Gridly's own row model (`packages/react/src/rowModel/`), over the rows of `data`. `manualSorting`, `manualFiltering` and `useGridServerData` leave them to a server (section 50).

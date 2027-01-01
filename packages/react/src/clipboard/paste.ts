@@ -7,6 +7,7 @@ import { prepareCellValue, type EditPolicy } from "../editing/cellValue.js";
 import { defaultLabels, type GridLabels } from "../labels.js";
 import { cellTypeOf } from "../cellTypes/index.js";
 import { copiedNumbers } from "./copied.js";
+import { fillMerged } from "./merged.js";
 import { notationDoubt } from "../cellTypes/numberFormat.js";
 
 export interface PasteOrders {
@@ -18,6 +19,23 @@ export interface PasteOrders {
 export interface PasteResult {
   ok: boolean;
   error?: string;
+  /** The first pasted row named the columns, and was left out. */
+  skippedHeader?: boolean;
+  /** Cells that took the value of the merged cell they were copied from. */
+  filled?: number;
+}
+
+const named = (text: string) => text.normalize("NFC").trim().toLowerCase();
+
+/** Whether every pasted text of a row is the name of the column it would go into. */
+function isHeader(cells: readonly string[], columns: (GridColumnMeta | undefined)[]): boolean {
+  return cells.every((text, j) => {
+    const column = columns[j] as (GridColumnMeta & { header?: unknown }) | undefined;
+    if (column === undefined) return false;
+    return [column.header, column.id].some(
+      (name) => typeof name === "string" && name !== "" && named(name) === named(text),
+    );
+  });
 }
 
 /** Size of the selected range a paste goes into, in rows and columns. */
@@ -87,28 +105,38 @@ export function pasteTsv<TData>(deps: {
   write: WriteCellsAndRows<TData>;
   policy: EditPolicy;
   labels?: GridLabels;
+  /** The HTML that came with the text, which says where cells were merged. */
+  html?: string | undefined;
   newRows?: PasteNewRows<TData> | undefined;
   /** Index after which rows are not loaded: a block that reaches past it is refused, not clipped. */
   lastRow?: number | undefined;
 }): PasteResult {
   const { tsv, anchor, area, orders, columns, write, policy, newRows } = deps;
   const labels = deps.labels ?? defaultLabels;
-  const parsed = parseTsv(tsv);
-  if (parsed.length === 0) return { ok: true };
-  const numbers = copiedNumbers(tsv);
-  const matrix = tile(
-    parsed.map((row, i) => row.map((text, j) => ({ text, number: numbers?.[i]?.[j] }))),
-    area,
-  );
+  const read = parseTsv(tsv);
+  if (read.length === 0) return { ok: true };
+  const columnsById = new Map(columns.map((column) => [column.id, column]));
   const anchorRow = orders.rows.positionOf(anchor.rowId);
   const anchorColumn = orders.columnIds.indexOf(anchor.columnId);
   if (anchorRow === -1 || anchorColumn === -1) {
     return { ok: false, error: labels.grid.pasteHidden };
   }
+  const merged =
+    deps.html === undefined ? { matrix: read, filled: 0 } : fillMerged(read, deps.html);
+  const targets = (merged.matrix[0] ?? []).map((_, j) =>
+    columnsById.get(orders.columnIds[anchorColumn + j] ?? ""),
+  );
+  // Only above other rows: one row of column names may well be what was meant.
+  const skippedHeader = merged.matrix.length > 1 && isHeader(merged.matrix[0]!, targets);
+  const numbers = copiedNumbers(tsv);
+  const cellsRead = merged.matrix.map((row, i) =>
+    row.map((text, j) => ({ text, number: numbers?.[i]?.[j] })),
+  );
+  const matrix = tile(skippedHeader ? cellsRead.slice(1) : cellsRead, area);
+  const done = { skippedHeader, filled: merged.filled };
   if (deps.lastRow !== undefined && anchorRow + matrix.length - 1 > deps.lastRow) {
     return { ok: false, error: labels.server.notLoaded };
   }
-  const columnsById = new Map(columns.map((column) => [column.id, column]));
   const edits: BatchCellEdit[] = [];
   const added: { row: TData; created: TData }[] = [];
   let skippedReadOnly = false;
@@ -157,11 +185,13 @@ export function pasteTsv<TData>(deps: {
     }
   });
   if (edits.length === 0 && added.length === 0) {
-    return skippedReadOnly ? { ok: false, error: labels.grid.pasteReadOnly } : { ok: true };
+    return skippedReadOnly
+      ? { ok: false, error: labels.grid.pasteReadOnly }
+      : { ok: true, ...done };
   }
   const identified =
     added.length > 0 && newRows !== undefined ? newRows.identify(added) : undefined;
   if (identified?.ok === false) return identified;
   const written = identified === undefined ? write(edits) : write(edits, identified.rows);
-  return written ? { ok: true } : { ok: false, error: labels.grid.pasteConflict };
+  return written ? { ok: true, ...done } : { ok: false, error: labels.grid.pasteConflict };
 }

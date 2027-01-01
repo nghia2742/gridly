@@ -284,6 +284,11 @@ export function GridCore<TData>(props: {
   columnVirtualization?: boolean;
   /** Columns mounted on each side of the visible ones when columns are virtualized. Default 3. */
   columnOverscan?: number;
+  /**
+   * What a paste does with cells that were merged in the spreadsheet: `"fill"` (default) gives
+   * every cell they cover the value, `"first"` only the first one.
+   */
+  pasteMerged?: "fill" | "first";
   /** Estimated row height in pixels before measurement. Default 35. */
   rowHeight?: number;
   /** Height of the scroll container: a number is pixels, a string any CSS length (`"60vh"`, `"100%"`). Default 400. */
@@ -416,6 +421,7 @@ export function GridCore<TData>(props: {
     overscan = DEFAULT_OVERSCAN,
     columnVirtualization,
     columnOverscan = DEFAULT_COLUMN_OVERSCAN,
+    pasteMerged = "fill",
     rowHeight = DEFAULT_ROW_HEIGHT,
     height = DEFAULT_HEIGHT,
     onDataChange: onDataChangeProp,
@@ -1926,11 +1932,11 @@ export function GridCore<TData>(props: {
       reportError(labels.grid.pasteFailed);
       return;
     }
-    pasteText(text);
+    pasteText(text, pasteMerged === "fill" ? event.clipboardData.getData("text/html") : undefined);
   };
 
   /** Pastes TSV text at the selection, however it was read from the clipboard. */
-  const pasteText = (text: string) => {
+  const pasteText = (text: string, html?: string) => {
     if (refuseGaps()) return;
     const anchor = selectionOrigin() ?? activeCell ?? firstCell;
     if (anchor === null) return;
@@ -1941,6 +1947,7 @@ export function GridCore<TData>(props: {
     let elsewhere = 0;
     const result = pasteTsv({
       tsv: text,
+      html: html || undefined,
       anchor,
       area: selectedArea(anchor),
       labels,
@@ -1969,7 +1976,12 @@ export function GridCore<TData>(props: {
       return;
     }
     finishClipboardEdit(anchor);
-    if (elsewhere > 0) reportError(labels.pagination.pastedElsewhere(elsewhere));
+    const notes = [
+      result.skippedHeader ? labels.grid.pastedHeader : "",
+      result.filled ? labels.grid.pastedMerged(result.filled) : "",
+      elsewhere > 0 ? labels.pagination.pastedElsewhere(elsewhere) : "",
+    ].filter(Boolean);
+    if (notes.length > 0) reportError(notes.join(". "));
   };
 
   /** For a paste that reads the clipboard itself, and so ends renders later. */
