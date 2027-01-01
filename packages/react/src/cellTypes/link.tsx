@@ -1,3 +1,5 @@
+import type { GridColumnMeta, GridEmailSettings, GridLinkSettings } from "../components/types.js";
+import { settingsOf } from "./settings.js";
 import { CellLink } from "../components/CellLink.js";
 import { EmailCellEditor, LinkCellEditor } from "./editors.js";
 import { emailHref, linkHref } from "./links.js";
@@ -9,25 +11,50 @@ function addressType(
   hrefOf: (value: unknown) => string | undefined,
   message: (labels: CellLabels) => string,
   Editor: CellType["Editor"],
+  /** A rule of the column's settings, for an address that is one. */
+  rule: (value: string, column: GridColumnMeta | undefined, labels: CellLabels) => string | null,
+  shown: (value: string, href: string, column: GridColumnMeta | undefined) => string,
 ): CellType {
   return {
     ...textType,
     parse: (text) => ({ ok: true, value: text.trim() }),
-    format: (value, _column, labels) => {
+    format: (value, column, labels) => {
       const href = hrefOf(value);
       // Anything that is not a safe address stays text.
       if (href === undefined) return plainText(value);
-      return <CellLink href={href} text={plainText(value)} hint={labels.cells.openLink} />;
+      const text = shown(plainText(value), href, column);
+      return <CellLink href={href} text={text} hint={labels.cells.openLink} />;
     },
-    validate: (value, _column, labels) => {
+    validate: (value, column, labels) => {
       if (value === "" || value == null) return null;
       if (typeof value !== "string") return labels.invalidType("string", describeValue(value));
-      return hrefOf(value) === undefined ? message(labels) : null;
+      return hrefOf(value) === undefined ? message(labels) : rule(value, column, labels);
     },
     Editor,
   };
 }
 
-export const linkType = addressType(linkHref, (labels) => labels.invalidLink, LinkCellEditor);
+export const linkType = addressType(
+  linkHref,
+  (labels) => labels.invalidLink,
+  LinkCellEditor,
+  () => null,
+  (value, href, column) =>
+    settingsOf<GridLinkSettings>(column).display === "domain"
+      ? new URL(href).hostname.replace(/^www\./, "")
+      : value,
+);
 
-export const emailType = addressType(emailHref, (labels) => labels.invalidEmail, EmailCellEditor);
+export const emailType = addressType(
+  emailHref,
+  (labels) => labels.invalidEmail,
+  EmailCellEditor,
+  (value, column, labels) => {
+    const { domains } = settingsOf<GridEmailSettings>(column);
+    const domain = value.slice(value.lastIndexOf("@") + 1).toLowerCase();
+    return domains === undefined || domains.some((allowed) => allowed.toLowerCase() === domain)
+      ? null
+      : labels.wrongDomain(domains.join(", "));
+  },
+  (value) => value,
+);

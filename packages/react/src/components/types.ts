@@ -197,15 +197,80 @@ export interface GridPhoneSettings {
   store?: "national" | "international";
 }
 
+/** Settings of a `text` or `longtext` column. */
+export interface GridTextSettings {
+  type: "text" | "longtext";
+  maxLength?: number;
+  /** For `text`: what typed and pasted text is turned into. */
+  case?: "upper" | "lower" | "capitalize";
+}
+
+/** Settings of a `number` column. */
+export interface GridNumberSettings {
+  type: "number";
+  /** The same as `format` on the column. */
+  format?: GridNumberFormat;
+  min?: number;
+  max?: number;
+  /** Written after the number, such as `"kg"`. */
+  unit?: string;
+  /** A bar from `min` (0) to `max` (100, or 1 for a percent) behind the number. */
+  display?: "bar";
+}
+
+/** Settings of a `date` or `datetime` column. */
+export interface GridDateSettings {
+  type: "date" | "datetime";
+  /** The same as `dateOrder` on the column. */
+  dateOrder?: "dmy" | "mdy";
+  /** Earliest and latest value allowed, written as a cell holds it. */
+  min?: string;
+  max?: string;
+  /** `"short"` is `1/2/26`, `"long"` is `January 2, 2026`. Default `Jan 2, 2026`. */
+  dateStyle?: "short" | "long";
+  /** For `datetime`: a 12 or a 24 hour clock. Default: as the `locale` does. */
+  hour12?: boolean;
+}
+
+/** Settings of a `checkbox` column. */
+export interface GridCheckboxSettings {
+  type: "checkbox";
+  display?: "switch";
+  /** Words shown instead of the box, and read when pasted. */
+  text?: { checked: string; unchecked: string };
+}
+
+/** Settings of a `link` column. */
+export interface GridLinkSettings {
+  type: "link";
+  /** Show only the site's name. */
+  display?: "domain";
+}
+
+/** Settings of an `email` column. */
+export interface GridEmailSettings {
+  type: "email";
+  /** The only domains allowed, such as `["acme.com"]`. */
+  domains?: readonly string[];
+}
+
 /** Settings of a `select` or `multiselect` column; the same as on the column itself. */
 export interface GridChoiceSettings {
   type: "select" | "multiselect";
   options?: readonly GridSelectOption[];
   searchable?: boolean;
+  /** A value that is no option can be typed in and kept. It makes a `select` searchable. */
+  allowNew?: boolean;
 }
 
 /** An `editor` with its settings. */
 export type GridEditorSettings =
+  | GridTextSettings
+  | GridNumberSettings
+  | GridDateSettings
+  | GridCheckboxSettings
+  | GridLinkSettings
+  | GridEmailSettings
   | GridTimeSettings
   | GridPhoneSettings
   | GridChoiceSettings

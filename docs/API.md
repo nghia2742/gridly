@@ -468,6 +468,8 @@ Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exp
 | `gridly-editor-textarea` | The field of a `longtext` editor (also has `gridly-editor-input`) |
 | `gridly-rating`, `gridly-rating-full`, `gridly-rating-rest`, `gridly-editor-rating` | A rating, its filled and empty icons, and its editor |
 | `gridly-person`, `gridly-avatar`, `gridly-person-hidden` | A person, the picture or initials, and the name that only a screen reader gets |
+| `gridly-switch` | A `checkbox` with `display: "switch"` |
+| `gridly-bar`, `gridly-bar-track`, `gridly-bar-fill` | A number with `display: "bar"` |
 | `gridly-tag`, `gridly-tag-comma` | The tag of an option with a `color`, and the comma between two of them |
 | `gridly-option`, `gridly-option-label`, `gridly-option-empty` | An option of a searchable `select` or `multiselect` (`data-active` when highlighted), its label, and the text shown when none matches |
 | `gridly-link-cell`, `gridly-link`, `gridly-link-open` | Content of a `link` or `email` cell, its address, and the button that opens it, shown in the active cell |
@@ -1092,6 +1094,7 @@ By default every type except `number` and `checkbox` accepts an empty cell. Use 
 - **Duration.** Settings `format` (`"h:mm"` or `"h:mm:ss"`) and `unit` of a number alone (`"minutes"` by default) (`GridDurationSettings`). A paste reads `1:30`, `1h30`, `90m`, `45s` and `1.5h`. Two parts such as `1:30` are hours and minutes, or minutes and seconds with `format: "h:mm:ss"`. The value is a number, so it sorts, filters and totals as one.
 - **Rating.** Settings `max` (5), `icon` (`"star"`, `"heart"`, `"flag"`) and `color` (`GridRatingSettings`). A paste reads `4`, `4/5` and `★★★★`. In the editor the arrows and digits set the value, and a click on an icon saves it.
 - **Person.** Settings `people` (`{ id, name, email?, avatar? }`), `multiple` and `display` (`"both"`, `"avatar"`, `"name"`) (`GridPersonSettings`). A paste reads an ID, a name or an email address. A name two people have is an error, not a guess. Copy writes the name, or the address for a shared name.
+- **Settings of the older types.** `text` and `longtext`: `maxLength`, and for `text` `case` (`"upper"`, `"lower"`, `"capitalize"`). `number`: `format`, `min`, `max`, `unit` and `display: "bar"`. `date` and `datetime`: `dateOrder`, `min`, `max`, `dateStyle` (`"short"`, `"long"`) and `hour12`. `select` and `multiselect`: `options`, `searchable`, `allowNew`. `checkbox`: `display: "switch"` and `text`. `link`: `display: "domain"`. `email`: `domains`. A value outside them stays in its cell and is reported.
 - **Option colors.** An option can have a `color`, any CSS color: `{ value: "done", label: "Done", color: "#16a34a" }`. The cell and the searchable list show it as a tag with the classes `gridly-tag` (and, between the tags of a multi-select, `gridly-tag-comma`). The browser's own drop-down of a plain `select` shows no colors.
 - **Custom cells.** `cell`, `renderEditor`, `validate` and `schema` of the column take precedence, as for the older types.
 

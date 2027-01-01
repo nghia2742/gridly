@@ -31,6 +31,12 @@ export const defaultCellLabels = {
   tooEarly: (min: string) => `Must be ${min} or later`,
   tooLate: (max: string) => `Must be ${max} or earlier`,
   offStep: (step: number) => `Must be in steps of ${step} minutes`,
+  tooLong: (max: number) => `At most ${max} characters`,
+  tooSmall: (min: string) => `Must be ${min} or more`,
+  tooLarge: (max: string) => `Must be ${max} or less`,
+  wrongDomain: (domains: string) => `Use an address at ${domains}`,
+  /** The option that adds what was typed, with `allowNew`. */
+  addOption: (value: string) => `Add “${value}”`,
   invalidPhone: "Invalid phone number",
   invalidDuration: "Invalid duration",
   invalidRating: (max: number) => `Must be a whole number from 0 to ${max}`,

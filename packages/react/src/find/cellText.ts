@@ -1,4 +1,6 @@
 import { choiceKind } from "../cellTypes/choiceKind.js";
+import { settingsOf } from "../cellTypes/settings.js";
+import type { GridDateSettings } from "../components/types.js";
 import { isDate, isDateTime, formatDate } from "../cellTypes/dateText.js";
 import { cellTypeOf } from "../cellTypes/index.js";
 import { numberFormatter } from "../cellTypes/numberFormat.js";
@@ -44,7 +46,10 @@ export function shownTextReader(column: GridColumnMeta): ShownText | undefined {
   const { editor, format, locale } = column;
   if (editor === "date" || editor === "datetime") {
     const isValid = editor === "date" ? isDate : isDateTime;
-    return { read: remembered((value) => (isValid(value) ? formatDate(value, locale) : "")) };
+    const settings = settingsOf<GridDateSettings>(column);
+    return {
+      read: remembered((value) => (isValid(value) ? formatDate(value, locale, settings) : "")),
+    };
   }
   if (editor === "longtext") {
     return {

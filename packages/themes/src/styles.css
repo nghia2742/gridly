@@ -1971,6 +1971,57 @@ button.gridly-header-pin:hover {
   white-space: nowrap;
 }
 
+/* A `checkbox` with `display: "switch"`. */
+.gridly-switch {
+  display: inline-block;
+  position: relative;
+  width: 28px;
+  height: 16px;
+  vertical-align: middle;
+  border-radius: 999px;
+  background-color: var(--gridly-color-control-border);
+}
+
+.gridly-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background-color: var(--gridly-color-control-bg);
+}
+
+.gridly-switch[data-checked="true"] {
+  background-color: var(--gridly-color-active-ring);
+}
+
+.gridly-switch[data-checked="true"]::after {
+  left: 14px;
+}
+
+/* A `number` with `display: "bar"`. */
+.gridly-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gridly-bar-track {
+  flex: 1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background-color: var(--gridly-color-border);
+}
+
+.gridly-bar-fill {
+  display: block;
+  height: 100%;
+  background-color: var(--gridly-color-active-ring);
+}
+
 /* The address of a link or email cell, and the button that opens it by touch. */
 .gridly-link-cell {
   display: flex;

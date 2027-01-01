@@ -185,3 +185,56 @@ describe("person", () => {
     expect(read(many, text)).toEqual({ ok: true, value: ["u1", "u3"] });
   });
 });
+
+describe("settings of the older types", () => {
+  it("cases and limits text", () => {
+    const code = column({ type: "text", case: "upper", maxLength: 4 });
+    expect(read(code, " ab12 ")).toEqual({ ok: true, value: "AB12" });
+    expect(read(code, "abcde")).toMatchObject({ message: "At most 4 characters" });
+    const name = column({ type: "text", case: "capitalize" });
+    expect(read(name, "nguyễn văn an")).toEqual({ ok: true, value: "Nguyễn Văn An" });
+  });
+
+  it("limits a number and reads its unit", () => {
+    const weight = column({ type: "number", min: 0, max: 100, unit: "kg" });
+    expect(read(weight, "12 kg")).toEqual({ ok: true, value: 12 });
+    expect(read(weight, "-1")).toMatchObject({ message: "Must be 0 or more" });
+    expect(read(weight, "101")).toMatchObject({ message: "Must be 100 or less" });
+    expect(read(weight, "kg")).toMatchObject({ ok: false });
+  });
+
+  it("moves format and dateOrder to the column", () => {
+    const money = column({ type: "number", format: { style: "percent" } });
+    expect(read(money, "45%")).toEqual({ ok: true, value: 0.45 });
+    const day = column({ type: "date", dateOrder: "dmy" });
+    expect(read(day, "01/02/2026")).toEqual({ ok: true, value: "2026-02-01" });
+    expect(column({ type: "duration", format: "h:mm" })).not.toHaveProperty("format");
+  });
+
+  it("limits a date", () => {
+    const due = column({ type: "datetime", min: "2026-01-01", max: "2026-12-31" });
+    expect(read(due, "2026-12-31 23:00").ok).toBe(true);
+    expect(read(due, "2027-01-01 00:00")).toMatchObject({ ok: false });
+    expect(read(due, "2025-12-31 00:00")).toMatchObject({ ok: false });
+  });
+
+  it("reads and copies the words of a checkbox", () => {
+    const paid = column({ type: "checkbox", text: { checked: "Có", unchecked: "Không" } });
+    expect(read(paid, "có")).toEqual({ ok: true, value: true });
+    expect(read(paid, "Không")).toEqual({ ok: true, value: false });
+    expect(cellTypeOf(paid).toText(true, paid)).toBe("Có");
+  });
+
+  it("keeps a new choice with allowNew", () => {
+    const tags = column({ type: "multiselect", options: ["a"], allowNew: true });
+    expect(read(tags, "a, b")).toEqual({ ok: true, value: ["a", "b"] });
+    const one = column({ type: "select", options: ["a"], allowNew: true });
+    expect(read(one, "b")).toEqual({ ok: true, value: "b" });
+  });
+
+  it("takes only the domains of an email column", () => {
+    const work = column({ type: "email", domains: ["acme.com"] });
+    expect(read(work, "a@ACME.com").ok).toBe(true);
+    expect(read(work, "a@gmail.com")).toMatchObject({ message: "Use an address at acme.com" });
+  });
+});

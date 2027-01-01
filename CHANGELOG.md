@@ -19,6 +19,7 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 
 - **`time` and `phone` cell types,** and settings for a type as an object: `editor: { type: "phone", country: "VN" }`.
 - **`duration`, `rating` and `person` cell types.**
+- **Settings for the older types:** `maxLength`, `case`, `min`, `max`, `unit`, `display`, `dateStyle`, `hour12`, `allowNew`, `text` and `domains`.
 - **`color` on an option** shows it as a tag.
 - **Required columns show a red `*`.** Gridly finds them from your rules. `required: true` replaces a rule for empty cells, and `required: false` lets a number be empty.
 - **`locale`** on `Grid`, `useGridForm`, `importCsv` and `exportCsv`.

@@ -11,6 +11,8 @@ import { showDuration } from "./duration.js";
 import { numberToEditText } from "./numberFormat.js";
 import { ratingLook } from "./rating.js";
 import { isTime } from "./time.js";
+import { settingsOf } from "./settings.js";
+import type { GridChoiceSettings } from "../components/types.js";
 import type { CellTypeEditorProps } from "./types.js";
 
 /** Fits the editors to the props every cell type gets. */
@@ -173,7 +175,12 @@ export function SelectCellEditor(props: CellTypeEditorProps): ReactNode {
   const options = normalizeOptions(props.column?.options);
   const prepare = (value: unknown) => props.prepare(value);
   return props.column?.searchable === true ? (
-    <OptionListEditor {...session(props)} options={options} prepare={prepare} />
+    <OptionListEditor
+      {...session(props)}
+      options={options}
+      allowNew={settingsOf<GridChoiceSettings>(props.column).allowNew === true}
+      prepare={prepare}
+    />
   ) : (
     <SelectEditor {...session(props)} options={options} prepare={prepare} />
   );
@@ -184,6 +191,7 @@ export function MultiSelectCellEditor(props: CellTypeEditorProps): ReactNode {
     <OptionListEditor
       {...session(props)}
       multiple
+      allowNew={settingsOf<GridChoiceSettings>(props.column).allowNew === true}
       options={normalizeOptions(props.column?.options)}
       prepare={(value) => props.prepare(value)}
     />

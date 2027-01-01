@@ -3,6 +3,8 @@ import { parseCsv, serializeCsv } from "@niano/gridly-core";
 import type { GridColumnMeta } from "../components/types.js";
 import { normalizeOptions, optionLabel, parseOption, sameChoices } from "../editing/options.js";
 import { isEmptyCell } from "../filter/isEmptyCell.js";
+import { settingsOf } from "./settings.js";
+import type { GridChoiceSettings } from "../components/types.js";
 import { MultiSelectCellEditor } from "./editors.js";
 import { describeValue } from "./messages.js";
 import { choiceLabel } from "./tags.js";
@@ -52,7 +54,12 @@ export const multiSelectType: CellType = {
     if (value === "" || value == null) return null;
     if (!Array.isArray(value)) return labels.invalidType("array", describeValue(value));
     const options = normalizeOptions(column?.options);
-    const unknown = value.find((entry) => !options.some((option) => option.value === entry));
+    const { allowNew } = settingsOf<GridChoiceSettings>(column);
+    const unknown = value.find(
+      (entry) =>
+        !(allowNew === true && typeof entry === "string") &&
+        !options.some((option) => option.value === entry),
+    );
     return unknown === undefined ? null : labels.unknownOption(plainText(unknown));
   },
   empty: () => [],

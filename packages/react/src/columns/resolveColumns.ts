@@ -12,6 +12,19 @@ function personChoices({ people, display = "both" }: GridPersonSettings) {
   };
 }
 
+/** Settings that the column can also give itself; the rest of the grid reads them there. */
+const COLUMN_KEYS = ["options", "searchable", "dateOrder", "format"] as const;
+
+function columnKeys(settings: Record<string, unknown>) {
+  const found: Record<string, unknown> = {};
+  for (const key of COLUMN_KEYS) {
+    if (settings[key] !== undefined) found[key] = settings[key];
+  }
+  // A new value is typed into the search field.
+  if (settings.allowNew === true) found.searchable = true;
+  return found;
+}
+
 interface Resolvable {
   locale?: string;
   editor?: unknown;
@@ -35,15 +48,10 @@ export function resolveColumns<C extends Resolvable>(
     changed = true;
     if (settings === null) return { ...column, locale };
     const { type, ...rest } = settings;
-    const choices =
-      settings.type === "person"
-        ? personChoices(settings)
-        : type === "select" || type === "multiselect"
-          ? rest
-          : {};
+    const lifted = settings.type === "person" ? personChoices(settings) : columnKeys(type === "number" ? rest : { ...rest, format: undefined });
     return {
       ...column,
-      ...choices,
+      ...lifted,
       ...(addLocale ? { locale } : {}),
       editor: type,
       settings,

@@ -159,21 +159,26 @@ export function parseDateTime(text: string, column: DateColumn, labels: CellLabe
 }
 
 const formatterOf = cached((key: string) => {
-  const [locale = DEFAULT_LOCALE, kind] = key.split("|");
+  const [locale = DEFAULT_LOCALE, kind, style, hour12] = key.split("|");
   return new Intl.DateTimeFormat(locale, {
-    year: "numeric",
-    month: "short",
+    year: style === "short" ? "2-digit" : "numeric",
+    month: style === "short" ? "numeric" : style === "long" ? "long" : "short",
     day: "numeric",
     ...(kind === "datetime" ? { hour: "numeric", minute: "2-digit" } : {}),
+    ...(hour12 === "true" ? { hourCycle: "h12" } : hour12 === "false" ? { hourCycle: "h23" } : {}),
     timeZone: "UTC",
   });
 });
 
 /** Shows a stored date or date and time in the column's language. */
-export function formatDate(value: string, locale: string = DEFAULT_LOCALE): string {
+export function formatDate(
+  value: string,
+  locale: string = DEFAULT_LOCALE,
+  { dateStyle, hour12 }: { dateStyle?: "short" | "long"; hour12?: boolean } = {},
+): string {
   const [year = 0, month = 1, day = 1, hour, minute] = value.split(/[-T:]/).map(Number);
   const kind = hour === undefined ? "date" : "datetime";
-  const text = formatterOf(`${locale}|${kind}`).format(utc(year, month, day, hour, minute));
+  const text = formatterOf(`${locale}|${kind}|${dateStyle}|${hour12}`).format(utc(year, month, day, hour, minute));
   // Node and browsers can ship different ICU versions, which disagree on the kind of space.
   return text.replace(/[\u202f\u00a0]/g, " ");
 }
