@@ -18,6 +18,7 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 - **`locale`** on `Grid`, `useGridForm`, `importCsv` and `exportCsv`.
 - **`format: { style: "decimal" }`,** and `đ` or `vnđ` in VND columns.
 - **Vietnamese dates** such as `1 thg 2, 2026`.
+- **A result bar** after a paste that left errors or lost a part, with "Next error" and "Undo paste".
 - **`pasteMerged`** on `Grid`, and the labels `view.sorting`, `grid.pastedHeader`, `grid.pastedMerged`, `cells.leadingZero`, `cells.tooManyDigits` and `cells.ambiguousNumber`.
 
 ### Fixed

@@ -68,3 +68,41 @@ test("a header alone, or a row that only partly matches, is pasted", async () =>
   cleanup();
   expect((await paste("City\tAn\nHuế\tBình")).slice(0, 2)).toEqual(["City", "An"]);
 });
+
+const bar = () => document.querySelector(".gridly-paste-bar");
+
+test("a clean paste shows no bar", async () => {
+  await paste("Huế\tAn");
+  expect(bar()).toBeNull();
+});
+
+test("the bar says what was left out, and undo takes the paste back", async () => {
+  await paste("a\tb\tc\nd\te\tf\ng\th\ti\nj\tk\tl");
+  expect(bar()!.textContent).toContain("Pasted 6 cells · 1 row left out · 1 column left out");
+  await act(async () => {
+    fireEvent.click(document.querySelector(".gridly-paste-bar-button")!);
+  });
+  expect(bar()).toBeNull();
+  expect(document.querySelector("tbody td.gridly-cell")!.textContent).toBe("");
+});
+
+test("the bar counts the errors of the paste", async () => {
+  const data = [{ id: "1", qty: 0 }];
+  render(
+    <Grid
+      data={data}
+      columns={[{ id: "qty", editable: true, editor: "number" }]}
+      getRowId={(row) => row.id}
+    />,
+  );
+  const cell = () => document.querySelector<HTMLElement>("tbody td.gridly-cell")!;
+  await act(async () => {
+    fireEvent.mouseDown(cell(), { button: 0 });
+    cell().focus();
+  });
+  await act(async () => {
+    fireEvent.paste(cell(), { clipboardData: { getData: () => "many" } });
+  });
+  expect(bar()!.textContent).toContain("Pasted 1 cell · 1 has an error");
+  expect(bar()!.textContent).toContain("Next error");
+});

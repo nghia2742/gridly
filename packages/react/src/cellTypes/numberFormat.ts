@@ -223,8 +223,20 @@ export function notationDoubt(
       parseFormattedNumber(text, format, locale) === undefined &&
       parseFormattedNumber(text, format, other) !== undefined,
   );
-  return mixed ? (text) => readsTwoWays(text, format, locale) : () => false;
+  if (mixed) return (text) => readsTwoWays(text, format, locale);
+  if (!wholeCurrency(format)) return () => false;
+  // "250,000" đồng is hardly 250: a currency without decimals puts three digits in doubt.
+  const { decimal } = separatorsOf(locale);
+  const threeDecimals = new RegExp(`\\${decimal}\\d{3}(?!\\d)`);
+  return (text) => threeDecimals.test(text) && readsTwoWays(text, format, locale);
 }
+
+const wholeCurrency = (format: GridNumberFormat) =>
+  format.style === "currency" &&
+  new Intl.NumberFormat(DEFAULT_LOCALE, {
+    style: "currency",
+    currency: format.currency,
+  }).resolvedOptions().maximumFractionDigits === 0;
 
 const otherNotation = (locale: string) =>
   separatorsOf(locale).decimal === "," ? DEFAULT_LOCALE : "de-DE";

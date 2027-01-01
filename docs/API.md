@@ -285,6 +285,8 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 
 **Header row.** When more than one row is pasted and every cell of the first one names the column it would go into, by `header` or `id` without regard to case, that row is left out and the grid says so.
 
+**Result bar.** A paste that left errors, or lost rows, columns or read-only cells, shows a bar above the rows: how many cells were pasted, what has an error or was left out, "Next error", "Undo paste" while the paste is still the last edit, and a close button. A clean paste shows none. Its texts are `labels.pasteReport`.
+
 ## 22. Sorting and filtering contract (GRID-019)
 
 - Sorting and filtering are Gridly's own row model (`packages/react/src/rowModel/`), over the rows of `data`. `manualSorting`, `manualFiltering` and `useGridServerData` leave them to a server (section 50).
@@ -458,6 +460,10 @@ Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exp
 | `gridly-link-cell`, `gridly-link`, `gridly-link-open` | Content of a `link` or `email` cell, its address, and the button that opens it, shown in the active cell |
 | `gridly-editor-error` | Validation error message inside the editing cell |
 | `gridly-clipboard-error` | Alert for a failed copy, cut, paste, fill, undo or redo |
+| `gridly-clipboard-note` | Short note after a paste that went well, such as a header row left out |
+| `gridly-paste-bar` | Bar above the rows after a paste that left errors or lost a part |
+| `gridly-paste-bar-text` | What the paste did, in the bar |
+| `gridly-paste-bar-button` | Next error, Undo paste and Close in the bar |
 | `gridly-empty-row` | Row shown when filters match nothing |
 | `gridly-empty-cell` | Its single cell, spanning all columns |
 | `gridly-spacer` | `aria-hidden` virtualizer spacers: rows above and below the mounted rows, and header and body cells that stand in for columns that are not mounted |

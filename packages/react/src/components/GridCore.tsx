@@ -74,6 +74,7 @@ import {
   cutSelection,
   type CellBlock,
 } from "../clipboard/clipboard.js";
+import { PasteBar, type PasteReport } from "./PasteBar.js";
 import { pasteTsv } from "../clipboard/paste.js";
 import { ColumnMenu } from "../columns/ColumnMenu.js";
 import { columnName, HeaderCell } from "../columns/HeaderCell.js";
@@ -758,7 +759,11 @@ export function GridCore<TData>(props: {
   const [editorReplaces, setEditorReplaces] = useState(false);
   const [editorError, setEditorError] = useState<string | null>(null);
   const [clipboardError, setClipboardError] = useState<string | null>(null);
-  const reportError = (message: string) => {
+  /** The message is no error, as after a paste that went well. */
+  const [messageIsNote, setMessageIsNote] = useState(false);
+  const [pasteReport, setPasteReport] = useState<PasteReport | null>(null);
+  const reportError = (message: string, note = false) => {
+    setMessageIsNote(note);
     setClipboardError(message);
     setTimeout(() => setClipboardError(null), 3000);
   };
@@ -792,6 +797,8 @@ export function GridCore<TData>(props: {
   };
 
   /** Every edit made in the grid goes through here and becomes one undo step. */
+  /** The rows the last write proposed. */
+  const writtenData = useRef<readonly unknown[] | null>(null);
   const writeEdits = (
     edits: BatchCellEdit[],
     keepSelection = false,
@@ -816,6 +823,7 @@ export function GridCore<TData>(props: {
       keepFocus.current = true;
     }
     proposeData(rows, result.nextData);
+    writtenData.current = result.nextData;
     return true;
   };
 
@@ -1830,6 +1838,7 @@ export function GridCore<TData>(props: {
 
   /** Undo or redo one step, then go to the top-left visible cell it changed. */
   const stepHistory = (direction: HistoryDirection): GridHistoryOutcome => {
+    setPasteReport(null);
     const rows = sourceIndex();
     const step = replayData(history, direction, rows, toCoreColumns(columns));
     // Skipped and dropped entries change what can be undone, too.
@@ -1945,6 +1954,7 @@ export function GridCore<TData>(props: {
       rowWindow === null || anchorIndex === -1 ? undefined : rowWindow.runOf(anchorIndex).last;
     /** Rows the paste reached on the pages after this one. */
     let elsewhere = 0;
+    let pasted: CellAddress[] = [];
     const result = pasteTsv({
       tsv: text,
       html: html || undefined,
@@ -1955,6 +1965,16 @@ export function GridCore<TData>(props: {
       orders: { rows: all, columnIds },
       columns,
       write: (edits, newRows = []) => {
+        const first = columnIds.indexOf(anchor.columnId);
+        pasted = [
+          ...edits.map(({ rowId, columnId }) => ({ rowId, columnId })),
+          // A new row has the pasted columns from the anchor on.
+          ...newRows.flatMap(({ id }) =>
+            columnIds
+              .slice(first, first + (text.split("\n")[0]?.split("\t").length ?? 0))
+              .map((columnId) => ({ rowId: id, columnId })),
+          ),
+        ];
         if (bounds !== null) {
           const pageEnd = bounds.start + bounds.pageSize;
           elsewhere =
@@ -1981,8 +2001,30 @@ export function GridCore<TData>(props: {
       result.filled ? labels.grid.pastedMerged(result.filled) : "",
       elsewhere > 0 ? labels.pagination.pastedElsewhere(elsewhere) : "",
     ].filter(Boolean);
-    if (notes.length > 0) reportError(notes.join(". "));
+    setPasteReport({
+      cells: pasted,
+      data: writtenData.current,
+      droppedRows: result.droppedRows ?? 0,
+      droppedColumns: result.droppedColumns ?? 0,
+      readOnlyCells: result.readOnlyCells ?? 0,
+      notes,
+    });
+    // The bar says these when it shows; without a problem they are only a note.
+    if (notes.length > 0) reportError(notes.join(". "), true);
   };
+
+  const pasteErrors = useMemo(() => {
+    const errors = formState?.errorCells ?? [];
+    if (pasteReport === null || errors.length === 0) return [];
+    const pasted = new Set(pasteReport.cells.map(({ rowId, columnId }) => `${rowId}\n${columnId}`));
+    return errors.filter(({ rowId, columnId }) => pasted.has(`${rowId}\n${columnId}`));
+  }, [pasteReport, formState?.errorCells]);
+  const pasteBar =
+    pasteReport !== null &&
+    (pasteErrors.length > 0 ||
+      pasteReport.droppedRows + pasteReport.droppedColumns + pasteReport.readOnlyCells > 0)
+      ? pasteReport
+      : null;
 
   /** For a paste that reads the clipboard itself, and so ends renders later. */
   const latestPaste = useRef(pasteText);
@@ -3347,6 +3389,18 @@ export function GridCore<TData>(props: {
           {pendingSort !== null ? labels.view.sorting : ""}
         </span>
       ) : null}
+      {pasteBar !== null ? (
+        <PasteBar
+          key={pasteBar.cells[0]?.rowId}
+          report={pasteBar}
+          errors={pasteErrors}
+          labels={labels}
+          onError={goToCell}
+          // Only while the paste is the last edit does undo take it back.
+          onUndo={pasteBar.data === data ? () => stepHistory("undo") : undefined}
+          onClose={() => setPasteReport(null)}
+        />
+      ) : null}
       <div
         ref={scrollRef}
         className={rootClasses}
@@ -3647,11 +3701,11 @@ export function GridCore<TData>(props: {
         </table>
         {menuColumnId !== null ? columnMenu(menuColumnId) : null}
         {rowMenuAt !== null && hasRowMenu ? rowMenuFor(rowMenuAt) : null}
-        {clipboardError !== null ? (
+        {clipboardError !== null && !(messageIsNote && pasteBar !== null) ? (
           <span
-            role="alert"
+            role={messageIsNote ? "status" : "alert"}
             aria-live="polite"
-            className="gridly-clipboard-error"
+            className={messageIsNote ? "gridly-clipboard-note" : "gridly-clipboard-error"}
             style={rowWindow === null ? undefined : STICKY_MESSAGE}
           >
             {clipboardError}

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { expect, test } from "vitest";
 import { fillMerged } from "../clipboard/merged.js";
-import { losesDigits, readsTwoWays } from "../cellTypes/numberFormat.js";
+import { losesDigits, notationDoubt, readsTwoWays } from "../cellTypes/numberFormat.js";
 
 test("a text Excel lets run over empty cells does not fill them", () => {
   const html =
@@ -23,4 +23,12 @@ test("the digits of an exponent are not digits of the number", () => {
 test("a number that reads two ways is known", () => {
   expect(readsTwoWays("1.234", { style: "decimal" }, "vi-VN")).toBe(true);
   expect(readsTwoWays("1,5", { style: "decimal" }, "vi-VN")).toBe(false);
+});
+
+test("three decimals in a currency without any are in doubt", () => {
+  const vnd = { style: "currency", currency: "VND" } as const;
+  expect(notationDoubt(["250,000"], vnd, "vi-VN")("250,000")).toBe(true);
+  expect(notationDoubt(["250.000"], vnd, "vi-VN")("250.000")).toBe(false);
+  const usd = { style: "currency", currency: "USD" } as const;
+  expect(notationDoubt(["1.250"], usd, "en-US")("1.250")).toBe(false);
 });

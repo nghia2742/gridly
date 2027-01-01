@@ -23,6 +23,10 @@ export interface PasteResult {
   skippedHeader?: boolean;
   /** Cells that took the value of the merged cell they were copied from. */
   filled?: number;
+  /** What of the block went nowhere. */
+  droppedRows?: number;
+  droppedColumns?: number;
+  readOnlyCells?: number;
 }
 
 const named = (text: string) => text.normalize("NFC").trim().toLowerCase();
@@ -133,17 +137,25 @@ export function pasteTsv<TData>(deps: {
     row.map((text, j) => ({ text, number: numbers?.[i]?.[j] })),
   );
   const matrix = tile(skippedHeader ? cellsRead.slice(1) : cellsRead, area);
+  let droppedRows = 0;
+  let readOnlyCells = 0;
+  const droppedColumns = Math.max(
+    0,
+    (matrix[0]?.length ?? 0) - (orders.columnIds.length - anchorColumn),
+  );
   // Only what happened, so that a plain paste answers `{ ok: true }`.
-  const done = {
+  const done = () => ({
     ...(skippedHeader && { skippedHeader }),
     ...(merged.filled > 0 && { filled: merged.filled }),
-  };
+    ...(droppedRows > 0 && { droppedRows }),
+    ...(droppedColumns > 0 && { droppedColumns }),
+    ...(readOnlyCells > 0 && { readOnlyCells }),
+  });
   if (deps.lastRow !== undefined && anchorRow + matrix.length - 1 > deps.lastRow) {
     return { ok: false, error: labels.server.notLoaded };
   }
   const edits: BatchCellEdit[] = [];
   const added: { row: TData; created: TData }[] = [];
-  let skippedReadOnly = false;
   // In a column with a `format`, one value in the other notation puts others in doubt.
   const doubts = (matrix[0] ?? []).map((_, j) => {
     const column = columnsById.get(orders.columnIds[anchorColumn + j] ?? "");
@@ -157,7 +169,10 @@ export function pasteTsv<TData>(deps: {
     const rowId = orders.rows.idAt(anchorRow + i);
     // Writing to the row finds it by its ID.
     orders.rows.note?.(anchorRow + i);
-    if (rowId === undefined && newRows === undefined) return;
+    if (rowId === undefined && newRows === undefined) {
+      droppedRows += 1;
+      return;
+    }
     const created = rowId === undefined ? newRows?.create() : undefined;
     const original = (rowId === undefined ? created : orders.rows.rowAt(anchorRow + i)) as
       Record<string, unknown> | undefined;
@@ -167,7 +182,7 @@ export function pasteTsv<TData>(deps: {
       if (columnId === undefined) return;
       const column = columnsById.get(columnId);
       if (!isCellEditable(column, original)) {
-        skippedReadOnly = true;
+        readOnlyCells += 1;
         return;
       }
       // Convert every pasted value before the write; an invalid one is kept as it is.
@@ -189,13 +204,13 @@ export function pasteTsv<TData>(deps: {
     }
   });
   if (edits.length === 0 && added.length === 0) {
-    return skippedReadOnly
+    return readOnlyCells > 0
       ? { ok: false, error: labels.grid.pasteReadOnly }
-      : { ok: true, ...done };
+      : { ok: true, ...done() };
   }
   const identified =
     added.length > 0 && newRows !== undefined ? newRows.identify(added) : undefined;
   if (identified?.ok === false) return identified;
   const written = identified === undefined ? write(edits) : write(edits, identified.rows);
-  return written ? { ok: true, ...done } : { ok: false, error: labels.grid.pasteConflict };
+  return written ? { ok: true, ...done() } : { ok: false, error: labels.grid.pasteConflict };
 }
