@@ -60,7 +60,7 @@ describe("size budgets", () => {
 
   it("default stylesheet, gzip", () => {
     const css = readFileSync(join(root, "packages", "themes", "src", "styles.css"));
-    expect(gzipSync(css, { level: 9 }).length / KB).toBeLessThan(9.5);
+    expect(gzipSync(css, { level: 9 }).length / KB).toBeLessThan(10);
   });
 
   it.each([

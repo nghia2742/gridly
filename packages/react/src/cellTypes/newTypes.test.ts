@@ -238,3 +238,28 @@ describe("settings of the older types", () => {
     expect(read(work, "a@gmail.com")).toMatchObject({ message: "Use an address at acme.com" });
   });
 });
+
+describe("file", () => {
+  const files = column({ type: "file", maxFiles: 2 });
+  const value = [{ name: "a b.pdf", url: "https://x.test/a%20b.pdf" }];
+
+  it("reads addresses, and copies what reads back", () => {
+    const text = cellTypeOf(files).toText(value, files);
+    expect(read(files, text)).toEqual({ ok: true, value });
+  });
+
+  it.each(["javascript:alert(1)", "data:text/html,x", "//evil.test/x", "report.pdf"])(
+    "keeps %j",
+    (text) => {
+      expect(read(files, text)).toMatchObject({ ok: false, value: text });
+    },
+  );
+
+  it("refuses more files than maxFiles", () => {
+    expect(read(files, "/1, /2, /3")).toMatchObject({ message: "At most 2 files" });
+  });
+
+  it("writes addresses to CSV, not JSON", () => {
+    expect(exportCsv([{ a: value }], [files], { includeHeader: false })).toBe(value[0]!.url);
+  });
+});

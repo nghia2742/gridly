@@ -2022,6 +2022,76 @@ button.gridly-header-pin:hover {
   background-color: var(--gridly-color-active-ring);
 }
 
+/* The files of a `file` cell, and its editor. */
+.gridly-files {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  vertical-align: middle;
+}
+
+.gridly-file {
+  color: var(--gridly-color-active-ring);
+}
+
+.gridly-thumbnail {
+  display: block;
+  width: 24px;
+  height: 24px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+.gridly-file-editor {
+  text-align: start;
+}
+
+.gridly-file-rows {
+  max-height: 200px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.gridly-file-rows li,
+.gridly-file-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: var(--gridly-spacing-cell-y) var(--gridly-spacing-cell-x);
+}
+
+.gridly-file-status:not(:empty) {
+  padding: 0 var(--gridly-spacing-cell-x);
+  color: var(--gridly-color-muted);
+}
+
+.gridly-file-actions input[type="url"] {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+}
+
+.gridly-file-add {
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+/* Clipped, not hidden, so that the keyboard still reaches it. */
+.gridly-file-add input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.gridly-file-add:focus-within {
+  outline: var(--gridly-focus-ring-width) var(--gridly-focus-ring-style)
+    var(--gridly-focus-ring-color);
+}
+
 /* The address of a link or email cell, and the button that opens it by touch. */
 .gridly-link-cell {
   display: flex;

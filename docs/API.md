@@ -470,6 +470,8 @@ Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exp
 | `gridly-person`, `gridly-avatar`, `gridly-person-hidden` | A person, the picture or initials, and the name that only a screen reader gets |
 | `gridly-switch` | A `checkbox` with `display: "switch"` |
 | `gridly-bar`, `gridly-bar-track`, `gridly-bar-fill` | A number with `display: "bar"` |
+| `gridly-files`, `gridly-file`, `gridly-thumbnail` | The files of a `file` cell, one of them, and a picture shown for one |
+| `gridly-file-editor`, `gridly-file-rows`, `gridly-file-status`, `gridly-file-actions`, `gridly-file-add` | The editor of a `file` cell, its list, the upload message, its buttons and "Add files" |
 | `gridly-tag`, `gridly-tag-comma` | The tag of an option with a `color`, and the comma between two of them |
 | `gridly-option`, `gridly-option-label`, `gridly-option-empty` | An option of a searchable `select` or `multiselect` (`data-active` when highlighted), its label, and the text shown when none matches |
 | `gridly-link-cell`, `gridly-link`, `gridly-link-open` | Content of a `link` or `email` cell, its address, and the button that opens it, shown in the active cell |
@@ -1070,6 +1072,7 @@ const form = useGridForm<Product>({
 | `"duration"` | a number of seconds | `""` |
 | `"rating"` | a whole number, 0 to `max` | `""` |
 | `"person"` | an ID, or with `multiple` an array of IDs | `""` or `[]` |
+| `"file"` | an array of `{ name, url, size?, type? }` | `[]` |
 
 Without an `editor`, a column with a `format` or a number in the cell is a `number`, anything else is `text`. Set `editor` whenever cells can be empty.
 
@@ -1095,6 +1098,7 @@ By default every type except `number` and `checkbox` accepts an empty cell. Use 
 - **Rating.** Settings `max` (5), `icon` (`"star"`, `"heart"`, `"flag"`) and `color` (`GridRatingSettings`). A paste reads `4`, `4/5` and `★★★★`. In the editor the arrows and digits set the value, and a click on an icon saves it.
 - **Person.** Settings `people` (`{ id, name, email?, avatar? }`), `multiple` and `display` (`"both"`, `"avatar"`, `"name"`) (`GridPersonSettings`). A paste reads an ID, a name or an email address. A name two people have is an error, not a guess. Copy writes the name, or the address for a shared name.
 - **Settings of the older types.** `text` and `longtext`: `maxLength`, and for `text` `case` (`"upper"`, `"lower"`, `"capitalize"`). `number`: `format`, `min`, `max`, `unit` and `display: "bar"`. `date` and `datetime`: `dateOrder`, `min`, `max`, `dateStyle` (`"short"`, `"long"`) and `hour12`. `select` and `multiselect`: `options`, `searchable`, `allowNew`. `checkbox`: `display: "switch"` and `text`. `link`: `display: "domain"`. `email`: `domains`. A value outside them stays in its cell and is reported.
+- **File.** Settings `upload`, `accept`, `maxFiles`, `maxSize` (bytes) and `display` (`"name"`, `"thumbnail"`) (`GridFileSettings`). Gridly sends nothing itself: it calls `upload(file)` and keeps the address it resolves with. Without `upload` the editor takes web addresses. Files can be picked or dropped on the editor; "Done" saves, Escape cancels, and leaving the editor before an upload ends leaves that file out. Only `http`, `https`, `blob:` and paths of your site become links. Copy writes the addresses and a paste reads them back, with names taken from the addresses.
 - **Option colors.** An option can have a `color`, any CSS color: `{ value: "done", label: "Done", color: "#16a34a" }`. The cell and the searchable list show it as a tag with the classes `gridly-tag` (and, between the tags of a multi-select, `gridly-tag-comma`). The browser's own drop-down of a plain `select` shows no colors.
 - **Custom cells.** `cell`, `renderEditor`, `validate` and `schema` of the column take precedence, as for the older types.
 

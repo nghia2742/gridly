@@ -37,6 +37,17 @@ export const defaultCellLabels = {
   wrongDomain: (domains: string) => `Use an address at ${domains}`,
   /** The option that adds what was typed, with `allowNew`. */
   addOption: (value: string) => `Add “${value}”`,
+  invalidFile: "Invalid file address",
+  tooManyFiles: (max: number) => `At most ${max} files`,
+  fileType: (name: string) => `${name}: this type of file is not accepted`,
+  fileTooLarge: (name: string) => `${name} is too large`,
+  uploadFailed: (name: string) => `${name} could not be uploaded`,
+  uploading: (count: number) => (count === 1 ? "Uploading 1 file…" : `Uploading ${count} files…`),
+  addFiles: "Add files",
+  fileAddress: "Web address of a file",
+  removeFile: (name: string) => `Remove ${name}`,
+  /** Saves the files and closes their editor. */
+  done: "Done",
   invalidPhone: "Invalid phone number",
   invalidDuration: "Invalid duration",
   invalidRating: (max: number) => `Must be a whole number from 0 to ${max}`,

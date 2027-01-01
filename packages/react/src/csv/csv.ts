@@ -223,7 +223,7 @@ function matchHeader(header: string[], columns: readonly GridColumnMeta[]) {
 
 function cellText(value: unknown, column: GridColumnMeta): string {
   if (value instanceof Date) return Number.isNaN(value.getTime()) ? "" : value.toISOString();
-  if (typeof value === "object" && value !== null && choiceKind(column) !== "many") {
+  if (typeof value === "object" && value !== null && choiceKind(column) !== "many" && column.editor !== "file") {
     try {
       return JSON.stringify(value) ?? "";
     } catch {

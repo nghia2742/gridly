@@ -126,7 +126,33 @@ export type GridEditorKind =
   | "phone"
   | "duration"
   | "rating"
-  | "person";
+  | "person"
+  | "file";
+
+/** A file of a `file` cell. */
+export interface GridFile {
+  name: string;
+  /** A web address, a path of your site such as `/files/1`, or a `blob:` address. */
+  url: string;
+  /** Bytes. */
+  size?: number;
+  /** MIME type. */
+  type?: string;
+}
+
+/** Settings of a `file` column. Values are arrays of `GridFile`. */
+export interface GridFileSettings {
+  type: "file";
+  /** Sends a file and resolves with its address. Without it, addresses are typed in. */
+  upload?: (file: File) => Promise<{ url: string; name?: string }>;
+  /** As on a file input, such as `"image/*,.pdf"`. */
+  accept?: string;
+  maxFiles?: number;
+  /** Bytes per file. */
+  maxSize?: number;
+  /** `"thumbnail"` shows pictures instead of their names. */
+  display?: "name" | "thumbnail";
+}
 
 /** One of the people a `person` column can hold. */
 export interface GridPerson {
@@ -276,7 +302,8 @@ export type GridEditorSettings =
   | GridChoiceSettings
   | GridDurationSettings
   | GridRatingSettings
-  | GridPersonSettings;
+  | GridPersonSettings
+  | GridFileSettings;
 
 /** How a `number` column shows and reads its numbers. The cell still holds a plain number. */
 export type GridNumberFormat =

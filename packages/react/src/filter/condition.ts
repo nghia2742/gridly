@@ -1,3 +1,4 @@
+import { fileNames } from "../cellTypes/files.js";
 import { choiceKind } from "../cellTypes/choiceKind.js";
 import type { GridColumnFiltersState, GridColumnMeta } from "../components/types.js";
 import { normalizeOptions, optionLabel } from "../editing/options.js";
@@ -66,6 +67,7 @@ function holds(
  * label it shows, for an array also the label of each entry.
  */
 function textReader(column: GridColumnMeta | undefined): (cell: unknown) => string[] {
+  if (column?.editor === "file") return (cell) => [toText(fileNames(cell))];
   if (choiceKind(column) === undefined) {
     return (cell) => [toText(cell)];
   }

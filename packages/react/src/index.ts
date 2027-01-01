@@ -24,6 +24,8 @@ export type {
   GridRatingSettings,
   GridPerson,
   GridPersonSettings,
+  GridFile,
+  GridFileSettings,
   GridNumberFormat,
   GridUniqueOptions,
   GridPaginationContext,

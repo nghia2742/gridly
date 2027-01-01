@@ -1,0 +1,218 @@
+"use client";
+
+import { useRef, useState, type ReactNode } from "react";
+import { accepts, filesOf, nameOf } from "../cellTypes/files.js";
+import type { PreparedValue } from "../editing/cellValue.js";
+import { FLOATING_STYLE, useFloatingPanel } from "../editing/useFloatingPanel.js";
+import { useLabels } from "../labels.js";
+import { EDITOR_STYLE } from "./EditorError.js";
+import type { GridFile, GridFileSettings } from "./types.js";
+
+export interface FileEditorProps {
+  initial: unknown;
+  settings: Partial<GridFileSettings>;
+  prepare: (value: unknown) => PreparedValue;
+  onCommit: (value: unknown) => void;
+  onCancel: () => void;
+  commitOnBlur: boolean;
+}
+
+/**
+ * Editor of a `file` column: the files with a button to take each out, and one to add more, which
+ * the app's `upload` sends. Files can also be dropped on it. "Done" saves, Escape cancels, and
+ * leaving the editor saves what has finished uploading.
+ */
+export function FileEditor({
+  initial,
+  settings,
+  prepare,
+  onCommit,
+  onCancel,
+  commitOnBlur,
+}: FileEditorProps): ReactNode {
+  const { upload, accept, maxFiles, maxSize } = settings;
+  const labels = useLabels();
+  const anchorRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const done = useRef(false);
+  const [start] = useState(() => filesOf(initial));
+  const [files, setFiles] = useState(start);
+  // The latest list, for uploads that finish and for leaving the editor.
+  const latest = useRef(files);
+  const [uploading, setUploading] = useState(0);
+  const [errors, setErrors] = useState<string[]>([]);
+  const [address, setAddress] = useState("");
+  useFloatingPanel(anchorRef, panelRef, "beside");
+
+  const change = (next: GridFile[]) => {
+    latest.current = next;
+    setFiles(next);
+  };
+
+  const finish = (end: () => void) => {
+    if (done.current) return;
+    done.current = true;
+    end();
+  };
+
+  const changed = () =>
+    latest.current.length !== start.length ||
+    latest.current.some((file, index) => file !== start[index]);
+
+  const save = () => {
+    if (!changed()) return finish(onCancel);
+    const prepared = prepare(latest.current);
+    if (prepared.ok) finish(() => onCommit(prepared.value));
+    else setErrors([prepared.message]);
+  };
+
+  const add = async (picked: readonly File[]) => {
+    if (upload === undefined || picked.length === 0) return;
+    const problems: string[] = [];
+    let room = maxFiles === undefined ? Infinity : maxFiles - latest.current.length - uploading;
+    const taken = picked.filter((file) => {
+      if (!accepts(accept, file.name, file.type)) problems.push(labels.cells.fileType(file.name));
+      else if (maxSize !== undefined && file.size > maxSize) {
+        problems.push(labels.cells.fileTooLarge(file.name));
+      } else if (room < 1) problems.push(labels.cells.tooManyFiles(maxFiles ?? 0));
+      else {
+        room -= 1;
+        return true;
+      }
+      return false;
+    });
+    setErrors([...new Set(problems)]);
+    setUploading((count) => count + taken.length);
+    await Promise.all(
+      taken.map(async (file) => {
+        try {
+          const sent = await upload(file);
+          // The editor may be gone, and with it the place for the file.
+          if (done.current) return;
+          change([
+            ...latest.current,
+            { name: sent.name ?? file.name, url: sent.url, size: file.size, type: file.type },
+          ]);
+        } catch {
+          if (!done.current) setErrors((all) => [...all, labels.cells.uploadFailed(file.name)]);
+        } finally {
+          if (!done.current) setUploading((count) => count - 1);
+        }
+      }),
+    );
+  };
+
+  const addAddress = () => {
+    const url = address.trim();
+    if (url === "") return;
+    const next = [...latest.current, { name: "", url }];
+    const prepared = prepare(next);
+    if (!prepared.ok) return setErrors([prepared.message]);
+    setErrors([]);
+    setAddress("");
+    change(next);
+  };
+
+  return (
+    <div
+      ref={anchorRef}
+      className="gridly-editor-form"
+      data-gridly-editor=""
+      style={EDITOR_STYLE}
+      onKeyDown={(event) => {
+        event.stopPropagation();
+        if (event.key === "Escape") {
+          event.preventDefault();
+          finish(onCancel);
+        }
+      }}
+      onBlur={(event) => {
+        const editor = event.currentTarget;
+        if (editor.contains(event.relatedTarget)) return;
+        // The window lost the focus, as when the file dialog opens.
+        if (editor.contains(editor.ownerDocument.activeElement)) return;
+        if (!commitOnBlur || !changed()) return finish(onCancel);
+        finish(() => onCommit(prepare(latest.current).value));
+      }}
+    >
+      <div
+        ref={panelRef}
+        className="gridly-editor-panel gridly-file-editor"
+        style={FLOATING_STYLE}
+        onDragOver={(event) => event.preventDefault()}
+        onDrop={(event) => {
+          event.preventDefault();
+          void add([...event.dataTransfer.files]);
+        }}
+        // Safari does not focus a clicked button, which would look like leaving.
+        onMouseDown={(event) => {
+          if (!(event.target instanceof HTMLInputElement)) event.preventDefault();
+        }}
+      >
+        {errors.map((error) => (
+          <span key={error} role="alert" className="gridly-editor-error">
+            {error}
+          </span>
+        ))}
+        <ul className="gridly-file-rows">
+          {files.map((file, index) => (
+            <li key={index}>
+              <a href={file.url} target="_blank" rel="noopener noreferrer">
+                {nameOf(file)}
+              </a>
+              <button
+                type="button"
+                aria-label={labels.cells.removeFile(nameOf(file))}
+                onClick={() => {
+                  change(latest.current.filter((_, at) => at !== index));
+                  setErrors([]);
+                }}
+              >
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div role="status" className="gridly-file-status">
+          {uploading > 0 ? labels.cells.uploading(uploading) : null}
+        </div>
+        <div className="gridly-file-actions">
+          {upload === undefined ? (
+            <input
+              type="url"
+              autoFocus
+              value={address}
+              placeholder={labels.cells.fileAddress}
+              aria-label={labels.cells.fileAddress}
+              onChange={(event) => setAddress(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter") return;
+                event.preventDefault();
+                if (address.trim() === "") save();
+                else addAddress();
+              }}
+            />
+          ) : (
+            <label className="gridly-file-add">
+              {labels.cells.addFiles}
+              <input
+                type="file"
+                autoFocus
+                multiple={maxFiles !== 1}
+                accept={accept}
+                onChange={(event) => {
+                  void add([...(event.target.files ?? [])]);
+                  // So that the same file can be picked again.
+                  event.target.value = "";
+                }}
+              />
+            </label>
+          )}
+          <button type="button" disabled={uploading > 0} onClick={save}>
+            {labels.cells.done}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

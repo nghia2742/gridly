@@ -1,4 +1,5 @@
 import { choiceKind } from "../cellTypes/choiceKind.js";
+import { fileNames } from "../cellTypes/files.js";
 import { settingsOf } from "../cellTypes/settings.js";
 import type { GridDateSettings } from "../components/types.js";
 import { isDate, isDateTime, formatDate } from "../cellTypes/dateText.js";
@@ -51,6 +52,7 @@ export function shownTextReader(column: GridColumnMeta): ShownText | undefined {
       read: remembered((value) => (isValid(value) ? formatDate(value, locale, settings) : "")),
     };
   }
+  if (editor === "file") return { read: (value) => fileNames(value) };
   if (editor === "longtext") {
     return {
       read: (value) => (typeof value === "string" ? value.replace(/\s*\n\s*/g, " ") : ""),
