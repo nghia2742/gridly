@@ -7,7 +7,8 @@ const LAST = ROWS - 1;
 test.describe.configure({ timeout: 180_000 });
 
 async function open(page: Page) {
-  await page.goto(`/playground?rows=${ROWS}&inspector=0`);
+  // The height these journeys were written for; "Fit" depends on the window.
+  await page.goto(`/playground?rows=${ROWS}&inspector=0&height=400`);
   await expect(page.getByRole("grid")).toHaveAttribute("aria-rowcount", String(ROWS + 1), {
     timeout: 120_000,
   });

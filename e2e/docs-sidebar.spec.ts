@@ -12,7 +12,8 @@ test("the sidebar lists every page and stays as tall as the window to the end", 
   // The end of the page must not push the menu up: the footer is inside the text column.
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await expect.poll(async () => Math.round((await column.boundingBox())!.y)).toBeCloseTo(0);
-  expect((await column.boundingBox())!.height).toBe(900);
+  // Firefox measures 900.000008.
+  expect((await column.boundingBox())!.height).toBeCloseTo(900);
 });
 
 test("an old address of a merged page leads to the new one, anchor and all", async ({ page }) => {
