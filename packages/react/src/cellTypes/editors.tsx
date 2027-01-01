@@ -1,13 +1,15 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { CheckboxEditor, SelectEditor } from "../components/ChoiceEditors.js";
+import { CheckboxEditor, RatingEditor, SelectEditor } from "../components/ChoiceEditors.js";
 import { EditorCell } from "../components/EditorCell.js";
 import { LongTextEditor } from "../components/LongTextEditor.js";
 import { OptionListEditor } from "../components/OptionListEditor.js";
 import { normalizeOptions } from "../editing/options.js";
 import { isDate, isDateTime } from "./dateText.js";
+import { showDuration } from "./duration.js";
 import { numberToEditText } from "./numberFormat.js";
+import { ratingLook } from "./rating.js";
 import { isTime } from "./time.js";
 import type { CellTypeEditorProps } from "./types.js";
 
@@ -140,6 +142,29 @@ export function PhoneCellEditor(props: CellTypeEditorProps): ReactNode {
       inputMode="tel"
       prepare={(text) => props.prepare(text, "editor")}
       replace={props.replace}
+    />
+  );
+}
+
+export function DurationCellEditor(props: CellTypeEditorProps): ReactNode {
+  const { initial, column } = props;
+  return (
+    <EditorCell
+      {...session(props)}
+      {...(typeof initial === "number" ? { initialText: showDuration(initial, column) } : {})}
+      kind="text"
+      prepare={(text) => props.prepare(text, "editor")}
+      replace={props.replace}
+    />
+  );
+}
+
+export function RatingCellEditor(props: CellTypeEditorProps): ReactNode {
+  return (
+    <RatingEditor
+      {...session(props)}
+      {...ratingLook(props.column)}
+      prepare={(value) => props.prepare(value)}
     />
   );
 }

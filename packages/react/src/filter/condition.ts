@@ -1,3 +1,4 @@
+import { choiceKind } from "../cellTypes/choiceKind.js";
 import type { GridColumnFiltersState, GridColumnMeta } from "../components/types.js";
 import { normalizeOptions, optionLabel } from "../editing/options.js";
 import { filterKind } from "./filterKind.js";
@@ -65,10 +66,10 @@ function holds(
  * label it shows, for an array also the label of each entry.
  */
 function textReader(column: GridColumnMeta | undefined): (cell: unknown) => string[] {
-  if (column?.editor !== "select" && column?.editor !== "multiselect") {
+  if (choiceKind(column) === undefined) {
     return (cell) => [toText(cell)];
   }
-  const options = normalizeOptions(column.options);
+  const options = normalizeOptions(column!.options);
   const labels = new Map(options.map(({ value }) => [value, toText(optionLabel(options, value))]));
   const labelOf = (value: unknown) => labels.get(value as string) ?? toText(value);
   return (cell) => {

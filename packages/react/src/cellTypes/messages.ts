@@ -32,6 +32,10 @@ export const defaultCellLabels = {
   tooLate: (max: string) => `Must be ${max} or earlier`,
   offStep: (step: number) => `Must be in steps of ${step} minutes`,
   invalidPhone: "Invalid phone number",
+  invalidDuration: "Invalid duration",
+  invalidRating: (max: number) => `Must be a whole number from 0 to ${max}`,
+  /** Accessible name of a rating. */
+  ratingOf: (value: number, max: number) => `${value} of ${max}`,
   /** Tooltip of a link and an email address. */
   openLink: "Ctrl+click or Ctrl+Enter to open",
   /** Placeholder of the search field of a list of options. */

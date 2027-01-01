@@ -5,6 +5,8 @@ export interface NormalizedOption {
   value: string | number;
   label: string;
   color?: string;
+  /** For a person: the picture, and whether the name is left out. */
+  face?: { image?: string | undefined; only: boolean } | undefined;
 }
 
 /** Every cell of a column asks for its options, so a long list is spelled out only once. */
@@ -22,6 +24,7 @@ export function normalizeOptions(
           value: option.value,
           label: option.label ?? String(option.value),
           ...(option.color === undefined ? {} : { color: option.color }),
+          ...("face" in option ? { face: option.face as NormalizedOption["face"] } : {}),
         }
       : { value: option, label: String(option) },
   );

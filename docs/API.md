@@ -466,6 +466,8 @@ Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exp
 | `gridly-checkbox` | Built-in display of a boolean in a `checkbox` column; `data-checked="true"` when ticked |
 | `gridly-editor-panel` | Part of an open editor that floats over the grid: a `longtext` field or a list of options |
 | `gridly-editor-textarea` | The field of a `longtext` editor (also has `gridly-editor-input`) |
+| `gridly-rating`, `gridly-rating-full`, `gridly-rating-rest`, `gridly-editor-rating` | A rating, its filled and empty icons, and its editor |
+| `gridly-person`, `gridly-avatar`, `gridly-person-hidden` | A person, the picture or initials, and the name that only a screen reader gets |
 | `gridly-tag`, `gridly-tag-comma` | The tag of an option with a `color`, and the comma between two of them |
 | `gridly-option`, `gridly-option-label`, `gridly-option-empty` | An option of a searchable `select` or `multiselect` (`data-active` when highlighted), its label, and the text shown when none matches |
 | `gridly-link-cell`, `gridly-link`, `gridly-link-open` | Content of a `link` or `email` cell, its address, and the button that opens it, shown in the active cell |
@@ -506,6 +508,7 @@ Defaults live in `@niano/gridly-themes/styles.css` and can be overridden on `:ro
 | Colors | `--gridly-color-pin-shadow` | `rgb(31 42 56 / 18%)` |
 | Colors | `--gridly-color-changed-marker` | `#c8800d` |
 | Colors | `--gridly-color-match-bg` | a yellow tint of `--gridly-color-bg` |
+| Colors | `--gridly-rating-fill` | `#b26a00` (a rating's `color` sets it) |
 | Colors | `--gridly-tag-tint` | `#6b7280` (each tag sets it to its option's `color`) |
 | Colors | `--gridly-color-invalid-bg` | `color-mix(in oklab, var(--gridly-color-error) 8%, var(--gridly-color-bg))` |
 | Spacing | `--gridly-spacing-cell-x` | `0.625rem` |
@@ -1062,6 +1065,9 @@ const form = useGridForm<Product>({
 | `"email"` | text, one email address | `""` |
 | `"time"` | text, `HH:mm` | `""` |
 | `"phone"` | text, such as `0901234567` | `""` |
+| `"duration"` | a number of seconds | `""` |
+| `"rating"` | a whole number, 0 to `max` | `""` |
+| `"person"` | an ID, or with `multiple` an array of IDs | `""` or `[]` |
 
 Without an `editor`, a column with a `format` or a number in the cell is a `number`, anything else is `text`. Set `editor` whenever cells can be empty.
 
@@ -1083,6 +1089,9 @@ By default every type except `number` and `checkbox` accepts an empty cell. Use 
 - **Multi-select.** The same list, with a box per option. Space or a click ticks an option. While searching, Enter ticks the option found; with an empty search it saves. Leaving the editor saves. The cell shows the labels with commas. A paste reads values or labels with commas between them, in quotes when one holds a comma. The order of the list does not matter for "changed": two lists with the same values are equal. A value that is not an option stays as an error and is listed in the editor, so it can be taken out.
 - **Time.** Settings `hour12`, `min`, `max` (both `HH:mm`) and `step` in minutes (`GridTimeSettings`). A paste reads `8:30`, `8h30`, `8h`, `8:30 PM` and the Vietnamese `SA` and `CH`; a number alone, or seconds other than zero, are errors. The cell shows the time as `locale` writes it. The filter compares the stored text.
 - **Phone.** Settings `country` (`"VN"`, `"US"`, `"GB"`, `"SG"` and other common ones), `format` (`"national"`, `"international"` or a pattern such as `"#### ### ###"`) and `store` (`"national"` or `"international"`) (`GridPhoneSettings`). With a `country`, `+84 901 234 567`, `(090) 123-4567` and `901234567`, which a spreadsheet cut the 0 from, are all read as `0901234567`. A number of another country keeps its `+`. Without a `country` the digits are kept as typed. Copy writes the number as shown, so that a spreadsheet keeps the leading 0.
+- **Duration.** Settings `format` (`"h:mm"` or `"h:mm:ss"`) and `unit` of a number alone (`"minutes"` by default) (`GridDurationSettings`). A paste reads `1:30`, `1h30`, `90m`, `45s` and `1.5h`. Two parts such as `1:30` are hours and minutes, or minutes and seconds with `format: "h:mm:ss"`. The value is a number, so it sorts, filters and totals as one.
+- **Rating.** Settings `max` (5), `icon` (`"star"`, `"heart"`, `"flag"`) and `color` (`GridRatingSettings`). A paste reads `4`, `4/5` and `★★★★`. In the editor the arrows and digits set the value, and a click on an icon saves it.
+- **Person.** Settings `people` (`{ id, name, email?, avatar? }`), `multiple` and `display` (`"both"`, `"avatar"`, `"name"`) (`GridPersonSettings`). A paste reads an ID, a name or an email address. A name two people have is an error, not a guess. Copy writes the name, or the address for a shared name.
 - **Option colors.** An option can have a `color`, any CSS color: `{ value: "done", label: "Done", color: "#16a34a" }`. The cell and the searchable list show it as a tag with the classes `gridly-tag` (and, between the tags of a multi-select, `gridly-tag-comma`). The browser's own drop-down of a plain `select` shows no colors.
 - **Custom cells.** `cell`, `renderEditor`, `validate` and `schema` of the column take precedence, as for the older types.
 

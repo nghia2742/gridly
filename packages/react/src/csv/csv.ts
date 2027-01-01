@@ -1,3 +1,4 @@
+import { choiceKind } from "../cellTypes/choiceKind.js";
 import { resolveColumns } from "../columns/resolveColumns.js";
 import { parseCsv, serializeCsv } from "@niano/gridly-core";
 import { cellTypeOf } from "../cellTypes/index.js";
@@ -222,7 +223,7 @@ function matchHeader(header: string[], columns: readonly GridColumnMeta[]) {
 
 function cellText(value: unknown, column: GridColumnMeta): string {
   if (value instanceof Date) return Number.isNaN(value.getTime()) ? "" : value.toISOString();
-  if (typeof value === "object" && value !== null && column.editor !== "multiselect") {
+  if (typeof value === "object" && value !== null && choiceKind(column) !== "many") {
     try {
       return JSON.stringify(value) ?? "";
     } catch {

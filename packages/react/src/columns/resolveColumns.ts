@@ -1,4 +1,16 @@
-import type { GridEditorSettings } from "../components/types.js";
+import type { GridEditorSettings, GridPersonSettings } from "../components/types.js";
+
+/** People as the options of a searchable list, by name. */
+function personChoices({ people, display = "both" }: GridPersonSettings) {
+  return {
+    options: people.map(({ id, name, avatar }) => ({
+      value: id,
+      label: name,
+      ...(display === "name" ? {} : { face: { image: avatar, only: display === "avatar" } }),
+    })),
+    searchable: true,
+  };
+}
 
 interface Resolvable {
   locale?: string;
@@ -23,7 +35,12 @@ export function resolveColumns<C extends Resolvable>(
     changed = true;
     if (settings === null) return { ...column, locale };
     const { type, ...rest } = settings;
-    const choices = type === "select" || type === "multiselect" ? rest : {};
+    const choices =
+      settings.type === "person"
+        ? personChoices(settings)
+        : type === "select" || type === "multiselect"
+          ? rest
+          : {};
     return {
       ...column,
       ...choices,

@@ -1,3 +1,4 @@
+import { choiceKind } from "../cellTypes/choiceKind.js";
 import type { GridColumnMeta } from "../components/types.js";
 import { normalizeOptions } from "../editing/options.js";
 import type { GridLabels } from "../labels.js";
@@ -32,7 +33,7 @@ export function filterChoices(
     (partial && rows.some((row) => typeof cellOf(row) === "boolean"));
   const options = listed
     ? normalizeOptions(column.filterChoices)
-    : column.editor === "select" || column.editor === "multiselect"
+    : choiceKind(column) !== undefined
       ? normalizeOptions(column.options)
       : [];
   const known: FilterChoice[] =

@@ -1,6 +1,12 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+} from "react";
 import { useLabels } from "../labels.js";
 import { EDITOR_STYLE, EditorError } from "./EditorError.js";
 import type { PreparedValue } from "../editing/cellValue.js";
@@ -190,5 +196,83 @@ export function CheckboxEditor(props: ChoiceEditorProps) {
       />
       {error !== null ? <EditorError message={error} /> : null}
     </form>
+  );
+}
+
+/**
+ * Active-cell editor of a `rating` column. Arrow keys and digits set the value, a click on an
+ * icon saves it, Enter saves, Escape cancels, and leaving the editor with Tab saves a change.
+ */
+export function RatingEditor(
+  props: ChoiceEditorProps & { max: number; icon: string; style: CSSProperties | undefined },
+) {
+  const { initial, max, icon, style } = props;
+  const labels = useLabels();
+  const [value, setValue] = useState(typeof initial === "number" ? initial : 0);
+  // An untouched empty cell stays empty.
+  const picked = (next: number) => (next === 0 && typeof initial !== "number" ? initial : next);
+  const { error, setError, commit, handleKeyDown, handleBlur } = useChoiceEditor({
+    ...props,
+    current: picked(value),
+  });
+  const slider = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => slider.current?.focus(), []);
+  const set = (next: number) => {
+    setValue(Math.max(0, Math.min(max, next)));
+    setError(null);
+  };
+  return (
+    <div
+      className="gridly-editor-form"
+      data-gridly-editor=""
+      style={EDITOR_STYLE}
+      onKeyDown={(event) => event.stopPropagation()}
+    >
+      <div
+        className="gridly-editor-input gridly-editor-rating gridly-rating"
+        role="slider"
+        tabIndex={0}
+        ref={slider}
+        style={style}
+        aria-label={labels.editor.cellEditor}
+        aria-valuemin={0}
+        aria-valuemax={max}
+        aria-valuenow={value}
+        aria-valuetext={labels.cells.ratingOf(value, max)}
+        aria-invalid={error !== null}
+        onKeyDown={(event) => {
+          const steps: Partial<Record<string, number>> = {
+            ArrowLeft: value - 1,
+            ArrowDown: value - 1,
+            ArrowRight: value + 1,
+            ArrowUp: value + 1,
+            Home: 0,
+            End: max,
+          };
+          const next = /^\d$/.test(event.key) ? Number(event.key) : steps[event.key];
+          if (next === undefined) {
+            handleKeyDown(event, picked(value));
+            return;
+          }
+          event.preventDefault();
+          set(next);
+        }}
+        onBlur={() => handleBlur(picked(value))}
+      >
+        {Array.from({ length: max }, (_, index) => (
+          <span
+            key={index}
+            aria-hidden="true"
+            className={index < value ? "gridly-rating-full" : "gridly-rating-rest"}
+            onMouseDown={(event) => event.preventDefault()}
+            // The chosen icon again takes the rating away.
+            onClick={() => commit(index + 1 === value ? 0 : index + 1)}
+          >
+            {icon}
+          </span>
+        ))}
+      </div>
+      {error !== null ? <EditorError message={error} /> : null}
+    </div>
   );
 }

@@ -1,3 +1,4 @@
+import { choiceKind } from "../cellTypes/choiceKind.js";
 import { isDate, isDateTime, formatDate } from "../cellTypes/dateText.js";
 import { cellTypeOf } from "../cellTypes/index.js";
 import { numberFormatter } from "../cellTypes/numberFormat.js";
@@ -10,7 +11,7 @@ import { normalizeOptions } from "../editing/options.js";
  * `replace.ts`, that ties cell types to find. Returns a reader, so work per column is done once.
  */
 export function cellTextReader(column: GridColumnMeta): (value: unknown) => string {
-  if (column.editor === "select" || column.editor === "multiselect") {
+  if (choiceKind(column) !== undefined) {
     const labels = new Map(
       normalizeOptions(column.options).map(({ value, label }) => [value as unknown, label]),
     );

@@ -54,7 +54,7 @@ describe("size budgets", () => {
     "JavaScript of the form hook alone stays far below the grid",
     { timeout: 60_000 },
     async () => {
-      expect(await shipped("useGridForm")).toBeLessThan(30);
+      expect(await shipped("useGridForm")).toBeLessThan(34);
     },
   );
 
@@ -66,7 +66,7 @@ describe("size budgets", () => {
   it.each([
     ["react", 760_000],
     ["core", 76_000],
-    ["themes", 62_000],
+    ["themes", 68_000],
   ])("unpacked npm package of %s", { timeout: 60_000 }, (name, limit) => {
     const [packed] = JSON.parse(
       execSync("npm pack --dry-run --json --ignore-scripts", {

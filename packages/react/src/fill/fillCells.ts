@@ -4,6 +4,7 @@ import type { GridColumnMeta } from "../components/types.js";
 import { defaultLabels, type GridLabels } from "../labels.js";
 import type { WriteEdits } from "../data/writeCells.js";
 import type { RowView } from "../rowModel/view.js";
+import { choiceKind } from "../cellTypes/choiceKind.js";
 import { cellTypeOf } from "../cellTypes/index.js";
 import type { EditPolicy } from "../editing/cellValue.js";
 import { detectSeries, type Series } from "./series.js";
@@ -15,7 +16,7 @@ export interface FillResult {
 
 /** These hold one of a few values, so counting on from them makes no sense. */
 const holdsChoice = (column: GridColumnMeta | undefined) =>
-  column?.editor === "select" || column?.editor === "checkbox";
+  choiceKind(column) === "one" || column?.editor === "checkbox";
 
 /**
  * Fills the target range from the source (#57). Each column of a vertical fill,

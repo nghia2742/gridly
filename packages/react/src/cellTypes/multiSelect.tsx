@@ -35,7 +35,7 @@ export const multiSelectType: CellType = {
   },
   format: (value, column) => {
     const options = normalizeOptions(column?.options);
-    if (!Array.isArray(value) || !options.some((option) => option.color !== undefined)) {
+    if (!Array.isArray(value) || !options.some((option) => option.color !== undefined || option.face !== undefined)) {
       return labelsOf(value, column);
     }
     return value.map((entry, index) => (

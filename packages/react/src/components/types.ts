@@ -123,7 +123,50 @@ export type GridEditorKind =
   | "link"
   | "email"
   | "time"
-  | "phone";
+  | "phone"
+  | "duration"
+  | "rating"
+  | "person";
+
+/** One of the people a `person` column can hold. */
+export interface GridPerson {
+  /** What a cell holds. */
+  id: string | number;
+  name: string;
+  /** Pasted text with this address is read as this person. */
+  email?: string;
+  /** Address of a picture; without one the cell shows initials. */
+  avatar?: string;
+}
+
+/** Settings of a `person` column. Values are an ID, or with `multiple` an array of IDs. */
+export interface GridPersonSettings {
+  type: "person";
+  people: readonly GridPerson[];
+  multiple?: boolean;
+  /** Default `"both"`: picture and name. */
+  display?: "both" | "avatar" | "name";
+}
+
+/** Settings of a `duration` column. Values are numbers of seconds. */
+export interface GridDurationSettings {
+  type: "duration";
+  /** How a value is shown, and whether `1:30` is hours and minutes or minutes and seconds. */
+  format?: "h:mm" | "h:mm:ss";
+  /** What a number alone, such as a pasted `90`, means. Default `"minutes"`. */
+  unit?: "seconds" | "minutes" | "hours";
+}
+
+/** Settings of a `rating` column. Values are whole numbers from 0 to `max`. */
+export interface GridRatingSettings {
+  type: "rating";
+  /** Default 5. */
+  max?: number;
+  /** Default `"star"`. */
+  icon?: "star" | "heart" | "flag";
+  /** Any CSS color. */
+  color?: string;
+}
 
 /** Settings of a `time` column. Values are `HH:mm` text, on a 24 hour clock. */
 export interface GridTimeSettings {
@@ -162,7 +205,13 @@ export interface GridChoiceSettings {
 }
 
 /** An `editor` with its settings. */
-export type GridEditorSettings = GridTimeSettings | GridPhoneSettings | GridChoiceSettings;
+export type GridEditorSettings =
+  | GridTimeSettings
+  | GridPhoneSettings
+  | GridChoiceSettings
+  | GridDurationSettings
+  | GridRatingSettings
+  | GridPersonSettings;
 
 /** How a `number` column shows and reads its numbers. The cell still holds a plain number. */
 export type GridNumberFormat =

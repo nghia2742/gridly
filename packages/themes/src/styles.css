@@ -45,6 +45,7 @@
   --gridly-color-control-bg: #ffffff;
   /* The tag of an option with a `color` sets this to that color. */
   --gridly-tag-tint: #6b7280;
+  --gridly-rating-fill: #b26a00;
   --gridly-color-control-border: #b2b8bf;
   --gridly-color-error: #b71824;
   --gridly-color-pin-shadow: rgb(31 42 56 / 18%);
@@ -1917,6 +1918,57 @@ button.gridly-header-pin:hover {
   overflow: hidden;
   color: transparent;
   vertical-align: bottom;
+}
+
+/* The icons of a `rating` cell and of its editor. */
+.gridly-rating {
+  letter-spacing: 2px;
+  white-space: nowrap;
+}
+
+.gridly-rating-full {
+  color: var(--gridly-rating-fill);
+}
+
+.gridly-rating-rest {
+  color: var(--gridly-color-control-border);
+}
+
+.gridly-editor-rating {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+/* A person: a picture or initials, and the name. */
+.gridly-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  vertical-align: middle;
+}
+
+.gridly-avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  object-fit: cover;
+  font-size: 10px;
+  font-weight: 600;
+  background-color: var(--gridly-color-border);
+}
+
+.gridly-person-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* The address of a link or email cell, and the button that opens it by touch. */

@@ -1,17 +1,20 @@
 import type { GridColumnMeta, GridEditorKind } from "../components/types.js";
 import { checkboxType } from "./checkbox.js";
 import { dateTimeType, dateType } from "./date.js";
+import { durationType } from "./duration.js";
 import { emailType, linkType } from "./link.js";
 import { multiSelectType } from "./multiSelect.js";
 import { numberType } from "./number.js";
+import { personTypeOf } from "./person.js";
 import { phoneType } from "./phone.js";
+import { ratingType } from "./rating.js";
 import { selectType } from "./select.js";
 import { longTextType, textType } from "./text.js";
 import { timeType } from "./time.js";
 import type { CellType, ValueKind } from "./types.js";
 
 /** Every built-in cell type, by the `editor` of its column. */
-const cellTypes: Record<GridEditorKind, CellType> = {
+const cellTypes: Record<Exclude<GridEditorKind, "person">, CellType> = {
   text: textType,
   longtext: longTextType,
   number: numberType,
@@ -24,6 +27,8 @@ const cellTypes: Record<GridEditorKind, CellType> = {
   email: emailType,
   time: timeType,
   phone: phoneType,
+  duration: durationType,
+  rating: ratingType,
 };
 
 /**
@@ -41,7 +46,8 @@ export function cellKind(
 
 /** The definition behind a cell; `currentValue` decides when the column has no `editor`. */
 export function cellTypeOf(column: GridColumnMeta | undefined, currentValue?: unknown): CellType {
-  return cellTypes[cellKind(column, currentValue)];
+  const kind = cellKind(column, currentValue);
+  return kind === "person" ? personTypeOf(column) : cellTypes[kind];
 }
 
 /**

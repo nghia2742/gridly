@@ -114,3 +114,74 @@ describe("phone", () => {
     expect(importCsv(csv, columns, { hasHeaderRow: true })).toMatchObject({ ok: true, rows: [{ a: "0901234567" }] });
   });
 });
+
+describe("duration", () => {
+  const short = column("duration");
+  const long = column({ type: "duration", format: "h:mm:ss" });
+
+  it.each([
+    ["1:30", 5400],
+    ["1h30", 5400],
+    ["1h 30m", 5400],
+    ["90m", 5400],
+    ["1.5h", 5400],
+    ["90", 5400],
+    ["45s", 45],
+    ["1:00:15", 3615],
+  ])("reads %j", (text, value) => {
+    expect(read(short, text)).toEqual({ ok: true, value });
+  });
+
+  it("reads two parts as minutes and seconds in h:mm:ss", () => {
+    expect(read(long, "1:30")).toEqual({ ok: true, value: 90 });
+  });
+
+  it.each(["1:75", "abc", "-1", "h", "30x"])("keeps %j", (text) => {
+    expect(read(short, text)).toMatchObject({ ok: false, value: text });
+  });
+
+  it("copies what reads back", () => {
+    for (const value of [0, 5400, 3615]) {
+      const text = cellTypeOf(short).toText(value, short);
+      expect(read(short, text)).toEqual({ ok: true, value });
+    }
+  });
+});
+
+describe("rating", () => {
+  const stars = column("rating");
+
+  it.each(["4", "4/5", "★★★★☆", "★★★★"])("reads %j", (text) => {
+    expect(read(stars, text)).toEqual({ ok: true, value: 4 });
+  });
+
+  it.each(["6", "4/10", "3.5", "good"])("keeps %j", (text) => {
+    expect(read(stars, text)).toMatchObject({ ok: false, value: text });
+  });
+});
+
+describe("person", () => {
+  const people = [
+    { id: "u1", name: "An Nguyễn", email: "an@acme.vn" },
+    { id: "u2", name: "Bình Trần", email: "binh@acme.vn" },
+    { id: "u3", name: "Bình Trần", email: "binh2@acme.vn" },
+  ];
+  const one = column({ type: "person", people });
+  const many = column({ type: "person", people, multiple: true });
+
+  it.each(["u1", "An Nguyễn", "an nguyễn", "AN@acme.vn"])("reads %j", (text) => {
+    expect(read(one, text)).toEqual({ ok: true, value: "u1" });
+  });
+
+  it("does not guess between two people with one name", () => {
+    expect(read(one, "Bình Trần")).toMatchObject({ ok: false });
+    expect(read(one, "binh2@acme.vn")).toEqual({ ok: true, value: "u3" });
+  });
+
+  it("reads several, and copies what reads back", () => {
+    expect(read(many, "An Nguyễn, binh@acme.vn")).toEqual({ ok: true, value: ["u1", "u2"] });
+    const text = cellTypeOf(many).toText(["u1", "u3"], many);
+    expect(text).toBe("An Nguyễn,binh2@acme.vn");
+    expect(read(many, text)).toEqual({ ok: true, value: ["u1", "u3"] });
+  });
+});
