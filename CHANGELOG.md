@@ -11,10 +11,12 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 - **Pasted text is trimmed.** Set `trim: false` on a column to keep the spaces.
 - **A pasted header row is left out,** when every cell of it names its column.
 - **Merged cells from a spreadsheet fill every place they cover.** Set `pasteMerged="first"` for the old result.
+- **Headers of editable columns that refuse an empty cell now end with `*`,** number columns included. Remove your own `*` from the header text, or hide ours with `.gridly-header-required { display: none }`.
 - **From 50,000 rows, a sort runs in slices:** the old order stays until the new one is ready, and the grid has `aria-busy`.
 
 ### Added
 
+- **Required columns show a red `*`.** Gridly finds them from your rules. `required: true` replaces a rule for empty cells, and `required: false` lets a number be empty.
 - **`locale`** on `Grid`, `useGridForm`, `importCsv` and `exportCsv`.
 - **`format: { style: "decimal" }`,** and `đ` or `vnđ` in VND columns.
 - **Vietnamese dates** such as `1 thg 2, 2026`.

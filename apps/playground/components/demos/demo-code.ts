@@ -299,7 +299,7 @@ const columns: GridColumnDef<Item>[] = [
     id: "name",
     header: "Name",
     editable: true,
-    validate: (value) => (value === "" ? "Name is required" : null),
+    required: true,
   },
   { id: "stock", header: "Stock", editable: true, editor: "number" },
 ];

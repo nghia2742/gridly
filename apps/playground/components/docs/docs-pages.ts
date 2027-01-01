@@ -416,6 +416,11 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         sections: [
           { id: "how-to-use-it", title: "How to use it", keywords: "validate rules required" },
           {
+            id: "required-columns",
+            title: "Required columns",
+            keywords: "required mandatory asterisk star mark empty optional header",
+          },
+          {
             id: "validation-order",
             title: "Validation order",
             keywords: "validate schema zod error precedence",

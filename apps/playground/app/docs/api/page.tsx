@@ -281,6 +281,11 @@ const columnProps = [
     "Custom editor for editable cells.",
   ],
   [
+    "required",
+    "boolean",
+    "true: an empty cell is an error. false: it is always fine. Left out, worked out from the rules. The header shows * when empty is an error.",
+  ],
+  [
     "unique",
     "boolean | { within?: string[]; message?: string }",
     "No two rows with this value, or within the same values of other columns. Forms only.",
@@ -586,6 +591,7 @@ const classes = [
   ["gridly-header-cell-pinned", "Header cell of a pinned column"],
   ["gridly-header-content", "Row with the controls inside a header cell"],
   ["gridly-header-label", "Header text"],
+  ["gridly-header-required", "The * of a column that must be filled in"],
   ["gridly-header-state", "Icon that shows a filtered column"],
   ["gridly-header-pin", "Pin icon of a pinned column; click it to unpin"],
   ["gridly-column-menu-button", "Button that opens the column menu"],

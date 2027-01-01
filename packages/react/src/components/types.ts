@@ -269,6 +269,15 @@ export interface GridColumnMeta {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   validate?: (value: unknown, row?: any) => string | null;
   /**
+   * `true`: an empty cell is an error (`labels.cells.required`), before `validate` and `schema`.
+   * `false`: an empty cell is always fine, and they are not asked about it, which also lets a
+   * number be empty. A cell with only spaces is empty; `false` in a checkbox is not.
+   *
+   * The header of a column that must be filled in has a `*`. Left out, the grid finds that out
+   * by asking the rules of the column about an empty cell.
+   */
+  required?: boolean;
+  /**
    * No two rows of a form may have the same value in this column; `within` narrows that to rows
    * with the same values in those columns (column IDs). Every cell of a duplicate is an error
    * once one of its rows was edited or added. Empty cells do not count.

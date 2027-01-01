@@ -74,6 +74,7 @@ Every keyboard shortcut is in `docs/qa/shortcuts.md`.
 | Promise | Proof |
 |---|---|
 | Errors block the save, and each can be reached and fixed | `e2e/bulk-edit.spec.ts › Phase 2 exit: paste a block with errors, go to each error, fix it and save once` |
+| A column that must be filled in shows a `*`, and refuses an empty cell | `e2e/required.spec.ts › a column that must be filled in has a * and refuses an empty cell` |
 | A value that has to be unique is marked on every row that has it, blocks the save, and one undo clears it | `e2e/core-features.spec.ts › a value that has to be unique blocks the save on both rows, and one undo clears it` |
 | Discard puts the first values back | `e2e/form.spec.ts › Discard puts the original values back` |
 | Discard is one undo step | `e2e/discard.spec.ts › Discard is one step: Undo brings every change back, Redo drops it again` |

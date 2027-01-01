@@ -299,6 +299,20 @@ const columns: GridColumnDef<Row>[] = [
   { types: "type GridSubmission, ", jsx: " onSubmit={savePrices}" },
 );
 
+export const requiredCode = sample(
+  String.raw`const columns: GridColumnDef<Row>[] = [
+  // An empty cell is an error, and the header shows *.
+  { id: "name", header: "Name", editable: true, required: true },
+  // This rule refuses an empty cell, so the * comes by itself.
+  { id: "team", header: "Team", editable: true,
+    validate: (value) => (value === "" ? "Pick a team" : null) },
+  // An empty cell is fine, also for a number.
+  { id: "age", header: "Age", editable: true, editor: "number",
+    required: false },
+];`,
+  "{ id: string; name: string; team: string; age?: number }",
+);
+
 export const uniqueCode = sample(
   String.raw`const columns: GridColumnDef<Row>[] = [
   { id: "order", header: "Order" },

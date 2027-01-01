@@ -37,6 +37,8 @@ export interface HeaderCellProps {
   id: string;
   header: ReactNode;
   icon: ReactNode;
+  /** An empty cell of this column is an error. */
+  required: boolean;
   layout: ColumnLayout | undefined;
   /** Position among all columns; set when some columns are not in the DOM. */
   columnIndex: number | undefined;
@@ -73,6 +75,7 @@ export function HeaderCell({
   id,
   header,
   icon,
+  required,
   layout,
   columnIndex,
   leadingColumns = 0,
@@ -92,7 +95,7 @@ export function HeaderCell({
   onResizeStart,
   onResetWidth,
 }: HeaderCellProps) {
-  const labels = useLabels().menu;
+  const { menu: labels, cells } = useLabels();
   const pinned = layout?.pinned ?? null;
   const name = columnName(header, id);
   const menuLabel = [
@@ -111,6 +114,12 @@ export function HeaderCell({
         </span>
       ) : null}
       <span className="gridly-header-label">{header}</span>
+      {required ? (
+        // Screen readers get `aria-required` on the header instead.
+        <span className="gridly-header-required" aria-hidden="true" title={cells.required}>
+          *
+        </span>
+      ) : null}
     </>
   );
   const edge = pinned === "right" ? "left" : "right";
@@ -140,6 +149,7 @@ export function HeaderCell({
       }
       // An image in the header would start the browser's own drag instead.
       onDragStart={onDragStart ? (event) => event.preventDefault() : undefined}
+      aria-required={required || undefined}
       aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : undefined}
     >
       <div className="gridly-header-content">

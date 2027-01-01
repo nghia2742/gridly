@@ -5,6 +5,8 @@
  */
 export const defaultCellLabels = {
   invalidValue: "Invalid value",
+  /** An empty cell of a `required` column, and the tooltip of the `*` in its header. */
+  required: "Required",
   invalidNumber: "Invalid number",
   tooManyDigits: "Too many digits for a number",
   ambiguousNumber: "Could be two different numbers",

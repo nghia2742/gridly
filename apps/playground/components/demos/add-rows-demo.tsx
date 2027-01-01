@@ -19,7 +19,7 @@ const columns: GridColumnDef<Item>[] = [
     header: "Name",
     width: 180,
     editable: true,
-    validate: (value) => (String(value ?? "").trim() === "" ? "Name is required" : null),
+    required: true,
   },
   { id: "stock", header: "Stock", width: 110, editable: true, editor: "number" },
   {

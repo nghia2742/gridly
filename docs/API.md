@@ -352,6 +352,7 @@ Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exp
 | `gridly-header-cell-pinned` | Header cell of a pinned column |
 | `gridly-header-content` | Row with the controls inside a header cell |
 | `gridly-header-label` | Header text |
+| `gridly-header-required` | The `*` after the header text of a column that must be filled in; the `<th>` has `aria-required` |
 | `gridly-header-state` | Icon that shows a filtered column |
 | `gridly-header-pin` | Pin icon of a pinned column: a `<button>` that unpins it, or a `<span>` when the column has `pinnable: false` |
 | `gridly-column-menu-button` | Button that opens the column menu |
@@ -566,7 +567,7 @@ Public types exported from `@niano/gridly`:
 - `GridColumnDef<TData = unknown>` extends `GridColumnMeta` and adds:
   - `cell?: (context: GridCellContext<TData>) => ReactNode` — custom cell content; when absent the raw cell value renders as before.
   - `renderEditor?: (context: GridEditorContext<TData>) => ReactNode` — custom editor for editable cells; takes precedence over the built-in editor kind.
-- `GridColumnMeta` — non-renderer metadata (`id`, `accessorKey`, `header`, `editable`, `filterable`, `sortable`, `pinnable`, `hideable`, `resizable`, `reorderable`, `icon`, `width`, `minWidth`, `maxWidth`, `group`, `summary`, `filterKind`, `editor`, `format`, `locale`, `dateOrder`, `searchable`, `options`, `schema`, `validate`). In `GridColumnDef<TData>` the functions `editable`, `validate` and `summary` get your row type; in `GridColumnMeta` the row is untyped and optional for `validate`, so typed and untyped columns fit together.
+- `GridColumnMeta` — non-renderer metadata (`id`, `accessorKey`, `header`, `editable`, `filterable`, `sortable`, `pinnable`, `hideable`, `resizable`, `reorderable`, `icon`, `width`, `minWidth`, `maxWidth`, `group`, `summary`, `filterKind`, `editor`, `format`, `locale`, `dateOrder`, `searchable`, `options`, `schema`, `validate`, `required`). In `GridColumnDef<TData>` the functions `editable`, `validate` and `summary` get your row type; in `GridColumnMeta` the row is untyped and optional for `validate`, so typed and untyped columns fit together.
 
 ### Cell context
 
@@ -584,7 +585,7 @@ Public types exported from `@niano/gridly`:
 
 - `{ value: unknown; row: TData; rowId: string; columnId: string; column: GridColumnMeta; error: string | null; commit: (value: unknown) => void; cancel: () => void }`.
 - The editor mounts only after a double-click, F2, typing on the active cell or a second tap (section 40), in an editable cell of a column with `renderEditor`; only one editor exists at a time, inside `td.gridly-cell-editing` with a `[data-gridly-editor]` wrapper and `className="gridly-editor-form"`.
-- `commit(value)` runs validation in this order: `column.validate` → `column.schema` (Zod) → built-in default (`column.editor` kind, inferring number/text from the original value). Custom editors pass the final typed value; the text parsing of the built-in editors does not run for them.
+- `commit(value)` runs validation in this order: `column.required` for an empty value (section 55) → `column.validate` → `column.schema` (Zod) → built-in default (`column.editor` kind, inferring number/text from the original value). Custom editors pass the final typed value; the text parsing of the built-in editors does not run for them.
 - A valid `commit` writes the value to the draft (field via `accessorKey`, else the column ID) and closes the editor.
 - An invalid `commit` writes nothing; the editor stays open, `context.error` becomes the validation message, and Gridly renders an accessible `<span role="alert" aria-live="polite" className="gridly-editor-error">`. A later valid `commit` or `cancel` clears the error. Re-rendering the editor on error replaces the previous content, so editors should be controlled/stateless enough to preserve input or manage draft state in a component.
 - `cancel()` closes the editor and writes nothing.
@@ -1049,7 +1050,7 @@ const form = useGridForm<Product>({
 
 Without an `editor`, a column with a `format` or a number in the cell is a `number`, anything else is `text`. Set `editor` whenever cells can be empty.
 
-By default every type except `number` and `checkbox` accepts an empty cell. Use `validate` or `schema` to require a value or to allow an empty number. The default messages are in `labels.cells` (section 48).
+By default every type except `number` and `checkbox` accepts an empty cell. Use `required` (section 55), `validate` or `schema` to require a value or to allow an empty number. The default messages are in `labels.cells` (section 48).
 
 - **Date and time.** The value is text from end to end, so no time zone can move it to another day, and it sorts as text. `Date` objects are not read. The editor is the browser's own date field, `<input type="date">` or `datetime-local`. A cell with text that is not a date opens as text instead, so it can be corrected. The cell shows the date in `locale`, such as "Feb 1, 2026".
 - **Pasted dates.** These are read: `2026-02-01` (also with `/` or `.`), `1 Feb 2026`, `Feb 1, 2026`, month names in English and in `locale`, and numbers like `13/02/2026` that fit only one order. `01/02/2026` could be two dates, so it is an error ("Ambiguous date: use YYYY-MM-DD") until the column sets `dateOrder: "dmy"` or `"mdy"`. `locale` does not set the order. A `date` cell accepts a time of midnight and refuses any other. A `datetime` cell refuses seconds other than zero and any time zone.
@@ -1399,3 +1400,17 @@ Both are checks of a form (`useGridForm`, or a `Grid` with an editable column; `
 
 **Rows from a server:** only the loaded rows (and rows with changes) are compared. Ask the server about the rest with `validateAsync` (section 35).
 
+## 55. Required columns: `required`
+
+```tsx
+{ id: "name", editable: true, required: true }                     // empty is an error, *
+{ id: "age", editable: true, editor: "number", required: false }   // empty is fine, no *
+{ id: "team", editable: true, validate: (v) => (v === "" ? "Pick a team" : null) } // * by itself
+```
+
+- **The mark.** In a form, the header of an editable column that does not take an empty cell has a red `*` after its text (class `gridly-header-required`, tooltip `labels.cells.required`), and its `<th>` has `aria-required="true"`. The name of the sort button does not change. Read-only grids and columns have no mark.
+- **Found out from the rules.** Without `required`, the grid asks the rule of the column (`validate`, else `schema`, else the default of its type) about the value that clearing the editor writes: `undefined` for a number, `false` for a checkbox, `[]` for a multi-select, `""` for the others. `validate` is called with `undefined` as the row; one that throws on that gets no mark. So keep `validate` free of side effects. `unique`, `validateAsync` and `validateRows` do not count.
+- **`required: true`** makes an empty cell an error with `labels.cells.required` ("Required"), before `validate` and `schema`, which then never see one. A cell of a new row that nobody filled in is checked too, on a submit. A `select` has no "No selection".
+- **`required: false`** makes an empty cell fine without asking them. It lets a `number` column be empty: after Delete, a paste or `importCsv` the cell holds `""`, and after its editor was cleared `undefined`.
+- **Empty** is `""`, only spaces, `null`, `undefined` or `[]`. `false` in a checkbox is a value.
+- **No mark wanted:** `.gridly-header-required { display: none }`.

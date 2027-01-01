@@ -120,6 +120,9 @@ function convertCell(
       return { ok: false, message: error instanceof Error ? error.message : "Invalid value" };
     }
   }
+  if (column.required === false && text.trim() === "") {
+    return { ok: true, value: cellTypeOf(column).empty() };
+  }
   // Same conversion as paste. A value the column rejects is kept and reported by the form.
   const parse = cellTypeOf(column).parse;
   return parse?.(text, column, "paste", defaultCellLabels) ?? { ok: true, value: text };

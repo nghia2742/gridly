@@ -1,6 +1,7 @@
 import type { GridColumnMeta, GridEditorKind } from "../components/types.js";
 import { cellTypeOf } from "../cellTypes/index.js";
 import { defaultCellLabels, type CellLabels } from "../cellTypes/messages.js";
+import { isEmptyCell } from "../filter/isEmptyCell.js";
 import {
   cellKind,
   defaultColumnValidate,
@@ -64,6 +65,11 @@ function rowWith(row: unknown, column: GridColumnMeta | undefined, value: unknow
   return Object.is(record[field], value) ? row : { ...record, [field]: value };
 }
 
+/** Whether a form would call the cell empty: also with nothing but spaces in it. */
+function isBlank(value: unknown): boolean {
+  return isEmptyCell(typeof value === "string" ? value.trim() : value);
+}
+
 /**
  * Turns a proposed value into the value to write, or says why it cannot be
  * written. Every edit made in the grid is checked here first.
@@ -84,10 +90,18 @@ export function prepareCellValue(
   let parsed = value;
   if (parse !== undefined && typeof value === "string") {
     const result = cellTypeOf(column, kindValue).parse?.(value, column, parse, labels);
-    if (result?.ok === false) {
+    if (result?.ok !== false) {
+      if (result !== undefined) parsed = result.value;
+    } else if (column?.required !== undefined && isBlank(value)) {
+      parsed = "";
+    } else {
       return { ok: false, reason: "parse", message: result.message, value };
     }
-    if (result !== undefined) parsed = result.value;
+  }
+  if (column?.required !== undefined && isBlank(parsed)) {
+    return column.required
+      ? { ok: false, reason: "validate", message: labels.required, value: parsed }
+      : { ok: true, value: parsed };
   }
   let message = columnValidator(column, cellKind(column, kindValue), row, labels)(parsed);
   // A cleared number editor reads as Delete and paste do; a column's own rule keeps its words.
@@ -98,4 +112,20 @@ export function prepareCellValue(
   return message === null
     ? { ok: true, value: parsed }
     : { ok: false, reason: "validate", message, value: parsed };
+}
+
+/**
+ * Whether a column does not take an empty cell, for the mark in its header. `sample` is any value
+ * of the column, for one without an `editor`. A rule that needs the row cannot say: no mark.
+ */
+export function rejectsEmpty(column: GridColumnMeta, sample: unknown): boolean {
+  if (column.required !== undefined) return column.required;
+  const type = cellTypeOf(column, sample);
+  // What clearing the editor writes.
+  const empty = type.valueKind === "number" ? undefined : type.empty();
+  try {
+    return !prepareCellValue(column, sample, empty).ok;
+  } catch {
+    return false;
+  }
 }
