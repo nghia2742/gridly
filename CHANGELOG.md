@@ -11,6 +11,7 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 - **Pasted text is trimmed.** Set `trim: false` on a column to keep the spaces.
 - **A pasted header row is left out,** when every cell of it names its column.
 - **Merged cells from a spreadsheet fill every place they cover.** Set `pasteMerged="first"` for the old result.
+- **From 20,000 cells, a paste runs in slices:** `onDataChange` is called after the paste event, not during it.
 - **From 50,000 rows, a sort runs in slices:** the old order stays until the new one is ready, and the grid has `aria-busy`.
 
 ### Added
@@ -18,6 +19,7 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 - **`locale`** on `Grid`, `useGridForm`, `importCsv` and `exportCsv`.
 - **`format: { style: "decimal" }`,** and `đ` or `vnđ` in VND columns.
 - **Vietnamese dates** such as `1 thg 2, 2026`.
+- **A busy state** for a long sort or paste: what is going on, how far the paste is, and Cancel. Labels `view.sortingRows`, `view.pastingCells` and `view.cancel`.
 - **A result bar** after a paste that left errors or lost a part, with "Next error" and "Undo paste".
 - **`pasteMerged`** on `Grid`, and the labels `view.sorting`, `grid.pastedHeader`, `grid.pastedMerged`, `cells.tooManyDigits` and `cells.ambiguousNumber`.
 
@@ -29,6 +31,8 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 - The line around the selected cell is thinner and softer.
 - Messages under the rows, such as a blocked paste, stay in view in a scrolled table. The blocked-paste message stays until the next key or press.
 - A paste of about 130,000 rows or more no longer fails with nothing pasted.
+- After a large paste into a column with `validateAsync`, each later edit no longer pauses for seconds.
+- Large pastes are faster.
 
 ## [0.4.0] - 2026-12-27
 

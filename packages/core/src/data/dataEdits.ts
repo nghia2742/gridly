@@ -55,29 +55,30 @@ function writeData<TData>(
     places[at] = index;
   }
   const data = rows.data.slice();
-  const copies = new Map<number, Record<string, unknown>>();
-  const changes = new Map<string, CellChange>();
+  /** The copy of each edited row, with its changes so far. */
+  const copies = new Map<number, { copy: Record<string, unknown>; own: CellChange[] }>();
+  const changes: CellChange[] = [];
   for (let at = 0; at < edits.length; at += 1) {
     const { rowId, columnId, value } = edits[at]!;
     const index = places[at]!;
-    let copy = copies.get(index);
-    if (copy === undefined) {
-      copy = { ...(data[index] as object) };
-      copies.set(index, copy);
-      data[index] = copy as TData;
+    let row = copies.get(index);
+    if (row === undefined) {
+      row = { copy: { ...(data[index] as object) }, own: [] };
+      copies.set(index, row);
+      data[index] = row.copy as TData;
     }
     const field = fields.get(columnId)!;
-    const key = `${rowId}\u0000${columnId}`;
-    const existing = changes.get(key);
-    changes.set(key, {
-      address: { rowId, columnId },
-      previous: existing === undefined ? copy[field] : existing.previous,
-      next: value,
-    });
-    copy[field] = value;
+    // Looked up among the row's own: a key per cell is slow for a large paste.
+    const existing = row.own.find((change) => change.address.columnId === columnId);
+    if (existing === undefined) {
+      const change = { address: { rowId, columnId }, previous: row.copy[field], next: value };
+      row.own.push(change);
+      changes.push(change);
+    } else existing.next = value;
+    row.copy[field] = value;
   }
   const touched = [...copies.keys()].sort((a, b) => a - b);
-  return { data, touched, changes: [...changes.values()] };
+  return { data, touched, changes };
 }
 
 /** Where the rows at `places` (in order) stand, as `rowPlacements` describes it. */

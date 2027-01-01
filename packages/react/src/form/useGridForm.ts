@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "r
 import type { GridColumnDef } from "../components/types.js";
 import { writeCells, type NewRow, type RowEdits } from "../data/writeCells.js";
 import { rowIndexOf, rowIndexWithIds, type RowIndex } from "../data/rowIndex.js";
-import { readDraft, type Draft, type Lookup } from "./draft.js";
+import { isChangedCell, isCheckedCell, readDraft, type CheckedCell, type Draft, type Lookup } from "./draft.js";
 import { RowChecks, uniqueRules, type GridValidateRows } from "./rowChecks.js";
 import {
   cellKey,
@@ -567,7 +567,7 @@ export function useFormEngine<TData>({
 
   const errors = useMemo(
     () => {
-      const all = collectErrors(checked, ruleErrors, checks, stored, lookup);
+      const all = collectErrors(draft, ruleErrors, checks, stored);
       const waiting = new Set<string>();
       for (const cell of checked) {
         if (cell.untouched === true && !submittedNew.has(cell.rowId)) {
@@ -583,7 +583,7 @@ export function useFormEngine<TData>({
       );
     },
     // A settled check changes `checks` in place.
-    [checked, ruleErrors, crossErrors, checks, stored, lookup, submittedNew, checkVersion],
+    [draft, checked, ruleErrors, crossErrors, checks, stored, lookup, submittedNew, checkVersion],
   );
 
   const rowErrors = useMemo(
@@ -596,8 +596,8 @@ export function useFormEngine<TData>({
 
   const needs = useCallback(() => {
     const current = currentDraft();
-    return asyncNeeds(current.checked, current.syncErrors, columns, current.lookup);
-  }, [columns, currentDraft]);
+    return asyncNeeds(current.checked, current.syncErrors, columns, current.lookup, checks);
+  }, [columns, currentDraft, checks]);
   useEffect(() => {
     checks.run(needs());
   }, [checks, needs, checked, syncErrors]);
@@ -783,7 +783,6 @@ export function useFormEngine<TData>({
     const fields = new Map(columns.map((column) => [column.id, column.accessorKey ?? column.id]));
     // Each made when the grid first asks: a form used without a grid needs none of them.
     // By row and column: the grid asks about every mounted cell on every render.
-    let changed: CellMap<true> | undefined;
     let messages: CellMap<string> | undefined;
     let pending: CellMap<true> | undefined;
     return {
@@ -796,10 +795,7 @@ export function useFormEngine<TData>({
         return field === undefined ? undefined : row?.[field];
       },
       hasOriginal,
-      isChanged: (rowId, columnId) => {
-        changed ??= cellMap(changes, () => true);
-        return changed.get(rowId)?.has(columnId) === true;
-      },
+      isChanged: (rowId, columnId) => isChangedCell(draft, rowId, columnId),
       errorOf: (rowId, columnId) => {
         messages ??= cellMap(errors, (error) => error.message);
         return messages.get(rowId)?.get(columnId);
@@ -819,7 +815,7 @@ export function useFormEngine<TData>({
     created,
     columns,
     getRowId,
-    changes,
+    draft,
     errors,
     pendingCells,
     register,
@@ -853,11 +849,10 @@ export function useFormEngine<TData>({
       const current = currentDraft();
       const { data: snapshot, stored } = store.current;
       const blocking = collectErrors(
-        current.checked,
+        current,
         mergeErrors(current.syncErrors, checkRows(current), current.lookup),
         checks,
         stored,
-        current.lookup,
       );
       if (blocking.length > 0) {
         if (current.addedIds.length > 0) {
@@ -1194,19 +1189,21 @@ function mergeErrors<TData>(
 
 /** Every error of the form, one per cell, in data order, then column order. */
 function collectErrors<TData>(
-  changes: GridCellChange[],
+  draft: Draft<TData>,
   syncErrors: GridCellError[],
   checks: AsyncChecks<TData>,
   stored: StoredError[],
-  lookup: Lookup<TData>,
 ): GridCellError[] {
+  const { lookup } = draft;
   // Validation errors alone are in order already.
   if (stored.length === 0 && !checks.hasResults) return syncErrors;
   const found = new Map(syncErrors.map((error) => [cellKey(error.rowId, error.columnId), error]));
-  for (const { rowId, columnId, next } of checks.hasResults ? changes : []) {
+  // From the cells with a message, not from all changed cells.
+  for (const [columnId, rowId, { value, message }] of checks.messages()) {
     const key = cellKey(rowId, columnId);
-    const message = found.has(key) ? null : checks.resultOf(rowId, columnId, next)?.message;
-    if (message != null) found.set(key, { rowId, columnId, message, source: "async" });
+    if (found.has(key) || !isCheckedCell(draft, rowId, columnId)) continue;
+    if (!Object.is(lookup.valueOf(rowId, columnId), value)) continue;
+    found.set(key, { rowId, columnId, message: message!, source: "async" });
   }
   for (const entry of stored) {
     const key = cellKey(entry.rowId, entry.columnId);
@@ -1221,12 +1218,13 @@ function collectErrors<TData>(
   return [...found.values()].sort(lookup.compare);
 }
 
-/** Changed cells that pass validation, per column with `validateAsync`. */
+/** Changed cells that pass validation and have no result yet, per column with `validateAsync`. */
 function asyncNeeds<TData>(
-  changes: GridCellChange[],
+  changes: CheckedCell[],
   syncErrors: GridCellError[],
   columns: GridColumnDef<TData>[],
   lookup: Lookup<TData>,
+  checks: AsyncChecks<TData>,
 ): Map<string, ColumnChecks<TData>> {
   const needs = new Map<string, ColumnChecks<TData>>();
   const checking = columns.filter((column) => column.validateAsync !== undefined);
@@ -1235,8 +1233,10 @@ function asyncNeeds<TData>(
   for (const column of checking) {
     const validate = column.validateAsync!;
     const cells = changes
-      .filter((change) => change.columnId === column.id)
-      .filter((change) => !invalid.has(cellKey(change.rowId, change.columnId)))
+      .filter((change) => change.columnId === column.id && !isAnswered(change, checks))
+      .filter(
+        (change) => invalid.size === 0 || !invalid.has(cellKey(change.rowId, change.columnId)),
+      )
       .map((change) => ({
         rowId: change.rowId,
         row: lookup.rowOf(change.rowId) as TData,
@@ -1245,6 +1245,18 @@ function asyncNeeds<TData>(
     needs.set(column.id, { validate, cells });
   }
   return needs;
+}
+
+/**
+ * Whether the cell has its result. Noted on the cell, which lives as long as its value: after a
+ * large paste, every later edit would otherwise look up every pasted cell again.
+ */
+function isAnswered<TData>(cell: CheckedCell, checks: AsyncChecks<TData>): boolean {
+  if (cell.answered === true) return true;
+  const result = checks.resultOf(cell.rowId, cell.columnId, cell.next);
+  // A failed check runs again, so it is not noted.
+  if (result !== undefined && !result.failed) cell.answered = true;
+  return result !== undefined;
 }
 
 function withoutServer(stored: StoredError[]): StoredError[] {
