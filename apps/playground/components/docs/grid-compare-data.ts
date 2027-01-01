@@ -1,7 +1,9 @@
 /** The data of the Compare page. Change `checkedOn` when a library is read again. */
 export const checkedOn = "26 December 2026";
+/** Handsontable and the pasting rows were read later. */
+export const pasteCheckedOn = "1 January 2027";
 
-export type RivalId = "dice" | "gridcn" | "agCommunity" | "agEnterprise" | "datasheet";
+export type RivalId = "dice" | "gridcn" | "agCommunity" | "agEnterprise" | "datasheet" | "handsontable";
 export type GridId = "gridly" | RivalId;
 export type Mark = "yes" | "no" | "partly" | "unknown";
 
@@ -44,6 +46,12 @@ export const rivals: readonly Rival[] = [
     chooseGridly: "You need validation, undo, sorting and filters.",
     chooseIt: "You want a small spreadsheet input that updates your state on every edit.",
   },
+  {
+    id: "handsontable",
+    name: "Handsontable",
+    chooseGridly: "You sell your product and want paste, fill and one save without a licence fee.",
+    chooseIt: "You need formulas, merged cells or xlsx files, and can pay for a licence.",
+  },
 ];
 
 /** A mark, with a short note where the mark alone would mislead. */
@@ -58,7 +66,7 @@ export interface Feature {
   cells: Record<GridId, Cell>;
 }
 
-/** Marks in the order Gridly, Dice UI, gridcn, AG Grid Community, AG Grid Enterprise, react-datasheet-grid. */
+/** Marks in the order Gridly, Dice UI, gridcn, AG Grid Community, AG Grid Enterprise, react-datasheet-grid, Handsontable. */
 function feature(
   name: string,
   gridly: Cell,
@@ -67,51 +75,82 @@ function feature(
   agCommunity: Cell,
   agEnterprise: Cell,
   datasheet: Cell,
+  handsontable: Cell,
 ): Feature {
-  return { name, cells: { gridly, dice, gridcn, agCommunity, agEnterprise, datasheet } };
+  return {
+    name,
+    cells: { gridly, dice, gridcn, agCommunity, agEnterprise, datasheet, handsontable },
+  };
 }
 
 const addOn: Cell = ["yes", "add-on"];
 const yourCode: Cell = ["partly", "your code"];
 const findOnly: Cell = ["partly", "find only"];
+const notStated: Cell = ["unknown", "not stated"];
 
 export const featureGroups: ReadonlyArray<{ title: string; features: readonly Feature[] }> = [
   {
     title: "Edit like a spreadsheet",
     features: [
-      feature("Paste from Excel", "yes", "yes", "yes", "no", "yes", "yes"),
-      feature("Select a range of cells", "yes", "yes", "yes", "no", "yes", "yes"),
-      feature("Drag to fill", "yes", "no", addOn, "no", "yes", "yes"),
-      feature("Undo and redo", "yes", "yes", addOn, "yes", "yes", "no"),
-      feature("Find and replace", "yes", findOnly, addOn, "no", findOnly, "no"),
-      feature("Date cells", "yes", "yes", "yes", "yes", "yes", "yes"),
-      feature("Add and delete rows", "yes", "yes", "yes", yourCode, yourCode, "yes"),
+      feature("Paste from Excel", "yes", "yes", "yes", "no", "yes", "yes", "yes"),
+      feature("Select a range of cells", "yes", "yes", "yes", "no", "yes", "yes", "yes"),
+      feature("Drag to fill", "yes", "no", addOn, "no", "yes", "yes", "yes"),
+      feature("Undo and redo", "yes", "yes", addOn, "yes", "yes", "no", "yes"),
+      feature("Find and replace", "yes", findOnly, addOn, "no", findOnly, "no", findOnly),
+      feature("Date cells", "yes", "yes", "yes", "yes", "yes", "yes", "yes"),
+      feature("Add and delete rows", "yes", "yes", "yes", yourCode, yourCode, "yes", "yes"),
+    ],
+  },
+  {
+    title: "Paste messy data",
+    features: [
+      feature("Merged cells fill every row", "yes", notStated, notStated, "no", "no", "no", "no"),
+      feature(
+        "Reads 1.234,56 by locale",
+        "yes",
+        "yes",
+        notStated,
+        "no",
+        yourCode,
+        "no",
+        "yes",
+      ),
+      feature(
+        "A wrong value stays, with its reason",
+        "yes",
+        ["partly", "skips it"],
+        notStated,
+        "no",
+        notStated,
+        "no",
+        ["partly", "no reason"],
+      ),
     ],
   },
   {
     title: "Check and save",
     features: [
-      feature("Validation rules", "yes", yourCode, "yes", "yes", "yes", "no"),
-      feature("Async checks, such as “name is taken”", "yes", yourCode, "yes", "no", "no", "no"),
-      feature("One save for all edits", "yes", "no", "no", "no", ["yes", "by API"], "no"),
+      feature("Validation rules", "yes", yourCode, "yes", "yes", "yes", "no", "yes"),
+      feature("Async checks, such as “name is taken”", "yes", yourCode, "yes", "no", "no", "no", "yes"),
+      feature("One save for all edits", "yes", "no", "no", "no", ["yes", "by API"], "no", yourCode),
     ],
   },
   {
     title: "Work with the data",
     features: [
-      feature("Sort and filter", "yes", "yes", "yes", "yes", "yes", "no"),
-      feature("Resize, pin and reorder columns", "yes", "yes", "yes", "yes", "yes", "no"),
-      feature("Export to CSV", "yes", "no", addOn, "yes", "yes", "no"),
-      feature("Group rows", "no", "no", "yes", "no", "yes", "no"),
-      feature("Pivot tables", "no", "no", "yes", "no", "yes", "no"),
+      feature("Sort and filter", "yes", "yes", "yes", "yes", "yes", "no", "yes"),
+      feature("Resize, pin and reorder columns", "yes", "yes", "yes", "yes", "yes", "no", "yes"),
+      feature("Export to CSV", "yes", "no", addOn, "yes", "yes", "no", "yes"),
+      feature("Group rows", "no", "no", "yes", "no", "yes", "no", ["partly", "nested rows"]),
+      feature("Pivot tables", "no", "no", "yes", "no", "yes", "no", "no"),
     ],
   },
   {
     title: "Fit your project",
     features: [
-      feature("Free for commercial use", "yes", "yes", "yes", "yes", "no", "yes"),
-      feature("Works without Tailwind", "yes", "no", "no", "yes", "yes", "yes"),
-      feature("Works with React 18", "yes", ["unknown", "not stated"], "no", "yes", "yes", "yes"),
+      feature("Free for commercial use", "yes", "yes", "yes", "yes", "no", "yes", "no"),
+      feature("Works without Tailwind", "yes", "no", "no", "yes", "yes", "yes", "yes"),
+      feature("Works with React 18", "yes", ["unknown", "not stated"], "no", "yes", "yes", "yes", "yes"),
     ],
   },
 ];

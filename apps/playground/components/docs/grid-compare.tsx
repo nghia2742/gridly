@@ -103,17 +103,23 @@ function Key({ className }: { className?: string }) {
   );
 }
 
-/** A name that may break after "react-" in a narrow column. */
-const breakable = (name: string) =>
-  name.startsWith("react-") ? (
+/** Where a long name may break in a narrow column. */
+const breaks: Record<string, [string, string]> = {
+  "react-datasheet-grid": ["react-", "datasheet-grid"],
+  Handsontable: ["Handson", "table"],
+};
+const breakable = (name: string) => {
+  const parts = breaks[name];
+  return parts ? (
     <>
-      react-
+      {parts[0]}
       <wbr />
-      {name.slice("react-".length)}
+      {parts[1]}
     </>
   ) : (
     name
   );
+};
 
 const headCell =
   "sticky top-(--header-height) z-3 h-15 bg-card px-1 py-3 text-center align-middle font-medium shadow-[0_-24px_0_var(--card)] max-md:top-[calc(var(--header-height)+48px)]";
@@ -231,8 +237,8 @@ export function GridCompare() {
                 <th
                   key={id}
                   scope="col"
-                  // Shares what the fixed columns leave, between 92px and 108px.
-                  className={cn(headCell, otherColumn, "w-[clamp(92px,calc((100cqw-456px)/4),108px)] text-muted-foreground")}
+                  // Shares what the fixed columns leave, between 82px and 108px.
+                  className={cn(headCell, otherColumn, "w-[clamp(82px,calc((100cqw-456px)/5),108px)] text-muted-foreground")}
                 >
                   {breakable(name)}
                 </th>

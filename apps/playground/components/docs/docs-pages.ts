@@ -872,7 +872,7 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
             id: "feature-by-feature",
             title: "Feature by feature",
             keywords:
-              "choose alternative dice ui gridcn ag grid community enterprise react-datasheet-grid tanstack table licence license",
+              "choose alternative dice ui gridcn ag grid community enterprise react-datasheet-grid handsontable tanstack table licence license",
           },
           { id: "how-we-checked", title: "How we checked", keywords: "sources date limitations" },
         ],

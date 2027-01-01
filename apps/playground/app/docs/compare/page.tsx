@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { GridCompare } from "@/components/docs/grid-compare";
-import { checkedOn } from "@/components/docs/grid-compare-data";
+import { checkedOn, pasteCheckedOn } from "@/components/docs/grid-compare-data";
 
 export const metadata: Metadata = {
   title: "Compare with other grids",
   description:
-    "Gridly next to Dice UI, gridcn, AG Grid Community, AG Grid Enterprise and react-datasheet-grid, feature by feature, and when to choose each.",
+    "Gridly next to Dice UI, gridcn, AG Grid Community, AG Grid Enterprise, react-datasheet-grid and Handsontable, feature by feature, and when to choose each.",
 };
 
 const sources: ReadonlyArray<{ library: string; links: ReadonlyArray<[string, string]> }> = [
@@ -50,6 +50,15 @@ const sources: ReadonlyArray<{ library: string; links: ReadonlyArray<[string, st
       ["npm", "https://www.npmjs.com/package/react-datasheet-grid"],
     ],
   },
+  {
+    library: "Handsontable",
+    links: [
+      ["license", "https://handsontable.com/docs/software-license/"],
+      ["clipboard", "https://handsontable.com/docs/react-data-grid/basic-clipboard/"],
+      ["numeric cells", "https://handsontable.com/docs/react-data-grid/numeric-cell-type/"],
+      ["npm", "https://www.npmjs.com/package/handsontable"],
+    ],
+  },
 ];
 
 const link = "text-link underline underline-offset-4";
@@ -81,7 +90,8 @@ export default function CompareDocsPage() {
             <h2 className="inline">How we checked</h2>
           </summary>
           <p className="text-muted-foreground">
-            Gridly is our own project. We read each library’s docs and published code on {checkedOn}.
+            Gridly is our own project. We read each library’s docs and published code on {checkedOn}, and
+            Handsontable and the pasting rows on {pasteCheckedOn}.
             A cross means no, or that we found nothing about it there. Libraries change, so check
             their pages before you decide. What Gridly does not do yet is listed in the README’s{" "}
             <Ext href="https://github.com/nghia2742/gridly#known-limitations">
