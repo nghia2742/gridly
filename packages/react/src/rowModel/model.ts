@@ -70,9 +70,9 @@ const columnKey = (columns: readonly GridColumnMeta[], ids: readonly string[]): 
       const column = columns.find((entry) => entry.id === id) as
         (GridColumnMeta & { sortable?: boolean; filterChoices?: unknown }) | undefined;
       if (column === undefined) return null;
-      const { accessorKey, editor, format, options, sortable, filterKind, filterChoices } =
+      const { accessorKey, editor, format, options, locale, sortable, filterKind, filterChoices } =
         column as typeof column & { filterKind?: unknown };
-      return [id, accessorKey, editor, format, options, sortable, filterKind, filterChoices];
+      return [id, accessorKey, editor, format, options, locale, sortable, filterKind, filterChoices];
     }),
   );
 

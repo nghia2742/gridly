@@ -20,6 +20,7 @@ export interface SortColumn {
   read: (row: unknown) => unknown;
   kind: SortKind;
   column: GridColumnMeta;
+  words: Words;
 }
 
 function autoKind(read: SortColumn["read"], sample: readonly unknown[]): SortKind {
@@ -35,6 +36,26 @@ function autoKind(read: SortColumn["read"], sample: readonly unknown[]): SortKin
   return isString ? "text" : "basic";
 }
 
+/** How the text of a locale sorts: accented letters beside the plain ones. */
+export interface Words {
+  compare: (a: string, b: string) => number;
+  /** Whether `a` to `z` and spaces sort as their code units do, which is much faster. */
+  plain: boolean;
+}
+
+const collators = new Map<string, Words>();
+
+export function wordsOf(locale = "en-US"): Words {
+  let words = collators.get(locale);
+  if (words === undefined) {
+    const collator = new Intl.Collator(locale);
+    // Others move letters, or pairs of letters, as Estonian does with "z" and Danish with "aa".
+    const plain = /^(de|en|es|fr|id|it|nl|pt|vi)\b/i.test(locale);
+    collators.set(locale, (words = { compare: collator.compare, plain }));
+  }
+  return words;
+}
+
 /** The sorted columns the grid can sort by, in order. `sample` are the first rows to sort. */
 export function sortColumns(
   sorting: GridSortingState,
@@ -47,7 +68,7 @@ export function sortColumns(
     const read = valueReader(column);
     const kind =
       cellTypeOf(column).sortText !== undefined ? "type" : autoKind(read, sample.slice(0, SAMPLE));
-    return [{ id, desc, read, kind, column }];
+    return [{ id, desc, read, kind, column, words: wordsOf(column.locale) }];
   });
 }
 
@@ -88,16 +109,25 @@ function textOf(value: unknown): string {
 
 const isDigit = (code: number) => code >= 48 && code <= 57;
 
-function chunkEnd(text: string, start: number): number {
-  const numeric = isDigit(text.charCodeAt(start));
+/**
+ * Where a stretch ends: one space, or a run of other text, so words compare one by one, as they
+ * do in a Vietnamese list of names. With `numbers`, a run of digits is a stretch of its own.
+ */
+function chunkEnd(text: string, start: number, numbers: boolean): number {
+  const code = text.charCodeAt(start);
+  if (code === 32) return start + 1;
+  const numeric = numbers && isDigit(code);
   let end = start + 1;
-  while (end < text.length && isDigit(text.charCodeAt(end)) === numeric) end += 1;
+  for (; end < text.length; end += 1) {
+    const next = text.charCodeAt(end);
+    if (next === 32 || (numbers && isDigit(next) !== numeric)) break;
+  }
   return end;
 }
 
-function chunksFrom(text: string, start: number): number {
+function chunksFrom(text: string, start: number, numbers: boolean): number {
   let count = 0;
-  for (let index = start; index < text.length; index = chunkEnd(text, index)) count += 1;
+  for (let index = start; index < text.length; index = chunkEnd(text, index, numbers)) count += 1;
   return count;
 }
 
@@ -130,23 +160,33 @@ function compareParts(
 
 const order = <T>(a: T, b: T): number => (a === b ? 0 : a > b ? 1 : -1);
 
-/** Text with numbers in it: "item 2" before "item 10". */
-export function compareAlphanumeric(a: string, b: string): number {
+/**
+ * Text with numbers in it: "item 2" before "item 10". The text between the numbers compares
+ * by `words`, or by code units without one. Without `numbers`, digits compare as letters do.
+ */
+export function compareAlphanumeric(
+  a: string,
+  b: string,
+  words?: Words["compare"],
+  numbers = true,
+): number {
   let ai = 0;
   let bi = 0;
   while (ai < a.length && bi < b.length) {
-    const numeric = isDigit(a.charCodeAt(ai));
-    if (numeric !== isDigit(b.charCodeAt(bi))) return numeric ? 1 : -1;
-    const aEnd = chunkEnd(a, ai);
-    const bEnd = chunkEnd(b, bi);
+    const numeric = numbers && isDigit(a.charCodeAt(ai));
+    if (numeric !== (numbers && isDigit(b.charCodeAt(bi)))) return numeric ? 1 : -1;
+    const aEnd = chunkEnd(a, ai, numbers);
+    const bEnd = chunkEnd(b, bi, numbers);
     const result = numeric
       ? order(numberIn(a, ai, aEnd), numberIn(b, bi, bEnd))
-      : compareParts(a, ai, aEnd, b, bi, bEnd);
+      : words === undefined
+        ? compareParts(a, ai, aEnd, b, bi, bEnd)
+        : words(a.slice(ai, aEnd), b.slice(bi, bEnd));
     if (result !== 0) return result;
     ai = aEnd;
     bi = bEnd;
   }
-  return chunksFrom(a, ai) - chunksFrom(b, bi);
+  return chunksFrom(a, ai, numbers) - chunksFrom(b, bi, numbers);
 }
 
 /** What two values of a column are compared as. */
@@ -158,6 +198,16 @@ function resolved({ kind, column }: SortColumn): (value: unknown) => unknown {
   return (value) => sortText(value, column);
 }
 
+/** How two resolved values of a column compare. */
+function comparing({ kind, words }: SortColumn): (a: unknown, b: unknown) => number {
+  if (kind === "alphanumeric" || kind === "text") {
+    const numbers = kind === "alphanumeric";
+    return (a, b) => compareAlphanumeric(a as string, b as string, words.compare, numbers);
+  }
+  return (a, b) =>
+    typeof a === "string" && typeof b === "string" ? words.compare(a, b) : order(a, b);
+}
+
 /** Order of two rows by their places in `data`; equal rows keep the order of the data. */
 export function rowComparator(
   data: readonly unknown[],
@@ -165,7 +215,7 @@ export function rowComparator(
 ): (a: number, b: number) => number {
   const parts = columns.map((column) => {
     const resolve = resolved(column);
-    const compare = column.kind === "alphanumeric" ? compareAlphanumeric : order;
+    const compare = comparing(column);
     const { read, desc } = column;
     return (a: unknown, b: unknown) => {
       const left = read(a);
@@ -174,7 +224,7 @@ export function rowComparator(
       // Cells without a value come last, and first in a descending sort.
       if (left === undefined || right === undefined) {
         result = left === right ? 0 : left === undefined ? 1 : -1;
-      } else result = compare(resolve(left) as string, resolve(right) as string);
+      } else result = compare(resolve(left), resolve(right));
       return desc ? -result : result;
     };
   });
@@ -243,7 +293,7 @@ interface Ranks {
   count: number;
 }
 
-function numberRanks(keys: Float64Array, missing: Uint8Array): Ranks {
+function numberRanks(keys: Float64Array<ArrayBuffer>, missing: Uint8Array): Ranks {
   const sorted = keys.slice().sort();
   let count = 0;
   for (let index = 0; index < sorted.length; index += 1) {
@@ -268,35 +318,133 @@ function numberRanks(keys: Float64Array, missing: Uint8Array): Ranks {
   return { of, count: count + 1 };
 }
 
-function textRanks(keys: (string | undefined)[], alphanumeric: boolean): Ranks {
+/** Lower-case letters and spaces, or an ISO date: sorted the same by code units and by locale. */
+const isPlain = (text: string) => /^(?:[a-z ]*|\d{4}-[\dT:-]*)$/.test(text);
+
+/** The rank of each of some different texts, by its place among them. Equal ones share one. */
+function rankDistinct(
+  { distinct, ids }: Numbering,
+  compare: ((a: string, b: string) => number) | undefined,
+): Ranks {
+  // Without a comparator the built-in sort compares code units, much faster.
+  const sorted = distinct.slice().sort(compare);
+  const of = new Uint32Array(distinct.length);
+  let rank = 0;
+  for (let index = 0; index < sorted.length; index += 1) {
+    if (index > 0 && (compare === undefined || compare(sorted[index - 1]!, sorted[index]!) !== 0))
+      rank += 1;
+    of[ids.get(sorted[index]!)!] = rank;
+  }
+  return { of, count: sorted.length === 0 ? 0 : rank + 1 };
+}
+
+/** Texts numbered in the order they first appear. */
+function numbering() {
   const ids = new Map<string, number>();
   const distinct: string[] = [];
+  const idOf = (text: string) => {
+    let id = ids.get(text);
+    if (id === undefined) {
+      id = distinct.push(text) - 1;
+      ids.set(text, id);
+    }
+    return id;
+  };
+  return { distinct, ids, idOf };
+}
+
+type Numbering = Pick<ReturnType<typeof numbering>, "distinct" | "ids">;
+
+/** Stretches that are ranked one by one, at most: six words with the spaces between them. */
+const PARTS = 11;
+
+/**
+ * Ranks of text as `compareAlphanumeric` orders it: every value is cut once, each stretch is
+ * ranked on its own, and the stretches are combined by placing. Values such as emails and names
+ * share most of their stretches, so this compares far less than sorting them whole. Null when a
+ * value has too many stretches.
+ */
+function partRanks(keys: (string | undefined)[], words: Words, withNumbers: boolean): Ranks | null {
+  const n = keys.length;
+  const from = new Uint32Array(n);
+  const levels: Ranks[] = [];
+  for (;;) {
+    const texts = numbering();
+    // 0: the value has ended, 1: text, 2: digits.
+    const type = new Uint8Array(n);
+    const of = new Uint32Array(n);
+    const numbers = new Float64Array(n);
+    let numberCount = 0;
+    let open = false;
+    for (let index = 0; index < n; index += 1) {
+      const key = keys[index];
+      const start = from[index]!;
+      if (key === undefined || start >= key.length) continue;
+      open = true;
+      const end = chunkEnd(key, start, withNumbers);
+      from[index] = end;
+      if (withNumbers && isDigit(key.charCodeAt(start))) {
+        type[index] = 2;
+        numbers[numberCount++] = numberIn(key, start, end);
+      } else {
+        type[index] = 1;
+        of[index] = texts.idOf(key.slice(start, end));
+      }
+    }
+    if (!open) break;
+    if (levels.length === PARTS) return null;
+    const plain = words.plain && texts.distinct.every(isPlain);
+    const text = rankDistinct(texts, plain ? undefined : words.compare);
+    const digits = numberRanks(numbers.subarray(0, numberCount), new Uint8Array(numberCount));
+    // Rank 0 is an ended value, then text, then numbers.
+    const base = text.count + 1;
+    for (let index = 0, seen = 0; index < n; index += 1) {
+      if (type[index] === 1) of[index] = text.of[of[index]!]! + 1;
+      else if (type[index] === 2) of[index] = base + digits.of[seen++]!;
+    }
+    levels.push({ of, count: base + digits.count });
+  }
+  let places = range(n);
+  for (let level = levels.length - 1; level >= 0; level -= 1) {
+    places = place(places, levels[level]!, false);
+  }
+  const of = new Uint32Array(n);
+  let rank = 0;
+  let before = -1;
+  for (const index of places) {
+    if (keys[index] === undefined) continue;
+    if (before !== -1 && levels.some((level) => level.of[index] !== level.of[before])) rank += 1;
+    of[index] = rank;
+    before = index;
+  }
+  const count = before === -1 ? 0 : rank + 1;
+  for (let index = 0; index < n; index += 1) if (keys[index] === undefined) of[index] = count;
+  return { of, count: count + 1 };
+}
+
+function textRanks(keys: (string | undefined)[], { kind, words }: SortColumn): Ranks {
+  const numbers = kind === "alphanumeric";
+  const plain = words.plain && !numbers && keys.every((key) => key === undefined || isPlain(key));
+  if (!plain && (numbers || kind === "text")) {
+    const ranks = partRanks(keys, words, numbers);
+    if (ranks !== null) return ranks;
+  }
+  const compare = plain
+    ? undefined
+    : numbers || kind === "text"
+      ? (a: string, b: string) => compareAlphanumeric(a, b, words.compare, numbers)
+      : words.compare;
+  const whole = numbering();
   const of = new Uint32Array(keys.length);
   for (let index = 0; index < keys.length; index += 1) {
     const key = keys[index];
-    if (key === undefined) continue;
-    let id = ids.get(key);
-    if (id === undefined) {
-      id = distinct.push(key) - 1;
-      ids.set(key, id);
-    }
-    of[index] = id;
+    if (key !== undefined) of[index] = whole.idOf(key);
   }
-  const rankOf = new Uint32Array(distinct.length);
-  // Without a comparator the built-in sort compares code units, much faster.
-  distinct.sort(alphanumeric ? compareAlphanumeric : undefined);
-  let rank = 0;
-  for (let index = 0; index < distinct.length; index += 1) {
-    if (alphanumeric && index > 0) {
-      if (compareAlphanumeric(distinct[index - 1]!, distinct[index]!) !== 0) rank += 1;
-    } else rank = index;
-    rankOf[ids.get(distinct[index]!)!] = rank;
-  }
-  const count = distinct.length === 0 ? 0 : rank + 1;
+  const ranks = rankDistinct(whole, compare);
   for (let index = 0; index < keys.length; index += 1) {
-    of[index] = keys[index] === undefined ? count : rankOf[of[index]!]!;
+    of[index] = keys[index] === undefined ? ranks.count : ranks.of[of[index]!]!;
   }
-  return { of, count: count + 1 };
+  return { of, count: ranks.count + 1 };
 }
 
 /** Ranks of one column over `rows`, or null when its values have none. */
@@ -330,11 +478,21 @@ function columnRanks(
   for (let index = 0; index < values.length; index += 1) {
     if (values[index] !== undefined) values[index] = resolve(values[index]);
   }
-  return textRanks(values as (string | undefined)[], kind === "alphanumeric");
+  return textRanks(values as (string | undefined)[], column);
+}
+
+function range(length: number): Uint32Array<ArrayBuffer> {
+  const places = new Uint32Array(length);
+  for (let index = 0; index < length; index += 1) places[index] = index;
+  return places;
 }
 
 /** Stable: rows of equal rank keep the order they have. */
-function place(from: Uint32Array, ranks: Ranks, desc: boolean): Uint32Array {
+function place(
+  from: Uint32Array<ArrayBuffer>,
+  ranks: Ranks,
+  desc: boolean,
+): Uint32Array<ArrayBuffer> {
   const { of, count } = ranks;
   const starts = new Uint32Array(count);
   for (let index = 0; index < of.length; index += 1) starts[of[index]!]! += 1;
@@ -377,10 +535,9 @@ export function sortRows(
     ranks.push(found);
   }
   // Places within `rows`, from the last column to the first, so that the first one leads.
-  let places = new Uint32Array(rows.length);
-  for (let index = 0; index < places.length; index += 1) places[index] = index;
+  let places = range(rows.length);
   for (let index = columns.length - 1; index >= 0; index -= 1) {
-    places = place(places, ranks[index]!, columns[index]!.desc) as typeof places;
+    places = place(places, ranks[index]!, columns[index]!.desc);
   }
   for (let index = 0; index < places.length; index += 1) places[index] = rows[places[index]!]!;
   return { order: places, held };
