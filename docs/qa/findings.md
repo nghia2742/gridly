@@ -38,6 +38,29 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 | BUG-032 | ux | fixed | The first edit with `unique: { within }` in 1,000,000 rows takes over a second |
 | BUG-033 | bug | fixed | Firefox: past 8.9 million pixels of rows the header scrolls away |
 | BUG-034 | bug | fixed | A far scroll right after the wheel lands away from the scrollbar |
+| BUG-036 | bug | fixed | A large sorted table shows the wrong order for a moment after an add, delete or filter |
+| BUG-037 | bug | fixed | A row added to a large sorted table is not brought into view |
+| BUG-038 | bug | fixed | A number with an exponent does not come back from a CSV file or a copy |
+| BUG-039 | bug | fixed | Long text from Excel may fill the empty cells beside it |
+| BUG-040 | ux | fixed | A number in doubt is refused in the words of a developer |
+| BUG-041 | bug | open | "Undo paste" can undo an earlier edit instead of the paste |
+| BUG-042 | bug | open | With `pasteOverflow="addRows"` the paste bar misses errors in added rows, or does not show |
+| BUG-043 | bug | open | A number in doubt becomes 250 đồng with F2 and Enter |
+| BUG-044 | bug | open | Undoing the delete of a row in a large sorted table jumps to the end |
+| BUG-045 | bug | open | "Next error" skips errors once one is fixed, and does not start at the first after a second paste |
+| BUG-046 | bug | open | A whole currency with three decimals does not come back from a CSV file |
+| BUG-047 | bug | open | After "Undo paste" or Close in the paste bar, the keyboard no longer works in the grid |
+| BUG-048 | ux | open | In a sorted table "Next error" goes in the order of the data |
+| BUG-049 | ux | open | Small things in the paste bar |
+| BUG-041 | bug | fixed | "Undo paste" can undo an earlier edit |
+| BUG-042 | bug | fixed | The paste bar miscounts added rows |
+| BUG-043 | bug | fixed | A number in doubt becomes 250 đồng with F2 and Enter |
+| BUG-044 | bug | fixed | Undoing a delete in a large sorted table jumps to the end |
+| BUG-045 | bug | fixed | "Next error" skips errors |
+| BUG-046 | bug | fixed | A whole currency with three decimals does not come back from CSV |
+| BUG-047 | bug | fixed | The keyboard stops after Undo paste or Close |
+| BUG-048 | ux | fixed | "Next error" goes in the order of the data |
+| BUG-049 | ux | fixed | Small things in the paste bar |
 
 ## BUG-001 Copy, cut and Delete do nothing after an edit
 
@@ -319,3 +342,134 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 - **Expected:** the table moves as far as the wheel turned.
 - **Actual:** part of the turn is lost: ten notches moved 420 to 820 of 1,020px. Trackpad deltas, the keyboard and dragging the scrollbar are not affected. Both ends stay reachable.
 - **Evidence:** a plain hand-written virtualized table shows it too.
+
+## BUG-036 A large sorted table shows the wrong order for a moment after a row is added, deleted or filtered
+
+- **Found:** 2027-01-01 on `d94c167`. New with sorting in slices. **Fixed** on 2027-01-01.
+- **Steps:** `/playground?rows=1000000`, sort by Email, tick a row and delete it. Or right-click a cell, "Filter by".
+- **Expected:** the sorted order stays until the new one is ready, as `docs/API.md` section 22 says.
+- **Actual:** the rows stand in the order of the data for 0.2 to 0.7 s, then the sorted order comes back.
+- **Cause:** `orderOf` in `rowModel/model.ts` keeps the old order only when the number of rows and the filter are the same.
+- **Evidence:** `qa/0.5.0-d94c167/delete-row-while-sorted-flash.png`.
+
+## BUG-037 A row added to a large sorted table is not brought into view
+
+- **Found:** 2027-01-01 on `d94c167`. New, from 50,000 rows; 10,000 rows are right. **Fixed** on 2027-01-01.
+- **Steps:** `/playground?rows=100000`, sort by Email, scroll down, right-click a cell, "Insert row below" or "Duplicate row".
+- **Expected:** the new row, at the end, is in view.
+- **Actual:** the view jumps to an unrelated place and stays there. The new row is active but out of sight until the next key.
+- **Cause, likely:** the scroll goes to the place the row has in the unsorted rows of BUG-036.
+- **Evidence:** `qa/0.5.0-d94c167/Insert-row-below-sorted-1m.png`.
+
+## BUG-038 A number with an exponent does not come back from a CSV file or a copy
+
+- **Found:** 2027-01-01 on `d94c167`. 0.4.0 is right. **Fixed** on 2027-01-01.
+- **Steps:** export and import `1.1102230246251565e-16` in a number column, or copy and paste it.
+- **Expected:** the same number.
+- **Actual:** it stays as text, with "Too many digits for a number".
+- **Cause:** `losesDigits` in `cellTypes/numberFormat.ts` counts the digits of the exponent.
+
+## BUG-039 Long text from Excel may fill the empty cells beside it
+
+- **Found:** 2027-01-01 on `d94c167`, with HTML written by hand, not with Excel. New. **Fixed** on 2027-01-01.
+- **Steps:** paste a block whose HTML has `<td colspan=3 style='mso-ignore:colspan'>`, which Excel writes for text that runs over empty cells.
+- **Expected:** the empty cells stay empty.
+- **Actual:** each gets the text, and the grid says "2 cells filled from merged cells".
+- **Cause:** `fillMerged` in `clipboard/merged.ts` takes every `colspan` for a merged cell.
+
+## BUG-040 A number in doubt is refused in the words of a developer
+
+- **Found:** 2027-01-01 on `d94c167`. New. **Fixed** on 2027-01-01. Kind: ux.
+- **Steps:** in a `vi-VN` amount column, paste `1.234` and `1,234.50` below each other.
+- **Expected:** a reason, such as that `1.234` could be two numbers.
+- **Actual:** `1.234` says "Invalid input: expected number, received string".
+
+## BUG-041 "Undo paste" can undo an earlier edit instead of the paste
+
+- **Found:** 2027-01-01 on `fcdd3dd`. New. **Fixed** on 2027-01-01.
+- **Steps:** change the name in row 1. Then paste into the last row its own name with one row more below it ("Name 007", newline, "lost"). The bar says "1 row left out". Press "Undo paste".
+- **Expected:** the paste changed nothing, so there is no such button, or it changes nothing.
+- **Actual:** the edit in row 1 is taken back. Redo brings it back.
+- **Cause:** `writeEdits` records no undo step for a write without effect, but the bar only checks that `data` is what the paste wrote.
+- **Evidence:** `qa/0.5.0-fcdd3dd/noop-paste-before-undo.png` and `noop-paste-after-undo.png`.
+
+## BUG-042 With `pasteOverflow="addRows"` the paste bar misses errors in added rows, or does not show
+
+- **Found:** 2027-01-01 on `fcdd3dd`. New. **Fixed** on 2027-01-01.
+- **Steps:** with `addRows`, paste at Amount of the last row: `5`, then `6` and `x`, then `7` and `y` (the first line has one cell, the others two; Num is a number column). Or paste three rows of three cells with a line break inside the first cell.
+- **Expected:** a bar with 2 errors. In the second case "Pasted 9 cells", with all 3 errors.
+- **Actual:** no bar in the first case. In the second "Pasted 5 cells · 1 has an error", and "Next error" never reaches the other two. Cells of read-only columns in added rows count as pasted too (3 pasted and 3 read-only reads "Pasted 5 cells · 3 read-only cells left out").
+- **Cause:** `pasteText` in `GridCore.tsx` takes the width of all added rows from the first line of the text, split at the first line break.
+- **Evidence:** `qa/0.5.0-fcdd3dd/added-rows-wrong-count.png`.
+
+## BUG-043 A number in doubt becomes 250 đồng with F2 and Enter
+
+- **Found:** 2027-01-01 on `fcdd3dd`. New. **Fixed** on 2027-01-01.
+- **Steps:** in a `vi-VN` VND column, paste `250,000`: "Could be two different numbers". Press F2, then Enter. Or type `250,000` in the cell.
+- **Expected:** the same doubt as for a paste, or some sign.
+- **Actual:** it is saved as 250 ₫ without a word, and the error is gone. Typing did this before too, but now opening the marked cell to check it is the usual next step.
+- **Evidence:** `qa/0.5.0-fcdd3dd/vnd-doubt-after-f2-enter.png`.
+- **Fixed part:** F2 and Enter keep the pasted text. Typing `250,000` by hand still reads as 250, as before 0.5.0.
+
+## BUG-044 Undoing the delete of a row in a large sorted table jumps to the end
+
+- **Found:** 2027-01-01 on `fcdd3dd`. New. **Fixed** on 2027-01-01.
+- **Steps:** `/playground?selectRows=1&rows=100000`, sort by Email, tick the second row, delete it, press Ctrl+Z. The same with 1,000,000 rows.
+- **Expected:** the row is back and in view, as with 10,000 rows.
+- **Actual:** the view goes to the last rows and stays there. The active cell is the restored row, at the top and out of view.
+- **Cause, likely:** while the new order is worked out the row stands at the end, and the scroll goes there. The other side of BUG-037.
+- **Evidence:** `qa/0.5.0-fcdd3dd/undo-delete-sorted-100000.png`.
+
+## BUG-045 "Next error" skips errors once one is fixed, and does not start at the first after a second paste
+
+- **Found:** 2027-01-01 on `fcdd3dd`. New. **Fixed** on 2027-01-01.
+- **Steps:** paste `x1` to `x4` down a number column. Press "Next error", type 5, press Enter, press "Next error". Or press it twice, paste again at the same cell, and press it.
+- **Expected:** the second error. After the new paste, the first.
+- **Actual:** the third error, both times. Fixing each one in turn skips every other error until the list wraps around.
+- **Cause:** `PasteBar` counts a place in a list that gets shorter, and its `key` is the row of the first cell, which is the same for both pastes.
+
+## BUG-046 A whole currency with three decimals does not come back from a CSV file
+
+- **Found:** 2027-01-01 on `fcdd3dd`. New. **Fixed** on 2027-01-01.
+- **Steps:** export and import 250.125 in a `vi-VN` VND column. Or copy it and paste it after a reload or in another tab.
+- **Expected:** the same number, as `core-features.md` promises for a CSV export.
+- **Actual:** the text `250,125`, with "Could be two different numbers". Copy and paste on the same page is right. Rare: a stored VND or JPY amount with exactly three decimals and no more than three digits before them.
+- **Cause:** the new rule for currencies without decimals in `notationDoubt`.
+
+## BUG-047 After "Undo paste" or Close in the paste bar, the keyboard no longer works in the grid
+
+- **Found:** 2027-01-01 on `fcdd3dd`. New. **Fixed** on 2027-01-01.
+- **Steps:** paste an invalid value, press "Undo paste" or ✕ with the mouse or with Enter, then press an arrow key, Ctrl+Z or Ctrl+Y.
+- **Expected:** the focus is back on the active cell, and the key works.
+- **Actual:** nothing happens: the focused button is gone and the focus is on the page.
+
+## BUG-048 In a sorted table "Next error" goes in the order of the data
+
+- **Found:** 2027-01-01 on `fcdd3dd`. New. **Fixed** on 2027-01-01. Kind: ux.
+- **Steps:** sort by Name from Z to A, paste `x1` to `x4` down a number column, press "Next error" four times.
+- **Expected:** from the top down, as shown.
+- **Actual:** it starts at the lowest error and goes up. With another sort the order looks random.
+
+## BUG-049 Small things in the paste bar
+
+- **Found:** 2027-01-01 on `fcdd3dd`. New. **Fixed** on 2027-01-01. Kind: ux.
+- **Phone:** its buttons are 32px high on a touch screen; other buttons of the grid are 44px. At 390px the bar takes 89px, with "Undo paste" and ✕ on a second line.
+- **Out of date:** after Discard it still says "Pasted 1 cell · 1 row left out". It also stays through a save and later edits, until it is closed. A later paste that is refused leaves the old bar and its "Undo paste" in place.
+- **Jump:** the rows move down by 46px when it appears, and back when the last error is fixed.
+- **Screen reader:** the `role="status"` element is added together with its text, which some screen readers do not announce. Not tried with one.
+- **Evidence:** `qa/0.5.0-fcdd3dd/paste-bar-phone.png`.
+- **Left as is:** the rows still move when the bar appears, and the status is added with its text.
+
+## BUG-050 A message under the rows is out of view in a scrolled table
+
+- **Found:** 2027-01-01 by the owner, on 0.4.0. **Fixed** on 2027-01-01. Kind: bug.
+- **Actual:** right-click, Paste, with clipboard reading blocked: nothing seemed to happen. The message sat after the last row, and went after 3 seconds.
+- **Now:** messages under the rows stick to the bottom of the view. The blocked-paste message stays until the next key or press.
+- **Evidence:** `release-0.5.0/blocked-paste-message.png`.
+
+## BUG-051 A paste of about 130,000 rows fails with nothing pasted
+
+- **Found:** 2027-01-01 by the owner, on 0.4.0. **Fixed** on 2027-01-01. Kind: bug.
+- **Actual:** Ctrl+V of 495,479 rows: "RangeError: Maximum call stack size exceeded", no message, no change. 130,000 rows failed too; 50,000 worked.
+- **Cause:** `Math.max(...rows)` in `pasteTsv`. The same spread was in the fill series and in merging server rows.
+- **Now:** 495,479 rows paste. Regression tests in `paste.test.ts` and `series.test.ts`.

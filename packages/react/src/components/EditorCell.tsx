@@ -79,7 +79,9 @@ export function EditorCell({
       return;
     }
     committed.current = true;
-    onCommit(prepared.value);
+    // Text kept as it was pasted stays text when it is only looked at.
+    const untouched = typeof initial === "string" && text() === initialText;
+    onCommit(untouched && typeof prepared.value !== "string" ? initial : prepared.value);
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {

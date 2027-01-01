@@ -28,9 +28,28 @@ export const defaultLabels = {
     cutConflict: "Cut rejected: the data has changed",
     pasteHidden: "Paste rejected: the target cell is not visible",
     pasteConflict: "Paste rejected: the data has changed",
+    pastedHeader: "The header row was left out",
+    pastedMerged: (count: number) =>
+      `${formatCount(count)} ${count === 1 ? "cell" : "cells"} filled from merged cells`,
     fillConflict: "Fill rejected: the data has changed",
     undoConflict: "Undo unavailable: the data has changed",
     redoConflict: "Redo unavailable: the data has changed",
+  },
+  /** The bar above the grid after a paste that left errors or lost a part. */
+  pasteReport: {
+    pasted: (count: number) =>
+      `Pasted ${formatCount(count)} ${count === 1 ? "cell" : "cells"}`,
+    errors: (count: number) =>
+      `${formatCount(count)} ${count === 1 ? "has an error" : "have errors"}`,
+    rowsLeftOut: (count: number) =>
+      `${formatCount(count)} ${count === 1 ? "row" : "rows"} left out`,
+    columnsLeftOut: (count: number) =>
+      `${formatCount(count)} ${count === 1 ? "column" : "columns"} left out`,
+    readOnlyLeftOut: (count: number) =>
+      `${formatCount(count)} read-only ${count === 1 ? "cell" : "cells"} left out`,
+    nextError: "Next error",
+    undo: "Undo paste",
+    close: "Close",
   },
   menu: {
     title: (column: string) => `${column} column options`,
@@ -270,6 +289,7 @@ export const defaultLabels = {
   },
   view: {
     loading: "Loading…",
+    sorting: "Sorting…",
     fitToContent: "Fit to content",
   },
 };

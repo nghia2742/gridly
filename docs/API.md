@@ -281,6 +281,12 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 - Every pasted value is converted before the write (by the column's cell type, sections 39 and 42, inferred from the cell's value in the original data when `editor` is not set, as in the editor; blank text is not a number). Invalid values are written anyway and reported as errors by the form (section 31); no paste is rejected for its values.
 - The whole paste is one edit of the draft and one undo step (section 27).
 
+**Merged cells.** A spreadsheet copies a merged cell as its value in the first place and nothing in the others. When the HTML beside the text shows the merge, every cell it covers gets the value, and the grid says how many were filled. `pasteMerged="first"` keeps only the first. A paste from the right-click menu reads text alone, so it does not fill them.
+
+**Header row.** When more than one row is pasted and every cell of the first one names the column it would go into, by `header` or `id` without regard to case, that row is left out and the grid says so.
+
+**Result bar.** A paste that left errors, or lost rows, columns or read-only cells, shows a bar above the rows: how many cells were pasted, what has an error or was left out, "Next error", "Undo paste" while the paste is still the last edit, and a close button. A clean paste shows none. Its texts are `labels.pasteReport`.
+
 ## 22. Sorting and filtering contract (GRID-019)
 
 - Sorting and filtering are Gridly's own row model (`packages/react/src/rowModel/`), over the rows of `data`. `manualSorting`, `manualFiltering` and `useGridServerData` leave them to a server (section 50).
@@ -290,6 +296,10 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 - When filters hide every row of non-empty `data`, the body shows a single "No matching rows" row. The text is `labels.grid.noMatchingRows` (section 48).
 - Virtualization already connects to the final displayed row model, so sorted/filtered rows render through the same virtual range; stable row IDs survive reorder/filter (identity never follows visual position).
 - Focus edge: when the active cell's row is filtered out the focus layer clears automatically (GRID-012 contract); selection corners stay pinned by stable IDs across sorts.
+
+**Text and locale.** Text sorts by the `locale` of its column (section 42), `"en-US"` without one: "Ánh" stands beside "An", not after "Zung". Words compare one by one, and digits count as numbers when the first ten rows hold some, so "item 2" comes before "item 10".
+
+**Large tables.** From 50,000 rows a sort runs in slices of a few milliseconds, so the page keeps scrolling and answering. The old order stays until the new one is ready, with `aria-busy` on the grid, `data-sorting` on its root and the label `view.sorting` for screen readers. The first render sorts at once, so that a server and the browser show the same rows.
 
 ## 23. CSV import and export contract (GRID-020)
 
@@ -449,7 +459,11 @@ Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exp
 | `gridly-option`, `gridly-option-label`, `gridly-option-empty` | An option of a searchable `select` or `multiselect` (`data-active` when highlighted), its label, and the text shown when none matches |
 | `gridly-link-cell`, `gridly-link`, `gridly-link-open` | Content of a `link` or `email` cell, its address, and the button that opens it, shown in the active cell |
 | `gridly-editor-error` | Validation error message inside the editing cell |
-| `gridly-clipboard-error` | Alert for a failed copy, cut, paste, fill, undo or redo |
+| `gridly-clipboard-error` | Alert for a failed copy, cut, paste, fill, undo or redo, at the bottom of the view |
+| `gridly-clipboard-note` | Short note after a paste that went well, such as a header row left out |
+| `gridly-paste-bar` | Bar above the rows after a paste that left errors or lost a part |
+| `gridly-paste-bar-text` | What the paste did, in the bar |
+| `gridly-paste-bar-button` | Next error, Undo paste and Close in the bar |
 | `gridly-empty-row` | Row shown when filters match nothing |
 | `gridly-empty-cell` | Its single cell, spanning all columns |
 | `gridly-spacer` | `aria-hidden` virtualizer spacers: rows above and below the mounted rows, and header and body cells that stand in for columns that are not mounted |
@@ -1041,7 +1055,11 @@ By default every type except `number` and `checkbox` accepts an empty cell. Use 
 - **Pasted dates.** These are read: `2026-02-01` (also with `/` or `.`), `1 Feb 2026`, `Feb 1, 2026`, month names in English and in `locale`, and numbers like `13/02/2026` that fit only one order. `01/02/2026` could be two dates, so it is an error ("Ambiguous date: use YYYY-MM-DD") until the column sets `dateOrder: "dmy"` or `"mdy"`. `locale` does not set the order. A `date` cell accepts a time of midnight and refuses any other. A `datetime` cell refuses seconds other than zero and any time zone.
 - **`format` for numbers.** `{ style: "currency", currency: "USD", decimals? }` or `{ style: "percent", decimals? }` (`GridNumberFormat`). The row still holds a plain number: `1200.5`, and `0.45` for 45%. It changes only what is shown and read. `decimals` rounds what is shown, not the value, and the editor shows every digit.
 - **Pasted amounts.** With a `format`, a paste reads what the cell shows: `$1,200.50`, `USD 1200.5`, `(1,200.50)` as a negative amount, `45%`. Another currency's symbol is an error. Without a `%` sign a pasted `45` in a percent column is the number 45, or 4500%; typed in the editor it means 45%. A number column without a `format` reads plain numbers only, so `1,200` stays an error.
-- **`locale`** is a BCP 47 tag such as `"de-DE"`. It sets how dates and formatted numbers look, and which separators are read: `1.200,50 €`. The default is `"en-US"`. It does not follow the browser, so the server and the browser render the same text.
+- **Numbers that would change** are errors when pasted or imported: more digits than a number can hold. In a currency without decimals, `250,000` in `vi-VN` could be 250 or 250,000 and is an error too. A leading 0 is dropped, so `0901234567` is 901234567: keep phone numbers and codes in a text column.
+- **`format: { style: "decimal" }`** reads and shows a plain number with the separators of the `locale`, such as `1.234,56`. A currency of `VND` also reads `đ`. When one value of a pasted or imported column only reads in the other notation, such as `1,234.50` in a `vi-VN` column, the values of that column that read both ways, such as `1.234`, are errors too.
+- **Spaces** and invisible characters at the ends of pasted or imported text are dropped from `text` columns; `trim: false` on a column keeps them.
+- **Vietnamese dates** such as `1 tháng 2, 2026` and `1 thg 2, 2026` are read.
+- **`locale`** is a BCP 47 tag such as `"de-DE"`. It sets how dates and formatted numbers look, and which separators are read: `1.200,50 €`. The default is `"en-US"`. It does not follow the browser, so the server and the browser render the same text. Set it once for the table with `<Grid locale="vi-VN">`; a column's own `locale` wins. A form you run yourself takes it as `useGridForm({ locale })`, and `importCsv` and `exportCsv` as `options.locale`.
 - **Copy** writes the date as stored, a formatted number as a plain number with the decimal separator of its `locale`, and the values of a multi-select with commas. All of them paste back as the same value. Between two formatted columns with another `locale` a copied number also stays the same, as long as you stay in the window. After a switch to another window, tab or app only text is pasted, so `1,234` copied from a German column is read as 1234 in an English one.
 - **Long text.** The cell shows one line. The editor is a larger field that floats over the grid. Enter saves, Alt+Enter or Shift+Enter starts a new line, Escape cancels.
 - **Link and email.** A click selects the cell, as everywhere. Ctrl/Cmd+click, Ctrl/Cmd+Enter on the cell or the arrow button in the active cell opens the address, a web page in a new tab. An address without `https://` gets it. Only `http`, `https` and `mailto` addresses become links, so a `javascript:` address is shown as text. A wrong address is reported as "Invalid link" or "Invalid email address".

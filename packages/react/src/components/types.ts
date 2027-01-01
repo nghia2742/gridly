@@ -133,6 +133,12 @@ export type GridNumberFormat =
       decimals?: number;
     }
   | {
+      /** A plain number with the separators of the locale, such as `1.234,56`. */
+      style: "decimal";
+      /** Digits shown after the decimal separator. Default: up to 3. */
+      decimals?: number;
+    }
+  | {
       /** 0.45 is shown as 45%. */
       style: "percent";
       /** Digits shown after the decimal separator. Default: up to 2. */
@@ -235,6 +241,11 @@ export interface GridColumnMeta {
    * browser's own drop-down. A `multiselect` always has the search field.
    */
   searchable?: boolean;
+  /**
+   * Whether pasted and imported text of a `text` column loses the spaces and invisible
+   * characters at both ends. Default true.
+   */
+  trim?: boolean;
   /**
    * The choices of a `select` or `multiselect` editor. A value is a string or a number; a plain string or
    * number is its own label. The cell holds the value, never the label. Ignored by the

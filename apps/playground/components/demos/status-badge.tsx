@@ -14,6 +14,8 @@ const statusColors: Record<RowStatus, string> = {
 };
 
 export function StatusBadge({ status }: { status: RowStatus }) {
+  // An emptied cell, or text that is no status, gets no coloured pill.
+  if (!rowStatuses.includes(status)) return <>{status}</>;
   return (
     <Badge className={cn("gap-1.5 text-[13px]", statusColors[status])}>
       <LineIcon name={status} className="size-3.5" />

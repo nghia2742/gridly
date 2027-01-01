@@ -1,5 +1,6 @@
 "use client";
 
+import { withLocale } from "../columns/withLocale.js";
 import { TransactionHistory } from "@niano/gridly-core";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { GridColumnDef } from "../components/types.js";
@@ -61,6 +62,8 @@ export interface UseGridFormOptions<TData> {
    */
   initialData: TData[];
   columns: GridColumnDef<TData>[];
+  /** BCP 47 language tag for every column without a `locale` of its own. */
+  locale?: string | undefined;
   /**
    * Checks rows against each other, for rules that `validate` and `unique` cannot express. It
    * gets every draft row, so it reads them all, each time the rows change while the draft
@@ -381,7 +384,8 @@ export function useGridForm<TData>(options: UseGridFormOptions<TData>): GridForm
 /** `useGridForm` with what only `Grid` needs: `takeRows` hands over a new `data` array. */
 export function useFormEngine<TData>({
   initialData,
-  columns,
+  columns: givenColumns,
+  locale,
   getRowId,
   createRow,
   pasteOverflow = "clip",
@@ -393,6 +397,7 @@ export function useFormEngine<TData>({
   server,
   validateRows,
 }: UseGridFormOptions<TData>): { form: GridForm<TData>; takeRows: (rows: TData[]) => void } {
+  const columns = useMemo(() => withLocale(givenColumns, locale), [givenColumns, locale]);
   const cellLabels = useMemo(() => mergeLabels(labelOverrides).cells, [labelOverrides]);
   const [state, setState] = useState<FormState<TData>>(() => ({
     base: initialData,

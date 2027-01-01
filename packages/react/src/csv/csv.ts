@@ -1,6 +1,8 @@
+import { withLocale } from "../columns/withLocale.js";
 import { parseCsv, serializeCsv } from "@niano/gridly-core";
 import { cellTypeOf } from "../cellTypes/index.js";
 import { defaultCellLabels } from "../cellTypes/messages.js";
+import { notationDoubt } from "../cellTypes/numberFormat.js";
 import type { GridColumnMeta, GridColumnVisibilityState } from "../components/types.js";
 
 /**
@@ -42,6 +44,8 @@ export interface CsvImportResult {
 export type CsvParser = (text: string) => unknown;
 
 export interface CsvImportOptions {
+  /** The grid's `locale`, for columns without one of their own. */
+  locale?: string;
   /**
    * Converts the text of a column's cells, keyed by column id. Overrides the
    * default conversion. Other columns convert like pasted text, by their `editor`;
@@ -60,6 +64,8 @@ export interface CsvImportOptions {
 }
 
 export interface CsvExportOptions {
+  /** The grid's `locale`, for columns without one of their own. */
+  locale?: string;
   /** Emit a header row built from column headers (falling back to column ids). Default true. */
   includeHeader?: boolean;
   /** The grid's `columnVisibility`: columns it hides (`false`) are left out unless `includeHiddenColumns` is set. */
@@ -238,9 +244,10 @@ function cellText(value: unknown, column: GridColumnMeta): string {
  */
 export function exportCsv<TData>(
   rows: TData[],
-  allColumns: readonly GridColumnMeta[],
+  givenColumns: readonly GridColumnMeta[],
   options?: CsvExportOptions,
 ): string {
+  const allColumns = withLocale(givenColumns, options?.locale);
   const hidden = options?.includeHiddenColumns === true ? undefined : options?.columnVisibility;
   const columns =
     hidden === undefined ? allColumns : allColumns.filter((column) => hidden[column.id] !== false);
@@ -279,9 +286,10 @@ export function exportCsv<TData>(
  */
 export function importCsv(
   text: string,
-  columns: readonly GridColumnMeta[],
+  givenColumns: readonly GridColumnMeta[],
   options?: CsvImportOptions,
 ): CsvImportResult {
+  const columns = withLocale(givenColumns, options?.locale);
   const hasHeaderRow = options?.hasHeaderRow ?? false;
   const errors: CsvImportError[] = [];
   const matrix = parseCsv(text);
@@ -328,6 +336,13 @@ export function importCsv(
   const rows: Array<Record<string, unknown>> = [];
   const parsers = options?.parsers;
   const conversionErrors: CsvImportError[] = [];
+  const doubts = new Map(
+    sources.flatMap(({ column, at }) => {
+      if (column.format === undefined || parsers?.[column.id] !== undefined) return [];
+      const texts = dataRows.map((cells) => cells[at] ?? "");
+      return [[column.id, notationDoubt(texts, column.format, column.locale)] as const];
+    }),
+  );
   dataRows.forEach((cells, index) => {
     const row = index + 1 + headerLines;
     if (cells.length !== fieldCount) {
@@ -345,7 +360,9 @@ export function importCsv(
         parsers !== undefined && Object.prototype.hasOwnProperty.call(parsers, column.id)
           ? parsers[column.id]
           : undefined;
-      const converted = convertCell(column, text, parser);
+      const converted = doubts.get(column.id)?.(text)
+        ? { ok: false as const, message: defaultCellLabels.ambiguousNumber }
+        : convertCell(column, text, parser);
       if (!converted.ok) {
         conversionErrors.push({
           row,

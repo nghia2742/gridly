@@ -63,6 +63,7 @@ describe("grid comparison", () => {
       "AG Grid Community",
       "AG Grid Enterprise",
       "react-datasheet-grid",
+      "Handsontable",
     ]);
     for (const { features } of featureGroups) {
       for (const { cells } of features) {

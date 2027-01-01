@@ -63,6 +63,8 @@ const currencyMarks = cached((key: string): string[] => {
           .find((part) => part.type === "currency")?.value ?? currency,
     ),
   );
+  // The dong is often written with a plain "đ".
+  if (currency === "VND") marks.push("đ", "vnđ");
   return [...new Set(marks.map((mark) => mark.normalize("NFKC").toLowerCase()))].sort(
     (a, b) => b.length - a.length,
   );
@@ -87,7 +89,12 @@ export function parseFormattedNumber(
     .replace(/٪/g, "%")
     .toLowerCase()
     .trim();
-  const marks = format.style === "currency" ? currencyMarks(`${locale}|${format.currency}`) : ["%"];
+  const marks =
+    format.style === "currency"
+      ? currencyMarks(`${locale}|${format.currency}`)
+      : format.style === "percent"
+        ? ["%"]
+        : [];
   let sign: "" | "-" | undefined;
   let marked = false;
   // The sign, the brackets of a negative amount and the symbol come in any order.
@@ -185,4 +192,59 @@ export function numberFormatter(
 
 export function formatNumber(value: number, format: GridNumberFormat, locale?: string): string {
   return numberFormatter(format, locale)(value);
+}
+
+const significant = (text: string) => text.replace(/\D/g, "").replace(/^0+|0+$/g, "");
+
+/** Whether a number cannot hold every digit of the text, as with 9007199254740993. */
+export function losesDigits(text: string, value: number): boolean {
+  // The digits of an exponent, as in 1.5e-16, are no digits of the number.
+  const digits = significant(text.replace(/e[+-]?\d+(?=\D*$)/i, ""));
+  // Up to 15 digits always come back as they went in.
+  return digits.length > 15 && digits !== significant(plainDecimal(value, "."));
+}
+
+/**
+ * For text pasted into one column: says which values could mean another number. When one of
+ * them only reads in the other notation, such as "1,234.50" in a Vietnamese column, "1.234" may
+ * be in that notation too.
+ */
+export function notationDoubt(
+  texts: readonly string[],
+  format: GridNumberFormat,
+  locale: string = DEFAULT_LOCALE,
+): (text: string) => boolean {
+  const other = otherNotation(locale);
+  const mixed = texts.some(
+    (text) =>
+      parseFormattedNumber(text, format, locale) === undefined &&
+      parseFormattedNumber(text, format, other) !== undefined,
+  );
+  if (mixed) return (text) => readsTwoWays(text, format, locale);
+  if (!wholeCurrency(format)) return () => false;
+  // "250,000" đồng is hardly 250: a currency without decimals puts three digits in doubt.
+  const { decimal } = separatorsOf(locale);
+  const threeDecimals = new RegExp(`\\${decimal}\\d{3}(?!\\d)`);
+  return (text) => threeDecimals.test(text) && readsTwoWays(text, format, locale);
+}
+
+export const wholeCurrency = (format: GridNumberFormat) =>
+  format.style === "currency" &&
+  new Intl.NumberFormat(DEFAULT_LOCALE, {
+    style: "currency",
+    currency: format.currency,
+  }).resolvedOptions().maximumFractionDigits === 0;
+
+const otherNotation = (locale: string) =>
+  separatorsOf(locale).decimal === "," ? DEFAULT_LOCALE : "de-DE";
+
+/** Whether the text is one number in the locale's notation and another in the other one. */
+export function readsTwoWays(
+  text: string,
+  format: GridNumberFormat,
+  locale: string = DEFAULT_LOCALE,
+): boolean {
+  const here = parseFormattedNumber(text, format, locale);
+  const there = parseFormattedNumber(text, format, otherNotation(locale));
+  return here !== undefined && there !== undefined && here !== there;
 }

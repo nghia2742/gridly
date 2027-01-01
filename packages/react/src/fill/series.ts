@@ -19,12 +19,12 @@ function numberSeries(values: readonly number[]): Series | null {
   const last = values.at(-1) ?? 0;
   const step = values.length === 1 ? 1 : (last - first) / (values.length - 1);
   // A few units in the last place: 0.3 - 0.2 and 0.2 - 0.1 are the same step.
-  const noise = 2 ** -50 * Math.max(...values.map(Math.abs));
+  const noise = 2 ** -50 * values.reduce((max, value) => Math.max(max, Math.abs(value)), 0);
   const constant = values.every(
     (value, index) => Math.abs(value - (first + step * index)) <= noise,
   );
   if (!constant) return null;
-  const places = Math.max(...values.map(decimalPlaces));
+  const places = values.reduce((max, value) => Math.max(max, decimalPlaces(value)), 0);
   return (index) => roundTo(first + step * index, places);
 }
 

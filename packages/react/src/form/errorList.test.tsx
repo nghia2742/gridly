@@ -31,9 +31,9 @@ const cellOf = (rowId: string, columnId: string) => {
 describe("GridErrorList", () => {
   it("counts and lists errors in data order", async () => {
     showForm({}, {}, withList());
-    expect(screen.getByRole("status").textContent).toBe("No errors");
+    expect(document.querySelector(".gridly-error-list-summary")!.textContent).toBe("No errors");
     await paste([0, 1], "x\n2\ny");
-    expect(screen.getByRole("status").textContent).toBe("2 errors");
+    expect(document.querySelector(".gridly-error-list-summary")!.textContent).toBe("2 errors");
     expect(items()).toEqual(["Row 1, Qty: Invalid number", "Row 3, Qty: Invalid number"]);
   });
 
@@ -42,7 +42,7 @@ describe("GridErrorList", () => {
     await paste([1, 1], "x");
     await edit(1, 1, "5");
     expect(items()).toEqual([]);
-    expect(screen.getByRole("status").textContent).toBe("No errors");
+    expect(document.querySelector(".gridly-error-list-summary")!.textContent).toBe("No errors");
   });
 
   it("counts errors past the limit without listing them", async () => {

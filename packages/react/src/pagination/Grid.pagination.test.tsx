@@ -143,7 +143,10 @@ describe("editing with pages", () => {
     await paste([1, 1], "20\n30\n40\n50\n60\n70\n80\n90\n100");
     expect(latest.form.data.map((row) => row.qty)).toEqual([1, 20, 30, 40, 50, 60, 70, 80]);
     expect(where()).toBe("Page 1 of 3");
-    expect(screen.getByRole("alert").textContent).toBe("5 rows pasted on other pages");
+    // Two values found no row, so the result bar says both.
+    expect(document.querySelector(".gridly-paste-bar-text")!.textContent).toBe(
+      "Pasted 7 cells · 2 rows left out · 5 rows pasted on other pages",
+    );
     undo();
     expect(latest.form.data.map((row) => row.qty)).toEqual(rows.map((row) => row.qty));
   });

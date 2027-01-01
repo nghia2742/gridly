@@ -980,7 +980,47 @@ button.gridly-header-pin:hover {
   border-radius: 0;
 }
 
-.gridly-frame > .gridly-load-failure {
+.gridly-frame > .gridly-clipboard-note {
+  display: block;
+  padding: var(--gridly-spacing-cell-y) var(--gridly-spacing-cell-x);
+  color: var(--gridly-color-muted, inherit);
+  font-size: 0.75rem;
+}
+
+.gridly-paste-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0.4rem var(--gridly-spacing-cell-x);
+  border-bottom: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
+  font-family: var(--gridly-font-family);
+  font-size: var(--gridly-font-size);
+}
+
+.gridly-paste-bar-text {
+  flex: 1 1 12rem;
+}
+
+.gridly-paste-bar-button {
+  min-height: 2rem;
+  padding: 0 0.6rem;
+  border: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
+  border-radius: var(--gridly-border-radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .gridly-paste-bar-button {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+}
+
+.gridly-load-failure {
   padding-inline: 10px;
 }
 
@@ -1521,8 +1561,8 @@ button.gridly-header-pin:hover {
   animation: gridly-pulse 1.4s ease-in-out infinite;
 }
 
-/* New rows are on their way while the old ones stay. */
-.gridly-grid[data-loading] .gridly-header::after {
+/* New rows, or a new order, are on their way while the old ones stay. */
+.gridly-grid:is([data-loading], [data-sorting]) .gridly-header::after {
   content: "";
   position: absolute;
   bottom: 0;
@@ -1543,7 +1583,7 @@ button.gridly-header-pin:hover {
 
 @media (prefers-reduced-motion: reduce) {
   .gridly-skeleton,
-  .gridly-grid[data-loading] .gridly-header::after {
+  .gridly-grid:is([data-loading], [data-sorting]) .gridly-header::after {
     animation: none;
   }
 }
@@ -1580,13 +1620,16 @@ button.gridly-header-pin:hover {
 
 .gridly-cell-active {
   background-color: var(--gridly-color-active-bg);
-  box-shadow: inset 0 0 0 var(--gridly-focus-ring-width) var(--gridly-color-active-ring);
+  /* A thin, soft line: the fill and the handle already say which cell it is. */
+  box-shadow: inset 0 0 0 1.5px
+    color-mix(in oklab, var(--gridly-color-active-ring) 75%, var(--gridly-color-bg));
 }
 
+/* Browsers also match this after a click, so the line is no thicker here. */
 .gridly-cell-active:focus-visible {
-  outline: var(--gridly-focus-ring-width) var(--gridly-focus-ring-style)
-    var(--gridly-focus-ring-color);
-  outline-offset: var(--gridly-focus-ring-offset);
+  outline: 1.5px var(--gridly-focus-ring-style)
+    color-mix(in oklab, var(--gridly-focus-ring-color) 75%, var(--gridly-color-bg));
+  outline-offset: -1.5px;
 }
 
 /* A corner mark, so it shows on any background, also selected or pinned. */

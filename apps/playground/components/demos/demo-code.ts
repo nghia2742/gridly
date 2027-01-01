@@ -1091,3 +1091,30 @@ export function Orders({ orders }: { orders: Order[] }) {
     />
   );
 }`;
+
+export const pasteExcelCode = `"use client";
+
+import { Grid, type GridColumnDef } from "@niano/gridly";
+
+type Order = { id: string; city: string; date: string; amount: number; code: string };
+
+const columns: GridColumnDef<Order>[] = [
+  { id: "city", header: "City", editable: true },
+  // 01/02/2027 is the 1st of February.
+  { id: "date", header: "Date", editable: true, editor: "date", dateOrder: "dmy" },
+  // Reads and shows 1.234.567đ.
+  {
+    id: "amount",
+    header: "Amount",
+    editable: true,
+    editor: "number",
+    format: { style: "currency", currency: "VND" },
+  },
+  { id: "code", header: "Code", editable: true },
+];
+
+export function Orders({ orders }: { orders: Order[] }) {
+  return (
+    <Grid data={orders} columns={columns} getRowId={(row) => row.id} locale="vi-VN" />
+  );
+}`;

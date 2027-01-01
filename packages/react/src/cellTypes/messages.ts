@@ -6,6 +6,8 @@
 export const defaultCellLabels = {
   invalidValue: "Invalid value",
   invalidNumber: "Invalid number",
+  tooManyDigits: "Too many digits for a number",
+  ambiguousNumber: "Could be two different numbers",
   invalidBoolean: "Invalid boolean",
   /** A value of the wrong JavaScript type, such as text in a number cell. */
   invalidType: (expected: string, received: string) =>

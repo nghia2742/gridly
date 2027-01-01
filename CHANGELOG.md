@@ -4,6 +4,32 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Upgrading from 0.4.0
+
+- **Sorting text with accents** now puts accented letters beside the plain ones, and select columns order their labels without regard to case.
+- **Pasting and CSV import refuse more numbers** instead of guessing: more digits than a number holds, and `1.234` in a column that also has values in the other notation.
+- **Pasted text is trimmed.** Set `trim: false` on a column to keep the spaces.
+- **A pasted header row is left out,** when every cell of it names its column.
+- **Merged cells from a spreadsheet fill every place they cover.** Set `pasteMerged="first"` for the old result.
+- **From 50,000 rows, a sort runs in slices:** the old order stays until the new one is ready, and the grid has `aria-busy`.
+
+### Added
+
+- **`locale`** on `Grid`, `useGridForm`, `importCsv` and `exportCsv`.
+- **`format: { style: "decimal" }`,** and `đ` or `vnđ` in VND columns.
+- **Vietnamese dates** such as `1 thg 2, 2026`.
+- **A result bar** after a paste that left errors or lost a part, with "Next error" and "Undo paste".
+- **`pasteMerged`** on `Grid`, and the labels `view.sorting`, `grid.pastedHeader`, `grid.pastedMerged`, `cells.tooManyDigits` and `cells.ambiguousNumber`.
+
+### Fixed
+
+- Sorting a million emails or names is faster and no longer freezes the page.
+- "Saved" is no longer cut off in the toolbar.
+- Text typed with separate accent marks (NFD) matches its select option.
+- The line around the selected cell is thinner and softer.
+- Messages under the rows, such as a blocked paste, stay in view in a scrolled table. The blocked-paste message stays until the next key or press.
+- A paste of about 130,000 rows or more no longer fails with nothing pasted.
+
 ## [0.4.0] - 2026-12-27
 
 ### Upgrading from 0.3.0
