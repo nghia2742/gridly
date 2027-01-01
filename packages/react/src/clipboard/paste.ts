@@ -133,7 +133,11 @@ export function pasteTsv<TData>(deps: {
     row.map((text, j) => ({ text, number: numbers?.[i]?.[j] })),
   );
   const matrix = tile(skippedHeader ? cellsRead.slice(1) : cellsRead, area);
-  const done = { skippedHeader, filled: merged.filled };
+  // Only what happened, so that a plain paste answers `{ ok: true }`.
+  const done = {
+    ...(skippedHeader && { skippedHeader }),
+    ...(merged.filled > 0 && { filled: merged.filled }),
+  };
   if (deps.lastRow !== undefined && anchorRow + matrix.length - 1 > deps.lastRow) {
     return { ok: false, error: labels.server.notLoaded };
   }

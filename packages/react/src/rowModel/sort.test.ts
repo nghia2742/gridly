@@ -3,7 +3,7 @@ import { finish, rowComparator, sortColumns, sortRows } from "./sort.js";
 
 const sorted = (values: unknown[], locale?: string) => {
   const data = values.map((a) => ({ a }));
-  const columns = sortColumns([{ id: "a", desc: false }], [{ id: "a", locale }], data);
+  const columns = sortColumns([{ id: "a", desc: false }], [{ id: "a", ...(locale && { locale }) }], data);
   const rows = Uint32Array.from(data.keys());
   const order = [...finish(sortRows(data, rows, columns)).order];
   // Edits place single rows by comparing; that has to agree with the ranks.

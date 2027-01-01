@@ -42,5 +42,5 @@ test("useGridForm and CSV take the same locale", () => {
   ]);
   const csv = exportCsv(rows, columns, { locale: "vi-VN", includeHeader: false });
   expect(csv).toContain("1234,5");
-  expect(importCsv(csv, columns, { locale: "vi-VN" }).rows[0]).toMatchObject({ a: 1234.5 });
+  expect(importCsv(csv, columns, { locale: "vi-VN" }).rows![0]).toMatchObject({ a: 1234.5 });
 });
