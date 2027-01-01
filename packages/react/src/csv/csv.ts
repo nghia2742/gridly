@@ -361,7 +361,7 @@ export function importCsv(
           ? parsers[column.id]
           : undefined;
       const converted = doubts.get(column.id)?.(text)
-        ? { ok: false as const, message: defaultCellLabels.invalidNumber }
+        ? { ok: false as const, message: defaultCellLabels.ambiguousNumber }
         : convertCell(column, text, parser);
       if (!converted.ok) {
         conversionErrors.push({

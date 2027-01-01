@@ -9,6 +9,7 @@ export const defaultCellLabels = {
   /** Pasted text such as "0901234567" in a number column, where the 0 would be lost. */
   leadingZero: "Starts with 0, which a number would drop",
   tooManyDigits: "Too many digits for a number",
+  ambiguousNumber: "Could be two different numbers",
   invalidBoolean: "Invalid boolean",
   /** A value of the wrong JavaScript type, such as text in a number cell. */
   invalidType: (expected: string, received: string) =>

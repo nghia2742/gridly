@@ -7,6 +7,7 @@ import {
   losesDigits,
   numberToText,
   parseFormattedNumber,
+  readsTwoWays,
 } from "./numberFormat.js";
 import { plainText, type CellType, type ParsedText } from "./types.js";
 
@@ -44,8 +45,15 @@ export const numberType: CellType = {
     column?.format !== undefined && isNumber(value)
       ? numberToText(value, column.locale)
       : plainText(value),
-  validate: (value, _column, labels) =>
-    isNumber(value) ? null : labels.invalidType("number", describeValue(value)),
+  validate: (value, column, labels) => {
+    if (isNumber(value)) return null;
+    // A paste keeps such a text instead of guessing.
+    return typeof value === "string" &&
+      column?.format !== undefined &&
+      readsTwoWays(value, column.format, column.locale)
+      ? labels.ambiguousNumber
+      : labels.invalidType("number", describeValue(value));
+  },
   empty: () => "",
   Editor: NumberCellEditor,
   opensByTyping: () => true,

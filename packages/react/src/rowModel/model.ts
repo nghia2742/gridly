@@ -212,6 +212,45 @@ function sampleRows<TData>(data: readonly TData[], rows: Uint32Array | null): TD
 /** What a sort that is not done yet was started for, and what it gives. */
 interface Job extends Pick<Ordered, "data" | "key" | "stamp" | "rows">, Pending {
   result: Ordered | null;
+  /** The order shown until then. */
+  stale?: Uint32Array | null;
+}
+
+/**
+ * The order from before for rows that were added or deleted since: the others stay where they
+ * stood, and new ones come at the end.
+ */
+function keptOrder(before: Ordered, data: readonly unknown[], rows: Uint32Array | null) {
+  const old = before.data;
+  let head = 0;
+  while (head < old.length && head < data.length && old[head] === data[head]) head += 1;
+  let tail = 0;
+  const limit = Math.min(old.length, data.length) - head;
+  while (tail < limit && old[old.length - 1 - tail] === data[data.length - 1 - tail]) tail += 1;
+  // Only the rows between the unchanged ends have to be looked up.
+  const moved = new Map<unknown, number>();
+  for (let row = head; row < data.length - tail; row += 1) moved.set(data[row], row);
+  const wanted = new Uint8Array(data.length);
+  if (rows === null) wanted.fill(1);
+  else for (const row of rows) wanted[row] = 1;
+  const order = new Uint32Array(data.length);
+  let count = 0;
+  const take = (row: number) => {
+    if (wanted[row] === 1) {
+      order[count++] = row;
+      wanted[row] = 0;
+    }
+  };
+  for (const row of before.order) {
+    if (row < head) take(row);
+    else if (row >= old.length - tail) take(row + data.length - old.length);
+    else {
+      const now = moved.get(old[row]);
+      if (now !== undefined) take(now);
+    }
+  }
+  for (let row = 0; row < data.length; row += 1) take(row);
+  return order.subarray(0, count);
 }
 
 function orderRows<TData>(
@@ -368,9 +407,14 @@ export function createRowModel<TData>(): (input: RowModelInput<TData>) => Rows<T
     let base: Uint32Array | null;
     if (next !== null && "step" in next) {
       job = next;
-      // The order from before still fits when it is of the same rows.
-      const fits = ordered !== null && ordered.data.length === data.length;
-      base = fits && ordered!.rows === filtered.rows ? ordered!.order : filtered.rows;
+      // The rows keep standing as they did, also through a filter that is not sorted yet.
+      next.stale ??=
+        ordered === null
+          ? filtered.rows
+          : ordered.data.length === data.length
+            ? ordered.order
+            : keptOrder(ordered, data, filtered.rows);
+      base = next.stale;
     } else {
       job = null;
       ordered = next;

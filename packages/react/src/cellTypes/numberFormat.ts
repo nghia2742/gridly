@@ -201,7 +201,8 @@ const significant = (text: string) => text.replace(/\D/g, "").replace(/^0+|0+$/g
 
 /** Whether a number cannot hold every digit of the text, as with 9007199254740993. */
 export function losesDigits(text: string, value: number): boolean {
-  const digits = significant(text);
+  // The digits of an exponent, as in 1.5e-16, are no digits of the number.
+  const digits = significant(text.replace(/e[+-]?\d+(?=\D*$)/i, ""));
   // Up to 15 digits always come back as they went in.
   return digits.length > 15 && digits !== significant(plainDecimal(value, "."));
 }
@@ -216,15 +217,25 @@ export function notationDoubt(
   format: GridNumberFormat,
   locale: string = DEFAULT_LOCALE,
 ): (text: string) => boolean {
-  const other = separatorsOf(locale).decimal === "," ? DEFAULT_LOCALE : "de-DE";
-  const read = (text: string, tag: string) => parseFormattedNumber(text, format, tag);
+  const other = otherNotation(locale);
   const mixed = texts.some(
-    (text) => read(text, locale) === undefined && read(text, other) !== undefined,
+    (text) =>
+      parseFormattedNumber(text, format, locale) === undefined &&
+      parseFormattedNumber(text, format, other) !== undefined,
   );
-  if (!mixed) return () => false;
-  return (text) => {
-    const here = read(text, locale);
-    const there = read(text, other);
-    return here !== undefined && there !== undefined && here !== there;
-  };
+  return mixed ? (text) => readsTwoWays(text, format, locale) : () => false;
+}
+
+const otherNotation = (locale: string) =>
+  separatorsOf(locale).decimal === "," ? DEFAULT_LOCALE : "de-DE";
+
+/** Whether the text is one number in the locale's notation and another in the other one. */
+export function readsTwoWays(
+  text: string,
+  format: GridNumberFormat,
+  locale: string = DEFAULT_LOCALE,
+): boolean {
+  const here = parseFormattedNumber(text, format, locale);
+  const there = parseFormattedNumber(text, format, otherNotation(locale));
+  return here !== undefined && there !== undefined && here !== there;
 }

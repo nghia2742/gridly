@@ -38,6 +38,11 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 | BUG-032 | ux | fixed | The first edit with `unique: { within }` in 1,000,000 rows takes over a second |
 | BUG-033 | bug | fixed | Firefox: past 8.9 million pixels of rows the header scrolls away |
 | BUG-034 | bug | fixed | A far scroll right after the wheel lands away from the scrollbar |
+| BUG-036 | bug | fixed | A large sorted table shows the wrong order for a moment after an add, delete or filter |
+| BUG-037 | bug | fixed | A row added to a large sorted table is not brought into view |
+| BUG-038 | bug | fixed | A number with an exponent does not come back from a CSV file or a copy |
+| BUG-039 | bug | fixed | Long text from Excel may fill the empty cells beside it |
+| BUG-040 | ux | fixed | A number in doubt is refused in the words of a developer |
 
 ## BUG-001 Copy, cut and Delete do nothing after an edit
 
@@ -319,3 +324,44 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 - **Expected:** the table moves as far as the wheel turned.
 - **Actual:** part of the turn is lost: ten notches moved 420 to 820 of 1,020px. Trackpad deltas, the keyboard and dragging the scrollbar are not affected. Both ends stay reachable.
 - **Evidence:** a plain hand-written virtualized table shows it too.
+
+## BUG-036 A large sorted table shows the wrong order for a moment after a row is added, deleted or filtered
+
+- **Found:** 2027-01-01 on `d94c167`. New with sorting in slices. **Fixed** on 2027-01-01.
+- **Steps:** `/playground?rows=1000000`, sort by Email, tick a row and delete it. Or right-click a cell, "Filter by".
+- **Expected:** the sorted order stays until the new one is ready, as `docs/API.md` section 22 says.
+- **Actual:** the rows stand in the order of the data for 0.2 to 0.7 s, then the sorted order comes back.
+- **Cause:** `orderOf` in `rowModel/model.ts` keeps the old order only when the number of rows and the filter are the same.
+- **Evidence:** `qa/0.5.0-d94c167/delete-row-while-sorted-flash.png`.
+
+## BUG-037 A row added to a large sorted table is not brought into view
+
+- **Found:** 2027-01-01 on `d94c167`. New, from 50,000 rows; 10,000 rows are right. **Fixed** on 2027-01-01.
+- **Steps:** `/playground?rows=100000`, sort by Email, scroll down, right-click a cell, "Insert row below" or "Duplicate row".
+- **Expected:** the new row, at the end, is in view.
+- **Actual:** the view jumps to an unrelated place and stays there. The new row is active but out of sight until the next key.
+- **Cause, likely:** the scroll goes to the place the row has in the unsorted rows of BUG-036.
+- **Evidence:** `qa/0.5.0-d94c167/Insert-row-below-sorted-1m.png`.
+
+## BUG-038 A number with an exponent does not come back from a CSV file or a copy
+
+- **Found:** 2027-01-01 on `d94c167`. 0.4.0 is right. **Fixed** on 2027-01-01.
+- **Steps:** export and import `1.1102230246251565e-16` in a number column, or copy and paste it.
+- **Expected:** the same number.
+- **Actual:** it stays as text, with "Too many digits for a number".
+- **Cause:** `losesDigits` in `cellTypes/numberFormat.ts` counts the digits of the exponent.
+
+## BUG-039 Long text from Excel may fill the empty cells beside it
+
+- **Found:** 2027-01-01 on `d94c167`, with HTML written by hand, not with Excel. New. **Fixed** on 2027-01-01.
+- **Steps:** paste a block whose HTML has `<td colspan=3 style='mso-ignore:colspan'>`, which Excel writes for text that runs over empty cells.
+- **Expected:** the empty cells stay empty.
+- **Actual:** each gets the text, and the grid says "2 cells filled from merged cells".
+- **Cause:** `fillMerged` in `clipboard/merged.ts` takes every `colspan` for a merged cell.
+
+## BUG-040 A number in doubt is refused in the words of a developer
+
+- **Found:** 2027-01-01 on `d94c167`. New. **Fixed** on 2027-01-01. Kind: ux.
+- **Steps:** in a `vi-VN` amount column, paste `1.234` and `1,234.50` below each other.
+- **Expected:** a reason, such as that `1.234` could be two numbers.
+- **Actual:** `1.234` says "Invalid input: expected number, received string".

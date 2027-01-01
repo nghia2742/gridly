@@ -19,13 +19,17 @@ export function fillMerged(
     for (const cell of table.rows[row]!.cells) {
       while (taken[row]!.has(column)) column += 1;
       const down = Math.min(cell.rowSpan || 1, matrix.length - row);
+      // Excel writes a long text that runs over empty cells as a span too; those cells are empty.
+      const overflow = /mso-ignore:\s*colspan/i.test(cell.getAttribute("style") ?? "");
       for (let i = 0; i < down; i += 1) {
         for (let j = 0; j < cell.colSpan; j += 1) {
           taken[row + i]!.add(column + j);
           if (i === 0 && j === 0) continue;
           // Text where the HTML says there is no cell: the two do not describe the same block.
           if (matrix[row + i]![column + j] !== "") return unchanged;
-          result[row + i]![column + j] = matrix[row]![column]!;
+          const text = matrix[row]![column]!;
+          if (text === "" || (overflow && j > 0)) continue;
+          result[row + i]![column + j] = text;
           filled += 1;
         }
       }
