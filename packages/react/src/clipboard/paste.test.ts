@@ -60,6 +60,13 @@ describe("pasteTsv", () => {
     ]);
   });
 
+  // 130,000 rows and up overflowed the stack, and nothing was pasted.
+  it("takes a block of half a million rows", () => {
+    const { result, written } = run("x\n".repeat(500_000));
+    expect(result.ok).toBe(true);
+    expect(written[0]).toHaveLength(rows.length);
+  });
+
   it("clips at the last row and column without extending", () => {
     const { written } = run("a\tb\tc\td\ne\nf\ng\nh", { rowId: "r3", columnId: "qty" });
     expect(written[0]).toEqual([{ rowId: "r3", columnId: "qty", value: "a" }]);

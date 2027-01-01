@@ -18,6 +18,11 @@ describe("detectSeries", () => {
     expect(next([5, 5], 2)).toEqual([5, 5]);
   });
 
+  it("reads a source of 500,000 values", () => {
+    const values = Array.from({ length: 500_000 }, (_, i) => i);
+    expect(next(values, 2)).toEqual([500_000, 500_001]);
+  });
+
   it("adds no floating-point noise", () => {
     expect(next([0.1, 0.2], 8)).toEqual([0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1]);
     expect(next([0.1, 0.2, 0.3], 1)).toEqual([0.4]);

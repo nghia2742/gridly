@@ -80,7 +80,8 @@ function textFor(cell: PastedCell, column: GridColumnMeta | undefined, kindValue
  */
 function tile(matrix: PastedCell[][], area: PasteArea | undefined): PastedCell[][] {
   const height = matrix.length;
-  const width = Math.max(...matrix.map((row) => row.length));
+  // No spread into a call, here or below: a large block overflows the stack.
+  const width = matrix.reduce((max, row) => Math.max(max, row.length), 0);
   if (area === undefined || width === 0) return matrix;
   if (area.rows % height !== 0 || area.columns % width !== 0) return matrix;
   if (area.rows === height && area.columns === width) return matrix;

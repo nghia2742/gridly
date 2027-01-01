@@ -85,7 +85,7 @@ export function mergeServerRows<TData>(
   for (const [id, draft] of drafts) {
     if (!originals.has(id) && !seen.has(id)) added.push(draft);
   }
-  nextData.push(...added);
+  for (const row of added) nextData.push(row);
 
   if (sameRows(base, nextBase) && sameRows(data, nextData)) return null;
   // One array for both says that there is no draft, which saves comparing them.
