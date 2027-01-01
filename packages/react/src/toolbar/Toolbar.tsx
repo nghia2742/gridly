@@ -107,6 +107,7 @@ export function Toolbar({
       ? [count, ticked?.actionCount, ticked?.duplicate !== undefined, ticked?.remove !== undefined]
       : null,
     [save && status.isSaving, save && status.changes, discard && status.hasDraft],
+    form !== undefined && status.summary,
   ]);
   const fitted = useRef("");
   // Measuring lays the page out, so it runs only when the buttons or the size of the bar can
@@ -391,7 +392,7 @@ export function Toolbar({
             )
           : null}
         {form !== undefined ? (
-          // Takes the room that is left, and gives way before the labels do.
+          // Takes the room that is left. It is never cut: buttons lose their labels first.
           <span
             role="status"
             className="gridly-toolbar-status"
@@ -400,7 +401,7 @@ export function Toolbar({
                 ? HIDDEN
                 : {
                     flex: "1 1 8em",
-                    minWidth: "8em",
+                    minWidth: "max-content",
                     overflow: "hidden",
                     textOverflow: "ellipsis",
                   }
