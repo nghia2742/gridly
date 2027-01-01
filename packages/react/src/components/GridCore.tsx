@@ -204,6 +204,7 @@ const NO_SIZES: GridColumnSizingState = {};
 
 /** Above the pinned cells and the totals row, at the bottom of the view and not of all rows. */
 const STICKY_MESSAGE: CSSProperties = {
+  display: "block",
   position: "sticky",
   bottom: 0,
   left: 0,
@@ -762,11 +763,26 @@ export function GridCore<TData>(props: {
   /** The message is no error, as after a paste that went well. */
   const [messageIsNote, setMessageIsNote] = useState(false);
   const [pasteReport, setPasteReport] = useState<PasteReport | null>(null);
-  const reportError = (message: string, note = false) => {
+  /** The message waits for the next key or press, not for the time to run out. */
+  const [messageStays, setMessageStays] = useState(false);
+  const messageTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const reportError = (message: string, note = false, stays = false) => {
     setMessageIsNote(note);
+    setMessageStays(stays);
     setClipboardError(message);
-    setTimeout(() => setClipboardError(null), 3000);
+    clearTimeout(messageTimer.current);
+    if (!stays) messageTimer.current = setTimeout(() => setClipboardError(null), 3000);
   };
+  useEffect(() => {
+    if (!messageStays || clipboardError === null) return;
+    const clear = () => setClipboardError(null);
+    document.addEventListener("keydown", clear, true);
+    document.addEventListener("pointerdown", clear, true);
+    return () => {
+      document.removeEventListener("keydown", clear, true);
+      document.removeEventListener("pointerdown", clear, true);
+    };
+  }, [messageStays, clipboardError]);
   reportSelectionStop.current = () => reportError(labels.server.selectionStops);
   /** Cell dismissed with Escape: no longer active, but it keeps DOM focus and stays mounted. */
   const [dismissedCell, setDismissedCell] = useState<CellAddress | null>(null);
@@ -2064,7 +2080,7 @@ export function GridCore<TData>(props: {
     try {
       text = await navigator.clipboard.readText();
     } catch {
-      reportError(labels.rows.pasteBlocked(keyHint("V")));
+      reportError(labels.rows.pasteBlocked(keyHint("V")), false, true);
       return;
     }
     if (text === "") reportError(labels.grid.pasteFailed);
@@ -3746,7 +3762,8 @@ export function GridCore<TData>(props: {
             role={messageIsNote ? "status" : "alert"}
             aria-live="polite"
             className={messageIsNote ? "gridly-clipboard-note" : "gridly-clipboard-error"}
-            style={rowWindow === null ? undefined : STICKY_MESSAGE}
+            // Below the table, so in sight only if it sticks to the bottom of the view.
+            style={STICKY_MESSAGE}
           >
             {clipboardError}
           </span>

@@ -27,6 +27,7 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 - "Saved" is no longer cut off in the toolbar.
 - Text typed with separate accent marks (NFD) matches its select option.
 - The line around the selected cell is thinner and softer.
+- Messages under the rows, such as a blocked paste, stay in view in a scrolled table. The blocked-paste message stays until the next key or press.
 
 ## [0.4.0] - 2026-12-27
 

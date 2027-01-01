@@ -86,6 +86,19 @@ describe("right-click menu: cells", () => {
     }
   });
 
+  it("keeps that message until the next key or press", async () => {
+    clipboard(() => Promise.reject(new Error("denied")));
+    show();
+    open(0, 0);
+    vi.useFakeTimers();
+    await choose("Paste");
+    act(() => void vi.advanceTimersByTime(10_000));
+    expect(screen.queryByRole("alert")).not.toBeNull();
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowDown" });
+    expect(screen.queryByRole("alert")).toBeNull();
+    vi.useRealTimers();
+  });
+
   it("disables what would change locked cells", () => {
     clipboard();
     showForm({ columns: [{ ...columns[0]!, editable: false }, columns[1]!] });

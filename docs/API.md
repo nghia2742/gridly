@@ -459,7 +459,7 @@ Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exp
 | `gridly-option`, `gridly-option-label`, `gridly-option-empty` | An option of a searchable `select` or `multiselect` (`data-active` when highlighted), its label, and the text shown when none matches |
 | `gridly-link-cell`, `gridly-link`, `gridly-link-open` | Content of a `link` or `email` cell, its address, and the button that opens it, shown in the active cell |
 | `gridly-editor-error` | Validation error message inside the editing cell |
-| `gridly-clipboard-error` | Alert for a failed copy, cut, paste, fill, undo or redo |
+| `gridly-clipboard-error` | Alert for a failed copy, cut, paste, fill, undo or redo, at the bottom of the view |
 | `gridly-clipboard-note` | Short note after a paste that went well, such as a header row left out |
 | `gridly-paste-bar` | Bar above the rows after a paste that left errors or lost a part |
 | `gridly-paste-bar-text` | What the paste did, in the bar |

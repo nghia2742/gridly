@@ -459,3 +459,10 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 - **Screen reader:** the `role="status"` element is added together with its text, which some screen readers do not announce. Not tried with one.
 - **Evidence:** `qa/0.5.0-fcdd3dd/paste-bar-phone.png`.
 - **Left as is:** the rows still move when the bar appears, and the status is added with its text.
+
+## BUG-050 A message under the rows is out of view in a scrolled table
+
+- **Found:** 2027-01-01 by the owner, on 0.4.0. **Fixed** on 2027-01-01. Kind: bug.
+- **Actual:** right-click, Paste, with clipboard reading blocked: nothing seemed to happen. The message sat after the last row, and went after 3 seconds.
+- **Now:** messages under the rows stick to the bottom of the view. The blocked-paste message stays until the next key or press.
+- **Evidence:** `release-0.5.0/blocked-paste-message.png`.
