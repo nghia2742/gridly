@@ -81,32 +81,32 @@ test("the choice made about the settings survives a resize", async ({ page }) =>
   await expect(showSettings(page)).toHaveAttribute("aria-expanded", "true");
 });
 
-test("below 1024px the button opens the settings above the table and keeps the focus", async ({
+test("below 1024px the button opens the settings as a sheet under the table and moves the focus", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 820, height: 1000 });
   await page.goto("/playground?rows=100");
   await expect(page.getByRole("grid")).toHaveAttribute("aria-rowcount", "101");
   await showSettings(page).click();
-  await expect(showSettings(page)).toBeFocused();
+  await expect(hideSettings(page)).toBeFocused();
   await expect(showSettings(page)).toHaveAttribute("aria-expanded", "true");
-  await expect(hideSettings(page)).toBeHidden();
-  const panel = (await settingsPanel(page).boundingBox())!;
-  const table = (await page.locator(".gridly-grid").boundingBox())!;
-  expect(panel.y + panel.height).toBeLessThan(table.y);
-  await showSettings(page).click();
+  // Over the lower half of the window, so the top of the table stays in view.
+  await expect
+    .poll(async () => (await settingsPanel(page).boundingBox())!.y)
+    .toBeGreaterThan((await page.locator(".gridly-grid").boundingBox())!.y + 100);
+  await page.keyboard.press("Escape");
   await expect(settingsPanel(page)).toBeHidden();
+  await expect(showSettings(page)).toBeFocused();
 });
 
-test("Show table works under the settings and above the table", async ({ page }) => {
+test("Show table brings the table back, with the settings open and closed", async ({ page }) => {
   await page.goto("/playground?rows=100&code=1");
   const code = page.getByLabel("App.tsx");
   await expect(code).toBeVisible();
-  // Under the settings.
   await page.getByRole("button", { name: "Show table" }).click();
   await expect(code).toHaveCount(0);
   await page.getByRole("button", { name: "Show code" }).click();
-  // Above the table, with the settings hidden.
+  // With the settings hidden.
   await hideSettings(page).click();
   await page.getByRole("button", { name: "Show table" }).click();
   await expect(code).toHaveCount(0);

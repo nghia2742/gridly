@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useLayoutEffect, useRef } from "react";
 import { DocsSearch } from "@/components/docs/docs-search";
 import { GitHubLink } from "@/components/github-link";
-import { Glyph } from "@/components/glyph";
+import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +25,29 @@ export function SiteHeader({ githubStars = null }: { githubStars?: number | null
   const pathname = usePathname();
   const inDocs = pathname === "/docs" || pathname.startsWith("/docs/");
 
+  const nav = useRef<HTMLElement>(null);
+
+  // One marker slides to the open page. Until it is placed, the link is lit by itself.
+  useLayoutEffect(() => {
+    const bar = nav.current!;
+    const place = () => {
+      const on = bar.querySelector<HTMLElement>("[aria-current]");
+      const shown = on !== null && on.offsetWidth > 0;
+      bar.toggleAttribute("data-marked", shown);
+      bar.style.setProperty("--on", shown ? "1" : "0");
+      if (!shown) return;
+      bar.style.setProperty("--x", `${on.offsetLeft}px`);
+      bar.style.setProperty("--w", `${on.offsetWidth}`);
+    };
+    place();
+    if (typeof ResizeObserver === "undefined") return;
+    // The font and the window change the widths of the links.
+    const sized = new ResizeObserver(place);
+    sized.observe(bar);
+    bar.querySelectorAll("a").forEach((link) => sized.observe(link));
+    return () => sized.disconnect();
+  }, [pathname]);
+
   return (
     // One floating bar for every page, so it does not move between them.
     <header className="site-header fixed inset-x-0 z-40 mx-auto flex items-center gap-1 pr-1.5 pl-3.5 max-[392px]:gap-0 max-[392px]:pl-2.5 sm:pl-4">
@@ -31,11 +55,15 @@ export function SiteHeader({ githubStars = null }: { githubStars?: number | null
         href="/"
         className="mr-auto inline-flex items-center gap-2.5 text-2xl leading-none font-bold tracking-[-0.05em] text-foreground max-[392px]:gap-1.5 max-[392px]:text-xl"
       >
-        <Glyph name="gridly" />
+        <Logo />
         Gridly
       </Link>
       <DocsSearch />
-      <nav aria-label="Primary" className="flex items-center gap-1 text-sm max-[392px]:gap-0">
+      <nav
+        ref={nav}
+        aria-label="Primary"
+        className="flex items-center gap-1 text-sm max-[392px]:gap-0"
+      >
         {links.map((link) => {
           const active = link.href === "/docs" ? inDocs : pathname === link.href;
           return (

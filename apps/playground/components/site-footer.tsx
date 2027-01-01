@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { GitHubLink } from "@/components/github-link";
 import { GITHUB_DISCUSSIONS_URL } from "@/lib/github";
 
@@ -32,6 +35,9 @@ const columns = [
 
 /** `githubStars` comes from the server layout; `null` shows the GitHub link without a count. */
 export function SiteFooter({ githubStars = null }: { githubStars?: number | null }) {
+  const pathname = usePathname();
+  // The docs end their own text column with a smaller footer.
+  if (pathname === "/docs" || pathname?.startsWith("/docs/")) return null;
   return (
     <footer className="bg-ink text-paper">
       <div className="mx-auto grid w-full max-w-[1400px] gap-2 px-2 py-2 sm:px-3 sm:py-3 lg:grid-cols-12">

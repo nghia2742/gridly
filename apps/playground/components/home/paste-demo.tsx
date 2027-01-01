@@ -1,168 +1,287 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { Grid, type GridCellSelectionState, type GridColumnDef } from "@niano/gridly";
-import { Keys } from "@/components/keys";
-import { Button } from "@/components/ui/button";
+// The problem and its solution, side by side: a messy range on the left lands in a real Gridly form on the right.
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ClipboardEvent,
+  type CSSProperties,
+} from "react";
+import { Grid, useGridForm, type GridCellSelectionState, type GridColumnDef } from "@niano/gridly";
 
-type Product = { id: string; name: string; price: number; stock: number };
-
-const initialProducts: Product[] = [
-  { id: "p1", name: "Oak stool", price: 120, stock: 14 },
-  { id: "p2", name: "Reading lamp", price: 68, stock: 40 },
-  { id: "p3", name: "Wall shelf", price: 54, stock: 9 },
-  { id: "p4", name: "Linen cushion", price: 32, stock: 75 },
-  { id: "p5", name: "Side table", price: 145, stock: 6 },
-  { id: "p6", name: "Coat rack", price: 88, stock: 21 },
-  { id: "p7", name: "Desk tray", price: 26, stock: 110 },
-  { id: "p8", name: "Plant stand", price: 47, stock: 33 },
-  { id: "p9", name: "Door mat", price: 38, stock: 52 },
-  { id: "p10", name: "Bath stool", price: 74, stock: 18 },
+type Item = { id: string; name: string; price: number; stock: number; arrives: string };
+const initial: Item[] = [
+  { id: "p1", name: "Oak stool", price: 120, stock: 9, arrives: "2026-11-03" },
+  { id: "p2", name: "Desk lamp", price: 68, stock: 40, arrives: "2026-11-03" },
+  { id: "p3", name: "Wall shelf", price: 54, stock: 12, arrives: "2026-11-10" },
+  { id: "p4", name: "Side table", price: 145, stock: 6, arrives: "2026-11-10" },
+  { id: "p5", name: "Coat rack", price: 990, stock: 21, arrives: "2026-11-17" },
+  { id: "p6", name: "Desk tray", price: 24, stock: 80, arrives: "2026-11-17" },
 ];
-
-const newPrices = [
-  ["129", "20"],
-  ["72", "36"],
-  ["58", "24"],
-  ["35", "60"],
-  ["152", "12"],
+/** Four cells are wrong in ways people really type them; the rest only look different. */
+const messy = [
+  ["Oak stool", "$129.00", "14", "2027-01-12"],
+  ["Desk lamp", "72", "36", "13 Jan 2027"],
+  ["Wall shelf", "5O.00", "24", "14/01/2027"],
+  ["Side table", "ask Jon", "60", "Jan 15, 2027"],
+  ["Coat rack", "$1,088.50", "-4", "30/02/2027"],
+  ["Desk tray", "26", "110", "2027/01/18"],
 ];
-
-const atLeast = (name: string, min: number) => (value: unknown) =>
-  typeof value === "number" && value >= min ? null : `${name} must be ${min} or more`;
-
-const numberCell = (text: string) => <span className="block text-right tabular-nums">{text}</span>;
-
-const columns: GridColumnDef<Product>[] = [
-  { id: "name", header: "Product", width: 190 },
-  {
-    id: "price",
-    header: "Price",
-    width: 160,
+const wrong = new Set(["2,1", "3,1", "4,2", "4,3"]);
+const price = (x: unknown) =>
+  typeof x !== "number" ? "Not a price" : x > 0 ? null : "Price must be more than 0";
+const count = (x: unknown) =>
+  typeof x !== "number" ? "Not a number" : x >= 0 ? null : "Stock can not be below 0";
+/** The four columns always share the width there is, so this table never scrolls. */
+const columnsFor = (width: number): GridColumnDef<Item>[] => {
+  const narrow = width < 480,
+    [a, b, c] = (narrow ? [0.265, 0.275, 0.125] : [0.3, 0.235, 0.195]).map((share) =>
+      Math.floor(width * share),
+    ) as [number, number, number];
+  const shared = {
+    minWidth: 30,
     editable: true,
-    editor: "number",
-    validate: atLeast("Price", 1),
-    cell: ({ value }) => numberCell(`$${String(value)}`),
-  },
-  {
-    id: "stock",
-    header: "Stock",
-    width: 130,
-    editable: true,
-    editor: "number",
-    validate: atLeast("Stock", 0),
-    cell: ({ value }) => numberCell(String(value)),
-  },
+    sortable: width >= 600,
+    resizable: false,
+  } as const;
+  return [
+    { ...shared, id: "name", header: "Product", width: a, editor: "text" },
+    {
+      ...shared,
+      id: "price",
+      header: "Price",
+      width: b,
+      editor: "number",
+      format: { style: "currency", currency: "USD" },
+      validate: price,
+    },
+    {
+      ...shared,
+      id: "stock",
+      header: narrow ? "Qty" : "Stock",
+      width: c,
+      editor: "number",
+      validate: count,
+    },
+    { ...shared, id: "arrives", header: "Arrives", width: width - a - b - c, editor: "date" },
+  ];
+};
+const first = { rowId: "p1", columnId: "name" };
+const firstSelected: GridCellSelectionState = [
+  { anchorRowId: "p1", anchorColumnId: "name", focusRowId: "p1", focusColumnId: "name" },
 ];
+const plural = (x: number, word: string) => `${x} ${word}${x === 1 ? "" : "s"}`;
 
-const firstPrice = { rowId: "p1", columnId: "price" };
-const firstPriceSelected: GridCellSelectionState = [
-  { anchorRowId: "p1", anchorColumnId: "price", focusRowId: "p1", focusColumnId: "price" },
-];
-
-/** A spreadsheet range to copy, and a grid to paste it into with the real clipboard. */
 export function PasteDemo() {
-  const [products] = useState(initialProducts);
-  const [activeCell, setActiveCell] = useState<typeof firstPrice | null>(firstPrice);
-  const [selection, setSelection] = useState(firstPriceSelected);
-  const [withMistake, setWithMistake] = useState(false);
-  const [copied, setCopied] = useState<"no" | "yes" | "failed">("no");
-  const target = useRef<HTMLDivElement>(null);
-
-  const cells = newPrices.map((row, index) =>
-    withMistake && index === 2 ? ["ask Jon", row[1]] : row,
-  );
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(cells.map((row) => row.join("\t")).join("\n"));
-    } catch {
-      setCopied("failed");
-      return;
-    }
-    setCopied("yes");
-    setActiveCell(firstPrice);
-    setSelection(firstPriceSelected);
-    // Ready for Ctrl+V: the first price cell takes the focus.
-    target.current
-      ?.querySelector<HTMLElement>('[role="row"][aria-rowindex="2"] [role="gridcell"]:nth-child(2)')
-      ?.focus({ preventScroll: true });
+  const box = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(560);
+  useLayoutEffect(() => {
+    const el = box.current!,
+      fit = () => setWidth(Math.floor(el.clientWidth));
+    fit();
+    const resized = new ResizeObserver(fit);
+    resized.observe(el);
+    return () => resized.disconnect();
+  }, []);
+  const columns = useMemo(() => columnsFor(width), [width]);
+  const [active, setActive] = useState<typeof first | null>(null);
+  const [selection, setSelection] = useState<GridCellSelectionState>([]);
+  const [saved, setSaved] = useState<number | null>(null);
+  const [pasted, setPasted] = useState(0);
+  const [run, setRun] = useState(0);
+  const form = useGridForm<Item>({
+    initialData: initial,
+    columns,
+    getRowId: (r) => r.id,
+    onSubmit: ({ changedRows }) => {
+      setSaved(changedRows.length);
+      setActive(null);
+      setSelection([]);
+    },
+  });
+  const paste = (byReader: boolean) => {
+    setActive(first);
+    setSelection(firstSelected);
+    setRun((n) => n + 1);
+    const cell = box.current?.querySelector<HTMLElement>(
+      '[role="row"][aria-rowindex="2"] [role="gridcell"]',
+    );
+    if (byReader) cell?.focus({ preventScroll: true });
+    requestAnimationFrame(() => {
+      const data = new DataTransfer();
+      data.setData("text/plain", messy.map((r) => r.join("\t")).join("\n"));
+      cell?.dispatchEvent(
+        new window.ClipboardEvent("paste", {
+          clipboardData: data,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      setTimeout(() => {
+        // Left alone if the reader has picked another cell in the meantime.
+        setActive((now) => (now === first ? null : now));
+        setSelection((now) => (now === firstSelected ? [] : now));
+      }, 700);
+    });
   };
-
+  // It pastes once by itself, when the reader has had a moment to see the mess.
+  const ran = useRef(false),
+    latest = useRef(paste);
+  useEffect(() => {
+    latest.current = paste;
+  });
+  useEffect(() => {
+    const seen = new IntersectionObserver(
+      ([e]) => {
+        if (!e!.isIntersecting || ran.current) return;
+        seen.disconnect();
+        timer = setTimeout(() => {
+          if (!ran.current && !box.current?.contains(document.activeElement)) latest.current(false);
+          ran.current = true;
+        }, 1500);
+      },
+      { threshold: 0.35 },
+    );
+    let timer: ReturnType<typeof setTimeout>;
+    seen.observe(box.current!);
+    return () => {
+      seen.disconnect();
+      clearTimeout(timer);
+    };
+  }, []);
+  const onPaste = (e: ClipboardEvent) => {
+    if ((e.target as HTMLElement).closest("input,textarea,[data-gridly-editor]")) return;
+    ran.current = true;
+    setSaved(null);
+    const rows = e.clipboardData
+      .getData("text/plain")
+      .replace(/\r?\n$/, "")
+      .split(/\r?\n/)
+      .slice(0, initial.length);
+    setPasted(rows.length * Math.min(4, Math.max(...rows.map((r) => r.split("\t").length))));
+  };
+  const { errors } = form;
+  const next = () => {
+    const at = errors.findIndex(
+        (e) => e.rowId === active?.rowId && e.columnId === active?.columnId,
+      ),
+      e = errors[(at + 1) % errors.length];
+    if (e) form.goToCell({ rowId: e.rowId, columnId: e.columnId });
+  };
+  const state = errors.length
+    ? "wrong"
+    : form.isDirty
+      ? "clean"
+      : saved !== null
+        ? "saved"
+        : "idle";
+  const problem = active
+    ? errors.find((e) => e.rowId === active.rowId && e.columnId === active.columnId)?.message
+    : undefined;
   return (
-    <div className="grid items-start gap-x-6 gap-y-8 lg:grid-cols-12">
-      <div className="flex flex-col gap-5 lg:col-span-6">
-        <table data-ui className="sheet-range">
-          <caption>New prices, in your spreadsheet</caption>
-          <thead>
-            <tr>
-              <td />
-              <th scope="col">C</th>
-              <th scope="col">D</th>
-            </tr>
-          </thead>
-          <tbody>
-            {cells.map((row, index) => (
-              <tr key={index}>
-                <th scope="row">{index + 2}</th>
-                {row.map((cell, column) => (
-                  <td key={column}>{cell}</td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-          <Button type="button" onClick={() => void copy()}>
-            Copy these cells
-          </Button>
-          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2.5 text-base">
-            <input
-              type="checkbox"
-              checked={withMistake}
-              onChange={(event) => {
-                setWithMistake(event.currentTarget.checked);
-                setCopied("no");
-              }}
-              className="size-5 accent-primary"
-            />
-            Put a mistake in one price
-          </label>
+    <div className="messy" data-state={state} data-run={run ? (run % 2 ? "a" : "b") : undefined}>
+      <div className="messy-from">
+        <p className="messy-title">What people paste</p>
+        <div className="messy-box">
+          <table data-ui className="messy-sheet" key={run}>
+            <tbody>
+              {messy.map((row, r) => (
+                <tr key={r}>
+                  {row.map((cell, c) => (
+                    <td
+                      key={c}
+                      data-wrong={wrong.has(`${r},${c}`) || undefined}
+                      style={{ "--at": r + c } as CSSProperties}
+                    >
+                      {cell}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-        <p role="status" className="min-h-[3lh] max-w-[44ch] text-base">
-          {copied === "yes" ? (
-            <>
-              Copied. Now press <Keys>Ctrl/Cmd + V</Keys>.
-            </>
-          ) : copied === "failed" ? (
-            "The browser did not allow copying. Select cells in any spreadsheet and copy those."
-          ) : withMistake ? (
-            "Copy and paste again. A bad price stays in its cell, marked, so you can fix it."
-          ) : (
-            <>
-              Then paste them into the table. <Keys>Ctrl/Cmd + Z</Keys> takes the whole paste back
-              in one step.
-            </>
-          )}
-        </p>
+        <div className="messy-bar">
+          <p>Prices with a letter O, five ways to write a date, and a day that does not exist.</p>
+        </div>
       </div>
-      <div
-        ref={target}
-        data-ui
-        className="site-ui-fragment min-w-0 bg-(--gridly-color-bg) lg:col-span-6"
-      >
-        <Grid
-          data={products}
-          columns={columns}
-          getRowId={(row) => row.id}
-          actions={false}
-          aria-label="Products"
-          activeCell={activeCell}
-          onActiveCellChange={setActiveCell}
-          cellSelection={selection}
-          onCellSelectionChange={setSelection}
-          className="demo-grid"
-        />
+      <div className="messy-to">
+        <p className="messy-title">What Gridly does with it</p>
+        <div ref={box} data-ui onPasteCapture={onPaste} className="messy-grid">
+          <Grid<Item>
+            key="g"
+            {...form.gridProps}
+            aria-label="Stock"
+            activeCell={active}
+            onActiveCellChange={setActive}
+            cellSelection={selection}
+            onCellSelectionChange={setSelection}
+            className="demo-grid"
+          />
+        </div>
+        <div className="messy-bar">
+          <p role="status" key={state}>
+            {state === "wrong" ? (
+              <>
+                <b>
+                  {pasted ? `${plural(pasted, "cell")} pasted, ` : ""}
+                  {errors.length} to fix.
+                </b>{" "}
+                {problem ? `This one: ${problem}.` : "The rest was read for you."}
+              </>
+            ) : state === "clean" ? (
+              <>
+                <b>Every cell is good.</b> Save is open.
+              </>
+            ) : state === "saved" ? (
+              <>
+                <b>Saved.</b> Your app got {plural(saved!, "clean row")}.
+              </>
+            ) : (
+              "Your table, before the paste."
+            )}
+          </p>
+          {state === "wrong" ? (
+            <button type="button" className="messy-btn" onClick={next}>
+              Go to the next one
+            </button>
+          ) : null}
+          {state === "clean" ? (
+            <button type="button" className="messy-btn" onClick={() => void form.submit()}>
+              Save
+            </button>
+          ) : null}
+          {state === "idle" ? (
+            <button type="button" className="messy-btn" onClick={() => paste(true)}>
+              Paste it
+            </button>
+          ) : null}
+          {state === "saved" ? (
+            <button
+              type="button"
+              className="messy-btn"
+              onClick={() => {
+                form.reset(initial);
+                setSaved(null);
+                setTimeout(() => latest.current(true), 250);
+              }}
+            >
+              Again
+            </button>
+          ) : null}
+          {form.canUndo && state !== "saved" ? (
+            <button
+              type="button"
+              className="messy-btn messy-btn--plain"
+              onClick={() => form.undo()}
+            >
+              Undo
+            </button>
+          ) : null}
+        </div>
       </div>
     </div>
   );

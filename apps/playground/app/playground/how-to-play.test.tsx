@@ -83,15 +83,15 @@ describe("how to play", () => {
     const input = screen.getByLabelText("Cell editor");
     fireEvent.change(input, { target: { value: "Maya Updated" } });
     fireEvent.keyDown(input, { key: "Enter" });
-    await waitFor(() => expect(ticked()).toEqual(["1. Edit a cell"]));
+    await waitFor(() => expect(ticked()).toEqual(["Edit a cell"]));
 
     fireEvent.mouseDown(cellAt(2));
     paste(cellAt(2), "Writer");
-    expect(ticked()).toContain("2. Paste from a spreadsheet");
-    expect(ticked()).not.toContain("3. Undo it");
+    expect(ticked()).toContain("Paste from a spreadsheet");
+    expect(ticked()).not.toContain("Undo it");
 
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
-    expect(ticked()).toContain("3. Undo it");
+    expect(ticked()).toContain("Undo it");
     expect(progress()).toBe("3 of 12 done");
   });
 
@@ -100,9 +100,9 @@ describe("how to play", () => {
     fireEvent.pointerDown(cellAt(0));
     fireEvent.mouseDown(cellAt(0));
     fireEvent.keyDown(cellAt(0), { key: "ArrowDown", shiftKey: true });
-    expect(ticked()).toEqual(["1. Drag a range"]);
+    expect(ticked()).toEqual(["Drag a range"]);
     fireEvent.copy(cellAt(0));
-    expect(ticked()).toContain("3. Copy or cut");
+    expect(ticked()).toContain("Copy or cut");
   });
 
   it("ticks the column menu, a pin, and bringing a hidden column back", () => {
@@ -110,17 +110,17 @@ describe("how to play", () => {
     const options = (name: string) =>
       fireEvent.click(screen.getByRole("button", { name: `${name} column options` }));
     options("Email");
-    expect(ticked()).toEqual(["1. Open the column menu"]);
+    expect(ticked()).toEqual(["Open the column menu"]);
     fireEvent.click(screen.getByRole("button", { name: "Hide column" }));
-    expect(ticked()).not.toContain("3. Hide it, then bring it back");
+    expect(ticked()).not.toContain("Hide it, then bring it back");
 
     options("Role");
     fireEvent.click(screen.getByRole("button", { name: /^All columns/ }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Email" }));
-    expect(ticked()).toContain("3. Hide it, then bring it back");
+    expect(ticked()).toContain("Hide it, then bring it back");
     fireEvent.click(screen.getByRole("button", { name: "Back from all columns" }));
     fireEvent.click(screen.getByRole("button", { name: "Pin left" }));
-    expect(ticked()).toContain("2. Pin or drag a column");
+    expect(ticked()).toContain("Pin or drag a column");
   });
 
   it("ticks a bad paste, going to it from the list and saving", async () => {
@@ -128,13 +128,13 @@ describe("how to play", () => {
     await waitFor(() => expect(screen.getByRole("grid").getAttribute("aria-rowcount")).toBe("101"));
     fireEvent.mouseDown(cellAt(6));
     paste(cellAt(6), "abc");
-    await waitFor(() => expect(ticked()).toContain("1. Paste a bad value"));
+    await waitFor(() => expect(ticked()).toContain("Paste a bad value"));
 
     fireEvent.click(screen.getByRole("button", { name: /^Row 1, Score:/ }));
-    expect(ticked()).toContain("2. Find it in the error list");
+    expect(ticked()).toContain("Find it in the error list");
 
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(ticked()).not.toContain("3. Save once");
+    expect(ticked()).not.toContain("Save once");
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     fireEvent.doubleClick(cellAt(0));
     const input = screen.getByLabelText("Cell editor");
@@ -142,6 +142,6 @@ describe("how to play", () => {
     fireEvent.keyDown(input, { key: "Enter" });
     await waitFor(() => expect(cellAt(0).textContent).toBe("Maya Saved"));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(ticked()).toContain("3. Save once"), { timeout: 3_000 });
+    await waitFor(() => expect(ticked()).toContain("Save once"), { timeout: 3_000 });
   });
 });

@@ -1,7 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { GridSketch, type GridSketchProps, type SketchCell } from "@/components/docs/grid-sketch";
 import { Keys } from "@/components/keys";
 import { PictureList } from "@/components/docs/picture-list";
@@ -34,6 +41,8 @@ interface Step {
   id: PlayStep;
   title: string;
   text: ReactNode;
+  /** The same step with a finger; null where it takes a keyboard. */
+  touch?: string | null;
   art: ReactNode;
 }
 
@@ -44,6 +53,7 @@ const groups: Array<{ id: string; label: string; steps: Step[] }> = [
     steps: [
       {
         id: "edit",
+        touch: "Tap a cell, then tap it again.",
         title: "Edit a cell",
         text: (
           <>
@@ -56,6 +66,7 @@ const groups: Array<{ id: string; label: string; steps: Step[] }> = [
       },
       {
         id: "paste",
+        touch: null,
         title: "Paste from a spreadsheet",
         text: (
           <>
@@ -66,6 +77,7 @@ const groups: Array<{ id: string; label: string; steps: Step[] }> = [
       },
       {
         id: "undo",
+        touch: "Tap the Undo arrow above the table.",
         title: "Undo it",
         text: (
           <>
@@ -82,6 +94,7 @@ const groups: Array<{ id: string; label: string; steps: Step[] }> = [
     steps: [
       {
         id: "range",
+        touch: "Hold a cell, then drag.",
         title: "Drag a range",
         text: (
           <>
@@ -108,6 +121,7 @@ const groups: Array<{ id: string; label: string; steps: Step[] }> = [
       },
       {
         id: "copy",
+        touch: null,
         title: "Copy or cut",
         text: (
           <>
@@ -133,6 +147,7 @@ const groups: Array<{ id: string; label: string; steps: Step[] }> = [
       },
       {
         id: "arrange",
+        touch: "Pin it from the column menu.",
         title: "Pin or drag a column",
         text: "Pin it from the menu, or drag its header.",
         art: table("92", "78", {
@@ -154,14 +169,16 @@ const groups: Array<{ id: string; label: string; steps: Step[] }> = [
     steps: [
       {
         id: "bad",
+        touch: null,
         title: "Paste a bad value",
         text: "Paste a word into Score. It stays, marked.",
         art: table({ text: "abc", mark: "invalid" }),
       },
       {
         id: "find",
+        touch: "Tap the line under the table to go to the cell.",
         title: "Find it in the error list",
-        text: "Click the line under the grid to go to the cell.",
+        text: "Click the line under the table to go to the cell.",
         art: <ErrorLines count="1 error" items={["Row 1, Score: not a number"]} current={0} />,
       },
       {
@@ -179,7 +196,69 @@ const groups: Array<{ id: string; label: string; steps: Step[] }> = [
   },
 ];
 
-const total = groups.reduce((sum, group) => sum + group.steps.length, 0);
+const steps = groups.flatMap((group) => group.steps);
+const watchTouch = (notify: () => void) => {
+  const m = matchMedia("(pointer: coarse)");
+  m.addEventListener("change", notify);
+  return () => m.removeEventListener("change", notify);
+};
+const useTouch = () =>
+  useSyncExternalStore(
+    watchTouch,
+    () => matchMedia("(pointer: coarse)").matches,
+    () => false,
+  );
+const wordsOf = (step: Step, touch: boolean) =>
+  touch && step.touch !== undefined ? (step.touch ?? "This one takes a keyboard.") : step.text;
+
+/** One thing to try at a time, on top of the table. Doing it moves on to the next. */
+export function Coach() {
+  const done = useDoneSteps(),
+    touch = useTouch();
+  const list = touch ? steps.filter((step) => step.touch !== null) : steps;
+  const [at, setAt] = useState(0);
+  const [praise, setPraise] = useState<string | null>(null);
+  const seen = useRef(done);
+  useEffect(() => {
+    const fresh = steps.find((step) => done.has(step.id) && !seen.current.has(step.id));
+    seen.current = done;
+    if (!fresh) return;
+    setPraise(fresh.title);
+    const timer = setTimeout(() => setPraise(null), 1600);
+    return () => clearTimeout(timer);
+  }, [done]);
+  const count = list.filter((step) => done.has(step.id)).length;
+  const current = list
+    .map((_, i) => list[(at + i) % list.length]!)
+    .find((step) => !done.has(step.id));
+  return (
+    <div className="pg-coach" data-praise={praise === null ? undefined : ""}>
+      <span className="pg-count" style={{ "--done": count / list.length } as React.CSSProperties}>
+        <span className="sr-only">Steps done: </span>
+        {count}/{list.length}
+      </span>
+      <p aria-live="polite" key={praise ?? current?.id ?? "all"}>
+        {praise !== null ? (
+          <b>
+            <LineIcon name="active" /> {praise}: done
+          </b>
+        ) : current ? (
+          <>
+            <b>Try it: {current.title}.</b> <span>{wordsOf(current, touch)}</span>
+          </>
+        ) : (
+          <b>You have tried all {list.length}.</b>
+        )}
+      </p>
+      {current ? (
+        <button type="button" onClick={() => setAt((list.indexOf(current) + 1) % list.length)}>
+          Skip
+        </button>
+      ) : null}
+      <a href="#play-heading">All steps</a>
+    </div>
+  );
+}
 
 /** The rest of what there is to try, each with its docs page. */
 const more: Array<[string, string]> = [
@@ -200,16 +279,11 @@ const more: Array<[string, string]> = [
 function Title({ number, title, done }: { number: number; title: string; done: boolean }) {
   return (
     <span className="flex items-start gap-2">
-      <span
-        data-done={done || undefined}
-        className="mt-0.5 grid size-5 shrink-0 place-items-center border-[1.5px] border-primary transition-colors data-done:bg-primary motion-reduce:transition-none"
-      >
-        {done ? <LineIcon name="active" className="text-primary-foreground" /> : null}
+      <span data-done={done || undefined} className="pg-step-mark">
+        {done ? <LineIcon name="active" /> : <span aria-hidden="true">{number}</span>}
         <span className="sr-only">{done ? "Done:" : "To do:"}</span>
       </span>
-      <span>
-        {number}. {title}
-      </span>
+      <span>{title}</span>
     </span>
   );
 }
@@ -219,7 +293,8 @@ function Title({ number, title, done }: { number: number; title: string; done: b
  * groups are all shown, one under another.
  */
 export function HowToPlay() {
-  const done = useDoneSteps();
+  const done = useDoneSteps(),
+    touch = useTouch();
   const [current, setCurrent] = useState(0);
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
@@ -249,7 +324,8 @@ export function HowToPlay() {
             How to play
           </h2>
           <p role="status" className="text-sm text-muted-foreground">
-            {done.size} of {total} done
+            {steps.filter((step) => done.has(step.id) && !(touch && step.touch === null)).length} of{" "}
+            {steps.filter((step) => !(touch && step.touch === null)).length} done
           </p>
         </div>
         {hydrated ? (
@@ -296,14 +372,14 @@ export function HowToPlay() {
             ordered
             items={group.steps.map((step, at) => ({
               title: <Title number={at + 1} title={step.title} done={done.has(step.id)} />,
-              caption: step.text,
+              caption: wordsOf(step, touch),
               art: step.art,
             }))}
           />
         </div>
       ))}
 
-      <p className="flex flex-wrap items-baseline gap-x-4 gap-y-2 text-sm">
+      <p className="flex flex-wrap items-baseline gap-x-4 gap-y-2 text-sm pointer-coarse:gap-y-0 pointer-coarse:[&>a]:inline-flex pointer-coarse:[&>a]:min-h-11 pointer-coarse:[&>a]:items-center">
         <span className="text-muted-foreground">Also try:</span>
         {more.map(([label, href]) => (
           <Link key={href} href={href} className="font-medium text-link underline">

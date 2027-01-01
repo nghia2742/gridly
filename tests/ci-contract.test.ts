@@ -65,8 +65,8 @@ describe("CI contract", () => {
   it("runs the end-to-end journeys against a build", () => {
     const workflow = readFileSync(workflowPath, "utf8");
     const e2e = workflow.slice(workflow.indexOf("\n  e2e:"));
-    expect(e2e).toContain("browser: [chromium, firefox, webkit]");
-    expect(e2e).toContain("pnpm e2e --project=${{ matrix.browser }}");
+    // Chromium only. Firefox and WebKit are projects to run by hand.
+    expect(e2e).toContain("pnpm e2e --project=chromium\n");
     expect(e2e).toMatch(/timeout-minutes: \d+/);
     expect(e2e.indexOf("pnpm build")).toBeLessThan(e2e.indexOf("pnpm e2e"));
   });

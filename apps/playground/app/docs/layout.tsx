@@ -1,17 +1,20 @@
 import type { ReactNode } from "react";
 import { DocsFeedback } from "@/components/docs/docs-feedback";
+import { DocsFooter } from "@/components/docs/docs-footer";
 import { DocsNav } from "@/components/docs/docs-nav";
 import { DocsPager } from "@/components/docs/docs-pager";
 import { DocsToc } from "@/components/docs/docs-toc";
+import { getGitHubStars } from "@/lib/github";
 // Imported here, on the server, so only the string reaches the browser.
 import { version } from "../../../../packages/react/package.json";
 
-export default function DocsLayout({ children }: { children: ReactNode }) {
+export default async function DocsLayout({ children }: { children: ReactNode }) {
+  const githubStars = await getGitHubStars();
   return (
     // Not a grid on small screens: the menu bar could not stick beyond its own row.
     <div className="md:grid md:grid-cols-[248px_minmax(0,1fr)] lg:grid-cols-[272px_minmax(0,1fr)]">
-      {/* From 1912px the floating header starts right of this column, so the menu starts at its top. */}
-      <aside className="sticky top-0 z-20 bg-background pt-(--header-height) md:h-dvh md:self-start min-[1912px]:pt-(--header-inset)">
+      {/* A panel from the header to the bottom of the window. */}
+      <aside className="docs-aside sticky top-0 z-20 md:h-dvh md:self-start">
         <DocsNav version={version} />
       </aside>
       <div className="min-w-0 px-4 pt-8 pb-16 sm:px-8 md:pt-[calc(var(--header-height)+2rem)] lg:px-12">
@@ -26,6 +29,7 @@ export default function DocsLayout({ children }: { children: ReactNode }) {
             <DocsToc />
           </div>
         </div>
+        <DocsFooter githubStars={githubStars} />
       </div>
     </div>
   );

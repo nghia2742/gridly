@@ -21,7 +21,7 @@ beforeAll(() => {
 });
 
 const header = "Name,Email,Role,Team,Location,Status,Score,Salary,Start date,Remote,Phone,Notes";
-const inspector = () => document.querySelector("aside dl")?.textContent;
+const inspector = () => document.querySelector('dl[aria-label="Grid state"]')?.textContent;
 const firstRow = () =>
   Array.from(
     document
@@ -122,7 +122,7 @@ describe("playground", () => {
     render(createElement(PlaygroundPage));
     fireEvent.click(screen.getByRole("button", { name: "Name" }));
     expect(cellAt(0).textContent).toBe("Aiko Bell");
-    expect(inspector()).toContain("name asc");
+    expect(inspector()).toContain("Sortedname asc");
 
     fireEvent.click(screen.getByRole("button", { name: "Team column options" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Data" }));
