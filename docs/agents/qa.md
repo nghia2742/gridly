@@ -18,7 +18,7 @@ The `gridly-tester` agent (`.claude/agents/gridly-tester.md`) does this work. An
 ## Steps
 
 1. **Know the change.** Read the pull request, the section of `docs/API.md` and the open findings.
-2. **Regression.** `pnpm build`, then `pnpm e2e --project=chromium`; `pnpm test` for the unit tests. CI runs Firefox and WebKit: read its result for the same commit instead of running them again.
+2. **Regression.** `pnpm build`, then `pnpm e2e --project=chromium`; `pnpm test` for the unit tests. CI runs Chromium only. Run `--project=firefox` or `--project=webkit` only when the change could behave differently there or the owner asks, and say in the report which browsers ran.
 3. **Core features.** A change that makes a promise in the ledger untrue is a regression, also when its author changed the test to match. Stop and ask Niano.
 4. **Shortcuts.** Press each key that the change can touch, from `docs/qa/shortcuts.md`: with nothing selected, at the edges, in an open editor, and right after an edit, a paste and an undo. A new shortcut needs a line there and a test.
 5. **Explore.** Write throwaway scripts outside the repo. Aim at places where features meet: sort, filter, pages, hidden and pinned columns, added rows and server rows, each with edit, paste, cut, Delete, fill, find, undo and save. After every action, press the next key a spreadsheet user would press.
