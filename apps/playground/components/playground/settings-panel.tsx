@@ -113,7 +113,7 @@ function Choice<Value extends number | string>({
   return (
     <div
       className={cn(
-        "grid min-h-12 grid-cols-[6.25rem_minmax(0,1fr)] items-center text-sm pointer-fine:min-h-10",
+        "grid min-h-12 grid-cols-[6.5rem_minmax(0,1fr)] items-center text-sm pointer-fine:min-h-10",
         disabled && "opacity-50",
       )}
     >
@@ -121,14 +121,14 @@ function Choice<Value extends number | string>({
       <div
         role="radiogroup"
         aria-label={groupLabel}
-        className="flex flex-wrap rounded-lg bg-background p-[3px] tabular-nums"
+        className="flex flex-wrap rounded-lg bg-secondary p-[3px] tabular-nums"
       >
         {options.map((option) => (
           <label
             key={String(option)}
             title={describe?.(option)}
             className={cn(
-              "relative flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[5px] px-0.5 whitespace-nowrap text-muted-foreground has-checked:bg-primary has-checked:font-semibold has-checked:text-primary-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring pointer-fine:h-7",
+              "relative flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[5px] px-0.5 whitespace-nowrap text-muted-foreground has-checked:bg-card has-checked:font-semibold has-checked:text-link has-checked:shadow-[inset_0_0_0_1.5px_var(--primary)] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring pointer-fine:h-7",
               !disabled && "cursor-pointer hover:not-has-checked:text-foreground",
             )}
           >
@@ -154,11 +154,7 @@ function Choice<Value extends number | string>({
 const count = (value: number) => value.toLocaleString("en-US");
 /** Fits five choices side by side. */
 const shortCount = (value: number) =>
-  value >= 1_000_000
-    ? `${value / 1_000_000}M`
-    : value >= 10_000
-      ? `${value / 1000}k`
-      : count(value);
+  value >= 1_000_000 ? `${value / 1_000_000}M` : value >= 1000 ? `${value / 1000}k` : count(value);
 
 /** Lines as close together as the rows will be. */
 function RowLines({ gap }: { gap: number }) {
@@ -244,9 +240,13 @@ export function SettingsPanel({
           label="Table height"
           value={settings.height}
           options={heights}
-          format={(value) => (value === "400" ? "400px" : value)}
+          format={(value) => (value === "fit" ? "Fit" : value === "400" ? "400px" : value)}
           describe={(value) =>
-            value === "400" ? "400px" : `${value}: ${value.replace("vh", "%")} of the window`
+            value === "fit"
+              ? "Fit: as tall as the window allows"
+              : value === "400"
+                ? "400px"
+                : `${value}: ${value.replace("vh", "%")} of the window`
           }
           onChange={(height) => onChange({ height })}
         />
@@ -260,34 +260,40 @@ export function SettingsPanel({
         />
         <Link
           href="/themes"
-          className="ml-[6.25rem] inline-block py-1 text-[0.8125rem] font-medium text-link underline underline-offset-3"
+          className="ml-[6.5rem] inline-block py-1 text-[0.8125rem] font-medium text-link underline underline-offset-3"
         >
           Make your own theme
         </Link>
       </Group>
-      <Group title="Virtual scrolling">
+      <details className="pg-advanced min-w-0">
+        <summary>
+          Advanced
+          <LineIcon name="chevron" />
+        </summary>
+        <p>
+          Gridly draws only the cells in view, and a few spare ones so that scrolling stays smooth.
+        </p>
         <Choice
-          label="Columns"
-          groupLabel="Columns, virtual scrolling"
+          label="Draw columns"
           value={settings.columnVirtualization}
           options={columnVirtualizations}
-          format={(value) => ({ auto: "Auto", on: "On", off: "Off" })[value]}
+          format={(value) => ({ auto: "Auto", on: "In view", off: "All" })[value]}
           onChange={(columnVirtualization) => onChange({ columnVirtualization })}
         />
         <Choice
-          label="Extra rows"
+          label="Spare rows"
           value={settings.overscan}
           options={overscans}
           onChange={(overscan) => onChange({ overscan })}
         />
         <Choice
-          label="Extra columns"
+          label="Spare columns"
           value={settings.columnOverscan}
           options={columnOverscans}
           onChange={(columnOverscan) => onChange({ columnOverscan })}
           disabled={!columnsAreVirtual(settings)}
         />
-      </Group>
+      </details>
     </>,
     <>
       <Group title="Whole table">
@@ -394,7 +400,7 @@ export function SettingsPanel({
               className={cn(
                 "flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg text-sm focus-visible:outline-2 focus-visible:outline-ring pointer-fine:h-9",
                 index === current
-                  ? "bg-background font-semibold [&>svg]:text-link"
+                  ? "bg-secondary font-semibold [&>svg]:text-link"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >

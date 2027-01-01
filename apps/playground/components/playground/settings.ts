@@ -24,8 +24,8 @@ export interface PlaygroundSettings {
   /** "auto" leaves the prop out: on from 30 shown columns. */
   columnVirtualization: "auto" | "on" | "off";
   columnOverscan: number;
-  /** "400" is the default 400 px; the others are CSS lengths. */
-  height: "400" | "60vh" | "80vh";
+  /** "fit" ends the table where the window does; "400" is the grid's own 400 px. */
+  height: "fit" | "400" | "60vh" | "80vh";
   theme: "default" | "custom";
   // Panels.
   inspector: boolean;
@@ -59,7 +59,7 @@ export const defaultSettings: PlaygroundSettings = {
   overscan: 5,
   columnVirtualization: "auto",
   columnOverscan: 3,
-  height: "400",
+  height: "fit",
   theme: "default",
   inspector: true,
   csv: true,
@@ -77,7 +77,7 @@ export const rowHeights = [28, 35, 44] as const;
 export const overscans = [2, 5, 20] as const;
 export const columnVirtualizations = ["auto", "on", "off"] as const;
 export const columnOverscans = [1, 3, 10] as const;
-export const heights = ["400", "60vh", "80vh"] as const;
+export const heights = ["fit", "400", "60vh", "80vh"] as const;
 export const latencies = [200, 800, 2_000] as const;
 export const failRates = [0, 20, 50] as const;
 
@@ -152,3 +152,6 @@ export function writeSettings(settings: PlaygroundSettings): string {
   const query = params.toString();
   return query === "" ? "" : `?${query}`;
 }
+
+/** The height the code for a setup asks the grid for. "fit" belongs to this page, not to the grid. */
+export const codeHeight = ({ height }: PlaygroundSettings) => (height === "fit" ? "400" : height);
