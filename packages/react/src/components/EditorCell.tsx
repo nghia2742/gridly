@@ -152,7 +152,10 @@ export function EditorCell({
             : "text")
         }
         // Keeps the year at the four digits a stored date has.
-        max={dateInput && { date: "9999-12-31", "datetime-local": "9999-12-31T23:59", time: undefined }[dateInput]}
+        max={
+          dateInput &&
+          { date: "9999-12-31", "datetime-local": "9999-12-31T23:59", time: undefined }[dateInput]
+        }
         inputMode={inputMode}
         autoFocus
         onKeyDown={handleKeyDown}

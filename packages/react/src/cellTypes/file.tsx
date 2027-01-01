@@ -42,9 +42,7 @@ export const fileType: CellType = {
     }
     if (!value.every(isFile)) return labels.invalidFile;
     const { maxFiles } = settingsOf<GridFileSettings>(column);
-    return maxFiles !== undefined && value.length > maxFiles
-      ? labels.tooManyFiles(maxFiles)
-      : null;
+    return maxFiles !== undefined && value.length > maxFiles ? labels.tooManyFiles(maxFiles) : null;
   },
   empty: () => [],
   // The same files are the same value, whatever they are called.

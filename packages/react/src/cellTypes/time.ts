@@ -14,7 +14,8 @@ export const isTime = (value: unknown): value is string =>
 const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
 
 /** `8:30`, `08:30:00`, `8h30`, `8h`, `8:30 PM`, and `8:30 SA` or `CH` as Vietnamese writes it. */
-const TYPED = /^(\d{1,2})(?:(?:\s*[:h]\s*)(\d{2})(?::00(?:\.0+)?)?|(\s*h))?\s*([ap]\.?m\.?|sa|ch)?$/i;
+const TYPED =
+  /^(\d{1,2})(?:(?:\s*[:h]\s*)(\d{2})(?::00(?:\.0+)?)?|(\s*h))?\s*([ap]\.?m\.?|sa|ch)?$/i;
 
 function readTime(text: string): string | undefined {
   const match = TYPED.exec(text);

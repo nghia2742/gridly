@@ -178,7 +178,9 @@ export function formatDate(
 ): string {
   const [year = 0, month = 1, day = 1, hour, minute] = value.split(/[-T:]/).map(Number);
   const kind = hour === undefined ? "date" : "datetime";
-  const text = formatterOf(`${locale}|${kind}|${dateStyle}|${hour12}`).format(utc(year, month, day, hour, minute));
+  const text = formatterOf(`${locale}|${kind}|${dateStyle}|${hour12}`).format(
+    utc(year, month, day, hour, minute),
+  );
   // Node and browsers can ship different ICU versions, which disagree on the kind of space.
   return text.replace(/[\u202f\u00a0]/g, " ");
 }

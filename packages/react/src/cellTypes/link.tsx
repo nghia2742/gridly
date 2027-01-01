@@ -52,7 +52,9 @@ export const emailType = addressType(
   (value, column, labels) => {
     const { domains } = settingsOf<GridEmailSettings>(column);
     const domain = value.slice(value.lastIndexOf("@") + 1).toLowerCase();
-    return domains === undefined || domains.length === 0 || domains.some((allowed) => allowed.toLowerCase() === domain)
+    return domains === undefined ||
+      domains.length === 0 ||
+      domains.some((allowed) => allowed.toLowerCase() === domain)
       ? null
       : labels.wrongDomain(domains.join(", "));
   },

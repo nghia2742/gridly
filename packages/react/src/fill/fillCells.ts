@@ -16,7 +16,7 @@ export interface FillResult {
 
 /** These hold one of a few values, so counting on from them makes no sense. */
 const holdsChoice = (column: GridColumnMeta | undefined) =>
-  choiceKind(column) === "one" || column?.editor === "checkbox";
+  choiceKind(column) === "one" || column?.editor === "checkbox" || column?.editor === "rating";
 
 /**
  * Fills the target range from the source (#57). Each column of a vertical fill,

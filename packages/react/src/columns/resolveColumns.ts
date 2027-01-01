@@ -11,9 +11,7 @@ function personChoices({ people, display = "both" }: GridPersonSettings) {
           ? `${name} (${email ?? id})`
           : name,
       keywords: email,
-      ...(display === "name"
-        ? {}
-        : { face: { name, image: avatar, only: display === "avatar" } }),
+      ...(display === "name" ? {} : { face: { name, image: avatar, only: display === "avatar" } }),
     })),
     searchable: true,
   };
@@ -43,19 +41,20 @@ interface Resolvable {
  * settings, which `settingsOf` returns. A `select`'s settings also fill the column's `options`
  * and `searchable`.
  */
-export function resolveColumns<C extends Resolvable>(
-  columns: readonly C[],
-  locale?: string,
-): C[] {
+export function resolveColumns<C extends Resolvable>(columns: readonly C[], locale?: string): C[] {
   let changed = false;
   const resolved = columns.map((column) => {
-    const settings = typeof column.editor === "object" ? (column.editor as GridEditorSettings) : null;
+    const settings =
+      typeof column.editor === "object" ? (column.editor as GridEditorSettings) : null;
     const addLocale = locale !== undefined && column.locale === undefined;
     if (settings === null && !addLocale) return column;
     changed = true;
     if (settings === null) return { ...column, locale };
     const { type, ...rest } = settings;
-    const lifted = settings.type === "person" ? personChoices(settings) : columnKeys(type === "number" ? rest : { ...rest, format: undefined });
+    const lifted =
+      settings.type === "person"
+        ? personChoices(settings)
+        : columnKeys(type === "number" ? rest : { ...rest, format: undefined });
     return {
       ...column,
       ...lifted,

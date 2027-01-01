@@ -114,7 +114,10 @@ describe("phone", () => {
     const columns: GridColumnMeta[] = [{ id: "a", editor: { type: "phone", country: "VN" } }];
     const csv = exportCsv([{ a: "0901234567" }], columns);
     expect(csv).toContain("0901 234 567");
-    expect(importCsv(csv, columns, { hasHeaderRow: true })).toMatchObject({ ok: true, rows: [{ a: "0901234567" }] });
+    expect(importCsv(csv, columns, { hasHeaderRow: true })).toMatchObject({
+      ok: true,
+      rows: [{ a: "0901234567" }],
+    });
   });
 });
 
@@ -318,4 +321,26 @@ it("BUG-071: replaces the words of a checkbox", () => {
   expect(
     replaceInCell(paid, false, false, { query: "Không", by: "Có", options }, { a: false }),
   ).toEqual({ value: true });
+});
+
+describe("found in review", () => {
+  it.each([
+    ["IN", "9876543210", "98765 43210"],
+    ["CN", "13812345678", "13812345678"],
+  ])("adds no 0 to a mobile number of %s", (country, number, shown) => {
+    const of = column({ type: "phone", country });
+    expect(read(of, number)).toEqual({ ok: true, value: number });
+    expect(cellTypeOf(of).toText(number, of)).toBe(shown);
+  });
+
+  it("replaces in the address of one file and keeps the others", () => {
+    const value = [
+      { name: "Contract", url: "/old/1", size: 5 },
+      { name: "b.png", url: "/x/b.png" },
+    ];
+    const options = { matchCase: false, wholeCell: false };
+    expect(
+      replaceInCell(column("file"), value, value, { query: "old", by: "new", options }, {}),
+    ).toEqual({ value: [{ name: "Contract", url: "/new/1", size: 5 }, value[1]] });
+  });
 });

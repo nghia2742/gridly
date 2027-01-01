@@ -36,6 +36,9 @@ const COUNTRIES: Record<string, Country> = {
   VN: ["84", "0", 9, 9, "#### ### ###", "### ### ###"],
 };
 
+/** Where mobile numbers have no digit in front: it is kept only when written. */
+const OPTIONAL_TRUNK = new Set(["CN", "IN"]);
+
 interface Phone {
   /** The digits after the country code of `country`; undefined for any other number. */
   national?: string;
@@ -46,9 +49,11 @@ interface Phone {
 function read(text: string, settings: Partial<GridPhoneSettings>): Phone | undefined {
   const compact = text.normalize("NFKC").replace(/[\s().\-\u2010-\u2015]/g, "");
   if (!/^\+?\d+$/.test(compact)) return undefined;
-  const country = COUNTRIES[settings.country?.toUpperCase() ?? ""];
+  const code = settings.country?.toUpperCase() ?? "";
+  const country = COUNTRIES[code];
   const digits = compact.replace("+", "");
-  const international = compact.startsWith("+") || (country !== undefined && digits.startsWith("00"));
+  const international =
+    compact.startsWith("+") || (country !== undefined && digits.startsWith("00"));
   const fits = (length: number) => length >= 3 && length <= 15;
   if (country === undefined) return fits(digits.length) ? { value: compact } : undefined;
   const [dial, trunk, min, max] = country;
@@ -69,7 +74,9 @@ function read(text: string, settings: Partial<GridPhoneSettings>): Phone | undef
     national = digits;
   }
   if (national.length < min || national.length > max) return undefined;
-  const value = settings.store === "international" ? `+${dial}${national}` : `${trunk}${national}`;
+  const front =
+    OPTIONAL_TRUNK.has(code) && (international || !digits.startsWith(trunk)) ? "" : trunk;
+  const value = settings.store === "international" ? `+${dial}${national}` : `${front}${national}`;
   return { national, value };
 }
 
@@ -83,14 +90,17 @@ function fill(pattern: string, digits: string): string | undefined {
 function show(value: string, column: GridColumnMeta | undefined): string {
   const settings = settingsOf<GridPhoneSettings>(column);
   const country = COUNTRIES[settings.country?.toUpperCase() ?? ""];
-  const national = read(value, settings)?.national;
+  const phone = read(value, settings);
+  const national = phone?.national;
   if (national === undefined || country === undefined) return value;
   const [dial, trunk, , , local, abroad] = country;
   const format = settings.format ?? "national";
   if (format === "international") {
     return `+${dial} ${(abroad !== undefined && fill(abroad, national)) || national}`;
   }
-  const whole = `${trunk}${national}`;
+  // With `store: "international"` the front digit is the country's usual one.
+  const usual = OPTIONAL_TRUNK.has(settings.country?.toUpperCase() ?? "") ? "" : trunk;
+  const whole = settings.store === "international" ? `${usual}${national}` : phone!.value;
   const pattern = format === "national" ? local : format;
   return (pattern !== undefined && fill(pattern, whole)) || whole;
 }
@@ -106,8 +116,7 @@ function parse(text: string, column: GridColumnMeta | undefined, labels: CellLab
 export const phoneType: CellType = {
   valueKind: "text",
   parse: (text, column, _source, labels) => parse(text, column, labels),
-  format: (value, column) =>
-    typeof value === "string" ? show(value, column) : plainText(value),
+  format: (value, column) => (typeof value === "string" ? show(value, column) : plainText(value)),
   // As shown, so that a spreadsheet keeps the leading 0, unless that would read back differently.
   toText: (value, column) => {
     if (typeof value !== "string") return plainText(value);

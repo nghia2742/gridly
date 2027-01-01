@@ -1,3 +1,4 @@
+import { entriesOf, fileName } from "../cellTypes/files.js";
 import { choiceKind } from "../cellTypes/choiceKind.js";
 import { parseCsv } from "@niano/gridly-core";
 import { cellTypeOf } from "../cellTypes/index.js";
@@ -36,7 +37,14 @@ export function replaceInCell(
   const { equals = Object.is } = cellTypeOf(column, kindValue);
 
   let next: unknown;
-  if (choiceKind(column) === "many") {
+  if (column.editor === "file" && Array.isArray(value) && !options.wholeCell) {
+    // Each address by itself, so the files keep their names and sizes.
+    next = entriesOf(value).map((file) => {
+      const url = replaced(file.url);
+      if (url === file.url) return file;
+      return { ...file, url, name: file.name === fileName(file.url) ? fileName(url) : file.name };
+    });
+  } else if (choiceKind(column) === "many") {
     const choices = normalizeOptions(column.options);
     if (!Array.isArray(value) || options.wholeCell) {
       if (replaced(text) === text) return undefined;

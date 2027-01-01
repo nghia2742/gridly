@@ -13,18 +13,12 @@ const UNIT_SECONDS = { seconds: 1, minutes: 60, hours: 3600 };
 /** Thirty thousand years; more is a slip, and would be written as `1e+21`. */
 const LONGEST = 1e12;
 
-export function readDuration(
-  text: string,
-  column: GridColumnMeta | undefined,
-): number | undefined {
+export function readDuration(text: string, column: GridColumnMeta | undefined): number | undefined {
   const seconds = secondsOf(text, column);
   return seconds !== undefined && seconds <= LONGEST ? seconds : undefined;
 }
 
-function secondsOf(
-  text: string,
-  column: GridColumnMeta | undefined,
-): number | undefined {
+function secondsOf(text: string, column: GridColumnMeta | undefined): number | undefined {
   const { format = "h:mm", unit = "minutes" } = settingsOf<GridDurationSettings>(column);
   const typed = text.normalize("NFKC").trim().toLowerCase().replace(",", ".");
   const clock = /^(\d+):([0-5]\d)(?::([0-5]\d))?$/.exec(typed);
@@ -37,7 +31,10 @@ function secondsOf(
   }
   if (/^\d+(\.\d+)?$/.test(typed)) return Math.round(Number(typed) * UNIT_SECONDS[unit]);
   // "1h30" leaves the "m" out.
-  const parts = /^(?:(\d+(?:\.\d+)?)\s*h)?\s*(?:(\d+(?:\.\d+)?)\s*(?:m(?:in)?|(?<=h\s*\d+)))?\s*(?:(\d+)\s*s)?$/.exec(typed);
+  const parts =
+    /^(?:(\d+(?:\.\d+)?)\s*h)?\s*(?:(\d+(?:\.\d+)?)\s*(?:m(?:in)?|(?<=h\s*\d+)))?\s*(?:(\d+)\s*s)?$/.exec(
+      typed,
+    );
   if (parts === null || typed === "") return undefined;
   const [, hours = "0", minutes = "0", seconds = "0"] = parts;
   return Math.round(Number(hours) * 3600 + Number(minutes) * 60 + Number(seconds));
@@ -48,7 +45,11 @@ const two = (value: number) => String(value).padStart(2, "0");
 export function showDuration(value: number, column: GridColumnMeta | undefined): string {
   const { format = "h:mm" } = settingsOf<GridDurationSettings>(column);
   const total = Math.round(value);
-  const [hours, minutes, seconds] = [Math.floor(total / 3600), Math.floor(total / 60) % 60, total % 60];
+  const [hours, minutes, seconds] = [
+    Math.floor(total / 3600),
+    Math.floor(total / 60) % 60,
+    total % 60,
+  ];
   // Seconds the format has no place for would be lost by a copy.
   return format === "h:mm:ss" || seconds !== 0
     ? `${hours}:${two(minutes)}:${two(seconds)}`
@@ -58,9 +59,7 @@ export function showDuration(value: number, column: GridColumnMeta | undefined):
 function parse(text: string, column: GridColumnMeta | undefined, labels: CellLabels): ParsedText {
   if (text.trim() === "") return { ok: true, value: "" };
   const value = readDuration(text, column);
-  return value === undefined
-    ? { ok: false, message: labels.invalidDuration }
-    : { ok: true, value };
+  return value === undefined ? { ok: false, message: labels.invalidDuration } : { ok: true, value };
 }
 
 /** A length of time, held as a number of seconds. */

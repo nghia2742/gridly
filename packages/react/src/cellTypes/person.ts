@@ -76,15 +76,16 @@ function personType(base: CellType, many: boolean): CellType {
       const one =
         asId(text, directory) !== text ||
         [...directory.byId.values()].some((person) => plain(person.name) === plain(text));
-      const typed = many && !one
-        ? serializeCsv([
-            parseCsv(text)
-              .flat()
-              .map((entry) => asId(entry, directory)),
-          ])
-        : many
-          ? serializeCsv([[asId(text, directory)]])
-          : asId(text, directory);
+      const typed =
+        many && !one
+          ? serializeCsv([
+              parseCsv(text)
+                .flat()
+                .map((entry) => asId(entry, directory)),
+            ])
+          : many
+            ? serializeCsv([[asId(text, directory)]])
+            : asId(text, directory);
       return base.parse!(typed, column, source, labels);
     },
     toText: (value, column) =>

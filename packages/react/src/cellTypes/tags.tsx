@@ -2,10 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type { NormalizedOption } from "../editing/options.js";
 
 /** The label of one choice, as a colored tag when its option has a `color`. */
-export function choiceLabel(
-  option: NormalizedOption | undefined,
-  value: unknown,
-): ReactNode {
+export function choiceLabel(option: NormalizedOption | undefined, value: unknown): ReactNode {
   const label = option?.label ?? (value == null ? "" : String(value));
   if (option?.face !== undefined) {
     const { image, only } = option.face;
@@ -35,5 +32,8 @@ export function choiceLabel(
 function initials(name: string): string {
   const words = name.trim().split(/\s+/);
   const picked = words.length > 1 ? [words[0], words.at(-1)] : [words[0]];
-  return picked.map((word) => [...(word ?? "")][0] ?? "").join("").toUpperCase();
+  return picked
+    .map((word) => [...(word ?? "")][0] ?? "")
+    .join("")
+    .toUpperCase();
 }

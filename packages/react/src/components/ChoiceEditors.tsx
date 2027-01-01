@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  useRef,
-  useState,
-  type CSSProperties,
-  type KeyboardEvent,
-} from "react";
+import { useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { MOST_DRAWN } from "../cellTypes/rating.js";
 import { useLabels } from "../labels.js";
 import { EDITOR_STYLE, EditorError } from "./EditorError.js";

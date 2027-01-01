@@ -184,8 +184,7 @@ export function OptionListEditor({
       toggle(option);
       if (option.value === added) setEntries([...entries, { value: added, label: added }]);
       if (allowNew) setQuery("");
-    }
-    else save(option.value);
+    } else save(option.value);
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -249,8 +248,7 @@ export function OptionListEditor({
       ? added !== undefined && matching.length === 0
         ? [...chosen, added]
         : chosen
-      : (tabbed.current?.value ??
-        (allowNew && wanted !== "" ? found[active]?.value : undefined));
+      : (tabbed.current?.value ?? (allowNew && wanted !== "" ? found[active]?.value : undefined));
     if (!commitOnBlur || value === undefined || isUnchanged(value)) finish(onCancel);
     else finish(() => onCommit(prepare(value).value));
   };

@@ -57,9 +57,7 @@ export function FileEditor({
 
   /** The list with an address still in its field, which is not to be lost. */
   const withTyped = () =>
-    address.trim() === ""
-      ? latest.current
-      : [...latest.current, { name: "", url: address.trim() }];
+    address.trim() === "" ? latest.current : [...latest.current, { name: "", url: address.trim() }];
 
   const changed = () =>
     latest.current.length !== start.length ||

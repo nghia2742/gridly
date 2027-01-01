@@ -35,8 +35,7 @@ export function fileName(url: string): string {
 export const nameOf = (file: GridFile): string => file.name || fileName(file.url);
 
 /** The names of the files, for search, sort and filters. */
-export const fileNames = (value: unknown): string =>
-  entriesOf(value).map(nameOf).join(", ");
+export const fileNames = (value: unknown): string => entriesOf(value).map(nameOf).join(", ");
 
 /** Whether a file of this name and type is one `accept` takes, as a file input reads it. */
 export function accepts(accept: string | undefined, name: string, type: string): boolean {

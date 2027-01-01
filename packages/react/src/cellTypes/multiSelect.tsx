@@ -37,14 +37,20 @@ export const multiSelectType: CellType = {
   },
   format: (value, column) => {
     const options = normalizeOptions(column?.options);
-    if (!Array.isArray(value) || !options.some((option) => option.color !== undefined || option.face !== undefined)) {
+    if (
+      !Array.isArray(value) ||
+      !options.some((option) => option.color !== undefined || option.face !== undefined)
+    ) {
       return labelsOf(value, column);
     }
     return value.map((entry, index) => (
       // A comma between them, for a screen reader and for a stylesheet without tags.
       <Fragment key={index}>
         {index > 0 ? <span className="gridly-tag-comma">, </span> : null}
-        {choiceLabel(options.find((option) => option.value === entry), entry)}
+        {choiceLabel(
+          options.find((option) => option.value === entry),
+          entry,
+        )}
       </Fragment>
     ));
   },
