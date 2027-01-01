@@ -291,6 +291,10 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 - Virtualization already connects to the final displayed row model, so sorted/filtered rows render through the same virtual range; stable row IDs survive reorder/filter (identity never follows visual position).
 - Focus edge: when the active cell's row is filtered out the focus layer clears automatically (GRID-012 contract); selection corners stay pinned by stable IDs across sorts.
 
+**Text and locale.** Text sorts by the `locale` of its column (section 42), `"en-US"` without one: "Ánh" stands beside "An", not after "Zung". Words compare one by one, and digits count as numbers when the first ten rows hold some, so "item 2" comes before "item 10".
+
+**Large tables.** From 50,000 rows a sort runs in slices of a few milliseconds, so the page keeps scrolling and answering. The old order stays until the new one is ready, with `aria-busy` on the grid, `data-sorting` on its root and the label `view.sorting` for screen readers. The first render sorts at once, so that a server and the browser show the same rows.
+
 ## 23. CSV import and export contract (GRID-020)
 
 Basic CSV import/export, not full Excel compatibility: no formulas, no workbook semantics. Import converts text to typed values only through the column's `editor` and `parsers` (below). The dialect is framework-independent in `@niano/gridly-core` (`parseCsv` / `serializeCsv` exported standalone); the React helpers build on it. Cells are treated as data only — Gridly never interprets or executes cell content (CSV-injection cells such as `=cmd|...` export and import verbatim as text; consumers are responsible when opening exports in spreadsheet apps).

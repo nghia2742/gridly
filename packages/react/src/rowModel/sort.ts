@@ -287,20 +287,97 @@ export function hasRanks(column: SortColumn, held: Held): boolean {
   return !(blank && nothing);
 }
 
+/**
+ * Sorting is written as generators that pause often, so that a large table can be sorted in
+ * slices between which the page stays usable. `finish` runs one to its end at once.
+ */
+export type Sliced<T> = Generator<undefined, T, undefined>;
+
+export function finish<T>(work: Sliced<T>): T {
+  for (;;) {
+    const step = work.next();
+    if (step.done === true) return step.value;
+  }
+}
+
+/** A loop over rows pauses once in so many rounds. */
+const PAUSE = 4095;
+/** Longer lists are sorted in runs of this length, then merged. */
+const RUN = 4096;
+
+/** The sorted runs of `width` in `from` merged into one, using `to` as the other half. */
+function* mergeRuns<T, L extends { readonly length: number; [index: number]: T }>(
+  from: L,
+  to: L,
+  width: number,
+  compare: (a: T, b: T) => number,
+): Sliced<L> {
+  const n = from.length;
+  let written = 0;
+  for (; width < n; width *= 2) {
+    for (let start = 0; start < n; start += width * 2) {
+      const middle = Math.min(start + width, n);
+      const end = Math.min(start + width * 2, n);
+      let left = start;
+      let right = middle;
+      for (let at = start; at < end; at += 1) {
+        // Equal items keep their order: the left one goes first.
+        to[at] =
+          right >= end || (left < middle && compare(from[left]!, from[right]!) <= 0)
+            ? from[left++]!
+            : from[right++]!;
+        if ((++written & PAUSE) === 0) yield;
+      }
+    }
+    [from, to] = [to, from];
+  }
+  return from;
+}
+
+/** `items` sorted, by code units without a comparator. */
+function* sortList<T>(
+  items: T[],
+  compare: ((a: T, b: T) => number) | undefined,
+  sliced: boolean,
+): Sliced<T[]> {
+  if (!sliced || items.length <= RUN) return items.slice().sort(compare);
+  const runs = new Array<T>(items.length);
+  for (let start = 0; start < items.length; start += RUN) {
+    const run = items.slice(start, start + RUN).sort(compare);
+    for (let at = 0; at < run.length; at += 1) runs[start + at] = run[at]!;
+    yield;
+  }
+  const by = compare ?? (order as (a: T, b: T) => number);
+  return yield* mergeRuns<T, T[]>(runs, new Array<T>(items.length), RUN, by);
+}
+
+function* sortNumbers(keys: Float64Array, sliced: boolean): Sliced<Float64Array> {
+  const runs = keys.slice();
+  // The built-in sort of numbers is much faster than that of text, so its runs are longer.
+  const width = sliced ? RUN * 16 : runs.length;
+  for (let start = 0; start < runs.length; start += width) {
+    runs.subarray(start, start + width).sort();
+    yield;
+  }
+  const other = new Float64Array(runs.length);
+  return yield* mergeRuns<number, Float64Array>(runs, other, width, order);
+}
+
 interface Ranks {
   /** One per row to sort; equal values share it. */
   of: Uint32Array;
   count: number;
 }
 
-function numberRanks(keys: Float64Array<ArrayBuffer>, missing: Uint8Array): Ranks {
-  const sorted = keys.slice().sort();
+function* numberRanks(keys: Float64Array, missing: Uint8Array, sliced: boolean): Sliced<Ranks> {
+  const sorted = yield* sortNumbers(keys, sliced);
   let count = 0;
   for (let index = 0; index < sorted.length; index += 1) {
     if (index === 0 || sorted[index] !== sorted[count - 1]) sorted[count++] = sorted[index]!;
   }
   const of = new Uint32Array(keys.length);
   for (let index = 0; index < keys.length; index += 1) {
+    if ((index & PAUSE) === PAUSE) yield;
     if (missing[index] === 1) {
       of[index] = count;
       continue;
@@ -322,15 +399,17 @@ function numberRanks(keys: Float64Array<ArrayBuffer>, missing: Uint8Array): Rank
 const isPlain = (text: string) => /^(?:[a-z ]*|\d{4}-[\dT:-]*)$/.test(text);
 
 /** The rank of each of some different texts, by its place among them. Equal ones share one. */
-function rankDistinct(
+function* rankDistinct(
   { distinct, ids }: Numbering,
   compare: ((a: string, b: string) => number) | undefined,
-): Ranks {
+  sliced: boolean,
+): Sliced<Ranks> {
   // Without a comparator the built-in sort compares code units, much faster.
-  const sorted = distinct.slice().sort(compare);
+  const sorted = yield* sortList(distinct, compare, sliced);
   const of = new Uint32Array(distinct.length);
   let rank = 0;
   for (let index = 0; index < sorted.length; index += 1) {
+    if ((index & PAUSE) === PAUSE) yield;
     if (index > 0 && (compare === undefined || compare(sorted[index - 1]!, sorted[index]!) !== 0))
       rank += 1;
     of[ids.get(sorted[index]!)!] = rank;
@@ -364,7 +443,12 @@ const PARTS = 11;
  * share most of their stretches, so this compares far less than sorting them whole. Null when a
  * value has too many stretches.
  */
-function partRanks(keys: (string | undefined)[], words: Words, withNumbers: boolean): Ranks | null {
+function* partRanks(
+  keys: (string | undefined)[],
+  words: Words,
+  withNumbers: boolean,
+  sliced: boolean,
+): Sliced<Ranks | null> {
   const n = keys.length;
   const from = new Uint32Array(n);
   const levels: Ranks[] = [];
@@ -377,6 +461,7 @@ function partRanks(keys: (string | undefined)[], words: Words, withNumbers: bool
     let numberCount = 0;
     let open = false;
     for (let index = 0; index < n; index += 1) {
+      if ((index & PAUSE) === PAUSE) yield;
       const key = keys[index];
       const start = from[index]!;
       if (key === undefined || start >= key.length) continue;
@@ -394,11 +479,13 @@ function partRanks(keys: (string | undefined)[], words: Words, withNumbers: bool
     if (!open) break;
     if (levels.length === PARTS) return null;
     const plain = words.plain && texts.distinct.every(isPlain);
-    const text = rankDistinct(texts, plain ? undefined : words.compare);
-    const digits = numberRanks(numbers.subarray(0, numberCount), new Uint8Array(numberCount));
+    const text = yield* rankDistinct(texts, plain ? undefined : words.compare, sliced);
+    const missing = new Uint8Array(numberCount);
+    const digits = yield* numberRanks(numbers.subarray(0, numberCount), missing, sliced);
     // Rank 0 is an ended value, then text, then numbers.
     const base = text.count + 1;
     for (let index = 0, seen = 0; index < n; index += 1) {
+      if ((index & PAUSE) === PAUSE) yield;
       if (type[index] === 1) of[index] = text.of[of[index]!]! + 1;
       else if (type[index] === 2) of[index] = base + digits.of[seen++]!;
     }
@@ -407,11 +494,14 @@ function partRanks(keys: (string | undefined)[], words: Words, withNumbers: bool
   let places = range(n);
   for (let level = levels.length - 1; level >= 0; level -= 1) {
     places = place(places, levels[level]!, false);
+    yield;
   }
   const of = new Uint32Array(n);
   let rank = 0;
   let before = -1;
-  for (const index of places) {
+  for (let at = 0; at < n; at += 1) {
+    if ((at & PAUSE) === PAUSE) yield;
+    const index = places[at]!;
     if (keys[index] === undefined) continue;
     if (before !== -1 && levels.some((level) => level.of[index] !== level.of[before])) rank += 1;
     of[index] = rank;
@@ -422,11 +512,20 @@ function partRanks(keys: (string | undefined)[], words: Words, withNumbers: bool
   return { of, count: count + 1 };
 }
 
-function textRanks(keys: (string | undefined)[], { kind, words }: SortColumn): Ranks {
+function* textRanks(
+  keys: (string | undefined)[],
+  { kind, words }: SortColumn,
+  sliced: boolean,
+): Sliced<Ranks> {
   const numbers = kind === "alphanumeric";
-  const plain = words.plain && !numbers && keys.every((key) => key === undefined || isPlain(key));
+  let plain = words.plain && !numbers;
+  for (let index = 0; plain && index < keys.length; index += 1) {
+    if ((index & PAUSE) === PAUSE) yield;
+    const key = keys[index];
+    plain = key === undefined || isPlain(key);
+  }
   if (!plain && (numbers || kind === "text")) {
-    const ranks = partRanks(keys, words, numbers);
+    const ranks = yield* partRanks(keys, words, numbers, sliced);
     if (ranks !== null) return ranks;
   }
   const compare = plain
@@ -437,27 +536,31 @@ function textRanks(keys: (string | undefined)[], { kind, words }: SortColumn): R
   const whole = numbering();
   const of = new Uint32Array(keys.length);
   for (let index = 0; index < keys.length; index += 1) {
+    if ((index & PAUSE) === PAUSE) yield;
     const key = keys[index];
     if (key !== undefined) of[index] = whole.idOf(key);
   }
-  const ranks = rankDistinct(whole, compare);
+  const ranks = yield* rankDistinct(whole, compare, sliced);
   for (let index = 0; index < keys.length; index += 1) {
+    if ((index & PAUSE) === PAUSE) yield;
     of[index] = keys[index] === undefined ? ranks.count : ranks.of[of[index]!]!;
   }
   return { of, count: ranks.count + 1 };
 }
 
 /** Ranks of one column over `rows`, or null when its values have none. */
-function columnRanks(
+function* columnRanks(
   data: readonly unknown[],
   rows: Uint32Array,
   column: SortColumn,
   held: Held,
-): Ranks | null {
+  sliced: boolean,
+): Sliced<Ranks | null> {
   const { read, kind } = column;
   const values = new Array<unknown>(rows.length);
   const numeric = kind === "basic" || kind === "datetime";
   for (let index = 0; index < rows.length; index += 1) {
+    if ((index & PAUSE) === PAUSE) yield;
     const value = read(data[rows[index]!]);
     values[index] = value;
     if (numeric) hold(held, column, value);
@@ -467,18 +570,20 @@ function columnRanks(
     const keys = new Float64Array(rows.length);
     const missing = new Uint8Array(rows.length);
     for (let index = 0; index < values.length; index += 1) {
+      if ((index & PAUSE) === PAUSE) yield;
       const value = values[index];
       if (value === undefined) missing[index] = 1;
       // Adding 0 turns -0 into 0, which it equals.
       else keys[index] = Number(value) + 0;
     }
-    return numberRanks(keys, missing);
+    return yield* numberRanks(keys, missing, sliced);
   }
   const resolve = resolved(column);
   for (let index = 0; index < values.length; index += 1) {
+    if ((index & PAUSE) === PAUSE) yield;
     if (values[index] !== undefined) values[index] = resolve(values[index]);
   }
-  return textRanks(values as (string | undefined)[], column);
+  return yield* textRanks(values as (string | undefined)[], column, sliced);
 }
 
 function range(length: number): Uint32Array<ArrayBuffer> {
@@ -519,18 +624,20 @@ export interface Sorted {
 }
 
 /** Sorts `rows`, which are places in `data` in ascending order. */
-export function sortRows(
+export function* sortRows(
   data: readonly unknown[],
   rows: Uint32Array,
   columns: readonly SortColumn[],
-): Sorted {
+  sliced = false,
+): Sliced<Sorted> {
   const held = columns.map(nothingHeld);
   const ranks: Ranks[] = [];
   for (let index = 0; index < columns.length; index += 1) {
-    const found = columnRanks(data, rows, columns[index]!, held[index]!);
+    const found = yield* columnRanks(data, rows, columns[index]!, held[index]!, sliced);
     if (found === null) {
       const compare = rowComparator(data, columns);
-      return { order: Uint32Array.from(Array.from(rows).sort(compare)), held: null };
+      const sorted = yield* sortList(Array.from(rows), compare, sliced);
+      return { order: Uint32Array.from(sorted), held: null };
     }
     ranks.push(found);
   }
@@ -538,6 +645,7 @@ export function sortRows(
   let places = range(rows.length);
   for (let index = columns.length - 1; index >= 0; index -= 1) {
     places = place(places, ranks[index]!, columns[index]!.desc);
+    yield;
   }
   for (let index = 0; index < places.length; index += 1) places[index] = rows[places[index]!]!;
   return { order: places, held };

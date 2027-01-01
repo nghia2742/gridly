@@ -10,6 +10,7 @@ import { pageBounds, type PageBounds } from "../pagination/pageRows.js";
 import { filterTest, valueFilterOf, type ValueFilter } from "./filter.js";
 import { holdsRow, moveRows } from "./merge.js";
 import {
+  finish,
   hasRanks,
   hold,
   rowComparator,
@@ -35,6 +36,8 @@ export interface RowModelInput<TData> {
   /** Rows that stand at the end, also those a filter would hide. */
   heldIds: readonly string[];
   page: GridPaginationState | null;
+  /** A large sort may be left to `pending`, which the caller then runs in slices. */
+  slice?: boolean;
 }
 
 export interface Rows<TData> {
@@ -45,7 +48,17 @@ export interface Rows<TData> {
   bounds: PageBounds | null;
   /** The first rows the filters leave, in the order of the data. */
   sample: () => TData[];
+  /** A sort still to be done; until then the rows stand as they did. */
+  pending: Pending | null;
 }
+
+export interface Pending {
+  /** Sorts for about `ms`; true once the next call of the model gives the new order. */
+  step: (ms: number) => boolean;
+}
+
+/** From this many rows on, a sort takes long enough to be felt. */
+export const SLICE_FROM = 50_000;
 
 /** Above this share of moved rows, sorting all of them again is faster than placing each one. */
 const MOVE_LIMIT = 8;
@@ -72,7 +85,17 @@ const columnKey = (columns: readonly GridColumnMeta[], ids: readonly string[]): 
       if (column === undefined) return null;
       const { accessorKey, editor, format, options, locale, sortable, filterKind, filterChoices } =
         column as typeof column & { filterKind?: unknown };
-      return [id, accessorKey, editor, format, options, locale, sortable, filterKind, filterChoices];
+      return [
+        id,
+        accessorKey,
+        editor,
+        format,
+        options,
+        locale,
+        sortable,
+        filterKind,
+        filterChoices,
+      ];
     }),
   );
 
@@ -186,11 +209,17 @@ function sampleRows<TData>(data: readonly TData[], rows: Uint32Array | null): TD
   return Array.from(rows.subarray(0, 10), (row) => data[row]!);
 }
 
+/** What a sort that is not done yet was started for, and what it gives. */
+interface Job extends Pick<Ordered, "data" | "key" | "stamp" | "rows">, Pending {
+  result: Ordered | null;
+}
+
 function orderRows<TData>(
   input: RowModelInput<TData>,
   filtered: Filtered,
   before: Ordered | null,
-): Ordered | null {
+  job: Job | null,
+): Ordered | Job | null {
   const { index, columns, sorting, manualSorting } = input;
   const { data } = index;
   if (manualSorting || sorting.length === 0 || data.length === 0) return null;
@@ -208,7 +237,38 @@ function orderRows<TData>(
   if (same && before.data === data && before.rows === rows) return before;
   const moved = same ? moveSorted(data, rows, sorts, before) : null;
   if (moved !== null) return { ...moved, data, key, stamp, rows };
-  return { ...sortRows(data, rows ?? range(data.length), sorts), data, key, stamp, rows };
+  const all = rows ?? range(data.length);
+  if (input.slice !== true || all.length < SLICE_FROM) {
+    return { ...finish(sortRows(data, all, sorts)), data, key, stamp, rows };
+  }
+  const running =
+    job !== null &&
+    job.data === data &&
+    job.rows === rows &&
+    job.stamp === stamp &&
+    sameValue(job.key, key);
+  if (running) return job.result ?? job;
+  const work = sortRows(data, all, sorts, true);
+  const started: Job = {
+    data,
+    key,
+    stamp,
+    rows,
+    result: null,
+    step: (ms) => {
+      if (started.result !== null) return true;
+      const until = performance.now() + ms;
+      do {
+        const step = work.next();
+        if (step.done === true) {
+          started.result = { ...step.value, data, key, stamp, rows };
+          return true;
+        }
+      } while (performance.now() < until);
+      return false;
+    },
+  };
+  return started;
 }
 
 /** The order after an edit, moving only the rows it changed; null to sort everything again. */
@@ -276,6 +336,7 @@ function withHeld(rows: Uint32Array | null, length: number, held: number[]): Uin
 export function createRowModel<TData>(): (input: RowModelInput<TData>) => Rows<TData> {
   let filtered: Filtered | null = null;
   let ordered: Ordered | null = null;
+  let job: Job | null = null;
   let server: { data: readonly unknown[]; ids: readonly string[]; order: Uint32Array } | null =
     null;
   let held: {
@@ -303,10 +364,20 @@ export function createRowModel<TData>(): (input: RowModelInput<TData>) => Rows<T
       return server.order;
     }
     filtered = filterRows(input, filtered);
-    ordered = orderRows(input, filtered, ordered);
-    const base = ordered?.order ?? filtered.rows;
+    const next = orderRows(input, filtered, ordered, job);
+    let base: Uint32Array | null;
+    if (next !== null && "step" in next) {
+      job = next;
+      // The order from before still fits when it is of the same rows.
+      const fits = ordered !== null && ordered.data.length === data.length;
+      base = fits && ordered!.rows === filtered.rows ? ordered!.order : filtered.rows;
+    } else {
+      job = null;
+      ordered = next;
+      base = ordered?.order ?? filtered.rows;
+    }
     // Without a sort or filter the rows stand where they were added.
-    if (heldIds.length === 0 || (ordered === null && filtered.rows === null)) return base;
+    if (heldIds.length === 0 || (base === null && filtered.rows === null)) return base;
     const { identity } = index;
     if (held?.base !== base || held.ids !== heldIds || held.identity !== identity) {
       const order = withHeld(base, data.length, places(index, heldIds));
@@ -337,7 +408,13 @@ export function createRowModel<TData>(): (input: RowModelInput<TData>) => Rows<T
       last = { index, order, start, end, all, shown };
     }
     const rows = input.rowOrder === undefined ? (filtered?.rows ?? null) : null;
-    return { all: last.all, shown: last.shown, bounds, sample: () => sampleRows(index.data, rows) };
+    return {
+      all: last.all,
+      shown: last.shown,
+      bounds,
+      sample: () => sampleRows(index.data, rows),
+      pending: input.rowOrder === undefined ? job : null,
+    };
   };
 }
 

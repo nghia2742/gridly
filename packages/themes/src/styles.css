@@ -1521,8 +1521,8 @@ button.gridly-header-pin:hover {
   animation: gridly-pulse 1.4s ease-in-out infinite;
 }
 
-/* New rows are on their way while the old ones stay. */
-.gridly-grid[data-loading] .gridly-header::after {
+/* New rows, or a new order, are on their way while the old ones stay. */
+.gridly-grid:is([data-loading], [data-sorting]) .gridly-header::after {
   content: "";
   position: absolute;
   bottom: 0;
@@ -1543,7 +1543,7 @@ button.gridly-header-pin:hover {
 
 @media (prefers-reduced-motion: reduce) {
   .gridly-skeleton,
-  .gridly-grid[data-loading] .gridly-header::after {
+  .gridly-grid:is([data-loading], [data-sorting]) .gridly-header::after {
     animation: none;
   }
 }

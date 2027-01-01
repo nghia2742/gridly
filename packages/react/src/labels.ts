@@ -270,6 +270,7 @@ export const defaultLabels = {
   },
   view: {
     loading: "Loading…",
+    sorting: "Sorting…",
     fitToContent: "Fit to content",
   },
 };

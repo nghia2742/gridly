@@ -1,11 +1,11 @@
 import { expect, test } from "vitest";
-import { rowComparator, sortColumns, sortRows } from "./sort.js";
+import { finish, rowComparator, sortColumns, sortRows } from "./sort.js";
 
 const sorted = (values: unknown[], locale?: string) => {
   const data = values.map((a) => ({ a }));
   const columns = sortColumns([{ id: "a", desc: false }], [{ id: "a", locale }], data);
   const rows = Uint32Array.from(data.keys());
-  const order = [...sortRows(data, rows, columns).order];
+  const order = [...finish(sortRows(data, rows, columns)).order];
   // Edits place single rows by comparing; that has to agree with the ranks.
   expect([...rows].sort(rowComparator(data, columns))).toEqual(order);
   return order.map((row) => data[row]!.a);
@@ -38,5 +38,29 @@ test("text with numbers agrees with comparing it in pairs", () => {
     );
     values.unshift("x1");
     sorted(values, table % 2 ? "vi-VN" : undefined);
+  }
+});
+
+test("sorting in slices gives the order of sorting at once", () => {
+  let seed = 3;
+  const next = (to: number) => (seed = (seed * 48271) % 2147483647) % to;
+  const word = () => String.fromCharCode(97 + next(26), 97 + next(26), 97 + next(26));
+  const many = <T>(make: () => T) => Array.from({ length: 30_000 }, make);
+  // Distinct texts, accented texts, numbers and emails, each longer than a run.
+  for (const values of [
+    many(word),
+    many(() => `${word()}-á`),
+    many(() => next(1_000_000)),
+    many(() => `${word()}${next(100_000)}@x.com`),
+  ]) {
+    const data = values.map((a) => ({ a }));
+    const columns = sortColumns([{ id: "a", desc: false }], [{ id: "a" }], data);
+    const rows = Uint32Array.from(data.keys());
+    let pauses = 0;
+    const work = sortRows(data, rows, columns, true);
+    let step = work.next();
+    for (; step.done !== true; step = work.next()) pauses += 1;
+    expect(pauses).toBeGreaterThan(5);
+    expect(step.value.order).toEqual(finish(sortRows(data, rows, columns)).order);
   }
 });

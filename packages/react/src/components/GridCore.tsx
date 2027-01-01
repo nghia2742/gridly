@@ -103,7 +103,8 @@ import { SummaryRow } from "../summary/SummaryRow.js";
 import { Pager } from "../pagination/Pager.js";
 import { pageBounds } from "../pagination/pageRows.js";
 import { shownColumnIds } from "../columns/displayOrder.js";
-import { createRowModel, readIds } from "../rowModel/model.js";
+import { createRowModel, readIds, SLICE_FROM } from "../rowModel/model.js";
+import { useSlices } from "../rowModel/useSlices.js";
 import {
   boundsBetween,
   cellCount,
@@ -581,11 +582,16 @@ export function GridCore<TData>(props: {
   const index = dataIndex();
   readIds(index, getRowId);
   const [rowModel] = useState(() => createRowModel<TData>());
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+  }, []);
   const {
     all,
     shown,
     bounds,
     sample: sampleRows,
+    pending: pendingSort,
   } = rowModel({
     index,
     columns,
@@ -596,7 +602,10 @@ export function GridCore<TData>(props: {
     rowOrder: rowWindow?.rowIds,
     heldIds: heldRows.ids,
     page,
+    // Not on the first render, which a server and the browser have to agree on.
+    slice: mounted.current,
   });
+  useSlices(pendingSort);
   const pageStart = bounds?.start ?? 0;
   const readValue = useMemo(valueCache, [data]);
   /** Tells about a selection that stopped at rows that are not loaded; set further down. */
@@ -3320,10 +3329,17 @@ export function GridCore<TData>(props: {
           {loading ? labels.view.loading : ""}
         </span>
       ) : null}
+      {/* Only for tables large enough to be sorted in slices, and there before it starts. */}
+      {data.length >= SLICE_FROM && !manualSorting ? (
+        <span role="status" style={HIDDEN_STATUS}>
+          {pendingSort !== null ? labels.view.sorting : ""}
+        </span>
+      ) : null}
       <div
         ref={scrollRef}
         className={rootClasses}
         data-loading={loading === true ? "" : undefined}
+        data-sorting={pendingSort !== null ? "" : undefined}
         // Without a cell to focus, the grid itself is what Tab reaches: an undo can bring rows back.
         {...(tabStop === null && onDataChange !== undefined
           ? {
@@ -3360,7 +3376,7 @@ export function GridCore<TData>(props: {
           aria-label={ariaLabel}
           aria-labelledby={ariaLabelledBy}
           aria-multiselectable="true"
-          aria-busy={loading === true ? true : undefined}
+          aria-busy={loading === true || pendingSort !== null ? true : undefined}
           style={{ tableLayout: "fixed", width: "100%", minWidth: layout.totalWidth }}
           // -1: not known yet.
           aria-rowcount={showSkeleton ? -1 : headerRowCount + bodyRowCount + (hasSummary ? 1 : 0)}
