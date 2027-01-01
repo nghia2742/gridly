@@ -8,6 +8,7 @@ import { createElement, type ComponentType } from "react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { CodeBlock } from "@/components/docs/code-block";
+import { DocsFooter } from "@/components/docs/docs-footer";
 import { DocsNav } from "@/components/docs/docs-nav";
 import { DocsPager } from "@/components/docs/docs-pager";
 import { docsGroups, docsPages as docsEntries, searchDocs } from "@/components/docs/docs-pages";
@@ -289,81 +290,70 @@ describe("documentation site", () => {
 
     const docsNav = render(createElement(DocsNav, { version: "1.2.3" }));
     assertKnownInternalLinks(docsNav.container);
-    const activeDocs = docsNav.container.querySelector('a[aria-current="page"]');
-    expect(activeDocs?.getAttribute("href")).toBe("/docs/editing");
+    const activeDocs = docsNav.container.querySelectorAll('a[aria-current="page"]');
+    // Once in the phone's menu and once in the column; CSS shows one of them.
+    expect(Array.from(activeDocs, (link) => link.getAttribute("href"))).toEqual([
+      "/docs/editing",
+      "/docs/editing",
+    ]);
     expect(docsNav.container.textContent).toContain("Controlled state");
-    const menu = docsNav.container.querySelector("details");
-    expect(menu?.open).toBe(false);
-    expect(menu?.querySelector("summary")?.textContent).toContain("Editing");
     cleanup();
 
+    // The docs end their own text column, so the site footer stays away from them.
+    const docsFooter = render(createElement(DocsFooter));
+    assertKnownInternalLinks(docsFooter.container);
+    expect(docsFooter.container.textContent).toContain("Gridly");
+    cleanup();
+    expect(render(createElement(SiteFooter)).container.textContent).toBe("");
+    cleanup();
+
+    route.pathname = "/";
     const footer = render(createElement(SiteFooter));
     assertKnownInternalLinks(footer.container);
     expect(footer.container.textContent).toContain("Gridly");
   });
 
-  // The phone menu and the sidebar share their state; these read the sidebar, which comes last.
-  const groupButton = (title: string) =>
-    screen.getAllByRole("button", { name: new RegExp(`^${title}`) }).at(-1)!;
-  const isOpen = (title: string) => groupButton(title).getAttribute("aria-expanded") === "true";
-  const listOf = (title: string) =>
-    document.getElementById(groupButton(title).getAttribute("aria-controls")!)!;
-
-  it("opens the group of the current page and counts the pages of a closed one", () => {
+  it("lists every page under the title of its group, with nothing to expand", () => {
     const { container } = render(createElement(DocsNav, { version: "1.2.3" }));
-    expect(isOpen("Edit")).toBe(true);
-    expect(listOf("Edit").hasAttribute("inert")).toBe(false);
-    expect(isOpen("Find")).toBe(false);
-    expect(listOf("Find").hasAttribute("inert")).toBe(true);
-    const find = docsGroups.find((group) => group.title === "Find")!;
-    expect(groupButton("Find").textContent).toContain(`${find.pages.length} pages`);
-    expect(docsGroups.map((group) => group.title)).toEqual([
-      "Start",
-      "Columns and cells",
-      "Edit",
-      "Find",
-      "Validate and save",
-      "Data",
-      "Look",
-      "Reference",
-    ]);
+    // The column's menu comes last.
+    const column = Array.from(container.querySelectorAll<HTMLElement>(".menu")).at(-1)!;
+    expect(Array.from(column.querySelectorAll(".menu-title"), (title) => title.textContent)).toEqual(
+      docsGroups.map((group) => group.title),
+    );
+    expect(column.querySelectorAll("a")).toHaveLength(docsEntries.length);
+    expect(column.querySelector("[aria-expanded], details, [inert]")).toBeNull();
     const card = container.querySelector("a[href='/changelog']")!;
     expect(card.textContent).toContain("Gridly 1.2.3");
   });
 
-  it("remembers the groups the reader opens, and opens the current one on each arrival", () => {
-    const nav = () => createElement(DocsNav, { version: "1.2.3" });
-    const view = render(nav());
-    fireEvent.click(groupButton("Find"));
-    fireEvent.click(groupButton("Edit"));
-    expect(isOpen("Find")).toBe(true);
-    expect(isOpen("Edit")).toBe(false);
-
-    route.pathname = "/docs/api";
-    view.rerender(nav());
-    expect(isOpen("Reference")).toBe(true);
-    route.pathname = "/docs/editing";
-    view.rerender(nav());
-    expect(isOpen("Edit")).toBe(true);
-    cleanup();
-
-    route.pathname = "/docs/api";
-    render(nav());
-    expect(isOpen("Find")).toBe(true);
-    expect(isOpen("Data")).toBe(false);
+  it("moves through the pages with the arrow keys", () => {
+    const { container } = render(createElement(DocsNav, { version: "1.2.3" }));
+    const links = Array.from(container.querySelectorAll(".menu")).at(-1)!.querySelectorAll("a");
+    links[0]!.focus();
+    fireEvent.keyDown(links[0]!, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(links[1]);
+    fireEvent.keyDown(links[1]!, { key: "ArrowUp" });
+    expect(document.activeElement).toBe(links[0]);
   });
 
-  it("expands and collapses every group, also without storage", () => {
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-      throw new Error("blocked");
-    });
-    vi.spyOn(Storage.prototype, "getItem").mockReturnValue("not json");
-    render(createElement(DocsNav, { version: "1.2.3" }));
-    const toggleAll = (name: string) =>
-      fireEvent.click(screen.getAllByRole("button", { name }).at(-1)!);
-    toggleAll("Expand all");
-    expect(["Edit", "Find", "Data", "Reference"].every(isOpen)).toBe(true);
-    toggleAll("Collapse all");
-    expect(["Edit", "Find", "Data", "Reference"].some(isOpen)).toBe(false);
+  it("opens the phone's menu from the bar, and closes it on Escape and on arrival", () => {
+    const nav = () => createElement(DocsNav, { version: "1.2.3" });
+    const view = render(nav());
+    const bar = screen.getByRole("button", { name: /Edit \/ Editing/ });
+    const open = () => bar.getAttribute("aria-expanded") === "true";
+    const sheet = view.container.querySelector(".docs-sheet-menu")!;
+    expect(sheet.hasAttribute("inert")).toBe(true);
+
+    fireEvent.click(bar);
+    expect(open()).toBe(true);
+    expect(sheet.hasAttribute("inert")).toBe(false);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(open()).toBe(false);
+
+    fireEvent.click(bar);
+    route.pathname = "/docs/api";
+    view.rerender(nav());
+    expect(open()).toBe(false);
+    route.pathname = "/docs/editing";
   });
 });

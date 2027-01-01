@@ -1,23 +1,18 @@
 import { expect, test } from "@playwright/test";
 
-test("the sidebar opens the current group, remembers the reader's and fits the window", async ({
+test("the sidebar lists every page and stays as tall as the window to the end", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/docs/editing");
   const nav = page.getByRole("navigation", { name: "Documentation" });
-  const save = nav.getByRole("button", { name: /^Validate and save/ });
-  const link = nav.getByRole("link", { name: "Forms and errors" });
-  await expect(nav.getByRole("button", { name: /^Edit/ })).toHaveAttribute("aria-expanded", "true");
-  await expect(link).toBeHidden();
-  const fits = () =>
-    nav.locator(".docs-nav-scroll:visible").evaluate((el) => el.scrollHeight <= el.clientHeight);
-  expect(await fits()).toBe(true);
-
-  await save.click();
-  await expect(link).toBeVisible();
-  await page.reload();
-  await expect(save).toHaveAttribute("aria-expanded", "true");
+  await expect(nav.getByRole("link", { name: "Forms and errors" })).toBeAttached();
+  await expect(nav.getByRole("button")).toHaveCount(0);
+  const column = page.locator(".docs-aside");
+  // The end of the page must not push the menu up: the footer is inside the text column.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect.poll(async () => Math.round((await column.boundingBox())!.y)).toBeCloseTo(0);
+  expect((await column.boundingBox())!.height).toBe(900);
 });
 
 test("an old address of a merged page leads to the new one, anchor and all", async ({ page }) => {

@@ -1,6 +1,7 @@
 import {
   columnFeatures,
   columnsAreVirtual,
+  codeHeight,
   defaultSettings,
   type PlaygroundSettings,
 } from "./settings";
@@ -28,7 +29,7 @@ export function stackblitzNote(settings: PlaygroundSettings, version: string): s
   if (newer.length > 0) return needs(newer, "0.3.0");
   if (api === 2) return null;
   const lost = [
-    ...(settings.height !== defaultSettings.height ? ["height"] : []),
+    ...(codeHeight(settings) !== "400" ? ["height"] : []),
     ...(columnsAreVirtual(settings) ? ["virtual columns"] : []),
   ];
   return lost.length === 0 ? null : needs(lost, "0.2.0");
@@ -447,7 +448,7 @@ function gridProps(settings: PlaygroundSettings, api: Api): string[] {
   }
   if (settings.theme === "custom") props.push('className="my-grid-theme"');
   if (api === 1) return props;
-  if (settings.height !== defaultSettings.height) props.push(`height="${settings.height}"`);
+  if (codeHeight(settings) !== "400") props.push(`height="${codeHeight(settings)}"`);
   if (settings.columnVirtualization !== "auto") {
     props.push(`columnVirtualization={${settings.columnVirtualization === "on"}}`);
   }

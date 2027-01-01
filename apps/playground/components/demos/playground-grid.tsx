@@ -22,9 +22,9 @@ import {
   type GridSubmitResult,
   type GridToolbarItem,
 } from "@niano/gridly";
+import { Keys } from "@/components/keys";
 import { LineIcon } from "@/components/line-icon";
 import { Button } from "@/components/ui/button";
-import { GridInspector } from "@/components/demos/grid-inspector";
 import {
   addExtraValues,
   columnsFor,
@@ -37,9 +37,9 @@ import {
 } from "@/components/demos/people";
 import { wait } from "@/components/demos/form-demo";
 import { CodeActions } from "@/components/playground/code-actions";
-import { MenuHint } from "@/components/playground/menu-hint";
 import { SetupCode } from "@/components/playground/setup-code";
 import { SettingsPanel } from "@/components/playground/settings-panel";
+import { Coach } from "@/components/playground/how-to-play";
 import {
   columnCounts,
   defaultSettings,
@@ -48,7 +48,6 @@ import {
   type PlaygroundSettings,
 } from "@/components/playground/settings";
 import { useBadPaste, usePlayGestures } from "@/components/playground/use-play-gestures";
-import { cn } from "@/lib/utils";
 
 /** Keeps the person in view while the other columns scroll. */
 const initialPinning: GridColumnPinningState = { left: ["name"], right: [] };
@@ -148,9 +147,55 @@ function FormHost({
   return children(form);
 }
 
+/** What the table says about itself, in one line. Only what has a value is there. */
+function StatusBar({
+  settings: { editable, rowActions, selectRows, inspector },
+  entries,
+  rowCount,
+}: {
+  settings: PlaygroundSettings;
+  entries: Array<[string, string]>;
+  rowCount: number;
+}) {
+  return (
+    <div className="pg-status">
+      {editable ? (
+        <p>
+          <span className="pointer-coarse:hidden">
+            <b>Right-click a cell</b> to{" "}
+            {rowActions ? "insert, duplicate or delete rows" : "copy, filter or delete rows"}, or
+            press <Keys>Shift + F10</Keys>.
+          </span>
+          {selectRows ? (
+            <span className="hidden pointer-coarse:inline">
+              <b>Tick a row</b> to {rowActions ? "duplicate or delete it" : "delete it"}.
+            </span>
+          ) : null}
+        </p>
+      ) : null}
+      {inspector ? (
+        <dl aria-label="Grid state">
+          {entries
+            .filter(([, value]) => value !== "")
+            .map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd title={value}>{value}</dd>
+              </div>
+            ))}
+          <div>
+            <dt>Rows</dt>
+            <dd>{rowCount.toLocaleString("en-US")}</dd>
+          </div>
+        </dl>
+      ) : null}
+    </div>
+  );
+}
+
 /**
- * Settings beside what they change. From 1024px they start open, left of the table; below that
- * they start closed, above it. Until someone opens or closes them, CSS alone decides.
+ * Title, settings and table. From 1024px the settings stand left of the table and start open; below
+ * that they are a sheet over the lower half of the window, so the table stays in view while they change it.
  */
 function Workbench({
   settings,
@@ -163,18 +208,34 @@ function Workbench({
 }) {
   const [open, setOpen] = useState<boolean | null>(null);
   const panelId = useId();
-  const showButton = useRef<HTMLButtonElement>(null);
-  const hideButton = useRef<HTMLButtonElement>(null);
-
-  /**
-   * Opens or closes, and moves the focus to the control that undoes it. From 1024px the
-   * pressed one is gone by then; below that the arrow is not shown and focus stays put.
-   */
+  const showButton = useRef<HTMLButtonElement>(null),
+    hideButton = useRef<HTMLButtonElement>(null),
+    table = useRef<HTMLDivElement>(null);
+  const isSheet = () => !matchMedia("(min-width:1024px)").matches;
   const show = (next: boolean) => {
     flushSync(() => setOpen(next));
-    (next ? hideButton : showButton).current?.focus();
+    (next ? hideButton : showButton).current?.focus({ preventScroll: true });
+    if (next && isSheet())
+      table.current?.querySelector(".pg-table")?.scrollIntoView({
+        block: "start",
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      });
   };
-
+  const latest = useRef(show);
+  useEffect(() => {
+    latest.current = show;
+  });
+  useEffect(() => {
+    if (open !== true) return;
+    const esc = (event: globalThis.KeyboardEvent) => {
+      // Only from the sheet itself: menus and the find bar keep their own Escape.
+      const at = event.target as Element;
+      if (event.key === "Escape" && isSheet() && (at === document.body || at.closest(".pg-panel")))
+        latest.current(false);
+    };
+    addEventListener("keydown", esc);
+    return () => removeEventListener("keydown", esc);
+  }, [open]);
   const hide = (
     <button
       ref={hideButton}
@@ -183,52 +244,36 @@ function Workbench({
       aria-controls={panelId}
       title="Hide settings"
       onClick={() => show(false)}
-      className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground hover:bg-background hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring max-lg:hidden"
+      className="pg-hide"
     >
-      <LineIcon name="chevron" className="rotate-90" />
+      <LineIcon name="chevron" className="lg:rotate-90" />
     </button>
   );
   return (
-    <div className="flex min-w-0 flex-col gap-2 lg:flex-row lg:flex-wrap">
-      <div
-        className={cn(
-          "flex flex-wrap gap-2 max-sm:gap-1.5 max-sm:[&>button]:flex-auto lg:w-full",
-          open !== false && "lg:hidden",
-        )}
-      >
-        <Button
-          ref={showButton}
-          type="button"
-          variant="secondary"
-          className="max-sm:gap-1.5 max-sm:px-2"
-          // Untouched, this button only shows below 1024px, where the settings are closed.
-          aria-expanded={open ?? false}
-          aria-controls={panelId}
-          // For the same reason a first press always opens.
-          onClick={() => show(open !== true)}
-        >
-          <LineIcon name="sliders" className="max-[380px]:hidden" />
-          Settings
-          <LineIcon
-            name="chevron"
-            className={open ? "rotate-180 lg:-rotate-90" : "lg:-rotate-90"}
-          />
-        </Button>
-        {actions}
-      </div>
-      <div
-        id={panelId}
-        className={cn(
-          "flex-col gap-4 rounded-lg bg-secondary p-3 lg:sticky lg:top-(--header-height) lg:min-h-[34.8rem] lg:w-[20rem] lg:shrink-0 lg:self-start",
-          open === null ? "hidden lg:flex" : open ? "flex" : "hidden",
-        )}
-      >
-        {settings(hide)}
-        <div className="mt-auto flex flex-wrap gap-2 max-lg:hidden [&>button]:flex-1 [&>button]:bg-background">
+    <div className="pg-bench" data-open={open === null ? undefined : open}>
+      <header className="pg-head">
+        <h1>Playground</h1>
+        <p>One table with every Gridly feature.</p>
+        <div>
+          <Button
+            ref={showButton}
+            type="button"
+            variant="secondary"
+            className="pg-show max-sm:gap-1.5 max-sm:px-3"
+            aria-expanded={open ?? false}
+            aria-controls={panelId}
+            onClick={() => show(open !== true)}
+          >
+            <LineIcon name="sliders" />
+            Settings
+          </Button>
           {actions}
         </div>
+      </header>
+      <div id={panelId} className="pg-panel">
+        {settings(hide)}
       </div>
-      <div className="flex min-w-0 flex-col gap-2 lg:flex-1 [&>section>*:first-child]:mt-0">
+      <div ref={table} className="pg-main">
         {children}
       </div>
     </div>
@@ -441,7 +486,8 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
       ? {}
       : { columnVirtualization: settings.columnVirtualization === "on" }),
     columnOverscan: settings.columnOverscan,
-    height: settings.height === "400" ? 400 : settings.height,
+    height:
+      settings.height === "fit" ? "var(--fit)" : settings.height === "400" ? 400 : settings.height,
     activeCell,
     onActiveCellChange: setActiveCell,
     cellSelection,
@@ -481,6 +527,45 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
     ...(settings.pages ? { defaultPagination: { pageIndex: 0, pageSize: 50 } } : {}),
   };
 
+  const range = cellSelection.at(-1);
+  const at = (rowId: string, columnId: string) => `${rowId} / ${columnId}`;
+  const isPinnedAsFirst =
+    columnPinning.left.join() === initialPinning.left.join() && columnPinning.right.length === 0;
+  const filterText = (value: unknown) => {
+    if (typeof value !== "object" || value === null) return String(value);
+    const { operator, ...rest } = value as Record<string, unknown>;
+    const values = Object.values(rest).flat().join(", ");
+    return operator === "anyOf" ? values : `${String(operator)} ${values}`.trim();
+  };
+  const stateEntries: Array<[string, string]> = [
+    ["Cell", activeCell === null ? "" : at(activeCell.rowId, activeCell.columnId)],
+    [
+      "Selection",
+      range &&
+      (range.anchorRowId !== range.focusRowId || range.anchorColumnId !== range.focusColumnId)
+        ? `${at(range.anchorRowId, range.anchorColumnId)} to ${at(range.focusRowId, range.focusColumnId)}`
+        : "",
+    ],
+    ["Sorted", sorting.map((entry) => `${entry.id} ${entry.desc ? "desc" : "asc"}`).join(", ")],
+    ["Filters", columnFilters.map((entry) => `${entry.id}: ${filterText(entry.value)}`).join(", ")],
+    [
+      "Pinned",
+      isPinnedAsFirst
+        ? ""
+        : [
+            ...columnPinning.left.map((id) => `${id} left`),
+            ...columnPinning.right.map((id) => `${id} right`),
+          ].join(", ") || "none",
+    ],
+    [
+      "Hidden",
+      Object.entries(columnVisibility)
+        .filter(([, shown]) => !shown)
+        .map(([id]) => id)
+        .join(", "),
+    ],
+  ];
+
   const body = (form: GridForm<Person>) => {
     const data = form.data;
     draft.current = data;
@@ -513,7 +598,8 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
           </p>
         ) : null}
 
-        <div data-ui className="site-ui-fragment min-w-0 bg-background p-2" {...play.gridEvents}>
+        <Coach />
+        <div data-ui className="pg-table" {...play.gridEvents}>
           <Grid<Person>
             {...form.gridProps}
             onDataChange={(next: Person[]) => {
@@ -523,30 +609,20 @@ export function PlaygroundGrid({ gridlyVersion }: { gridlyVersion: string }) {
             aria-label="People"
             {...viewProps}
           />
+          <StatusBar settings={settings} entries={stateEntries} rowCount={data.length} />
         </div>
 
-        <MenuHint settings={settings} />
-
-        <div
-          onClickCapture={(event) => {
-            const onItem = (event.target as Element).closest(".gridly-error-list-item") !== null;
-            if (onItem) play.tick("find");
-          }}
-        >
-          <GridErrorList form={form} className="rounded-lg bg-secondary px-3 py-2" />
-        </div>
-        <BadPasteWatch form={form} gesture={play.gesture} />
-        {settings.inspector ? (
-          <GridInspector
-            activeCell={activeCell}
-            cellSelection={cellSelection}
-            sorting={sorting}
-            columnFilters={columnFilters}
-            columnPinning={columnPinning}
-            columnVisibility={columnVisibility}
-            rowCount={data.length}
-          />
+        {form.errors.length > 0 ? (
+          <div
+            onClickCapture={(event) => {
+              if ((event.target as Element).closest(".gridly-error-list-item") !== null)
+                play.tick("find");
+            }}
+          >
+            <GridErrorList form={form} className="rounded-lg bg-destructive/8 px-3 py-2" />
+          </div>
         ) : null}
+        <BadPasteWatch form={form} gesture={play.gesture} />
       </div>
     );
   };

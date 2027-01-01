@@ -139,7 +139,6 @@ test("undo and redo follow a new row to its real ID", async ({ page }) => {
 
 test("an exported CSV imports as the same table", async ({ page }) => {
   await openPlayground(page);
-  const before = await page.locator("tbody tr[data-index]").allInnerTexts();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export CSV" }).click();
   const csv = await readFile(await (await download).path());
@@ -150,7 +149,11 @@ test("an exported CSV imports as the same table", async ({ page }) => {
   await page
     .getByLabel("Import CSV file")
     .setInputFiles({ name: "people.csv", mimeType: "text/csv", buffer: csv });
-  await expect.poll(() => page.locator("tbody tr[data-index]").allInnerTexts()).toEqual(before);
+  await expect(cell(page, 0, 0)).not.toHaveText("Changed");
+  // Exported again, the imported table is the same file: every row and column came back.
+  const second = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export CSV" }).click();
+  expect(await readFile(await (await second).path(), "utf8")).toBe(csv.toString("utf8"));
 });
 
 // BUG-001: these leave nothing selected, and the active cell has to do.

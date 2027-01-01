@@ -5,8 +5,6 @@ import { cn } from "@/lib/utils";
  * `#` is a filled cell, `@` a cell in the accent color, `.` an empty one.
  */
 const GLYPHS = {
-  // Brand
-  gridly: [".####", "#....", "#..@@", "#...#", ".####"],
   // Features
   edit: [".#.#.", "..#..", "..@..", "..#..", ".#.#."],
   check: ["....@", "...@.", "@.@..", ".@...", "....."],

@@ -44,9 +44,8 @@ const choose = (label: string, value: string) =>
   fireEvent.click(
     within(screen.getByRole("radiogroup", { name: label, hidden: true })).getByLabelText(value),
   );
-/** The code buttons are under the settings and, for a closed panel, above the table. */
-const codeButtons = (name: "Show code" | "Show table") => screen.getAllByRole("button", { name });
-const press = (name: "Show code" | "Show table") => fireEvent.click(codeButtons(name)[0]!);
+const press = (name: "Show code" | "Show table") =>
+  fireEvent.click(screen.getByRole("button", { name }));
 const errorList = () => screen.getByRole("region", { name: "Errors" });
 
 function open(query = "") {
@@ -111,9 +110,9 @@ describe("playground settings", () => {
       "Row height",
       "Table height",
       "Theme",
-      "Columns, virtual scrolling",
-      "Extra rows",
-      "Extra columns",
+      "Draw columns",
+      "Spare rows",
+      "Spare columns",
       "Check takes",
       "Checks fail",
     ]);
@@ -158,23 +157,13 @@ describe("playground settings", () => {
     expect(show.getAttribute("aria-expanded")).toBe("false");
   });
 
-  it("brings the table back from either Show table button", () => {
-    open();
-    for (const index of [0, 1]) {
-      fireEvent.click(codeButtons("Show code")[index]!);
-      expect(screen.queryByRole("grid")).toBeNull();
-      fireEvent.click(codeButtons("Show table")[index]!);
-      expect(screen.getByRole("grid")).toBeTruthy();
-    }
-  });
-
-  it("shows what the published version cannot do, under both StackBlitz buttons", async () => {
+  it("shows what the published version cannot do, under the StackBlitz button", async () => {
     open("?rows=100");
     await waitFor(() => expect(grid().getAttribute("aria-rowcount")).toBe("101"));
     expect(screen.queryByText(/needs? Gridly/)).toBeNull();
     fireEvent.click(screen.getByRole("switch", { name: "Totals", hidden: true }));
     const notes = screen.getAllByText("Totals need Gridly 0.3.0.");
-    expect(notes).toHaveLength(2);
+    expect(notes).toHaveLength(1);
     const buttons = screen.getAllByRole("button", { name: /^Open in StackBlitz/ });
     expect(buttons.map((button) => button.getAttribute("aria-describedby"))).toEqual(
       notes.map((note) => note.id),
@@ -245,7 +234,7 @@ describe("playground settings", () => {
     open("?columns=12");
     const extra = () =>
       within(
-        screen.getByRole("radiogroup", { name: "Extra columns", hidden: true }),
+        screen.getByRole("radiogroup", { name: "Spare columns", hidden: true }),
       ).getByLabelText("10") as HTMLInputElement;
     expect(extra().disabled).toBe(true);
     choose("Columns", "30");
@@ -290,7 +279,7 @@ describe("playground as a form", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Row 1, Score:/ }));
     expect(cellAt(6).className).toContain("gridly-cell-active");
     type(6, "55");
-    expect(within(errorList()).getByText("No errors")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Errors" })).toBeNull();
     expect(status()).toContain("1 changed cell");
 
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -325,7 +314,7 @@ describe("playground as a form", () => {
     expect(grid().getAttribute("aria-rowcount")).toBe("102");
     expect(status()).toContain("1 added row");
     // The new row still needs a name and an email, but nobody had the chance to type them.
-    expect(within(errorList()).getByText("No errors")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Errors" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(status()).toContain("No changes");
 
@@ -463,9 +452,11 @@ describe("playground columns", () => {
     await openWide("?columns=30&columnVirtualization=off&rows=100", "30");
     fireEvent.click(screen.getByRole("button", { name: "Column 13 column options" }));
     fireEvent.click(screen.getByRole("button", { name: "Pin right" }));
-    expect(document.querySelector("aside dl")?.textContent).toContain("c13 right");
+    expect(document.querySelector('dl[aria-label="Grid state"]')?.textContent).toContain(
+      "c13 right",
+    );
     choose("Columns", "12");
-    expect(document.querySelector("aside dl")?.textContent).not.toContain("c13");
+    expect(document.querySelector('dl[aria-label="Grid state"]')?.textContent).not.toContain("c13");
     expect(firstRow()).toHaveLength(12);
   });
 
