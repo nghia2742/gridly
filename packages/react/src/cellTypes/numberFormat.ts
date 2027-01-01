@@ -194,9 +194,6 @@ export function formatNumber(value: number, format: GridNumberFormat, locale?: s
   return numberFormatter(format, locale)(value);
 }
 
-/** Whether text starts with a 0 that a number would drop, as in the phone number "0901234567". */
-export const hasLeadingZero = (text: string): boolean => /^[^\d.,]*0\d/.test(text);
-
 const significant = (text: string) => text.replace(/\D/g, "").replace(/^0+|0+$/g, "");
 
 /** Whether a number cannot hold every digit of the text, as with 9007199254740993. */

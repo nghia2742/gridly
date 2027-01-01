@@ -7,7 +7,7 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 ### Upgrading from 0.4.0
 
 - **Sorting text with accents** now puts accented letters beside the plain ones, and select columns order their labels without regard to case.
-- **Pasting and CSV import refuse more numbers** instead of guessing: a leading 0 (`0901234567`), more digits than a number holds, and `1.234` in a column that also has values in the other notation.
+- **Pasting and CSV import refuse more numbers** instead of guessing: more digits than a number holds, and `1.234` in a column that also has values in the other notation.
 - **Pasted text is trimmed.** Set `trim: false` on a column to keep the spaces.
 - **A pasted header row is left out,** when every cell of it names its column.
 - **Merged cells from a spreadsheet fill every place they cover.** Set `pasteMerged="first"` for the old result.
@@ -19,7 +19,7 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 - **`format: { style: "decimal" }`,** and `đ` or `vnđ` in VND columns.
 - **Vietnamese dates** such as `1 thg 2, 2026`.
 - **A result bar** after a paste that left errors or lost a part, with "Next error" and "Undo paste".
-- **`pasteMerged`** on `Grid`, and the labels `view.sorting`, `grid.pastedHeader`, `grid.pastedMerged`, `cells.leadingZero`, `cells.tooManyDigits` and `cells.ambiguousNumber`.
+- **`pasteMerged`** on `Grid`, and the labels `view.sorting`, `grid.pastedHeader`, `grid.pastedMerged`, `cells.tooManyDigits` and `cells.ambiguousNumber`.
 
 ### Fixed
 

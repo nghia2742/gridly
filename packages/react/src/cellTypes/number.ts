@@ -3,7 +3,6 @@ import { NumberCellEditor } from "./editors.js";
 import { describeValue } from "./messages.js";
 import {
   formatNumber,
-  hasLeadingZero,
   losesDigits,
   numberToText,
   parseFormattedNumber,
@@ -18,10 +17,6 @@ export const numberType: CellType = {
   valueKind: "number",
   parse: (text, column, source, labels) => {
     if (source === "editor" && text === "") return { ok: true, value: undefined };
-    // Typed in the editor, a leading 0 is meant to go; pasted, it is often part of a code.
-    if (source === "paste" && hasLeadingZero(text.normalize("NFKC"))) {
-      return { ok: false, message: labels.leadingZero };
-    }
     const exact = (value: number): ParsedText =>
       source === "paste" && losesDigits(text, value)
         ? { ok: false, message: labels.tooManyDigits }

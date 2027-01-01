@@ -382,7 +382,7 @@ export default function SelectionClipboardDocsPage() {
             ["A merged cell", <>Every row gets the value. <code>pasteMerged=&quot;first&quot;</code> keeps one.</>],
             ["A header row", "Left out, when it names the columns."],
             [<code key="n">1.234,56</code>, <>Read with <code>format</code> and <code>locale</code>.</>],
-            [<code key="n">0901234567</code>, "In a number column it is an error: the 0 would be lost."],
+            [<code key="n">0901234567</code>, "A number column drops the 0. Keep phone numbers in a text column."],
             ["Spaces around a text", <>Dropped. <code>trim: false</code> keeps them.</>],
           ]}
         />

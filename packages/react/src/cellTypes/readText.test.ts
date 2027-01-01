@@ -25,18 +25,14 @@ test("a column in two notations puts the ambiguous values in doubt", () => {
 test("numbers that would change are errors", () => {
   const plain = { editor: "number" } as const;
   expect(read(plain, "0901234567", "007", "0", "0.5", "-0.5")).toEqual([
-    "error",
-    "error",
-    0,
-    0.5,
-    -0.5,
+    901234567, 7, 0, 0.5, -0.5,
   ]);
   expect(read(plain, "9007199254740993", "9007199254740992", "1000000000000000000")).toEqual([
     "error",
     9007199254740992,
     1e18,
   ]);
-  expect(read(dong, "0012 đ")).toEqual(["error"]);
+  expect(read(dong, "0012 đ")).toEqual([12]);
 });
 
 test("Vietnamese month names", () => {
