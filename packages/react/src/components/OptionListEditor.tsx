@@ -14,6 +14,7 @@ import { isImeKey } from "../editing/ime.js";
 import { optionLabel, sameChoices, type NormalizedOption } from "../editing/options.js";
 import { FLOATING_STYLE, useFloatingPanel } from "../editing/useFloatingPanel.js";
 import { useLabels } from "../labels.js";
+import { choiceLabel } from "../cellTypes/tags.js";
 import { EDITOR_STYLE } from "./EditorError.js";
 
 /** Options seen at once; a longer list scrolls. */
@@ -318,7 +319,7 @@ export function OptionListEditor({
                   {multiple ? (
                     <span className="gridly-checkbox" aria-hidden="true" data-checked={selected} />
                   ) : null}
-                  <span className="gridly-option-label">{option.label}</span>
+                  <span className="gridly-option-label">{choiceLabel(option, option.value)}</span>
                 </div>
               );
             })}

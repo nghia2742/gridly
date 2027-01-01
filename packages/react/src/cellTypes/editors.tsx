@@ -8,6 +8,7 @@ import { OptionListEditor } from "../components/OptionListEditor.js";
 import { normalizeOptions } from "../editing/options.js";
 import { isDate, isDateTime } from "./dateText.js";
 import { numberToEditText } from "./numberFormat.js";
+import { isTime } from "./time.js";
 import type { CellTypeEditorProps } from "./types.js";
 
 /** Fits the editors to the props every cell type gets. */
@@ -90,7 +91,7 @@ export function NumberCellEditor(props: CellTypeEditorProps): ReactNode {
 function dateInput(
   { initial }: CellTypeEditorProps,
   isValid: (value: unknown) => boolean,
-  type: "date" | "datetime-local",
+  type: "date" | "datetime-local" | "time",
 ) {
   return initial == null || initial === "" || isValid(initial) ? type : undefined;
 }
@@ -113,6 +114,30 @@ export function DateTimeCellEditor(props: CellTypeEditorProps): ReactNode {
       {...session(props)}
       kind="text"
       dateInput={dateInput(props, isDateTime, "datetime-local")}
+      prepare={(text) => props.prepare(text, "editor")}
+      replace={props.replace}
+    />
+  );
+}
+
+export function TimeCellEditor(props: CellTypeEditorProps): ReactNode {
+  return (
+    <EditorCell
+      {...session(props)}
+      kind="text"
+      dateInput={dateInput(props, isTime, "time")}
+      prepare={(text) => props.prepare(text, "editor")}
+      replace={props.replace}
+    />
+  );
+}
+
+export function PhoneCellEditor(props: CellTypeEditorProps): ReactNode {
+  return (
+    <EditorCell
+      {...session(props)}
+      kind="text"
+      inputMode="tel"
       prepare={(text) => props.prepare(text, "editor")}
       replace={props.replace}
     />

@@ -121,7 +121,48 @@ export type GridEditorKind =
   | "multiselect"
   | "checkbox"
   | "link"
-  | "email";
+  | "email"
+  | "time"
+  | "phone";
+
+/** Settings of a `time` column. Values are `HH:mm` text, on a 24 hour clock. */
+export interface GridTimeSettings {
+  type: "time";
+  /** Show `1:30 PM` (true) or `13:30` (false). Default: as the column's `locale` does. */
+  hour12?: boolean;
+  /** Only every `step` minutes from `min` (or midnight) are allowed. */
+  step?: number;
+  /** Earliest and latest time allowed, as `HH:mm`. */
+  min?: string;
+  max?: string;
+}
+
+/** Settings of a `phone` column. Values are text. */
+export interface GridPhoneSettings {
+  type: "phone";
+  /**
+   * ISO 3166 code, such as `"VN"`, of numbers written without a country code. It lets a number
+   * that lost its leading 0 in a spreadsheet be read again.
+   */
+  country?: string;
+  /**
+   * How a number is shown: `"national"` (default), `"international"`, or a pattern such as
+   * `"#### ### ###"`, where each `#` is a digit of the national number.
+   */
+  format?: "national" | "international" | (string & {});
+  /** What a cell holds: `"0901234567"` (default) or `"+84901234567"`. Needs `country`. */
+  store?: "national" | "international";
+}
+
+/** Settings of a `select` or `multiselect` column; the same as on the column itself. */
+export interface GridChoiceSettings {
+  type: "select" | "multiselect";
+  options?: readonly GridSelectOption[];
+  searchable?: boolean;
+}
+
+/** An `editor` with its settings. */
+export type GridEditorSettings = GridTimeSettings | GridPhoneSettings | GridChoiceSettings;
 
 /** How a `number` column shows and reads its numbers. The cell still holds a plain number. */
 export type GridNumberFormat =
@@ -145,8 +186,12 @@ export type GridNumberFormat =
       decimals?: number;
     };
 
-/** One choice of a `select` column: a value, or a value with the label shown for it. */
-export type GridSelectOption = string | number | { value: string | number; label?: string };
+/**
+ * One choice of a `select` column: a value, or a value with the label shown for it and the
+ * `color` (any CSS color) of its tag.
+ */
+export type GridSelectOption =
+  string | number | { value: string | number; label?: string; color?: string };
 
 /** The options of `unique`. */
 export interface GridUniqueOptions {
@@ -219,9 +264,11 @@ export interface GridColumnMeta {
    * `select` edits a value from `options` in a drop-down; `multiselect` an array of them;
    * `checkbox` edits a boolean. `date` holds text as `YYYY-MM-DD` and `datetime` as
    * `YYYY-MM-DDTHH:mm`, the local time without a time zone. `longtext` is text with line
-   * breaks; `link` and `email` are text that can be opened.
+   * breaks; `link` and `email` are text that can be opened. `time` holds `HH:mm` and `phone`
+   * a phone number, both as text. An object sets the kind and its settings:
+   * `{ type: "phone", country: "VN" }`.
    */
-  editor?: GridEditorKind;
+  editor?: GridEditorKind | GridEditorSettings;
   /** Shows and reads the numbers of a `number` column as money or as a percentage. */
   format?: GridNumberFormat;
   /**

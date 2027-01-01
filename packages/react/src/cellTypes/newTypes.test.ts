@@ -1,0 +1,116 @@
+import { describe, expect, it } from "vitest";
+import { resolveColumns } from "../columns/resolveColumns.js";
+import type { GridColumnMeta } from "../components/types.js";
+import { exportCsv, importCsv } from "../csv/csv.js";
+import { prepareCellValue } from "../editing/cellValue.js";
+import { cellTypeOf } from "./index.js";
+
+const column = (editor: GridColumnMeta["editor"]): GridColumnMeta =>
+  resolveColumns([{ id: "a", editor: editor! }])[0]!;
+
+const read = (of: GridColumnMeta, text: string) => prepareCellValue(of, undefined, text, "paste");
+
+describe("resolveColumns", () => {
+  it("returns the same array when there is nothing to fill in", () => {
+    const columns: GridColumnMeta[] = [{ id: "a", editor: "phone" }];
+    expect(resolveColumns(columns)).toBe(columns);
+  });
+
+  it("moves the choices of a select's settings to the column", () => {
+    const resolved = column({ type: "select", options: ["x"], searchable: true });
+    expect(resolved).toMatchObject({ editor: "select", options: ["x"], searchable: true });
+  });
+});
+
+describe("time", () => {
+  const time = column("time");
+
+  it.each([
+    ["8:30", "08:30"],
+    ["08:30:00", "08:30"],
+    ["8h30", "08:30"],
+    ["8h", "08:00"],
+    ["8:30 PM", "20:30"],
+    ["12:00 a.m.", "00:00"],
+    ["8:30 SA", "08:30"],
+    ["8:30 CH", "20:30"],
+    ["", ""],
+  ])("reads %j", (text, value) => {
+    expect(read(time, text)).toEqual({ ok: true, value });
+  });
+
+  it.each(["8", "830", "24:00", "8:60", "13:00 PM", "8:30:15", "noon"])("keeps %j", (text) => {
+    expect(read(time, text)).toMatchObject({ ok: false, value: text });
+  });
+
+  it("checks min, max and step", () => {
+    const office = column({ type: "time", min: "08:15", max: "17:00", step: 30, hour12: false });
+    expect(read(office, "08:45").ok).toBe(true);
+    expect(read(office, "08:00")).toMatchObject({ message: "Must be 08:15 or later" });
+    expect(read(office, "18:00")).toMatchObject({ message: "Must be 17:00 or earlier" });
+    expect(read(office, "09:00")).toMatchObject({ message: "Must be in steps of 30 minutes" });
+  });
+
+  it("shows the clock of hour12", () => {
+    const shown = (hour12: boolean) => {
+      const of = column({ type: "time", hour12 });
+      return cellTypeOf(of).format("00:05", of, {} as never);
+    };
+    expect(shown(false)).toBe("00:05");
+    expect(shown(true)).toBe("12:05 AM");
+  });
+});
+
+describe("phone", () => {
+  const vn = column({ type: "phone", country: "VN" });
+
+  it.each([
+    "0901234567",
+    "901234567",
+    "0901 234 567",
+    "(090) 123-4567",
+    "+84 901 234 567",
+    "+84 (0)901 234 567",
+    "0084901234567",
+    "84901234567",
+  ])("reads %j as one number", (text) => {
+    expect(read(vn, text)).toEqual({ ok: true, value: "0901234567" });
+  });
+
+  it.each(["12345", "09012345678", "090123456a", "+"])("keeps %j", (text) => {
+    expect(read(vn, text)).toMatchObject({ ok: false, value: text });
+  });
+
+  it("keeps the number of another country as international", () => {
+    expect(read(vn, "+1 415 555 0100")).toEqual({ ok: true, value: "+14155550100" });
+  });
+
+  it("does not guess without a country", () => {
+    const plain = column("phone");
+    expect(read(plain, "901 234 567")).toEqual({ ok: true, value: "901234567" });
+    expect(read(plain, "+84 901")).toEqual({ ok: true, value: "+84901" });
+  });
+
+  it("shows and stores as asked", () => {
+    const abroad = column({
+      type: "phone",
+      country: "VN",
+      format: "international",
+      store: "international",
+    });
+    expect(read(abroad, "0901234567")).toEqual({ ok: true, value: "+84901234567" });
+    expect(cellTypeOf(abroad).toText("+84901234567", abroad)).toBe("+84 901 234 567");
+    const dotted = column({ type: "phone", country: "VN", format: "####.###.###" });
+    expect(cellTypeOf(dotted).toText("0901234567", dotted)).toBe("0901.234.567");
+    // A pattern that would not read back is shown, but not copied.
+    const odd = column({ type: "phone", country: "VN", format: "Tel ##########" });
+    expect(cellTypeOf(odd).toText("0901234567", odd)).toBe("0901234567");
+  });
+
+  it("round-trips through CSV", () => {
+    const columns: GridColumnMeta[] = [{ id: "a", editor: { type: "phone", country: "VN" } }];
+    const csv = exportCsv([{ a: "0901234567" }], columns);
+    expect(csv).toContain("0901 234 567");
+    expect(importCsv(csv, columns, { hasHeaderRow: true })).toMatchObject({ ok: true, rows: [{ a: "0901234567" }] });
+  });
+});

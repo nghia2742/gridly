@@ -26,8 +26,8 @@ export interface EditorCellProps {
   /** The text to start with, when it is not simply the value as text. */
   initialText?: string;
   /** The browser's own date field. It reports half a date as an empty text. */
-  dateInput?: "date" | "datetime-local" | undefined;
-  inputMode?: "decimal" | "url" | "email";
+  dateInput?: "date" | "datetime-local" | "time" | undefined;
+  inputMode?: "decimal" | "url" | "email" | "tel";
 }
 
 /**
@@ -61,10 +61,16 @@ export function EditorCell({
   /** Half a date was typed, which the browser hides from the value. */
   const isHalfDate = () => dateInput !== undefined && input.current?.validity.badInput === true;
 
+  const halfDateMessage = {
+    date: labels.cells.invalidDate,
+    "datetime-local": labels.cells.invalidDateTime,
+    time: labels.cells.invalidTime,
+  };
+
   const commit = () => {
     if (committed.current) return;
     if (isHalfDate()) {
-      setError(dateInput === "date" ? labels.cells.invalidDate : labels.cells.invalidDateTime);
+      setError(halfDateMessage[dateInput!]);
       return;
     }
     // A letter opens a date field too, but leaves it empty.
@@ -146,7 +152,7 @@ export function EditorCell({
             : "text")
         }
         // Keeps the year at the four digits a stored date has.
-        max={dateInput && (dateInput === "date" ? "9999-12-31" : "9999-12-31T23:59")}
+        max={dateInput && { date: "9999-12-31", "datetime-local": "9999-12-31T23:59", time: undefined }[dateInput]}
         inputMode={inputMode}
         autoFocus
         onKeyDown={handleKeyDown}

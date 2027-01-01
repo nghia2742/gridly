@@ -27,6 +27,11 @@ export const defaultCellLabels = {
   dateTimeWithZone: "Use a date and time without a time zone",
   invalidLink: "Invalid link",
   invalidEmail: "Invalid email address",
+  invalidTime: "Invalid time",
+  tooEarly: (min: string) => `Must be ${min} or later`,
+  tooLate: (max: string) => `Must be ${max} or earlier`,
+  offStep: (step: number) => `Must be in steps of ${step} minutes`,
+  invalidPhone: "Invalid phone number",
   /** Tooltip of a link and an email address. */
   openLink: "Ctrl+click or Ctrl+Enter to open",
   /** Placeholder of the search field of a list of options. */

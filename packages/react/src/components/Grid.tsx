@@ -11,7 +11,7 @@ import {
   type UseGridFormOptions,
 } from "../form/useGridForm.js";
 import { isEditableColumn } from "../columns/editable.js";
-import { withLocale } from "../columns/withLocale.js";
+import { resolveColumns } from "../columns/resolveColumns.js";
 import { LabelsContext, mergeLabels } from "../labels.js";
 import { GridCore } from "./GridCore.js";
 
@@ -97,7 +97,7 @@ export type GridProps<TData> = SharedProps<TData> &
  * table. Pass `useGridForm`'s `gridProps` to run the form yourself.
  */
 export function Grid<TData extends object>({ locale, ...given }: GridProps<TData>): ReactNode {
-  const columns = useMemo(() => withLocale(given.columns, locale), [given.columns, locale]);
+  const columns = useMemo(() => resolveColumns(given.columns, locale), [given.columns, locale]);
   const props = { ...given, columns } as GridProps<TData>;
   if (props.form !== undefined) {
     // `form` and `onDataChange` come together from `gridProps`.

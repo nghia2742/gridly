@@ -466,6 +466,7 @@ Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exp
 | `gridly-checkbox` | Built-in display of a boolean in a `checkbox` column; `data-checked="true"` when ticked |
 | `gridly-editor-panel` | Part of an open editor that floats over the grid: a `longtext` field or a list of options |
 | `gridly-editor-textarea` | The field of a `longtext` editor (also has `gridly-editor-input`) |
+| `gridly-tag`, `gridly-tag-comma` | The tag of an option with a `color`, and the comma between two of them |
 | `gridly-option`, `gridly-option-label`, `gridly-option-empty` | An option of a searchable `select` or `multiselect` (`data-active` when highlighted), its label, and the text shown when none matches |
 | `gridly-link-cell`, `gridly-link`, `gridly-link-open` | Content of a `link` or `email` cell, its address, and the button that opens it, shown in the active cell |
 | `gridly-editor-error` | Validation error message inside the editing cell |
@@ -505,6 +506,7 @@ Defaults live in `@niano/gridly-themes/styles.css` and can be overridden on `:ro
 | Colors | `--gridly-color-pin-shadow` | `rgb(31 42 56 / 18%)` |
 | Colors | `--gridly-color-changed-marker` | `#c8800d` |
 | Colors | `--gridly-color-match-bg` | a yellow tint of `--gridly-color-bg` |
+| Colors | `--gridly-tag-tint` | `#6b7280` (each tag sets it to its option's `color`) |
 | Colors | `--gridly-color-invalid-bg` | `color-mix(in oklab, var(--gridly-color-error) 8%, var(--gridly-color-bg))` |
 | Spacing | `--gridly-spacing-cell-x` | `0.625rem` |
 | Spacing | `--gridly-spacing-cell-y` | `0.375rem` |
@@ -1044,7 +1046,7 @@ const form = useGridForm<Product>({
 
 ## 42. Cell types
 
-`editor` picks a type. It decides how the value is shown, edited, checked, pasted, copied, sorted, filtered and written to CSV.
+`editor` picks a type. It decides how the value is shown, edited, checked, pasted, copied, sorted, filtered and written to CSV. A type with settings takes an object instead of the name: `editor: { type: "phone", country: "VN" }`. The settings are typed by `GridEditorSettings`.
 
 | `editor` | The row holds | Empty value |
 | --- | --- | --- |
@@ -1058,6 +1060,8 @@ const form = useGridForm<Product>({
 | `"checkbox"` | a boolean | `false` |
 | `"link"` | text, a web address | `""` |
 | `"email"` | text, one email address | `""` |
+| `"time"` | text, `HH:mm` | `""` |
+| `"phone"` | text, such as `0901234567` | `""` |
 
 Without an `editor`, a column with a `format` or a number in the cell is a `number`, anything else is `text`. Set `editor` whenever cells can be empty.
 
@@ -1077,6 +1081,9 @@ By default every type except `number` and `checkbox` accepts an empty cell. Use 
 - **Link and email.** A click selects the cell, as everywhere. Ctrl/Cmd+click, Ctrl/Cmd+Enter on the cell or the arrow button in the active cell opens the address, a web page in a new tab. An address without `https://` gets it. Only `http`, `https` and `mailto` addresses become links, so a `javascript:` address is shown as text. A wrong address is reported as "Invalid link" or "Invalid email address".
 - **Searchable select.** `searchable: true` on a `select` opens a list with a search field, for long lists. Search ignores case and accents: "da nang" finds "Đà Nẵng". Typing on the cell opens it. The arrow keys move, Enter or a click saves, Escape cancels, and Tab takes the option moved to. Only the options in view are in the DOM.
 - **Multi-select.** The same list, with a box per option. Space or a click ticks an option. While searching, Enter ticks the option found; with an empty search it saves. Leaving the editor saves. The cell shows the labels with commas. A paste reads values or labels with commas between them, in quotes when one holds a comma. The order of the list does not matter for "changed": two lists with the same values are equal. A value that is not an option stays as an error and is listed in the editor, so it can be taken out.
+- **Time.** Settings `hour12`, `min`, `max` (both `HH:mm`) and `step` in minutes (`GridTimeSettings`). A paste reads `8:30`, `8h30`, `8h`, `8:30 PM` and the Vietnamese `SA` and `CH`; a number alone, or seconds other than zero, are errors. The cell shows the time as `locale` writes it. The filter compares the stored text.
+- **Phone.** Settings `country` (`"VN"`, `"US"`, `"GB"`, `"SG"` and other common ones), `format` (`"national"`, `"international"` or a pattern such as `"#### ### ###"`) and `store` (`"national"` or `"international"`) (`GridPhoneSettings`). With a `country`, `+84 901 234 567`, `(090) 123-4567` and `901234567`, which a spreadsheet cut the 0 from, are all read as `0901234567`. A number of another country keeps its `+`. Without a `country` the digits are kept as typed. Copy writes the number as shown, so that a spreadsheet keeps the leading 0.
+- **Option colors.** An option can have a `color`, any CSS color: `{ value: "done", label: "Done", color: "#16a34a" }`. The cell and the searchable list show it as a tag with the classes `gridly-tag` (and, between the tags of a multi-select, `gridly-tag-comma`). The browser's own drop-down of a plain `select` shows no colors.
 - **Custom cells.** `cell`, `renderEditor`, `validate` and `schema` of the column take precedence, as for the older types.
 
 ## 43. Column filters

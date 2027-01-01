@@ -185,6 +185,8 @@ describe("themes styling contract", () => {
       "gridly-option",
       "gridly-option-label",
       "gridly-option-empty",
+      "gridly-tag",
+      "gridly-tag-comma",
       "gridly-link-cell",
       "gridly-link",
       "gridly-link-open",

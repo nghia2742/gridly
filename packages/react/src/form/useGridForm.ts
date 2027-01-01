@@ -1,6 +1,6 @@
 "use client";
 
-import { withLocale } from "../columns/withLocale.js";
+import { resolveColumns } from "../columns/resolveColumns.js";
 import { TransactionHistory } from "@niano/gridly-core";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { GridColumnDef } from "../components/types.js";
@@ -397,7 +397,7 @@ export function useFormEngine<TData>({
   server,
   validateRows,
 }: UseGridFormOptions<TData>): { form: GridForm<TData>; takeRows: (rows: TData[]) => void } {
-  const columns = useMemo(() => withLocale(givenColumns, locale), [givenColumns, locale]);
+  const columns = useMemo(() => resolveColumns(givenColumns, locale), [givenColumns, locale]);
   const cellLabels = useMemo(() => mergeLabels(labelOverrides).cells, [labelOverrides]);
   const [state, setState] = useState<FormState<TData>>(() => ({
     base: initialData,

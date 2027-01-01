@@ -43,6 +43,8 @@
   --gridly-color-fill-target-border: var(--gridly-color-active-ring);
   --gridly-color-fill-handle: var(--gridly-color-active-ring);
   --gridly-color-control-bg: #ffffff;
+  /* The tag of an option with a `color` sets this to that color. */
+  --gridly-tag-tint: #6b7280;
   --gridly-color-control-border: #b2b8bf;
   --gridly-color-error: #b71824;
   --gridly-color-pin-shadow: rgb(31 42 56 / 18%);
@@ -1897,6 +1899,24 @@ button.gridly-header-pin:hover {
 .gridly-option-empty:not(:empty) {
   padding: var(--gridly-spacing-cell-y) var(--gridly-spacing-cell-x);
   color: var(--gridly-color-muted);
+}
+
+/* A choice whose option has a `color`. */
+.gridly-tag {
+  display: inline-block;
+  padding: 0 8px;
+  border-radius: 999px;
+  line-height: 1.5;
+  background-color: color-mix(in srgb, var(--gridly-tag-tint) 20%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gridly-tag-tint) 45%, transparent);
+}
+
+.gridly-tag + .gridly-tag-comma {
+  display: inline-block;
+  width: 4px;
+  overflow: hidden;
+  color: transparent;
+  vertical-align: bottom;
 }
 
 /* The address of a link or email cell, and the button that opens it by touch. */
