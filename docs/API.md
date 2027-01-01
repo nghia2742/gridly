@@ -301,6 +301,15 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 
 **Large tables.** From 50,000 rows a sort runs in slices of a few milliseconds, so the page keeps scrolling and answering. The old order stays until the new one is ready, with `aria-busy` on the grid, `data-sorting` on its root and the label `view.sorting` for screen readers. The first render sorts at once, so that a server and the browser show the same rows.
 
+**Busy state.** A sort or a paste that lasts more than 300 ms shows a box at the bottom of the view, with a line under the header.
+
+| Work | The box says | Cancel |
+|---|---|---|
+| Sort of 50,000 rows or more | `view.sortingRows`, such as "Sorting 1,000,000 rows" | The order from before |
+| Paste of 20,000 cells or more | `view.pastingCells` and a percentage | Escape too; no cell changes |
+
+While such a paste runs, keys and presses that could change cells are dropped. Moving, scrolling and Ctrl/Cmd+C still work. The paste is still one change and one undo step. The last part, writing the rows, cannot be split, so a very large paste pauses the page there (about 1 s for 500,000 cells).
+
 ## 23. CSV import and export contract (GRID-020)
 
 Basic CSV import/export, not full Excel compatibility: no formulas, no workbook semantics. Import converts text to typed values only through the column's `editor` and `parsers` (below). The dialect is framework-independent in `@niano/gridly-core` (`parseCsv` / `serializeCsv` exported standalone); the React helpers build on it. Cells are treated as data only — Gridly never interprets or executes cell content (CSV-injection cells such as `=cmd|...` export and import verbatim as text; consumers are responsible when opening exports in spreadsheet apps).
@@ -460,11 +469,13 @@ Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exp
 | `gridly-option`, `gridly-option-label`, `gridly-option-empty` | An option of a searchable `select` or `multiselect` (`data-active` when highlighted), its label, and the text shown when none matches |
 | `gridly-link-cell`, `gridly-link`, `gridly-link-open` | Content of a `link` or `email` cell, its address, and the button that opens it, shown in the active cell |
 | `gridly-editor-error` | Validation error message inside the editing cell |
-| `gridly-clipboard-error` | Alert for a failed copy, cut, paste, fill, undo or redo |
+| `gridly-clipboard-error` | Alert for a failed copy, cut, paste, fill, undo or redo, at the bottom of the view |
 | `gridly-clipboard-note` | Short note after a paste that went well, such as a header row left out |
 | `gridly-paste-bar` | Bar above the rows after a paste that left errors or lost a part |
 | `gridly-paste-bar-text` | What the paste did, in the bar |
 | `gridly-paste-bar-button` | Next error, Undo paste and Close in the bar |
+| `gridly-busy`, `gridly-busy-box` | What the grid is busy with, at the bottom of the view, and the box inside |
+| `gridly-busy-percent`, `gridly-busy-cancel` | How far a paste is, and the Cancel button |
 | `gridly-empty-row` | Row shown when filters match nothing |
 | `gridly-empty-cell` | Its single cell, spanning all columns |
 | `gridly-spacer` | `aria-hidden` virtualizer spacers: rows above and below the mounted rows, and header and body cells that stand in for columns that are not mounted |

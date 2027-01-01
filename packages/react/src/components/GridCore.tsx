@@ -75,7 +75,8 @@ import {
   type CellBlock,
 } from "../clipboard/clipboard.js";
 import { PasteBar, type PasteReport } from "./PasteBar.js";
-import { pasteTsv } from "../clipboard/paste.js";
+import { pasteSteps, type PasteResult } from "../clipboard/paste.js";
+import { BUSY_PASTE_FROM, BusyStatus, guard, useDelayed } from "./Busy.js";
 import { ColumnMenu } from "../columns/ColumnMenu.js";
 import { columnName, HeaderCell } from "../columns/HeaderCell.js";
 import {
@@ -204,6 +205,7 @@ const NO_SIZES: GridColumnSizingState = {};
 
 /** Above the pinned cells and the totals row, at the bottom of the view and not of all rows. */
 const STICKY_MESSAGE: CSSProperties = {
+  display: "block",
   position: "sticky",
   bottom: 0,
   left: 0,
@@ -633,6 +635,10 @@ export function GridCore<TData>(props: {
     slice: mounted.current,
   });
   useSlices(pendingSort);
+  /** The sorting the rows stand in, which Cancel goes back to. */
+  const settledSorting = useRef(sorting);
+  if (pendingSort === null) settledSorting.current = sorting;
+  const slowSort = useDelayed(pendingSort !== null);
   const pageStart = bounds?.start ?? 0;
   const readValue = useMemo(valueCache, [data]);
   /** Tells about a selection that stopped at rows that are not loaded; set further down. */
@@ -782,11 +788,26 @@ export function GridCore<TData>(props: {
   /** The message is no error, as after a paste that went well. */
   const [messageIsNote, setMessageIsNote] = useState(false);
   const [pasteReport, setPasteReport] = useState<PasteReport | null>(null);
-  const reportError = (message: string, note = false) => {
+  /** The message waits for the next key or press, not for the time to run out. */
+  const [messageStays, setMessageStays] = useState(false);
+  const messageTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const reportError = (message: string, note = false, stays = false) => {
     setMessageIsNote(note);
+    setMessageStays(stays);
     setClipboardError(message);
-    setTimeout(() => setClipboardError(null), 3000);
+    clearTimeout(messageTimer.current);
+    if (!stays) messageTimer.current = setTimeout(() => setClipboardError(null), 3000);
   };
+  useEffect(() => {
+    if (!messageStays || clipboardError === null) return;
+    const clear = () => setClipboardError(null);
+    document.addEventListener("keydown", clear, true);
+    document.addEventListener("pointerdown", clear, true);
+    return () => {
+      document.removeEventListener("keydown", clear, true);
+      document.removeEventListener("pointerdown", clear, true);
+    };
+  }, [messageStays, clipboardError]);
   reportSelectionStop.current = () => reportError(labels.server.selectionStops);
   /** Cell dismissed with Escape: no longer active, but it keeps DOM focus and stays mounted. */
   const [dismissedCell, setDismissedCell] = useState<CellAddress | null>(null);
@@ -1966,6 +1987,22 @@ export function GridCore<TData>(props: {
     pasteText(text, pasteMerged === "fill" ? event.clipboardData.getData("text/html") : undefined);
   };
 
+  /** A large paste under way. Nothing is written before it is done. */
+  const [pasting, setPasting] = useState<{
+    cells: number;
+    step: (ms: number) => boolean;
+  } | null>(null);
+  const [pastedShare, setPastedShare] = useState(0);
+  useSlices(pasting);
+  const cancelPaste = () => setPasting(null);
+  // New rows from outside: what was read no longer fits them.
+  useEffect(() => setPasting(null), [data]);
+
+  const slowPaste = useDelayed(pasting !== null);
+  /** While a paste runs, the cells are read only. */
+  const held =
+    pasting === null ? undefined : (event: React.SyntheticEvent) => guard(event, cancelPaste);
+
   /** Pastes TSV text at the selection, however it was read from the clipboard. */
   const pasteText = (text: string, html?: string) => {
     if (refuseGaps()) return;
@@ -1980,11 +2017,12 @@ export function GridCore<TData>(props: {
     // What an earlier paste said is over, also when this one is refused.
     setPasteReport(null);
     writtenData.current = null;
-    const result = pasteTsv({
+    const area = selectedArea(anchor);
+    const work = pasteSteps({
       tsv: text,
       html: html || undefined,
       anchor,
-      area: selectedArea(anchor),
+      area,
       labels,
       // A block longer than the page goes on over the next pages.
       orders: { rows: all, columnIds },
@@ -2012,28 +2050,62 @@ export function GridCore<TData>(props: {
           ? lastLoaded
           : undefined,
     });
-    if (!result.ok) {
-      reportError(result.error ?? labels.grid.pasteFailed);
+    const done = (result: PasteResult) => {
+      if (!result.ok) {
+        reportError(result.error ?? labels.grid.pasteFailed);
+        return;
+      }
+      finishClipboardEdit(anchor);
+      const notes = [
+        result.skippedHeader ? labels.grid.pastedHeader : "",
+        result.filled ? labels.grid.pastedMerged(result.filled) : "",
+        elsewhere > 0 ? labels.pagination.pastedElsewhere(elsewhere) : "",
+      ].filter(Boolean);
+      pasteCount.current += 1;
+      setPasteReport({
+        id: pasteCount.current,
+        cells: pasted,
+        data: writtenData.current,
+        droppedRows: result.droppedRows ?? 0,
+        droppedColumns: result.droppedColumns ?? 0,
+        readOnlyCells: result.readOnlyCells ?? 0,
+        notes,
+      });
+      // The bar says these when it shows; without a problem they are only a note.
+      if (notes.length > 0) reportError(notes.join(". "), true);
+    };
+    /** Runs the paste until `until`; true once it is through. */
+    const run = (until: number) => {
+      for (;;) {
+        const step = work.next();
+        if (step.done === true) {
+          done(step.value);
+          return true;
+        }
+        if (performance.now() >= until) {
+          setPastedShare(Math.floor(step.value * 100));
+          return false;
+        }
+      }
+    };
+    // Counted without parsing: one cell for each tab and line end.
+    const cells = Math.max(
+      (text.replace(/\r?\n$/, "").match(/[\t\n]/g)?.length ?? 0) + 1,
+      area === undefined ? 0 : area.rows * area.columns,
+    );
+    if (cells < BUSY_PASTE_FROM) {
+      run(Infinity);
       return;
     }
-    finishClipboardEdit(anchor);
-    const notes = [
-      result.skippedHeader ? labels.grid.pastedHeader : "",
-      result.filled ? labels.grid.pastedMerged(result.filled) : "",
-      elsewhere > 0 ? labels.pagination.pastedElsewhere(elsewhere) : "",
-    ].filter(Boolean);
-    pasteCount.current += 1;
-    setPasteReport({
-      id: pasteCount.current,
-      cells: pasted,
-      data: writtenData.current,
-      droppedRows: result.droppedRows ?? 0,
-      droppedColumns: result.droppedColumns ?? 0,
-      readOnlyCells: result.readOnlyCells ?? 0,
-      notes,
+    setPastedShare(0);
+    setPasting({
+      cells,
+      step: (ms) => {
+        const through = run(performance.now() + ms);
+        if (through) setPasting(null);
+        return through;
+      },
     });
-    // The bar says these when it shows; without a problem they are only a note.
-    if (notes.length > 0) reportError(notes.join(". "), true);
   };
 
   const pasteErrors = useMemo(() => {
@@ -2084,7 +2156,7 @@ export function GridCore<TData>(props: {
     try {
       text = await navigator.clipboard.readText();
     } catch {
-      reportError(labels.rows.pasteBlocked(keyHint("V")));
+      reportError(labels.rows.pasteBlocked(keyHint("V")), false, true);
       return;
     }
     if (text === "") reportError(labels.grid.pasteFailed);
@@ -3466,6 +3538,14 @@ export function GridCore<TData>(props: {
         className={rootClasses}
         data-loading={loading === true ? "" : undefined}
         data-sorting={pendingSort !== null ? "" : undefined}
+        data-pasting={pasting !== null ? "" : undefined}
+        onKeyDownCapture={held}
+        onPointerDownCapture={held}
+        onClickCapture={held}
+        onDoubleClickCapture={held}
+        onContextMenuCapture={held}
+        onPasteCapture={held}
+        onCutCapture={held}
         // Without a cell to focus, the grid itself is what Tab reaches: an undo can bring rows back.
         {...(tabStop === null && onDataChange !== undefined
           ? {
@@ -3480,6 +3560,9 @@ export function GridCore<TData>(props: {
             ? { flex: "1 1 0", minHeight: 0 }
             : { height: typeof height === "number" ? `${height}px` : height }),
           overflow: "auto",
+          ...(pasting !== null
+            ? ({ cursor: "progress", "--_gridly-progress": `${pastedShare}%` } as CSSProperties)
+            : {}),
           // The container has the pointer during a column drag, and so sets the cursor.
           ...(columnDrag.drag ? { cursor: "grabbing" } : {}),
         }}
@@ -3502,7 +3585,9 @@ export function GridCore<TData>(props: {
           aria-label={ariaLabel}
           aria-labelledby={ariaLabelledBy}
           aria-multiselectable="true"
-          aria-busy={loading === true || pendingSort !== null ? true : undefined}
+          aria-busy={
+            loading === true || pendingSort !== null || pasting !== null ? true : undefined
+          }
           style={{ tableLayout: "fixed", width: "100%", minWidth: layout.totalWidth }}
           // -1: not known yet.
           aria-rowcount={showSkeleton ? -1 : headerRowCount + bodyRowCount + (hasSummary ? 1 : 0)}
@@ -3762,12 +3847,39 @@ export function GridCore<TData>(props: {
         </table>
         {menuColumnId !== null ? columnMenu(menuColumnId) : null}
         {rowMenuAt !== null && hasRowMenu ? rowMenuFor(rowMenuAt) : null}
+        {slowPaste && pasting !== null ? (
+          <BusyStatus
+            announce
+            label={labels.view.pastingCells(pasting.cells)}
+            percent={pastedShare}
+            cancelLabel={labels.view.cancel}
+            onCancel={() => {
+              focusActiveCell();
+              cancelPaste();
+            }}
+          />
+        ) : slowSort ? (
+          <BusyStatus
+            label={labels.view.sortingRows(all.count)}
+            cancelLabel={labels.view.cancel}
+            // A sort an edit asked for has nothing to go back to.
+            onCancel={
+              sameValue(settledSorting.current, sorting)
+                ? undefined
+                : () => {
+                    focusActiveCell();
+                    setSorting(settledSorting.current);
+                  }
+            }
+          />
+        ) : null}
         {clipboardError !== null && !(messageIsNote && pasteBar !== null) ? (
           <span
             role={messageIsNote ? "status" : "alert"}
             aria-live="polite"
             className={messageIsNote ? "gridly-clipboard-note" : "gridly-clipboard-error"}
-            style={rowWindow === null ? undefined : STICKY_MESSAGE}
+            // Below the table, so in sight only if it sticks to the bottom of the view.
+            style={STICKY_MESSAGE}
           >
             {clipboardError}
           </span>

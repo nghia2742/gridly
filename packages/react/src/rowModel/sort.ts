@@ -293,7 +293,7 @@ export function hasRanks(column: SortColumn, held: Held): boolean {
  */
 export type Sliced<T> = Generator<undefined, T, undefined>;
 
-export function finish<T>(work: Sliced<T>): T {
+export function finish<T>(work: Generator<unknown, T, undefined>): T {
   for (;;) {
     const step = work.next();
     if (step.done === true) return step.value;

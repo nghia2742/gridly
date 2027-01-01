@@ -54,6 +54,8 @@ export function parseTsv(text: string): TsvDocument {
   const normalized = normalizeNewlines(text);
   const body = normalized.endsWith(LF) ? normalized.slice(0, -1) : normalized;
   if (body.length === 0) return [[""]];
+  // Without a quote there is nothing to read one character at a time, which matters when large.
+  if (!body.includes(QUOTE)) return body.split(LF).map((line) => line.split(TAB));
 
   const rows: string[][] = [];
   let row: string[] = [];

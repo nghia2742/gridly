@@ -1,5 +1,3 @@
-import { cellKey } from "./binding.js";
-
 /** Message for a cell whose async check failed or returned no usable result. */
 export const CHECK_FAILED = "Couldn't check this value";
 
@@ -31,7 +29,7 @@ interface Result {
 
 interface Batch {
   controller: AbortController;
-  /** Value checked per cell key. */
+  /** Value checked per row ID. */
   values: Map<string, unknown>;
   done: Promise<void>;
 }
@@ -42,11 +40,20 @@ interface Batch {
  * cell no longer holds is never used.
  */
 export class AsyncChecks<TData> {
-  private readonly results = new Map<string, Result>();
+  /** By column, then row ID: a paste can check half a million cells, too many to key by string. */
+  private readonly results = new Map<string, Map<string, Result>>();
+  private readonly flagged = new Map<string, Set<string>>();
   private readonly batches = new Map<string, Batch>();
 
   /** `onChange` runs when batches start or end, so the form can show the state. */
   constructor(private readonly onChange: () => void) {}
+
+  /** The cells that have a message, by column: few, however many were checked. */
+  *messages(): Generator<[columnId: string, rowId: string, result: Result]> {
+    for (const [columnId, rows] of this.flagged) {
+      for (const rowId of rows) yield [columnId, rowId, this.results.get(columnId)!.get(rowId)!];
+    }
+  }
 
   /** Starts, keeps or aborts batches so that exactly `needs` is being checked. */
   run(needs: Map<string, ColumnChecks<TData>>): void {
@@ -61,7 +68,7 @@ export class AsyncChecks<TData> {
         (cell) => this.resultOf(cell.rowId, columnId, cell.value) === undefined,
       );
       const running = this.batches.get(columnId);
-      if (running !== undefined && sameCells(running.values, columnId, open)) continue;
+      if (running !== undefined && sameCells(running.values, open)) continue;
       if (running !== undefined) this.abort(columnId, running);
       if (open.length > 0) this.start(columnId, validate, open);
       changed ||= running !== undefined || open.length > 0;
@@ -71,17 +78,14 @@ export class AsyncChecks<TData> {
 
   /** The result for the cell while it holds `value`. */
   resultOf(rowId: string, columnId: string, value: unknown): Result | undefined {
-    if (this.results.size === 0) return undefined;
-    const result = this.results.get(cellKey(rowId, columnId));
+    const result = this.results.get(columnId)?.get(rowId);
     return result !== undefined && Object.is(result.value, value) ? result : undefined;
   }
 
   /** Whether `value` of the cell is being checked. */
   isPending(rowId: string, columnId: string, value: unknown): boolean {
     const values = this.batches.get(columnId)?.values;
-    if (values === undefined) return false;
-    const key = cellKey(rowId, columnId);
-    return values.has(key) && Object.is(values.get(key), value);
+    return values !== undefined && values.has(rowId) && Object.is(values.get(rowId), value);
   }
 
   get hasResults(): boolean {
@@ -99,7 +103,14 @@ export class AsyncChecks<TData> {
 
   /** Lets failed checks run again. */
   forgetFailures(): void {
-    for (const [key, result] of this.results) if (result.failed) this.results.delete(key);
+    for (const [columnId, rows] of this.results) {
+      for (const [rowId, result] of rows) {
+        if (!result.failed) continue;
+        rows.delete(rowId);
+        this.flagged.get(columnId)?.delete(rowId);
+      }
+      if (rows.size === 0) this.results.delete(columnId);
+    }
   }
 
   abortAll(): void {
@@ -112,15 +123,18 @@ export class AsyncChecks<TData> {
     cells: GridAsyncCell<TData>[],
   ) {
     const controller = new AbortController();
-    const values = new Map(cells.map((cell) => [cellKey(cell.rowId, columnId), cell.value]));
+    const values = new Map(cells.map((cell) => [cell.rowId, cell.value]));
     const record = (messages: (string | null)[] | null) => {
+      let rows = this.results.get(columnId);
+      if (rows === undefined) this.results.set(columnId, (rows = new Map()));
+      let flagged = this.flagged.get(columnId);
+      if (flagged === undefined) this.flagged.set(columnId, (flagged = new Set()));
       cells.forEach((cell, index) => {
-        const message = messages === null ? CHECK_FAILED : messages[index];
-        this.results.set(cellKey(cell.rowId, columnId), {
-          value: cell.value,
-          message: message === undefined ? CHECK_FAILED : message,
-          failed: messages === null || message === undefined,
-        });
+        const given = messages === null ? undefined : messages[index];
+        const message = given === undefined ? CHECK_FAILED : given;
+        rows.set(cell.rowId, { value: cell.value, message, failed: given === undefined });
+        if (message === null) flagged.delete(cell.rowId);
+        else flagged.add(cell.rowId);
       });
     };
     const done = Promise.resolve()
@@ -153,16 +167,9 @@ export class AsyncChecks<TData> {
   }
 }
 
-function sameCells<TData>(
-  values: Map<string, unknown>,
-  columnId: string,
-  cells: GridAsyncCell<TData>[],
-): boolean {
+function sameCells<TData>(values: Map<string, unknown>, cells: GridAsyncCell<TData>[]): boolean {
   return (
     values.size === cells.length &&
-    cells.every((cell) => {
-      const key = cellKey(cell.rowId, columnId);
-      return values.has(key) && Object.is(values.get(key), cell.value);
-    })
+    cells.every((cell) => values.has(cell.rowId) && Object.is(values.get(cell.rowId), cell.value))
   );
 }

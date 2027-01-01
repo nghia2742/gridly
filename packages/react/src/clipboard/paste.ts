@@ -9,6 +9,7 @@ import { cellTypeOf } from "../cellTypes/index.js";
 import { copiedNumbers } from "./copied.js";
 import { fillMerged } from "./merged.js";
 import { notationDoubt } from "../cellTypes/numberFormat.js";
+import { finish } from "../rowModel/sort.js";
 
 export interface PasteOrders {
   /** The rows in display order, on all pages. */
@@ -80,7 +81,8 @@ function textFor(cell: PastedCell, column: GridColumnMeta | undefined, kindValue
  */
 function tile(matrix: PastedCell[][], area: PasteArea | undefined): PastedCell[][] {
   const height = matrix.length;
-  const width = Math.max(...matrix.map((row) => row.length));
+  // No spread into a call, here or below: a large block overflows the stack.
+  const width = matrix.reduce((max, row) => Math.max(max, row.length), 0);
   if (area === undefined || width === 0) return matrix;
   if (area.rows % height !== 0 || area.columns % width !== 0) return matrix;
   if (area.rows === height && area.columns === width) return matrix;
@@ -92,6 +94,9 @@ function tile(matrix: PastedCell[][], area: PasteArea | undefined): PastedCell[]
   );
 }
 
+/** About how many cells a paste reads between two pauses. */
+const PAUSE = 2000;
+
 /**
  * Multi-cell paste (GRID-018): maps a parsed TSV matrix onto target cells
  * starting at the anchor, repeats it over a larger selection it fits into, skips
@@ -99,7 +104,11 @@ function tile(matrix: PastedCell[][], area: PasteArea | undefined): PastedCell[]
  * wrapping (or, with `newRows`, adds the rows that are missing at the end), keeps invalid values (the form reports them as errors),
  * and records the whole paste with one `write` call, so it is one undo step.
  */
-export function pasteTsv<TData>(deps: {
+export function pasteTsv<TData>(deps: PasteDeps<TData>): PasteResult {
+  return finish(pasteSteps(deps));
+}
+
+interface PasteDeps<TData> {
   tsv: string;
   anchor: { rowId: string; columnId: string };
   /** The selected range that starts at the anchor. */
@@ -114,7 +123,15 @@ export function pasteTsv<TData>(deps: {
   newRows?: PasteNewRows<TData> | undefined;
   /** Index after which rows are not loaded: a block that reaches past it is refused, not clipped. */
   lastRow?: number | undefined;
-}): PasteResult {
+}
+
+/**
+ * `pasteTsv` in steps, each giving the share of the rows read, so that a large block can be
+ * pasted without freezing the page. Nothing is written before the last step.
+ */
+export function* pasteSteps<TData>(
+  deps: PasteDeps<TData>,
+): Generator<number, PasteResult, undefined> {
   const { tsv, anchor, area, orders, columns, write, policy, newRows } = deps;
   const labels = deps.labels ?? defaultLabels;
   const read = parseTsv(tsv);
@@ -167,13 +184,19 @@ export function pasteTsv<TData>(deps: {
     );
     return notationDoubt(texts, column.format, column.locale);
   });
-  matrix.forEach((cells, i) => {
+  let cellsSince = 0;
+  for (const [i, cells] of matrix.entries()) {
+    if (cellsSince >= PAUSE) {
+      cellsSince = 0;
+      yield i / matrix.length;
+    }
+    cellsSince += cells.length;
     const rowId = orders.rows.idAt(anchorRow + i);
     // Writing to the row finds it by its ID.
     orders.rows.note?.(anchorRow + i);
     if (rowId === undefined && newRows === undefined) {
       droppedRows += 1;
-      return;
+      continue;
     }
     const created = rowId === undefined ? newRows?.create() : undefined;
     const original = (rowId === undefined ? created : orders.rows.rowAt(anchorRow + i)) as
@@ -208,7 +231,7 @@ export function pasteTsv<TData>(deps: {
       added.push({ row: { ...created, ...filled }, created });
       addedColumns.push(filledIn);
     }
-  });
+  }
   if (edits.length === 0 && added.length === 0) {
     return readOnlyCells > 0
       ? { ok: false, error: labels.grid.pasteReadOnly }
@@ -217,6 +240,9 @@ export function pasteTsv<TData>(deps: {
   const identified =
     added.length > 0 && newRows !== undefined ? newRows.identify(added) : undefined;
   if (identified?.ok === false) return identified;
-  const written = identified === undefined ? write(edits) : write(edits, identified.rows, addedColumns);
+  // A turn for the page before the write, which cannot pause.
+  yield 1;
+  const written =
+    identified === undefined ? write(edits) : write(edits, identified.rows, addedColumns);
   return written ? { ok: true, ...done() } : { ok: false, error: labels.grid.pasteConflict };
 }

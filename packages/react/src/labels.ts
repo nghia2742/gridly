@@ -290,6 +290,9 @@ export const defaultLabels = {
   view: {
     loading: "Loading…",
     sorting: "Sorting…",
+    sortingRows: (count: number) => `Sorting ${formatCount(count)} rows`,
+    pastingCells: (count: number) => `Pasting ${formatCount(count)} cells`,
+    cancel: "Cancel",
     fitToContent: "Fit to content",
   },
 };
