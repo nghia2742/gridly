@@ -15,6 +15,8 @@ import type { GridCellChange, GridCellError } from "./useGridForm.js";
 export interface CheckedCell extends GridCellChange {
   /** In an added row: the value it was created with. Only the column's own rules look at it. */
   untouched?: boolean;
+  /** Its async check has a result. */
+  answered?: boolean;
 }
 
 /** One row that is not as it was in the original data. */
@@ -143,6 +145,32 @@ export function readDraft<TData>(
     syncErrors: errorsOf(rows),
     from: { ...source, rows, ids: index.identity, baseIds: baseIndex.identity },
   };
+}
+
+/** Whether a cell of a kept row differs from its original. */
+export function isChangedCell<TData>(draft: Draft<TData>, rowId: string, columnId: string) {
+  const row = draftRow(draft, rowId);
+  return row?.added === false && row.cells.some((cell) => cell.columnId === columnId);
+}
+
+/** Whether the form validates the cell: changed, or of an added row that needs a look. */
+export function isCheckedCell<TData>(draft: Draft<TData>, rowId: string, columnId: string) {
+  return draftRow(draft, rowId)?.cells.some((cell) => cell.columnId === columnId) === true;
+}
+
+/** Looks up one row of the changed ones, which are in data order. */
+function draftRow<TData>({ from, lookup }: Draft<TData>, rowId: string) {
+  const at = lookup.positionOf(rowId);
+  let low = 0;
+  let high = from.rows.length - 1;
+  while (low <= high) {
+    const middle = (low + high) >> 1;
+    const row = from.rows[middle]!;
+    if (row.index < at) low = middle + 1;
+    else if (row.index > at) high = middle - 1;
+    else return row;
+  }
+  return undefined;
 }
 
 /** The draft of one row, or null for a row that is as it was. */
@@ -337,6 +365,7 @@ function cellLookup<TData>(index: RowIndex<TData>, columns: GridColumnDef<TData>
       return field === undefined ? undefined : row?.[field];
     },
     rowOf,
+    positionOf: (rowId: string): number => index.indexOf(rowId),
     compare: (a: { rowId: string; columnId: string }, b: { rowId: string; columnId: string }) =>
       position(a) - position(b),
   };

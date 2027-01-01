@@ -74,6 +74,22 @@ describe("validateAsync", () => {
     expect(cellAt(1, 0).className).toContain("gridly-cell-invalid");
   });
 
+  it("keeps a result through later edits, and drops it with the value", async () => {
+    const { calls, validate } = manual();
+    showForm({ columns: columnsWith(validate) });
+    await paste([0, 0], "A\nB");
+    await answer(calls[0], ["Taken", null]);
+    const taken = { rowId: "p1", columnId: "name", message: "Taken", source: "async" };
+    await edit(2, 0, "C");
+    // Only the new value is checked.
+    expect(calls[1]?.cells.map((cell) => cell.value)).toEqual(["C"]);
+    expect(latest.form.errors).toEqual([taken]);
+    await answer(calls[1], [null]);
+    await edit(0, 0, "D");
+    expect(latest.form.errors).toEqual([]);
+    expect(calls[2]?.cells.map((cell) => cell.value)).toEqual(["D"]);
+  });
+
   it("never shows a late result for an old value", async () => {
     const { calls, validate } = manual();
     showForm({ columns: columnsWith(validate) });
