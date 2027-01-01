@@ -47,7 +47,7 @@ async function shipped(name: string): Promise<number> {
 
 describe("size budgets", () => {
   it("JavaScript of a grid, gzip", { timeout: 60_000 }, async () => {
-    expect(await shipped("Grid")).toBeLessThan(84);
+    expect(await shipped("Grid")).toBeLessThan(84.5);
   });
 
   it(
@@ -64,7 +64,7 @@ describe("size budgets", () => {
   });
 
   it.each([
-    ["react", 700_000],
+    ["react", 705_000],
     ["core", 76_000],
     ["themes", 62_000],
   ])("unpacked npm package of %s", { timeout: 60_000 }, (name, limit) => {

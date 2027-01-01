@@ -590,23 +590,12 @@ export function GridCore<TData>(props: {
   );
   /** The columns whose header says that they must be filled in. */
   const requiredIds = useMemo(() => {
-    const ids = new Set<string>();
-    if (onDataChange === undefined) return ids;
-    const sample = data.slice(0, 10) as Record<string, unknown>[];
-    for (const column of columns) {
-      if (!isEditableColumn(column)) continue;
-      const values = sample.map((row) => row[column.accessorKey ?? column.id]);
-      // One number makes it a number column, as in `cellKind`.
-      if (
-        rejectsEmpty(
-          column,
-          values.find((value) => typeof value === "number"),
-        )
-      ) {
-        ids.add(column.id);
-      }
-    }
-    return ids;
+    const rows = data.slice(0, 10);
+    const required = columns.filter(
+      (column) =>
+        onDataChange !== undefined && isEditableColumn(column) && rejectsEmpty(column, rows),
+    );
+    return new Set(required.map((column) => column.id));
   }, [columns, data, onDataChange === undefined]);
   const index = dataIndex();
   readIds(index, getRowId);

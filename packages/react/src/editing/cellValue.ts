@@ -115,15 +115,19 @@ export function prepareCellValue(
 }
 
 /**
- * Whether a column does not take an empty cell, for the mark in its header. `sample` is any value
- * of the column, for one without an `editor`. A rule that needs the row cannot say: no mark.
+ * Whether a column does not take an empty cell, for the mark in its header. A number in one of
+ * `rows` makes it a number column. A rule that needs the row cannot say: no mark.
  */
-export function rejectsEmpty(column: GridColumnMeta, sample: unknown): boolean {
+export function rejectsEmpty(column: GridColumnMeta, rows: readonly unknown[]): boolean {
   if (column.required !== undefined) return column.required;
+  const field = column.accessorKey ?? column.id;
+  const sample = rows
+    .map((row) => (row as Record<string, unknown>)[field])
+    .find((value) => typeof value === "number");
   const type = cellTypeOf(column, sample);
-  // What clearing the editor writes.
-  const empty = type.valueKind === "number" ? undefined : type.empty();
   try {
+    // What clearing the editor writes.
+    const empty = type.valueKind === "number" ? undefined : type.empty();
     return !prepareCellValue(column, sample, empty).ok;
   } catch {
     return false;
