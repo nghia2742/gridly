@@ -66,7 +66,7 @@ const columns: GridColumnDef<Member>[] = [
       typeof value === "number" && value >= 0 && value <= 100
         ? null
         : "Score must be a number from 0 to 100",
-    cell: ({ value }) => numberCell(String(value)),
+    cell: ({ value }) => numberCell(String(value ?? "")),
   },
   {
     ...shared,
@@ -75,7 +75,7 @@ const columns: GridColumnDef<Member>[] = [
     width: 118,
     editor: "number",
     cell: ({ value }) =>
-      numberCell(typeof value === "number" ? `$${value.toLocaleString("en-US")}` : String(value)),
+      numberCell(typeof value === "number" ? `$${value.toLocaleString("en-US")}` : String(value ?? "")),
   },
   { ...shared, id: "remote", header: "Remote", width: 116, editor: "checkbox" },
   { ...shared, id: "city", header: "City", width: 110 },

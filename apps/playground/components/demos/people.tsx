@@ -193,7 +193,7 @@ export const peopleColumns: GridColumnDef<Person>[] = [
     editor: "number",
     summary: "average",
     validate: between("Score", 0, 100),
-    cell: ({ value }) => numberCell(String(value)),
+    cell: ({ value }) => numberCell(String(value ?? "")),
   },
   {
     ...shared,

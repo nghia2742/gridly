@@ -66,7 +66,7 @@ const memberColumns: GridColumnDef<Member>[] = [
     width: 140,
     editable: true,
     editor: "number",
-    cell: ({ value }) => <span className="block text-right tabular-nums">{String(value)}</span>,
+    cell: ({ value }) => <span className="block text-right tabular-nums">{String(value ?? "")}</span>,
   },
   {
     id: "status",
