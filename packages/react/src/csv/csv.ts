@@ -2,6 +2,7 @@ import { withLocale } from "../columns/withLocale.js";
 import { parseCsv, serializeCsv } from "@niano/gridly-core";
 import { cellTypeOf } from "../cellTypes/index.js";
 import { defaultCellLabels } from "../cellTypes/messages.js";
+import { notationDoubt } from "../cellTypes/numberFormat.js";
 import type { GridColumnMeta, GridColumnVisibilityState } from "../components/types.js";
 
 /**
@@ -335,6 +336,13 @@ export function importCsv(
   const rows: Array<Record<string, unknown>> = [];
   const parsers = options?.parsers;
   const conversionErrors: CsvImportError[] = [];
+  const doubts = new Map(
+    sources.flatMap(({ column, at }) => {
+      if (column.format === undefined || parsers?.[column.id] !== undefined) return [];
+      const texts = dataRows.map((cells) => cells[at] ?? "");
+      return [[column.id, notationDoubt(texts, column.format, column.locale)] as const];
+    }),
+  );
   dataRows.forEach((cells, index) => {
     const row = index + 1 + headerLines;
     if (cells.length !== fieldCount) {
@@ -352,7 +360,9 @@ export function importCsv(
         parsers !== undefined && Object.prototype.hasOwnProperty.call(parsers, column.id)
           ? parsers[column.id]
           : undefined;
-      const converted = convertCell(column, text, parser);
+      const converted = doubts.get(column.id)?.(text)
+        ? { ok: false as const, message: defaultCellLabels.invalidNumber }
+        : convertCell(column, text, parser);
       if (!converted.ok) {
         conversionErrors.push({
           row,

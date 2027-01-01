@@ -379,7 +379,8 @@ describe("formatted numbers", () => {
   it("pastes money and percentages as plain numbers", async () => {
     show({ editor: "number", format: { style: "currency", currency: "USD" } }, [0, 0, 0]);
     await paste(0, "$1,200\n($3.50)\n1.200,50");
-    expect(values()).toEqual([1200, -3.5, "1.200,50"]);
+    // "1.200,50" is the other notation, so "$1,200" may be 1.2 and is not guessed.
+    expect(values()).toEqual(["$1,200", -3.5, "1.200,50"]);
     cleanup();
     // The format alone makes it a number column, also for an empty cell.
     show({ format: { style: "percent" } }, [undefined]);

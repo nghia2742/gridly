@@ -47,10 +47,12 @@ export function parseOption(
   const byValue = (option: NormalizedOption) => String(option.value);
   const byLabel = (option: NormalizedOption) => option.label;
   const readers = labelsFirst ? [byLabel, byValue] : [byValue, byLabel];
-  const lower = trimmed.toLowerCase();
+  // The same letters can come composed or not, and with other spaces.
+  const plain = (name: string) => name.normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase();
+  const lower = plain(trimmed);
   const found =
     readers.map((read) => options.find((option) => read(option) === trimmed)).find(Boolean) ??
-    options.find((option) => readers.some((read) => read(option).toLowerCase() === lower));
+    options.find((option) => readers.some((read) => plain(read(option)) === lower));
   return found !== undefined ? found.value : text;
 }
 

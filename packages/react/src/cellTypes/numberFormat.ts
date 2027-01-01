@@ -63,6 +63,8 @@ const currencyMarks = cached((key: string): string[] => {
           .find((part) => part.type === "currency")?.value ?? currency,
     ),
   );
+  // The dong is often written with a plain "đ".
+  if (currency === "VND") marks.push("đ", "vnđ");
   return [...new Set(marks.map((mark) => mark.normalize("NFKC").toLowerCase()))].sort(
     (a, b) => b.length - a.length,
   );
@@ -87,7 +89,12 @@ export function parseFormattedNumber(
     .replace(/٪/g, "%")
     .toLowerCase()
     .trim();
-  const marks = format.style === "currency" ? currencyMarks(`${locale}|${format.currency}`) : ["%"];
+  const marks =
+    format.style === "currency"
+      ? currencyMarks(`${locale}|${format.currency}`)
+      : format.style === "percent"
+        ? ["%"]
+        : [];
   let sign: "" | "-" | undefined;
   let marked = false;
   // The sign, the brackets of a negative amount and the symbol come in any order.
@@ -185,4 +192,39 @@ export function numberFormatter(
 
 export function formatNumber(value: number, format: GridNumberFormat, locale?: string): string {
   return numberFormatter(format, locale)(value);
+}
+
+/** Whether text starts with a 0 that a number would drop, as in the phone number "0901234567". */
+export const hasLeadingZero = (text: string): boolean => /^[^\d.,]*0\d/.test(text);
+
+const significant = (text: string) => text.replace(/\D/g, "").replace(/^0+|0+$/g, "");
+
+/** Whether a number cannot hold every digit of the text, as with 9007199254740993. */
+export function losesDigits(text: string, value: number): boolean {
+  const digits = significant(text);
+  // Up to 15 digits always come back as they went in.
+  return digits.length > 15 && digits !== significant(plainDecimal(value, "."));
+}
+
+/**
+ * For text pasted into one column: says which values could mean another number. When one of
+ * them only reads in the other notation, such as "1,234.50" in a Vietnamese column, "1.234" may
+ * be in that notation too.
+ */
+export function notationDoubt(
+  texts: readonly string[],
+  format: GridNumberFormat,
+  locale: string = DEFAULT_LOCALE,
+): (text: string) => boolean {
+  const other = separatorsOf(locale).decimal === "," ? DEFAULT_LOCALE : "de-DE";
+  const read = (text: string, tag: string) => parseFormattedNumber(text, format, tag);
+  const mixed = texts.some(
+    (text) => read(text, locale) === undefined && read(text, other) !== undefined,
+  );
+  if (!mixed) return () => false;
+  return (text) => {
+    const here = read(text, locale);
+    const there = read(text, other);
+    return here !== undefined && there !== undefined && here !== there;
+  };
 }

@@ -7,6 +7,7 @@ import { prepareCellValue, type EditPolicy } from "../editing/cellValue.js";
 import { defaultLabels, type GridLabels } from "../labels.js";
 import { cellTypeOf } from "../cellTypes/index.js";
 import { copiedNumbers } from "./copied.js";
+import { notationDoubt } from "../cellTypes/numberFormat.js";
 
 export interface PasteOrders {
   /** The rows in display order, on all pages. */
@@ -111,6 +112,15 @@ export function pasteTsv<TData>(deps: {
   const edits: BatchCellEdit[] = [];
   const added: { row: TData; created: TData }[] = [];
   let skippedReadOnly = false;
+  // In a column with a `format`, one value in the other notation puts others in doubt.
+  const doubts = (matrix[0] ?? []).map((_, j) => {
+    const column = columnsById.get(orders.columnIds[anchorColumn + j] ?? "");
+    if (column?.format === undefined) return undefined;
+    const texts = matrix.flatMap((cells) =>
+      cells[j]?.number === undefined ? [cells[j]?.text ?? ""] : [],
+    );
+    return notationDoubt(texts, column.format, column.locale);
+  });
   matrix.forEach((cells, i) => {
     const rowId = orders.rows.idAt(anchorRow + i);
     // Writing to the row finds it by its ID.
@@ -132,13 +142,12 @@ export function pasteTsv<TData>(deps: {
       const field = column?.accessorKey ?? columnId;
       const current = original?.[field];
       const kindValue = rowId === undefined ? current : policy.kindValue(rowId, columnId, current);
-      const prepared = prepareCellValue(
-        column,
-        kindValue,
-        textFor(cell, column, kindValue),
-        "paste",
-        original,
-      );
+      const text = textFor(cell, column, kindValue);
+      // Kept as text, which the form reports: nothing is guessed.
+      const prepared =
+        cell.number === undefined && doubts[j]?.(text)
+          ? { value: text }
+          : prepareCellValue(column, kindValue, text, "paste", original);
       if (rowId === undefined) filled[field] = prepared.value;
       else edits.push({ rowId, columnId, value: prepared.value });
     });

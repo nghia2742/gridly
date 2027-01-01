@@ -90,6 +90,13 @@ function readDate(text: string, column: DateColumn): string | "ambiguous" | unde
     return dayFirst ?? monthFirst;
   }
 
+  // "1 tháng 2, 2026" and "ngày 1 thg 2 năm 2026", where the month is a number after its word.
+  const vietnamese =
+    /^(?:ngày\s+)?(\d{1,2})\s+(?:tháng|thg)\s+(\d{1,2}),?\s+(?:năm\s+)?(\d{4})$/iu.exec(text);
+  if (vietnamese !== null) {
+    return dateOf(Number(vietnamese[3]), Number(vietnamese[2]), Number(vietnamese[1]));
+  }
+
   // "1 Feb 2026", "01-Feb-2026" and "Feb 1, 2026".
   const dayName = /^(\d{1,2})\.?[\s-]+(\p{L}+)\.?,?[\s-]+(\d{4})$/u.exec(text);
   const nameDay = /^(\p{L}+)\.?\s+(\d{1,2}),?\s+(\d{4})$/u.exec(text);
