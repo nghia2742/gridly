@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useRef } from "react";
 import type { CellAddress } from "@niano/gridly-core";
 import type { GridLabels } from "../labels.js";
 
 export interface PasteReport {
+  /** Tells one paste from the next. */
+  id: number;
   /** The cells a value went into. */
   cells: CellAddress[];
   /** The rows as the paste left them; while they stand, it is the last edit. */
@@ -24,14 +26,15 @@ export function PasteBar({
   onClose,
 }: {
   report: PasteReport;
-  /** Pasted cells that have an error now. */
-  errors: readonly CellAddress[];
+  /** Pasted cells that have an error now, in the order shown, with their places. */
+  errors: readonly (CellAddress & { row: number; column: number })[];
   labels: GridLabels;
   onError: (cell: CellAddress) => void;
   onUndo: (() => void) | undefined;
   onClose: () => void;
 }) {
-  const [next, setNext] = useState(0);
+  /** Where the last error gone to stood: the next one comes after it. */
+  const last = useRef({ row: -1, column: -1 });
   const text = labels.pasteReport;
   const { droppedRows, droppedColumns, readOnlyCells } = report;
   const parts = [
@@ -54,8 +57,12 @@ export function PasteBar({
       </span>
       {errors.length > 0
         ? button(text.nextError, () => {
-            onError(errors[next % errors.length]!);
-            setNext(next + 1);
+            const { row, column } = last.current;
+            const next =
+              errors.find((cell) => cell.row > row || (cell.row === row && cell.column > column)) ??
+              errors[0]!;
+            last.current = next;
+            onError({ rowId: next.rowId, columnId: next.columnId });
           })
         : null}
       {onUndo === undefined ? null : button(text.undo, onUndo)}

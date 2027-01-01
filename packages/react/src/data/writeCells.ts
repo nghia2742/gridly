@@ -43,6 +43,8 @@ export type WriteEdits = (edits: BatchCellEdit[]) => boolean;
 export type WriteCellsAndRows<TData> = (
   edits: BatchCellEdit[],
   newRows?: NewRow<TData>[],
+  /** The columns a value went into, of each new row. */
+  addedColumns?: readonly string[][],
 ) => boolean;
 
 /** Core's view of the columns: identity, data field and when two values are equal. */

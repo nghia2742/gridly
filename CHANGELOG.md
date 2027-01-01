@@ -28,6 +28,7 @@ All notable changes to Gridly are recorded here. The format follows [Keep a Chan
 - Sorting a million emails or names is faster and no longer freezes the page.
 - "Saved" is no longer cut off in the toolbar.
 - Text typed with separate accent marks (NFD) matches its select option.
+- The line around the selected cell is thinner and softer.
 
 ## [0.4.0] - 2026-12-27
 

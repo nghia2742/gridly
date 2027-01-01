@@ -156,6 +156,8 @@ export function pasteTsv<TData>(deps: {
   }
   const edits: BatchCellEdit[] = [];
   const added: { row: TData; created: TData }[] = [];
+  /** The columns a value went into, of each added row. */
+  const addedColumns: string[][] = [];
   // In a column with a `format`, one value in the other notation puts others in doubt.
   const doubts = (matrix[0] ?? []).map((_, j) => {
     const column = columnsById.get(orders.columnIds[anchorColumn + j] ?? "");
@@ -177,6 +179,7 @@ export function pasteTsv<TData>(deps: {
     const original = (rowId === undefined ? created : orders.rows.rowAt(anchorRow + i)) as
       Record<string, unknown> | undefined;
     const filled: Record<string, unknown> = {};
+    const filledIn: string[] = [];
     cells.forEach((cell, j) => {
       const columnId = orders.columnIds[anchorColumn + j];
       if (columnId === undefined) return;
@@ -195,12 +198,15 @@ export function pasteTsv<TData>(deps: {
         cell.number === undefined && doubts[j]?.(text)
           ? { value: text }
           : prepareCellValue(column, kindValue, text, "paste", original);
-      if (rowId === undefined) filled[field] = prepared.value;
-      else edits.push({ rowId, columnId, value: prepared.value });
+      if (rowId === undefined) {
+        filled[field] = prepared.value;
+        filledIn.push(columnId);
+      } else edits.push({ rowId, columnId, value: prepared.value });
     });
     // A row no value went into would only be an empty row nobody asked for.
     if (created !== undefined && Object.keys(filled).length > 0) {
       added.push({ row: { ...created, ...filled }, created });
+      addedColumns.push(filledIn);
     }
   });
   if (edits.length === 0 && added.length === 0) {
@@ -211,6 +217,6 @@ export function pasteTsv<TData>(deps: {
   const identified =
     added.length > 0 && newRows !== undefined ? newRows.identify(added) : undefined;
   if (identified?.ok === false) return identified;
-  const written = identified === undefined ? write(edits) : write(edits, identified.rows);
+  const written = identified === undefined ? write(edits) : write(edits, identified.rows, addedColumns);
   return written ? { ok: true, ...done() } : { ok: false, error: labels.grid.pasteConflict };
 }

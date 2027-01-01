@@ -7,6 +7,7 @@ import {
   numberToText,
   parseFormattedNumber,
   readsTwoWays,
+  wholeCurrency,
 } from "./numberFormat.js";
 import { plainText, type CellType, type ParsedText } from "./types.js";
 
@@ -36,10 +37,12 @@ export const numberType: CellType = {
     column?.format !== undefined && isNumber(value)
       ? formatNumber(value, column.format, column.locale)
       : (value as ReactNode),
-  toText: (value, column) =>
-    column?.format !== undefined && isNumber(value)
-      ? numberToText(value, column.locale)
-      : plainText(value),
+  toText: (value, column) => {
+    if (column?.format === undefined || !isNumber(value)) return plainText(value);
+    const text = numberToText(value, column.locale);
+    // "250,125" đồng would be in doubt when it is read back; a fourth digit says which it is.
+    return wholeCurrency(column.format) && /[.,]\d{3}$/.test(text) ? `${text}0` : text;
+  },
   validate: (value, column, labels) => {
     if (isNumber(value)) return null;
     // A paste keeps such a text instead of guessing.

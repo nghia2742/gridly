@@ -106,3 +106,50 @@ test("the bar counts the errors of the paste", async () => {
   expect(bar()!.textContent).toContain("Pasted 1 cell · 1 has an error");
   expect(bar()!.textContent).toContain("Next error");
 });
+
+test("a paste that changes nothing offers no undo", async () => {
+  await paste("a\tb");
+  cleanup();
+  const data = [{ id: "1", city: "Huế" }];
+  render(<Grid data={data} columns={[columns[0]!]} getRowId={(row) => row.id} />);
+  const cell = () => document.querySelector<HTMLElement>("tbody td.gridly-cell")!;
+  await act(async () => {
+    fireEvent.mouseDown(cell(), { button: 0 });
+    cell().focus();
+  });
+  await act(async () => {
+    fireEvent.paste(cell(), { clipboardData: { getData: () => "Huế\nlost" } });
+  });
+  expect(bar()!.textContent).toContain("1 row left out");
+  expect(bar()!.textContent).not.toContain("Undo paste");
+});
+
+test("Next error goes on to the error after one that was fixed", async () => {
+  const data = [1, 2, 3].map((id) => ({ id: String(id), qty: 0 }));
+  render(
+    <Grid
+      data={data}
+      columns={[{ id: "qty", editable: true, editor: "number" }]}
+      getRowId={(row) => row.id}
+    />,
+  );
+  const cells = () => [...document.querySelectorAll<HTMLElement>("tbody td.gridly-cell")];
+  await act(async () => {
+    fireEvent.mouseDown(cells()[0]!, { button: 0 });
+    cells()[0]!.focus();
+  });
+  await act(async () => {
+    fireEvent.paste(cells()[0]!, { clipboardData: { getData: () => "x\ny\nz" } });
+  });
+  const nextError = () =>
+    act(async () => {
+      fireEvent.click(document.querySelector(".gridly-paste-bar-button")!);
+    });
+  await nextError();
+  expect(document.activeElement).toBe(cells()[0]);
+  await act(async () => {
+    fireEvent.keyDown(cells()[0]!, { key: "Delete" });
+  });
+  await nextError();
+  expect(document.activeElement).toBe(cells()[1]);
+});

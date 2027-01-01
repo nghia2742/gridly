@@ -817,7 +817,8 @@ export function GridCore<TData>(props: {
   };
 
   /** Every edit made in the grid goes through here and becomes one undo step. */
-  /** The rows the last write proposed. */
+  const pasteCount = useRef(0);
+  /** The rows the last write that changed something proposed. */
   const writtenData = useRef<readonly unknown[] | null>(null);
   const writeEdits = (
     edits: BatchCellEdit[],
@@ -831,6 +832,7 @@ export function GridCore<TData>(props: {
     if (hasEffect(result.transaction)) {
       history.commit(result.transaction);
       formState?.historyChanged();
+      writtenData.current = result.nextData;
     }
     if (newRows.length > 0) {
       formState?.rows.added(newRows);
@@ -843,7 +845,6 @@ export function GridCore<TData>(props: {
       keepFocus.current = true;
     }
     proposeData(rows, result.nextData);
-    writtenData.current = result.nextData;
     return true;
   };
 
@@ -1627,7 +1628,8 @@ export function GridCore<TData>(props: {
   } | null>(null);
   useLayoutEffect(() => {
     const pending = pendingRestore.current;
-    if (pending === null) return;
+    // While a sort runs, the rows do not stand where they will.
+    if (pending === null || pendingSort !== null) return;
     pendingRestore.current = null;
     const rowId =
       firstShown(shown, pending.rowIds) ??
@@ -1975,6 +1977,9 @@ export function GridCore<TData>(props: {
     /** Rows the paste reached on the pages after this one. */
     let elsewhere = 0;
     let pasted: CellAddress[] = [];
+    // What an earlier paste said is over, also when this one is refused.
+    setPasteReport(null);
+    writtenData.current = null;
     const result = pasteTsv({
       tsv: text,
       html: html || undefined,
@@ -1984,15 +1989,11 @@ export function GridCore<TData>(props: {
       // A block longer than the page goes on over the next pages.
       orders: { rows: all, columnIds },
       columns,
-      write: (edits, newRows = []) => {
-        const first = columnIds.indexOf(anchor.columnId);
+      write: (edits, newRows = [], addedColumns = []) => {
         pasted = [
           ...edits.map(({ rowId, columnId }) => ({ rowId, columnId })),
-          // A new row has the pasted columns from the anchor on.
-          ...newRows.flatMap(({ id }) =>
-            columnIds
-              .slice(first, first + (text.split("\n")[0]?.split("\t").length ?? 0))
-              .map((columnId) => ({ rowId: id, columnId })),
+          ...newRows.flatMap(({ id }, at) =>
+            (addedColumns[at] ?? []).map((columnId) => ({ rowId: id, columnId })),
           ),
         ];
         if (bounds !== null) {
@@ -2021,7 +2022,9 @@ export function GridCore<TData>(props: {
       result.filled ? labels.grid.pastedMerged(result.filled) : "",
       elsewhere > 0 ? labels.pagination.pastedElsewhere(elsewhere) : "",
     ].filter(Boolean);
+    pasteCount.current += 1;
     setPasteReport({
+      id: pasteCount.current,
       cells: pasted,
       data: writtenData.current,
       droppedRows: result.droppedRows ?? 0,
@@ -2039,12 +2042,39 @@ export function GridCore<TData>(props: {
     const pasted = new Set(pasteReport.cells.map(({ rowId, columnId }) => `${rowId}\n${columnId}`));
     return errors.filter(({ rowId, columnId }) => pasted.has(`${rowId}\n${columnId}`));
   }, [pasteReport, formState?.errorCells]);
+  // Saved or discarded since: what the bar said is over.
+  const pasteGone =
+    pasteReport !== null &&
+    pasteReport.data !== null &&
+    pasteReport.data !== data &&
+    !pasteReport.cells.some(({ rowId, columnId }) => formState?.isChanged(rowId, columnId));
   const pasteBar =
     pasteReport !== null &&
+    !pasteGone &&
     (pasteErrors.length > 0 ||
       pasteReport.droppedRows + pasteReport.droppedColumns + pasteReport.readOnlyCells > 0)
       ? pasteReport
       : null;
+  /** The errors as they stand on screen, the hidden ones last. */
+  const shownErrors =
+    pasteBar === null
+      ? []
+      : pasteErrors
+          .map((cell) => {
+            const row = all.positionOf(cell.rowId);
+            return {
+              rowId: cell.rowId,
+              columnId: cell.columnId,
+              row: row === -1 ? Number.MAX_SAFE_INTEGER : row,
+              column: columnIds.indexOf(cell.columnId),
+            };
+          })
+          .sort((a, b) => a.row - b.row || a.column - b.column);
+  /** The button pressed in the bar goes away with it. */
+  const focusActiveCell = () => {
+    const cell = tabStop === null ? null : cellElement(tabStop);
+    if (cell !== null) focusCell(cell);
+  };
 
   /** For a paste that reads the clipboard itself, and so ends renders later. */
   const latestPaste = useRef(pasteText);
@@ -3411,14 +3441,24 @@ export function GridCore<TData>(props: {
       ) : null}
       {pasteBar !== null ? (
         <PasteBar
-          key={pasteBar.cells[0]?.rowId}
+          key={pasteBar.id}
           report={pasteBar}
-          errors={pasteErrors}
+          errors={shownErrors}
           labels={labels}
           onError={goToCell}
           // Only while the paste is the last edit does undo take it back.
-          onUndo={pasteBar.data === data ? () => stepHistory("undo") : undefined}
-          onClose={() => setPasteReport(null)}
+          onUndo={
+            pasteBar.data === data
+              ? () => {
+                  focusActiveCell();
+                  stepHistory("undo");
+                }
+              : undefined
+          }
+          onClose={() => {
+            focusActiveCell();
+            setPasteReport(null);
+          }}
         />
       ) : null}
       <div
