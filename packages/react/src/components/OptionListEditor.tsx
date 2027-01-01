@@ -72,7 +72,7 @@ export function OptionListEditor({
   /** One choice only: the option Tab takes along. */
   const tabbed = useRef<NormalizedOption | null>(null);
 
-  const [entries, setEntries] = useState(() => {
+  const [entries, setEntries] = useState<readonly NormalizedOption[]>(() => {
     if (multiple) {
       // Values no option has, such as pasted ones, are listed so they can be taken out.
       const strays = Array.isArray(initial)
@@ -85,7 +85,10 @@ export function OptionListEditor({
     return clearable ? [{ value: "", label: labels.editor.noSelection }, ...options] : options;
   });
   const texts = useMemo(
-    () => entries.map((entry) => `${searchable(entry.label)}\n${searchable(String(entry.value))}`),
+    () =>
+      entries.map((entry) =>
+        [entry.label, String(entry.value), entry.keywords ?? ""].map(searchable).join("\n"),
+      ),
     [entries],
   );
   const [rowHeight] = useState(() =>
@@ -242,7 +245,12 @@ export function OptionListEditor({
 
   const handleBlur = () => {
     // Focus only leaves the field when it leaves the editor.
-    const value = multiple ? chosen : tabbed.current?.value;
+    // A new value still in the search field is kept, as Enter would keep it.
+    const value = multiple
+      ? added === undefined
+        ? chosen
+        : [...chosen, added]
+      : (tabbed.current?.value ?? added);
     if (!commitOnBlur || value === undefined || isUnchanged(value)) finish(onCancel);
     else finish(() => onCommit(prepare(value).value));
   };

@@ -1,7 +1,12 @@
 import { choiceKind } from "../cellTypes/choiceKind.js";
 import { fileNames } from "../cellTypes/files.js";
 import { settingsOf } from "../cellTypes/settings.js";
-import type { GridDateSettings } from "../components/types.js";
+import type {
+  GridCheckboxSettings,
+  GridDateSettings,
+  GridNumberSettings,
+} from "../components/types.js";
+import { defaultLabels } from "../labels.js";
 import { isDate, isDateTime, formatDate } from "../cellTypes/dateText.js";
 import { cellTypeOf } from "../cellTypes/index.js";
 import { numberFormatter } from "../cellTypes/numberFormat.js";
@@ -23,7 +28,11 @@ export function cellTextReader(column: GridColumnMeta): (value: unknown) => stri
   }
   // A checkbox shows no text, so there is none to find; a value that is not a boolean has some.
   if (column.editor === "checkbox") {
-    return (value) => (typeof value === "boolean" ? "" : plainText(value));
+    const words = settingsOf<GridCheckboxSettings>(column).text;
+    return (value) => {
+      if (typeof value !== "boolean") return plainText(value);
+      return (value ? words?.checked : words?.unchecked) ?? "";
+    };
   }
   const { toText } = cellTypeOf(column);
   return column.editor === undefined && column.format === undefined
@@ -53,6 +62,14 @@ export function shownTextReader(column: GridColumnMeta): ShownText | undefined {
     };
   }
   if (editor === "file") return { read: (value) => fileNames(value) };
+  if (editor === "time") {
+    return { read: (value) => String(cellTypeOf(column).format(value, column, defaultLabels)) };
+  }
+  const { unit } = settingsOf<GridNumberSettings>(column);
+  if (editor === "number" && unit !== undefined) {
+    const show = format === undefined ? String : numberFormatter(format, locale);
+    return { read: (value) => (Number.isFinite(value) ? `${show(value as number)} ${unit}` : "") };
+  }
   if (editor === "longtext") {
     return {
       read: (value) => (typeof value === "string" ? value.replace(/\s*\n\s*/g, " ") : ""),

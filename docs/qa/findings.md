@@ -61,6 +61,20 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 | BUG-047 | bug | fixed | The keyboard stops after Undo paste or Close |
 | BUG-048 | ux | fixed | "Next error" goes in the order of the data |
 | BUG-049 | ux | fixed | Small things in the paste bar |
+| BUG-052 | bug | fixed | `pnpm test` is red: the two new theme tokens break two tests |
+| BUG-053 | bug | fixed | A file address like `/\host` links to another site |
+| BUG-054 | bug | fixed | The "Contains" filter of a file column finds nothing |
+| BUG-055 | bug | fixed | An address typed in the file editor is thrown away by Done or a click elsewhere |
+| BUG-056 | bug | fixed | The file editor cannot be used fully by keyboard |
+| BUG-057 | bug | fixed | A pasted name with a comma splits in a person column with `multiple` |
+| BUG-058 | bug | fixed | A person column sorts by ID, not by name |
+| BUG-059 | bug | fixed | With `allowNew`, Tab or a click elsewhere drops the typed value |
+| BUG-060 | bug | fixed | Find misses checkbox words and the unit of a number |
+| BUG-061 | ux | fixed | Filters of phone, time and checkbox words do not speak the words of the cell |
+| BUG-062 | ux | fixed | Typing a digit on a rating cell does nothing |
+| BUG-063 | ux | fixed | Two people with the same name cannot be told apart in the list |
+| BUG-064 | ux | fixed | The file editor looks unstyled, and its buttons are tiny on a phone |
+| BUG-065 | ux | open | Small things in the new cell types (left: filling two times does not count on) |
 
 ## BUG-001 Copy, cut and Delete do nothing after an edit
 
@@ -473,3 +487,116 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 - **Actual:** Ctrl+V of 495,479 rows: "RangeError: Maximum call stack size exceeded", no message, no change. 130,000 rows failed too; 50,000 worked.
 - **Cause:** `Math.max(...rows)` in `pasteTsv`. The same spread was in the fill series and in merging server rows.
 - **Now:** 495,479 rows paste. Regression tests in `paste.test.ts` and `series.test.ts`.
+
+## BUG-052 `pnpm test` is red
+
+- **Found:** 2027-01-01 on `3af7870` (new cell types, not released). New.
+- **Steps:** `pnpm test`.
+- **Expected:** green.
+- **Actual:** 1,940 pass and 2 fail: `tests/themes-contrast.test.ts` "uses no Tailwind palette value" (`--gridly-tag-tint: #6b7280`), and `apps/playground/app/docs/docs.test.tsx` "documents every theme token" (the theming page lacks `--gridly-tag-tint` and `--gridly-rating-fill`).
+
+## BUG-053 A file address like `/\host` links to another site
+
+- **Found:** 2027-01-01 on `3af7870` (new cell types, not released). New.
+- **Steps:** in a `file` column, paste `/\example.org/x`, or add it in the file editor.
+- **Expected:** "Invalid file address", as for `//example.org/x`. Section 42 allows only `http`, `https`, `blob:` and paths of your site.
+- **Actual:** it is accepted without an error, and the link goes to `http://example.org/x`: browsers read `/\` as `//`.
+- **Cause:** the `SAFE` pattern in `cellTypes/files.ts` refuses only a second `/`.
+- **Evidence:** `qa/0.5.0-3af7870/file-backslash-link.png`.
+
+## BUG-054 The "Contains" filter of a file column finds nothing
+
+- **Found:** 2027-01-01 on `3af7870` (new cell types, not released). New.
+- **Steps:** `filterable` file column whose rows hold `a.txt`. In the column menu, type `a.txt` under Contains and press Enter.
+- **Expected:** the rows with that file.
+- **Actual:** "No matching rows", for every name. `object` keeps every row that has a file.
+- **Cause:** a plain string goes to `textFilter` in `rowModel/filter.ts`, which reads `String(cell)`, not the file names.
+- **Evidence:** `qa/0.5.0-3af7870/file-filter-atxt.png`, `qa/0.5.0-3af7870/file-filter-object.png`.
+
+## BUG-055 A typed file address is thrown away
+
+- **Found:** 2027-01-01 on `3af7870` (new cell types, not released). New.
+- **Steps:** in a `file` column without `upload`, press F2, type `https://example.org/report.pdf`, then click another cell. Or press "Done".
+- **Expected:** the address is added, as other editors save on leaving, or a word says why not.
+- **Actual:** the cell stays as it was. Nothing is said. Only Enter adds the address.
+- **Evidence:** `qa/0.5.0-3af7870/file-address-typed.png`.
+
+## BUG-056 The file editor cannot be used fully by keyboard
+
+- **Found:** 2027-01-01 on `3af7870` (new cell types, not released). New.
+- **Steps:** in a `file` column with `upload`, press F2 on a cell with a file, then Tab. Again with Shift+Tab. Add a file and press Enter.
+- **Expected:** Tab reaches the remove buttons and "Done"; a key saves.
+- **Actual:** the focus is on "Add files", and Tab or Shift+Tab leaves the editor for the next or previous cell, so neither a single file's remove button nor "Done" can be reached. Enter does not save. Tab does save what was uploaded.
+
+## BUG-057 A name with a comma splits in a person column
+
+- **Found:** 2027-01-01 on `3af7870` (new cell types, not released). New.
+- **Steps:** a person "Doe, Jane". Paste `Doe, Jane` (from a spreadsheet, no quotes) into a person column with `multiple`. Or copy the cell of a single person column and paste it there.
+- **Expected:** that person, as in a single person column and in a multi-select.
+- **Actual:** `["Doe","Jane"]`, "Not an option: Doe".
+- **Cause:** `personType.parse` splits at commas before the whole-label fallback of the multi-select can see the text.
+- **Evidence:** `qa/0.5.0-3af7870/person-comma-name.png`.
+
+## BUG-058 A person column sorts by ID
+
+- **Found:** 2027-01-01 on `3af7870` (new cell types, not released). New.
+- **Steps:** people with IDs `u1` "Nguyễn Văn An", `u2` "Trần Thị Bình", `u3` "Alex Kim". Sort the single person column ascending.
+- **Expected:** by name, Alex first, as the filter menu's "Sort A to Z" says.
+- **Actual:** Nguyễn, Trần, Alex: the order of the hidden IDs. With `multiple` it sorts by name.
+- **Evidence:** `qa/0.5.0-3af7870/person-sort-by-id.png`.
+
+## BUG-059 With `allowNew`, the typed value is dropped
+
+- **Found:** 2027-01-01 on `3af7870` (new cell types, not released). New.
+- **Steps:** on a `select` with `allowNew`, type `Blocked` (the list shows "Add Blocked") and press Tab. Or click another cell.
+- **Expected:** "Blocked" is saved, as with Enter, and as typing and Tab save in every text cell.
+- **Actual:** the old value stays. Nothing is said.
+- **Evidence:** `qa/0.5.0-3af7870/allownew-before-tab.png`.
+
+## BUG-060 Find misses what the cell shows
+
+- **Found:** 2027-01-01 on `3af7870` (new cell types, not released). New.
+- **Steps:** press Ctrl+F in a table with a checkbox with `text: { checked: "Có", unchecked: "Không" }` and a number with `unit: "kg"`. Search `Có`, then `12 kg` for a cell that shows it.
+- **Expected:** matches: section 44 says find looks at what the cell shows.
+- **Actual:** "No matches".
+
+## BUG-061 Filters do not speak the words of the cell
+
+- **Found:** 2027-01-01 on `3af7870` (new cell types, not released). New. Kind: ux.
+- **Steps:** filter a phone column by `0901 234`, a time column by `9:00 AM`, both as shown. Open the filter of the checkbox with words.
+- **Expected:** matches; a checklist with "Có" and "Không".
+- **Actual:** no rows (`0901234` and `09:00` work), and the checklist says "Checked" and "Unchecked". Section 42 says the time filter compares the stored text.
+- **Evidence:** `qa/0.5.0-3af7870/checkbox-words-filter.png`.
+
+## BUG-062 Typing a digit on a rating cell does nothing
+
+- **Found:** 2027-01-01 on `3af7870` (new cell types, not released). New. Kind: ux.
+- **Steps:** click a rating cell and type `5`.
+- **Expected:** 5 stars, or the editor opens with 5, as typing does on other cells and in a spreadsheet.
+- **Actual:** nothing. After F2 the digit works.
+
+## BUG-063 Two people with the same name look the same
+
+- **Found:** 2027-01-01 on `3af7870` (new cell types, not released). New. Kind: ux.
+- **Steps:** two "Alex Kim" with different email addresses. Open the person editor, or type `alex2@`.
+- **Expected:** the address is shown for a shared name, and search finds it.
+- **Actual:** two identical lines, and "No matches" for the address.
+- **Evidence:** `qa/0.5.0-3af7870/person-same-names.png`.
+
+## BUG-064 The file editor looks unstyled
+
+- **Found:** 2027-01-01 on `3af7870` (new cell types, not released). New. Kind: ux.
+- **Steps:** open a file editor, also on a phone with touch (Pixel 7 emulation).
+- **Expected:** buttons like the rest of the grid, 44px on touch.
+- **Actual:** the browser's grey buttons, and "Add files" as underlined text. On the phone the remove button is 24 by 21px and "Done" 48 by 21px. Rating icons in the editor are 19 by 22px.
+- **Evidence:** `qa/0.5.0-3af7870/file-editor-phone.png`.
+
+## BUG-065 Small things in the new cell types
+
+- **Found:** 2027-01-01 on `3af7870` (new cell types, not released). New. Kind: ux.
+- A rating with `max: 100` (or a narrow column): the editor spills over the cells beside it, and the far icons are out of reach.
+- A pasted duration `999999999999999999999h` shows as `1e+21:00:20`.
+- Drag to fill does not count on from two times (09:00, 09:15 repeats), as it does for dates and durations.
+- An `avatar` address that fails shows a broken picture, not the initials.
+- `domains: []` gives "Use an address at " with nothing after it.
+- **Evidence:** `qa/0.5.0-3af7870/rating-100-editor.png`.

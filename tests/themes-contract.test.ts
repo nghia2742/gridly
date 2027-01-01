@@ -187,6 +187,7 @@ describe("themes styling contract", () => {
       "gridly-option-empty",
       "gridly-tag",
       "gridly-tag-comma",
+      "gridly-rating-input",
       "gridly-files",
       "gridly-file",
       "gridly-thumbnail",

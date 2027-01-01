@@ -1,12 +1,12 @@
 "use client";
 
 import {
-  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
   type KeyboardEvent,
 } from "react";
+import { MOST_DRAWN } from "../cellTypes/rating.js";
 import { useLabels } from "../labels.js";
 import { EDITOR_STYLE, EditorError } from "./EditorError.js";
 import type { PreparedValue } from "../editing/cellValue.js";
@@ -215,8 +215,7 @@ export function RatingEditor(
     ...props,
     current: picked(value),
   });
-  const slider = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => slider.current?.focus(), []);
+  const drawn = max <= MOST_DRAWN;
   const set = (next: number) => {
     setValue(Math.max(0, Math.min(max, next)));
     setError(null);
@@ -228,49 +227,61 @@ export function RatingEditor(
       style={EDITOR_STYLE}
       onKeyDown={(event) => event.stopPropagation()}
     >
-      <div
-        className="gridly-editor-input gridly-editor-rating gridly-rating"
-        role="slider"
-        tabIndex={0}
-        ref={slider}
-        style={style}
-        aria-label={labels.editor.cellEditor}
-        aria-valuemin={0}
-        aria-valuemax={max}
-        aria-valuenow={value}
-        aria-valuetext={labels.cells.ratingOf(value, max)}
-        aria-invalid={error !== null}
-        onKeyDown={(event) => {
-          const steps: Partial<Record<string, number>> = {
-            ArrowLeft: value - 1,
-            ArrowDown: value - 1,
-            ArrowRight: value + 1,
-            ArrowUp: value + 1,
-            Home: 0,
-            End: max,
-          };
-          const next = /^\d$/.test(event.key) ? Number(event.key) : steps[event.key];
-          if (next === undefined) {
-            handleKeyDown(event, picked(value));
-            return;
-          }
-          event.preventDefault();
-          set(next);
-        }}
-        onBlur={() => handleBlur(picked(value))}
-      >
-        {Array.from({ length: max }, (_, index) => (
-          <span
-            key={index}
-            aria-hidden="true"
-            className={index < value ? "gridly-rating-full" : "gridly-rating-rest"}
-            onMouseDown={(event) => event.preventDefault()}
-            // The chosen icon again takes the rating away.
-            onClick={() => commit(index + 1 === value ? 0 : index + 1)}
-          >
-            {icon}
+      <div className="gridly-editor-input gridly-editor-rating gridly-rating" style={style}>
+        {/* It takes the keys, also the digit that opened the editor. */}
+        <input
+          className="gridly-rating-input"
+          role="slider"
+          inputMode="numeric"
+          autoFocus
+          value=""
+          aria-label={labels.editor.cellEditor}
+          aria-valuemin={0}
+          aria-valuemax={max}
+          aria-valuenow={value}
+          aria-valuetext={labels.cells.ratingOf(value, max)}
+          aria-invalid={error !== null}
+          onChange={(event) => {
+            const digits = event.target.value.replace(/\D/g, "");
+            if (digits !== "") set(Number(digits.slice(-1)));
+          }}
+          onKeyDown={(event) => {
+            const steps: Partial<Record<string, number>> = {
+              ArrowLeft: value - 1,
+              ArrowDown: value - 1,
+              ArrowRight: value + 1,
+              ArrowUp: value + 1,
+              Home: 0,
+              End: max,
+            };
+            const next = steps[event.key];
+            if (next === undefined) {
+              handleKeyDown(event, picked(value));
+              return;
+            }
+            event.preventDefault();
+            set(next);
+          }}
+          onBlur={() => handleBlur(picked(value))}
+        />
+        {drawn ? (
+          Array.from({ length: max }, (_, index) => (
+            <span
+              key={index}
+              aria-hidden="true"
+              className={index < value ? "gridly-rating-full" : "gridly-rating-rest"}
+              onMouseDown={(event) => event.preventDefault()}
+              // The chosen icon again takes the rating away.
+              onClick={() => commit(index + 1 === value ? 0 : index + 1)}
+            >
+              {icon}
+            </span>
+          ))
+        ) : (
+          <span aria-hidden="true">
+            {icon} {value}/{max}
           </span>
-        ))}
+        )}
       </div>
       {error !== null ? <EditorError message={error} /> : null}
     </div>

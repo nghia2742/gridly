@@ -71,6 +71,8 @@ const tokens = [
   ["--gridly-color-pin-shadow", "Shadow at the edge of pinned columns"],
   ["--gridly-color-changed-marker", "Corner mark of a changed cell in a form"],
   ["--gridly-color-invalid-bg", "Background of an invalid cell in a form"],
+  ["--gridly-tag-tint", "Tag of an option without a color of its own"],
+  ["--gridly-rating-fill", "Filled icons of a rating"],
   ["--gridly-spacing-cell-x", "Horizontal cell padding"],
   ["--gridly-border-radius", "Corner radius of the Grid root, inputs and header controls"],
 ];

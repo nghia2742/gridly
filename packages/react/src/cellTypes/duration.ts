@@ -10,7 +10,18 @@ const isSeconds = (value: unknown): value is number =>
 const UNIT_SECONDS = { seconds: 1, minutes: 60, hours: 3600 };
 
 /** `1:30`, `1:30:15`, `1h30`, `1h 30m 15s`, `90m`, `45s`, `1.5h`, and a number alone in `unit`. */
+/** Thirty thousand years; more is a slip, and would be written as `1e+21`. */
+const LONGEST = 1e12;
+
 export function readDuration(
+  text: string,
+  column: GridColumnMeta | undefined,
+): number | undefined {
+  const seconds = secondsOf(text, column);
+  return seconds !== undefined && seconds <= LONGEST ? seconds : undefined;
+}
+
+function secondsOf(
   text: string,
   column: GridColumnMeta | undefined,
 ): number | undefined {

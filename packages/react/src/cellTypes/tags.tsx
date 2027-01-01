@@ -11,13 +11,13 @@ export function choiceLabel(
     const { image, only } = option.face;
     return (
       <span className="gridly-person" title={only ? label : undefined}>
-        {image === undefined ? (
-          <span className="gridly-avatar" aria-hidden="true">
-            {initials(label)}
-          </span>
-        ) : (
-          <img className="gridly-avatar" src={image} alt="" />
-        )}
+        <span className="gridly-avatar" aria-hidden="true">
+          {initials(option.face.name)}
+          {/* Over the initials, which show again if the picture does not load. */}
+          {image === undefined ? null : (
+            <img src={image} alt="" onError={(event) => (event.currentTarget.hidden = true)} />
+          )}
+        </span>
         {/* Hidden from sight only, so that a screen reader still names the person. */}
         <span className={only ? "gridly-person-hidden" : undefined}>{label}</span>
       </span>

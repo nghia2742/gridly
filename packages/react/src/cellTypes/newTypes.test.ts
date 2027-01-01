@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { resolveColumns } from "../columns/resolveColumns.js";
 import type { GridColumnMeta } from "../components/types.js";
 import { exportCsv, importCsv } from "../csv/csv.js";
+import { conditionTest } from "../filter/condition.js";
+import { cellTextReader, shownTextReader } from "../find/cellText.js";
 import { prepareCellValue } from "../editing/cellValue.js";
 import { cellTypeOf } from "./index.js";
 
@@ -261,5 +263,50 @@ describe("file", () => {
 
   it("writes addresses to CSV, not JSON", () => {
     expect(exportCsv([{ a: value }], [files], { includeHeader: false })).toBe(value[0]!.url);
+  });
+});
+
+describe("found by the tester", () => {
+  it.each(["/\\example.org/x", "https://a.test/\\b", "/a\u0001b"])(
+    "BUG-053: refuses the file address %j",
+    (text) => {
+      expect(read(column("file"), text)).toMatchObject({ ok: false });
+    },
+  );
+
+  it("BUG-054, BUG-061: filters by what a cell shows", () => {
+    const has = (of: GridColumnMeta, cell: unknown, wanted: string) =>
+      conditionTest({ operator: "contains", value: wanted }, of)(cell);
+    expect(has(column("file"), [{ name: "a.txt", url: "/1" }], "a.txt")).toBe(true);
+    expect(has(column("file"), [{ name: "a.txt", url: "/1" }], "object")).toBe(false);
+    expect(has(column({ type: "phone", country: "VN" }), "0901234567", "0901 234")).toBe(true);
+    expect(has(column("time"), "09:00", "9:00 AM")).toBe(true);
+  });
+
+  it("BUG-057, BUG-058, BUG-063: people with a comma, by name, with one name", () => {
+    const people = [
+      { id: "u1", name: "Doe, Jane" },
+      { id: "u2", name: "Alex Kim", email: "a@x.test" },
+      { id: "u3", name: "Alex Kim", email: "b@x.test" },
+    ];
+    const many = column({ type: "person", people, multiple: true });
+    expect(read(many, "Doe, Jane")).toEqual({ ok: true, value: ["u1"] });
+    const one = column({ type: "person", people });
+    expect(cellTypeOf(one).sortText!("u1", one)).toBe("Doe, Jane");
+    expect(one.options!.map((option) => (option as { label: string }).label)).toContain(
+      "Alex Kim (b@x.test)",
+    );
+  });
+
+  it("BUG-060: finds the words of a checkbox and a unit", () => {
+    const paid = column({ type: "checkbox", text: { checked: "Có", unchecked: "Không" } });
+    expect(cellTextReader(paid)(true)).toBe("Có");
+    const weight = column({ type: "number", unit: "kg" });
+    expect(shownTextReader(weight)!.read(12)).toBe("12 kg");
+  });
+
+  it("BUG-065: refuses a huge duration and ignores empty domains", () => {
+    expect(read(column("duration"), "9".repeat(22))).toMatchObject({ ok: false });
+    expect(read(column({ type: "email", domains: [] }), "a@b.com").ok).toBe(true);
   });
 });

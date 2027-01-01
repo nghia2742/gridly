@@ -55,13 +55,19 @@ export function FileEditor({
     end();
   };
 
+  /** The list with an address still in its field, which is not to be lost. */
+  const withTyped = () =>
+    address.trim() === ""
+      ? latest.current
+      : [...latest.current, { name: "", url: address.trim() }];
+
   const changed = () =>
     latest.current.length !== start.length ||
     latest.current.some((file, index) => file !== start[index]);
 
   const save = () => {
-    if (!changed()) return finish(onCancel);
-    const prepared = prepare(latest.current);
+    if (!changed() && address.trim() === "") return finish(onCancel);
+    const prepared = prepare(withTyped());
     if (prepared.ok) finish(() => onCommit(prepared.value));
     else setErrors([prepared.message]);
   };
@@ -131,13 +137,14 @@ export function FileEditor({
         if (editor.contains(event.relatedTarget)) return;
         // The window lost the focus, as when the file dialog opens.
         if (editor.contains(editor.ownerDocument.activeElement)) return;
-        if (!commitOnBlur || !changed()) return finish(onCancel);
-        finish(() => onCommit(prepare(latest.current).value));
+        if (!commitOnBlur || (!changed() && address.trim() === "")) return finish(onCancel);
+        finish(() => onCommit(prepare(withTyped()).value));
       }}
     >
       <div
         ref={panelRef}
         className="gridly-editor-panel gridly-file-editor"
+        data-gridly-tabs=""
         style={FLOATING_STYLE}
         onDragOver={(event) => event.preventDefault()}
         onDrop={(event) => {

@@ -1,7 +1,8 @@
 import type { GridFile } from "../components/types.js";
 
 /** Addresses a cell may link to: a web page, a path of this site, or a file held by the page. */
-const SAFE = /^(?:https?:\/\/[^/\s]|blob:|\/(?!\/))\S*$/i;
+// No backslash anywhere: browsers read "/\host" as "//host", which is another site.
+const SAFE = /^(?:https?:\/\/(?=[^/])|blob:|\/(?!\/))[^\\\s\p{Cc}]*$/iu;
 
 export const safeFileUrl = (url: unknown): url is string =>
   typeof url === "string" && SAFE.test(url);

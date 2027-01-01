@@ -16,6 +16,8 @@ export function ratingLook(column: GridColumnMeta | undefined) {
   };
 }
 
+export const MOST_DRAWN = 10;
+
 const isRating = (value: unknown, max: number): value is number =>
   Number.isInteger(value) && (value as number) >= 0 && (value as number) <= max;
 
@@ -42,6 +44,8 @@ function show(value: unknown, column: GridColumnMeta | undefined, labels: CellLa
     return plainText(value);
   }
   const full = Math.round(value);
+  // Too many to draw.
+  if (max > MOST_DRAWN) return `${icon} ${Math.round(value * 10) / 10}/${max}`;
   return (
     <span
       className="gridly-rating"
@@ -71,7 +75,7 @@ export const ratingType: CellType = {
   },
   empty: () => "",
   Editor: RatingCellEditor,
-  opensByTyping: () => false,
+  opensByTyping: () => true,
   togglesWithSpace: false,
   textIsUnread: true,
 };

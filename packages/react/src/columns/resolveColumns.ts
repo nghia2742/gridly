@@ -3,10 +3,17 @@ import type { GridEditorSettings, GridPersonSettings } from "../components/types
 /** People as the options of a searchable list, by name. */
 function personChoices({ people, display = "both" }: GridPersonSettings) {
   return {
-    options: people.map(({ id, name, avatar }) => ({
+    options: people.map(({ id, name, email, avatar }) => ({
       value: id,
-      label: name,
-      ...(display === "name" ? {} : { face: { image: avatar, only: display === "avatar" } }),
+      // Two people of one name are told apart by their address.
+      label:
+        people.filter((other) => other.name === name).length > 1
+          ? `${name} (${email ?? id})`
+          : name,
+      keywords: email,
+      ...(display === "name"
+        ? {}
+        : { face: { name, image: avatar, only: display === "avatar" } }),
     })),
     searchable: true,
   };

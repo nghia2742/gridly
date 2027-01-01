@@ -72,13 +72,19 @@ function personType(base: CellType, many: boolean): CellType {
     ...base,
     parse: (text, column, source, labels) => {
       const directory = directoryOf(column);
-      const typed = many
+      // A whole text that is one person stays whole, also with a comma: "Doe, Jane".
+      const one =
+        asId(text, directory) !== text ||
+        [...directory.byId.values()].some((person) => plain(person.name) === plain(text));
+      const typed = many && !one
         ? serializeCsv([
             parseCsv(text)
               .flat()
               .map((entry) => asId(entry, directory)),
           ])
-        : asId(text, directory);
+        : many
+          ? serializeCsv([[asId(text, directory)]])
+          : asId(text, directory);
       return base.parse!(typed, column, source, labels);
     },
     toText: (value, column) =>
@@ -92,6 +98,11 @@ function personType(base: CellType, many: boolean): CellType {
       const unknown = (many ? (value as unknown[]) : [value]).find((id) => !byId.has(id as string));
       return unknown === undefined ? null : labels.unknownOption(plainText(unknown));
     },
+    // By name, not by the ID a cell holds.
+    sortText: (value, column) =>
+      Array.isArray(value)
+        ? value.map((entry) => written(entry, column)).join(", ")
+        : written(value, column),
     opensByTyping: () => true,
   };
 }

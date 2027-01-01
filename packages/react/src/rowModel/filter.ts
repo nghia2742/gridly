@@ -98,7 +98,9 @@ export function filterTest(
   last: unknown,
   sample: () => ValueFilter,
 ): Test {
-  const labelled = choiceKind(column) !== undefined;
+  // Columns that show another text than they hold.
+  const labelled =
+    choiceKind(column) !== undefined || ["file", "phone", "time"].includes(column.editor as string);
   const condition =
     typeof first === "string" && first !== "" && labelled
       ? { operator: "contains" as const, value: first }

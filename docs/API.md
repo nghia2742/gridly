@@ -466,7 +466,7 @@ Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exp
 | `gridly-checkbox` | Built-in display of a boolean in a `checkbox` column; `data-checked="true"` when ticked |
 | `gridly-editor-panel` | Part of an open editor that floats over the grid: a `longtext` field or a list of options |
 | `gridly-editor-textarea` | The field of a `longtext` editor (also has `gridly-editor-input`) |
-| `gridly-rating`, `gridly-rating-full`, `gridly-rating-rest`, `gridly-editor-rating` | A rating, its filled and empty icons, and its editor |
+| `gridly-rating`, `gridly-rating-full`, `gridly-rating-rest`, `gridly-editor-rating`, `gridly-rating-input` | A rating, its filled and empty icons, and its editor |
 | `gridly-person`, `gridly-avatar`, `gridly-person-hidden` | A person, the picture or initials, and the name that only a screen reader gets |
 | `gridly-switch` | A `checkbox` with `display: "switch"` |
 | `gridly-bar`, `gridly-bar-track`, `gridly-bar-fill` | A number with `display: "bar"` |
@@ -513,7 +513,7 @@ Defaults live in `@niano/gridly-themes/styles.css` and can be overridden on `:ro
 | Colors | `--gridly-color-changed-marker` | `#c8800d` |
 | Colors | `--gridly-color-match-bg` | a yellow tint of `--gridly-color-bg` |
 | Colors | `--gridly-rating-fill` | `#b26a00` (a rating's `color` sets it) |
-| Colors | `--gridly-tag-tint` | `#6b7280` (each tag sets it to its option's `color`) |
+| Colors | `--gridly-tag-tint` | `#69707d` (each tag sets it to its option's `color`) |
 | Colors | `--gridly-color-invalid-bg` | `color-mix(in oklab, var(--gridly-color-error) 8%, var(--gridly-color-bg))` |
 | Spacing | `--gridly-spacing-cell-x` | `0.625rem` |
 | Spacing | `--gridly-spacing-cell-y` | `0.375rem` |

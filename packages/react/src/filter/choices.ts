@@ -1,3 +1,5 @@
+import { settingsOf } from "../cellTypes/settings.js";
+import type { GridCheckboxSettings } from "../components/types.js";
 import { choiceKind } from "../cellTypes/choiceKind.js";
 import type { GridColumnMeta } from "../components/types.js";
 import { normalizeOptions } from "../editing/options.js";
@@ -36,11 +38,12 @@ export function filterChoices(
     : choiceKind(column) !== undefined
       ? normalizeOptions(column.options)
       : [];
+  const words = settingsOf<GridCheckboxSettings>(column).text;
   const known: FilterChoice[] =
     isBoolean && !listed
       ? [
-          { value: true, label: labels.grid.checked },
-          { value: false, label: labels.grid.unchecked },
+          { value: true, label: words?.checked ?? labels.grid.checked },
+          { value: false, label: words?.unchecked ?? labels.grid.unchecked },
         ]
       : options.filter((option) => option.value !== "");
   const seen = new Set<unknown>(known.map((choice) => choice.value));
