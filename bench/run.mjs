@@ -17,6 +17,16 @@ const edits = ({ mode }) => mode === "read";
 const OPS = {
   mount: { what: "render to first rows", run: () => null },
   sortText: { what: "sort a text column ascending", run: (b) => b.sort(0) },
+  sortEmail: {
+    what: "sort a column of distinct emails ascending",
+    run: (b) => b.sort(0),
+    data: "email",
+  },
+  sortName: {
+    what: "sort a column of distinct Vietnamese names ascending",
+    run: (b) => b.sort(0),
+    data: "name",
+  },
   sortNumber: { what: "sort a number column ascending", run: (b) => b.sort(1) },
   filter: { what: 'text column contains "ab"', run: (b) => b.filter(0, "ab") },
   edit: {
@@ -133,9 +143,12 @@ async function sample(grid, rows, op) {
       return (await session.send("Runtime.getHeapUsage")).usedSize / 2 ** 20;
     };
     const cols = definition.cols ?? 12;
-    await page.goto(`${url}?grid=${grid}&rows=${rows}&cols=${cols}&mode=${args.mode}`, {
-      timeout: 300_000,
-    });
+    await page.goto(
+      `${url}?grid=${grid}&rows=${rows}&cols=${cols}&mode=${args.mode}${definition.data ? `&data=${definition.data}` : ""}`,
+      {
+        timeout: 300_000,
+      },
+    );
     await page.waitForFunction(() => window.bench?.ready, undefined, { timeout: 300_000 });
     const heapData = await step(heap(), timeout, "heap");
     const mount = await step(

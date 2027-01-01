@@ -1,6 +1,6 @@
 # Stress benchmark
 
-Gridly 0.3.0 from npm (`prev`), the workspace Gridly (`next`) and AG Grid Community (`ag`) doing
+Gridly 0.4.0 from npm (`prev`), the workspace Gridly (`next`) and AG Grid Community (`ag`) doing
 the same work on the same data, in production builds, in headless Chromium.
 
 ```bash

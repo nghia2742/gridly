@@ -121,11 +121,11 @@ importers:
         specifier: 37.0.0
         version: 37.0.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       gridly-prev:
-        specifier: npm:@niano/gridly@0.3.0
-        version: '@niano/gridly@0.3.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7)'
+        specifier: npm:@niano/gridly@0.4.0
+        version: '@niano/gridly@0.4.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7)'
       gridly-themes-prev:
-        specifier: npm:@niano/gridly-themes@0.3.0
-        version: '@niano/gridly-themes@0.3.0'
+        specifier: npm:@niano/gridly-themes@0.4.0
+        version: '@niano/gridly-themes@0.4.0'
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -756,14 +756,14 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@niano/gridly-core@0.3.0':
-    resolution: {integrity: sha512-8x0TU34gELdwCXia2IuPKaF4tQYg1Nt8cmMTJjQt6JGaTC/fJ+RWxCO5ua3+65a62sCujDGFb7tLpama1pO+7Q==}
+  '@niano/gridly-core@0.4.0':
+    resolution: {integrity: sha512-3j++oGHYLmY4gjfzBrUL+8TjKve2krV2RnuGc7fwkYoFuwcSmtKi72hJadNNAAZYy/IK/6n7w44HGX2Gqdo+8w==}
 
-  '@niano/gridly-themes@0.3.0':
-    resolution: {integrity: sha512-e2AYlzl36RXOyDWvq6LZs+u0wYhu1RQaKFXPOkt7IaZkpjXSXxgUy6REWPa52EAgmzBA2Y9xkof8SUMKgVLvLA==}
+  '@niano/gridly-themes@0.4.0':
+    resolution: {integrity: sha512-4yM8XbCWKLlvLPgp1c7k7CXBT3e7yWlbNta4yhTfyrrhStLERM/LhVejhuO8GITaCluMQSsHQQFBSGjRABjysQ==}
 
-  '@niano/gridly@0.3.0':
-    resolution: {integrity: sha512-Il+lQ8y9FJmPqUH+VBNtFd7i9eg3BcpWnbWwrANUK9SqNGJd47MhMlEgElObq0c+wlBcuAxtNeZnYDekhh07ug==}
+  '@niano/gridly@0.4.0':
+    resolution: {integrity: sha512-ZptGi2ILsOjhCbyiDh9/RQcFntVIU0G+UGPURZ8nJEd2zC05uwcY0Q6oYGXpCGZ/P01ELpolsWE0uTYVK7mi9A==}
     peerDependencies:
       react: ^18.0.0 || ^19.0.0
       react-dom: ^18.0.0 || ^19.0.0
@@ -1040,38 +1040,6 @@ packages:
 
   '@tailwindcss/postcss@4.3.5':
     resolution: {integrity: sha512-FAV37Tlx9wBiT/hkfgVD0Q6CWsP2oUX3lf28nrfjW8+ksILjnpuFulUqWDfNR4/ZiEHHDRBX8DUTzD1Rys687A==}
-
-  '@tanstack/react-store@0.11.4':
-    resolution: {integrity: sha512-JAQz7LcABVRbxZ6qCd4u/KqDaqBc1qmcOWz7XBTdav1Ib363HQdihCQF1A755nDhoi9VEd6UqZ5thWVKTwIIXw==}
-    peerDependencies:
-      '@types/react': '*'
-      react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
-      react-dom: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
-    peerDependenciesMeta:
-      '@types/react':
-        optional: true
-
-  '@tanstack/react-table@9.3.1':
-    resolution: {integrity: sha512-E6Ya5TnY6EaGyZYIUqig/29Lr/gJSAubQkLJFqiWkUl5nRCr0Xr9hvJot+NiRTtG+TzGxHTiqUW3bnLtQxlHug==}
-    engines: {node: '>=20'}
-    peerDependencies:
-      react: '>=18'
-
-  '@tanstack/react-virtual@3.15.4':
-    resolution: {integrity: sha512-8rUSxvSzWmIAHYgPx+7aQ1TKOSdHw3WfqU71Z385vBo+z8doMopmnTSqIvLw4oHIJ5Cb1R5U82f7Q1TqoikXjQ==}
-    peerDependencies:
-      react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
-      react-dom: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
-
-  '@tanstack/store@0.11.3':
-    resolution: {integrity: sha512-/Mt3h2Qe67HmRMc5SJ+8jM2Fp7O4fBbwOlS0ujUvx34KgAvkvdLSHrJatv0PJG5fbvlDsACTawMMY4ptCpVI8w==}
-
-  '@tanstack/table-core@9.3.1':
-    resolution: {integrity: sha512-zQvlxSNi2qGM3L4jh85Z6hqMfdIR5qOfD9KHOU32nuKFJGN0RlJ7UvV1lsPb1fPVhpFYI0VP3jJGxLdLDpTKjQ==}
-    engines: {node: '>=20'}
-
-  '@tanstack/virtual-core@3.22.2':
-    resolution: {integrity: sha512-z/4l0ofpCPSTQPOlKp7BEzCr0ojvKwjJ1RYadtgILUqhTM15hsRPJ5nCKCWRiphZzqT9tBJjBD+Ol81FgK+PCg==}
 
   '@testing-library/dom@10.4.2':
     resolution: {integrity: sha512-yzr2S9HyAIdhz2/6qHgbs665Q7PKVcDF05vsOlHPxG1mo36gKVesdYVeDLnXgfjJ03CrKRk08knc6+E/9m8v2Q==}
@@ -2287,16 +2255,6 @@ packages:
     peerDependencies:
       react: ^19.3.1
 
-  react-hook-form@7.94.0:
-    resolution: {integrity: sha512-ebG11u+E3Lu652Gvm5aoX6UjUnbXttjXfdUWMPYnrw8qzEnYHvicgruSyX0ITOxhKABm6Mzaswbe568ZUzDvEA==}
-    engines: {node: '>=18.0.0'}
-    peerDependencies:
-      '@types/react': '*'
-      react: ^16.8.0 || ^17 || ^18 || ^19
-    peerDependenciesMeta:
-      '@types/react':
-        optional: true
-
   react-is@16.13.1:
     resolution: {integrity: sha512-24e6ynE2H+OKt4kqsOvNd8kBpV65zoxbA4BVsEOB3ARVWQki/DHzaUoC5KuON/BiccDaCCTZBuOcfZs70kR8bQ==}
 
@@ -3312,22 +3270,17 @@ snapshots:
   '@next/swc-win32-x64-msvc@16.5.3':
     optional: true
 
-  '@niano/gridly-core@0.3.0': {}
+  '@niano/gridly-core@0.4.0': {}
 
-  '@niano/gridly-themes@0.3.0': {}
+  '@niano/gridly-themes@0.4.0': {}
 
-  '@niano/gridly@0.3.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7)':
+  '@niano/gridly@0.4.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7)':
     dependencies:
-      '@niano/gridly-core': 0.3.0
-      '@tanstack/react-table': 9.3.1(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@tanstack/react-virtual': 3.15.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@niano/gridly-core': 0.4.0
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
-      react-hook-form: 7.94.0(@types/react@19.3.4)(react@19.3.1)
     optionalDependencies:
       zod: 4.6.7
-    transitivePeerDependencies:
-      - '@types/react'
 
   '@nodelib/fs.scandir@2.1.5':
     dependencies:
@@ -3548,38 +3501,6 @@ snapshots:
       '@tailwindcss/oxide': 4.3.5
       postcss: 8.5.35
       tailwindcss: 4.3.5
-
-  '@tanstack/react-store@0.11.4(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
-    dependencies:
-      '@tanstack/store': 0.11.3
-      react: 19.3.1
-      react-dom: 19.3.1(react@19.3.1)
-      use-sync-external-store: 1.7.0(react@19.3.1)
-    optionalDependencies:
-      '@types/react': 19.3.4
-
-  '@tanstack/react-table@9.3.1(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
-    dependencies:
-      '@tanstack/react-store': 0.11.4(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@tanstack/table-core': 9.3.1
-      react: 19.3.1
-    transitivePeerDependencies:
-      - '@types/react'
-      - react-dom
-
-  '@tanstack/react-virtual@3.15.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
-    dependencies:
-      '@tanstack/virtual-core': 3.22.2
-      react: 19.3.1
-      react-dom: 19.3.1(react@19.3.1)
-
-  '@tanstack/store@0.11.3': {}
-
-  '@tanstack/table-core@9.3.1':
-    dependencies:
-      '@tanstack/store': 0.11.3
-
-  '@tanstack/virtual-core@3.22.2': {}
 
   '@testing-library/dom@10.4.2':
     dependencies:
@@ -4712,12 +4633,6 @@ snapshots:
     dependencies:
       react: 19.3.1
       scheduler: 0.28.0
-
-  react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1):
-    dependencies:
-      react: 19.3.1
-    optionalDependencies:
-      '@types/react': 19.3.4
 
   react-is@16.13.1: {}
 

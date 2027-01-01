@@ -46,7 +46,9 @@ export function markdown(data, keys, ops) {
       for (const [metric, label] of METRICS) {
         const wanted = scrolls
           ? ["fps", "framesOver20", "blankFrames", "longestTask"]
-          : ["ms", "domMs", "tbt"];
+          : op.startsWith("sort")
+            ? ["ms", "domMs", "tbt", "longestTask"]
+            : ["ms", "domMs", "tbt"];
         if (!wanted.includes(metric)) continue;
         add(rows, name, label, grids, (median) => median[metric], metric !== "blankFrames");
       }
