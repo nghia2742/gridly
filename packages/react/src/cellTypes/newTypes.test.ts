@@ -4,6 +4,7 @@ import type { GridColumnMeta } from "../components/types.js";
 import { exportCsv, importCsv } from "../csv/csv.js";
 import { conditionTest } from "../filter/condition.js";
 import { cellTextReader, shownTextReader } from "../find/cellText.js";
+import { replaceInCell } from "../find/replace.js";
 import { prepareCellValue } from "../editing/cellValue.js";
 import { cellTypeOf } from "./index.js";
 
@@ -309,4 +310,12 @@ describe("found by the tester", () => {
     expect(read(column("duration"), "9".repeat(22))).toMatchObject({ ok: false });
     expect(read(column({ type: "email", domains: [] }), "a@b.com").ok).toBe(true);
   });
+});
+
+it("BUG-071: replaces the words of a checkbox", () => {
+  const paid = column({ type: "checkbox", text: { checked: "Có", unchecked: "Không" } });
+  const options = { matchCase: false, wholeCell: false };
+  expect(
+    replaceInCell(paid, false, false, { query: "Không", by: "Có", options }, { a: false }),
+  ).toEqual({ value: true });
 });

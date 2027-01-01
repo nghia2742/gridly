@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
-import { accepts, filesOf, nameOf } from "../cellTypes/files.js";
+import { accepts, entriesOf, nameOf, safeFileUrl } from "../cellTypes/files.js";
 import type { PreparedValue } from "../editing/cellValue.js";
 import { FLOATING_STYLE, useFloatingPanel } from "../editing/useFloatingPanel.js";
 import { useLabels } from "../labels.js";
@@ -35,7 +35,7 @@ export function FileEditor({
   const anchorRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const done = useRef(false);
-  const [start] = useState(() => filesOf(initial));
+  const [start] = useState(() => entriesOf(initial));
   const [files, setFiles] = useState(start);
   // The latest list, for uploads that finish and for leaving the editor.
   const latest = useRef(files);
@@ -164,13 +164,21 @@ export function FileEditor({
         <ul className="gridly-file-rows">
           {files.map((file, index) => (
             <li key={index}>
-              <a href={file.url} target="_blank" rel="noopener noreferrer">
-                {nameOf(file)}
-              </a>
+              {safeFileUrl(file.url) ? (
+                <a href={file.url} target="_blank" rel="noopener noreferrer">
+                  {nameOf(file)}
+                </a>
+              ) : (
+                <span>{file.url}</span>
+              )}
               <button
                 type="button"
                 aria-label={labels.cells.removeFile(nameOf(file))}
                 onClick={() => {
+                  // The button goes away, and the keyboard would go with it.
+                  panelRef.current
+                    ?.querySelector<HTMLInputElement>(".gridly-file-actions input")
+                    ?.focus();
                   change(latest.current.filter((_, at) => at !== index));
                   setErrors([]);
                 }}

@@ -1,7 +1,7 @@
 "use client";
 
 import type { MouseEvent, ReactNode } from "react";
-import { nameOf } from "../cellTypes/files.js";
+import { nameOf, safeFileUrl } from "../cellTypes/files.js";
 import { isLinkGesture } from "../focus/domFocus.js";
 import type { GridFile } from "./types.js";
 
@@ -26,6 +26,7 @@ export function FileList({
     <span className="gridly-files">
       {files.map((file, index) => {
         const name = nameOf(file);
+        if (!safeFileUrl(file.url)) return <span key={index}>{file.url}</span>;
         const picture = thumbnails && (IMAGE.test(name) || file.type?.startsWith("image/"));
         return (
           <a

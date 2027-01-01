@@ -216,6 +216,8 @@ export function RatingEditor(
     current: picked(value),
   });
   const drawn = max <= MOST_DRAWN;
+  /** The digits typed in a row, so that 42 of 100 can be typed. */
+  const typed = useRef("");
   const set = (next: number) => {
     setValue(Math.max(0, Math.min(max, next)));
     setError(null);
@@ -243,7 +245,10 @@ export function RatingEditor(
           aria-invalid={error !== null}
           onChange={(event) => {
             const digits = event.target.value.replace(/\D/g, "");
-            if (digits !== "") set(Number(digits.slice(-1)));
+            if (digits === "") return;
+            const digit = digits.slice(-1);
+            typed.current = Number(typed.current + digit) <= max ? typed.current + digit : digit;
+            set(Number(typed.current));
           }}
           onKeyDown={(event) => {
             const steps: Partial<Record<string, number>> = {
@@ -260,6 +265,7 @@ export function RatingEditor(
               return;
             }
             event.preventDefault();
+            typed.current = "";
             set(next);
           }}
           onBlur={() => handleBlur(picked(value))}

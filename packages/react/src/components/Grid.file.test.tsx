@@ -111,3 +111,71 @@ describe("found by the tester", () => {
     expect(screen.getByRole("img", { name: "5 of 5" })).toBeTruthy();
   });
 });
+
+describe("found by the tester, second round", () => {
+  const grid = (columns: GridColumnDef[], row: object) =>
+    render(
+      <Grid
+        data={[{ id: "1", ...row }]}
+        columns={columns as never}
+        getRowId={(found: { id: string }) => found.id}
+        onSubmit={vi.fn()}
+      />,
+    );
+  const files: GridColumnDef = { id: "docs", editable: true, editor: "file" };
+  const address = () => screen.getByRole("textbox", { name: "Web address of a file" });
+
+  it("BUG-066: keeps a wrong address in sight", () => {
+    grid([files], { docs: [] });
+    fireEvent.doubleClick(cells()[0]!);
+    fireEvent.change(address(), { target: { value: "report.pdf" } });
+    act(() => address().blur());
+    expect(cells()[0]!.textContent).toContain("report.pdf");
+    expect(cells()[0]!.getAttribute("aria-invalid")).toBe("true");
+    expect(cells()[0]!.querySelector("a")).toBeNull();
+  });
+
+  it("BUG-067: Tab past the last control is the grid's", () => {
+    grid([files], { docs: [] });
+    fireEvent.doubleClick(cells()[0]!);
+    // `false`: the grid took the key.
+    expect(fireEvent.keyDown(screen.getByText("Done"), { key: "Tab" })).toBe(false);
+  });
+
+  it("BUG-068: removing a file keeps the focus in the editor", () => {
+    grid([files], { docs: [{ name: "a", url: "/a" }] });
+    fireEvent.doubleClick(cells()[0]!);
+    const remove = screen.getByRole("button", { name: "Remove a" });
+    remove.focus();
+    fireEvent.click(remove);
+    expect(document.activeElement).toBe(address());
+  });
+
+  it("BUG-069: types a rating above 9", () => {
+    grid([{ id: "score", editable: true, editor: { type: "rating", max: 100 } }], { score: 1 });
+    fireEvent.doubleClick(cells()[0]!);
+    const slider = screen.getByRole("slider");
+    fireEvent.change(slider, { target: { value: "4" } });
+    fireEvent.change(slider, { target: { value: "2" } });
+    expect(slider.getAttribute("aria-valuenow")).toBe("42");
+  });
+
+  it("BUG-070: a clicked option does not also add the search", () => {
+    grid(
+      [
+        {
+          id: "tags",
+          editable: true,
+          editor: { type: "multiselect", options: ["Done"], allowNew: true },
+        },
+      ],
+      { tags: [] },
+    );
+    fireEvent.doubleClick(cells()[0]!);
+    const search = screen.getByRole("combobox");
+    fireEvent.change(search, { target: { value: "don" } });
+    fireEvent.click(screen.getByRole("option", { name: "Done" }));
+    fireEvent.blur(search);
+    expect(cells()[0]!.textContent).toBe("Done");
+  });
+});

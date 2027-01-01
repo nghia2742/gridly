@@ -14,6 +14,15 @@ export const isFile = (value: unknown): value is GridFile =>
 export const filesOf = (value: unknown): GridFile[] =>
   Array.isArray(value) ? value.filter(isFile) : [];
 
+/**
+ * Everything in a cell with an address, also one that is no link, so that a wrong one stays
+ * in sight until it is corrected.
+ */
+export const entriesOf = (value: unknown): GridFile[] =>
+  Array.isArray(value)
+    ? value.filter((file): file is GridFile => typeof (file as GridFile | null)?.url === "string")
+    : [];
+
 export function fileName(url: string): string {
   const last = url.split(/[?#]/)[0]?.split("/").filter(Boolean).at(-1) ?? url;
   try {
@@ -27,7 +36,7 @@ export const nameOf = (file: GridFile): string => file.name || fileName(file.url
 
 /** The names of the files, for search, sort and filters. */
 export const fileNames = (value: unknown): string =>
-  filesOf(value).map(nameOf).join(", ");
+  entriesOf(value).map(nameOf).join(", ");
 
 /** Whether a file of this name and type is one `accept` takes, as a file input reads it. */
 export function accepts(accept: string | undefined, name: string, type: string): boolean {

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { FileList } from "../components/FileList.js";
 import type { GridColumnMeta, GridFile, GridFileSettings } from "../components/types.js";
 import { FileCellEditor } from "./editors.js";
-import { fileName, fileNames, filesOf, isFile, safeFileUrl } from "./files.js";
+import { entriesOf, fileName, fileNames, isFile, safeFileUrl } from "./files.js";
 import { describeValue, type CellLabels } from "./messages.js";
 import { settingsOf } from "./settings.js";
 import { plainText, type CellType, type ParsedText } from "./types.js";
@@ -22,10 +22,10 @@ function parse(text: string, labels: CellLabels): ParsedText {
 function show(value: unknown, column: GridColumnMeta | undefined): ReactNode {
   if (!Array.isArray(value)) return plainText(value);
   const { display } = settingsOf<GridFileSettings>(column);
-  return <FileList files={filesOf(value)} thumbnails={display === "thumbnail"} />;
+  return <FileList files={entriesOf(value)} thumbnails={display === "thumbnail"} />;
 }
 
-const urlsOf = (value: unknown) => filesOf(value).map((file) => file.url);
+const urlsOf = (value: unknown) => entriesOf(value).map((file) => file.url);
 
 /** A list of files, each a name and an address. The app uploads them. */
 export const fileType: CellType = {

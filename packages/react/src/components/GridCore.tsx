@@ -2473,8 +2473,13 @@ export function GridCore<TData>(props: {
       if (event.shiftKey && (event.target as Element).tagName === "TEXTAREA") return;
       pendingMove.current = { to: event.shiftKey ? "up" : "down", blurred: false };
     } else if (event.key === "Tab") {
-      // An editor with several controls moves between them itself.
-      if ((event.target as Element).closest("[data-gridly-tabs]") !== null) return;
+      // An editor with several controls moves between them itself, up to its first and last.
+      const controls = (event.target as Element).closest("[data-gridly-tabs]");
+      if (controls !== null) {
+        const stops = [...controls.querySelectorAll("a[href], button:not(:disabled), input")];
+        const next = stops.indexOf(event.target as Element) + (event.shiftKey ? -1 : 1);
+        if (next >= 0 && next < stops.length) return;
+      }
       // Leaving the field is what saves it, also an invalid value, and keeps the focus
       // from going where Tab would take it, which at the last column is out of the table.
       pendingMove.current = { to: event.shiftKey ? "left" : "right", blurred: true };

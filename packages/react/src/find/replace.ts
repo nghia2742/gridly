@@ -28,10 +28,10 @@ export function replaceInCell(
   { query, by, options }: Replacement,
   row: unknown,
 ): { value: unknown } | undefined {
-  // "false" is no text to edit.
-  if (typeof value === "boolean") return undefined;
   const readText = cellTextReader(column);
   const text = readText(value);
+  // "false" is no text to edit; the words of a checkbox are.
+  if (typeof value === "boolean" && (column.editor !== "checkbox" || text === "")) return undefined;
   const replaced = (from: string) => replaceMatches(from, query, by, options);
   const { equals = Object.is } = cellTypeOf(column, kindValue);
 

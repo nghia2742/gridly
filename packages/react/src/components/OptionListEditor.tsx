@@ -182,10 +182,8 @@ export function OptionListEditor({
   const pick = (option: NormalizedOption) => {
     if (multiple) {
       toggle(option);
-      if (option.value === added) {
-        setEntries([...entries, { value: added, label: added }]);
-        setQuery("");
-      }
+      if (option.value === added) setEntries([...entries, { value: added, label: added }]);
+      if (allowNew) setQuery("");
     }
     else save(option.value);
   };
@@ -245,12 +243,14 @@ export function OptionListEditor({
 
   const handleBlur = () => {
     // Focus only leaves the field when it leaves the editor.
-    // A new value still in the search field is kept, as Enter would keep it.
+    // With `allowNew`, what is in the search field counts: one choice goes as Enter would
+    // take it; several take a new value only when no option could have been meant.
     const value = multiple
-      ? added === undefined
-        ? chosen
-        : [...chosen, added]
-      : (tabbed.current?.value ?? added);
+      ? added !== undefined && matching.length === 0
+        ? [...chosen, added]
+        : chosen
+      : (tabbed.current?.value ??
+        (allowNew && wanted !== "" ? found[active]?.value : undefined));
     if (!commitOnBlur || value === undefined || isUnchanged(value)) finish(onCancel);
     else finish(() => onCommit(prepare(value).value));
   };
