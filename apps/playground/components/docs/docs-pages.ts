@@ -254,6 +254,11 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
             keywords: "excel tsv spreadsheet",
           },
           {
+            id: "paste-from-excel",
+            title: "Paste from Excel",
+            keywords: "merged cells header row vietnamese locale dong numbers dates",
+          },
+          {
             id: "read-the-state-in-your-app",
             title: "Read the state in your app",
             keywords: "activeCell cellSelection controlled",
