@@ -11,6 +11,7 @@ import {
   type UseGridFormOptions,
 } from "../form/useGridForm.js";
 import { isEditableColumn } from "../columns/editable.js";
+import { withLocale } from "../columns/withLocale.js";
 import { LabelsContext, mergeLabels } from "../labels.js";
 import { GridCore } from "./GridCore.js";
 
@@ -23,6 +24,11 @@ type SharedProps<TData> = Omit<
   data: TData[];
   /** Required: selection, undo and a form's changes follow rows by these IDs. */
   getRowId: (row: TData, index: number) => string;
+  /**
+   * BCP 47 language tag, such as `"vi-VN"`, for every column without a `locale` of its own.
+   * With a form you run yourself, give it to `useGridForm` instead.
+   */
+  locale?: string;
 };
 
 /** Props of the default form: every column kind of the table is edited in one draft. */
@@ -90,13 +96,15 @@ export type GridProps<TData> = SharedProps<TData> &
  * receives every change at once. With no editable column it is a read-only
  * table. Pass `useGridForm`'s `gridProps` to run the form yourself.
  */
-export function Grid<TData extends object>(props: GridProps<TData>): ReactNode {
+export function Grid<TData extends object>({ locale, ...given }: GridProps<TData>): ReactNode {
+  const columns = useMemo(() => withLocale(given.columns, locale), [given.columns, locale]);
+  const props = { ...given, columns } as GridProps<TData>;
   if (props.form !== undefined) {
     // `form` and `onDataChange` come together from `gridProps`.
     return <GridCore<TData> {...(props as CoreProps<TData>)} />;
   }
   if (props.columns.some((column) => isEditableColumn(column))) {
-    return <FormGrid {...props} parentProps={props} />;
+    return <FormGrid {...props} parentProps={given} />;
   }
   const {
     onSubmit,
@@ -135,7 +143,7 @@ function FormGrid<TData extends object>({
   onDataChange: _onDataChange,
   parentProps,
   ...view
-}: SharedProps<TData> & FormModeProps<TData> & { parentProps: object }): ReactNode {
+}: Omit<SharedProps<TData>, "locale"> & FormModeProps<TData> & { parentProps: object }): ReactNode {
   void [_form, _onDataChange];
   const { form, takeRows } = useFormEngine<TData>({
     initialData: data,
