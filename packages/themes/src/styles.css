@@ -1013,6 +1013,13 @@ button.gridly-header-pin:hover {
   cursor: pointer;
 }
 
+@media (pointer: coarse) {
+  .gridly-paste-bar-button {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+}
+
 .gridly-load-failure {
   padding-inline: 10px;
 }

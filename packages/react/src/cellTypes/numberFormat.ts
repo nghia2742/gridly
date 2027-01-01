@@ -228,7 +228,7 @@ export function notationDoubt(
   return (text) => threeDecimals.test(text) && readsTwoWays(text, format, locale);
 }
 
-const wholeCurrency = (format: GridNumberFormat) =>
+export const wholeCurrency = (format: GridNumberFormat) =>
   format.style === "currency" &&
   new Intl.NumberFormat(DEFAULT_LOCALE, {
     style: "currency",
