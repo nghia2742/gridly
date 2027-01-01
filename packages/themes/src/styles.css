@@ -316,6 +316,13 @@
   white-space: nowrap;
 }
 
+/* Close to the text it belongs to, and there when a narrow column cuts that text off. */
+.gridly-header-required {
+  flex: none;
+  margin-left: calc(var(--gridly-spacing-header-gap) * -0.5);
+  color: var(--gridly-color-error);
+}
+
 .gridly-header-state {
   display: inline-flex;
   flex: none;

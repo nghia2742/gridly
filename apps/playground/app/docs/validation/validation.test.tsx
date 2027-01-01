@@ -34,6 +34,7 @@ const slow = { timeout: 3_000 };
 
 /** The button that shows each example, by the accessible name of the example. */
 const CHOICES: Record<string, string> = {
+  "Required columns example": "Required",
   "Validate function example": "validate",
   "Zod schema example": "Zod schema",
   "Built-in defaults example": "Built-in",
@@ -73,6 +74,22 @@ function example(name: string) {
 
 describe("validation examples page", () => {
   afterEach(cleanup);
+
+  it("marks the columns that must be filled in", () => {
+    render(<ValidationDocsPage />);
+    const { scope, cell, type, errors } = example("Required columns example");
+    const marked = scope
+      .getAllByRole("columnheader")
+      .filter((header) => header.getAttribute("aria-required") === "true")
+      .map((header) => header.getAttribute("data-column-id"));
+    expect(marked).toEqual(["name", "team"]);
+    type(0, 0, "");
+    type(0, 1, "");
+    type(0, 2, "");
+    expect(errors().getByText("Row 1, Name: Required")).toBeTruthy();
+    expect(errors().getByText("Row 1, Team: Pick a team")).toBeTruthy();
+    expect(cell(0, 2).getAttribute("aria-invalid")).not.toBe("true");
+  });
 
   it("rejects text in a number cell and keeps an empty one as an error", async () => {
     render(<ValidationDocsPage />);

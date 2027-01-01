@@ -13,6 +13,7 @@ import {
   DefaultsExample,
   PasteExample,
   PrecedenceExample,
+  RequiredExample,
   SchemaExample,
   ServerExample,
   UniqueExample,
@@ -27,6 +28,7 @@ import {
   pasteCode,
   pasteSample,
   precedenceCode,
+  requiredCode,
   schemaCode,
   schemaExcerpt,
   serverCode,
@@ -74,11 +76,18 @@ const checkSharesCode = `validateRows: (rows) => {
   }));
 }`;
 
-const requiredCode = `{
-  id: "name",
-  header: "Name",
+const star = (
+  <>
+    The header shows <strong className="text-destructive">*</strong>
+  </>
+);
+
+const firstRulesCode = `{ id: "name", header: "Name", editable: true, required: true },
+{
+  id: "code",
+  header: "Code",
   editable: true,
-  validate: (value) => (value === "" ? "Name is required" : null),
+  validate: (value) => (String(value).length === 4 ? null : "Use 4 characters"),
 }`;
 
 export default function ValidationDocsPage() {
@@ -91,6 +100,7 @@ export default function ValidationDocsPage() {
         <DemoSwitch
           label="Rule"
           examples={[
+            { name: "Required", demo: <RequiredExample files={columnsFile(requiredCode)} /> },
             {
               name: "validate",
               demo: <ValidateExample files={excerptFiles(validateExcerpt, validateCode)} />,
@@ -151,11 +161,11 @@ export default function ValidationDocsPage() {
           {
             text: (
               <>
-                Give a column <code>validate</code>: return a message to reject, or <code>null</code>{" "}
-                to accept.
+                Set <code>required</code> on a column that must be filled in. For other rules, give
+                it <code>validate</code>: return a message to reject, or <code>null</code> to accept.
               </>
             ),
-            code: <CodeBlock title="columns.tsx" code={requiredCode} />,
+            code: <CodeBlock title="columns.tsx" code={firstRulesCode} />,
           },
           {
             text: (
@@ -167,6 +177,23 @@ export default function ValidationDocsPage() {
           },
         ]}
       />
+
+      <DocsSection title="Required columns" anchors={["required"]}>
+        <p>
+          The header of a column that must be filled in has a red <strong>*</strong>. You rarely set
+          it up: Gridly asks your rules about an empty cell.
+        </p>
+        <DocsTable
+          head={["Column", "Empty cell"]}
+          rows={[
+            [<code key="a">required: true</code>, <>An error. {star}</>],
+            ["A rule that refuses an empty cell", <>An error, with your message. {star}</>],
+            ["A number without a rule", <>An error. {star}</>],
+            [<code key="b">required: false</code>, "Always fine, also for a number."],
+            ["Anything else", "Fine."],
+          ]}
+        />
+      </DocsSection>
 
       <DocsSection title="Validation order" anchors={["precedence", "zod-schema", "validate-function", "custom-editors"]}>
         <p>
@@ -239,6 +266,11 @@ export default function ValidationDocsPage() {
           ],
           ["schema", "A Zod schema, or anything with a safeParse like it.", "None"],
           ["validateAsync", "(cells, { signal }) => one message or null per cell.", "None"],
+          [
+            "required",
+            "true: an empty cell is an error. false: it is always fine.",
+            "Found out from the rules",
+          ],
           ["unique", "true, or { within, message }.", "Off"],
           ["editor", "Decides the check when there is no rule.", "Number for a number, else text"],
         ]}
@@ -264,6 +296,24 @@ export default function ValidationDocsPage() {
                   ["Checkbox", "A boolean."],
                 ]}
               />
+            ),
+          },
+          {
+            question: "Why does a column with a rule have no *?",
+            answer: (
+              <>
+                Its rule reads other cells of the row, so Gridly cannot tell in advance. Set{" "}
+                <code>required: true</code> if an empty cell is always an error.
+              </>
+            ),
+          },
+          {
+            question: "Can I hide or translate the *?",
+            answer: (
+              <>
+                Hide it with CSS: <code>{".gridly-header-required { display: none }"}</code>. Its
+                tooltip and the error are <code>labels.cells.required</code>.
+              </>
             ),
           },
           {
@@ -354,7 +404,7 @@ export default function ValidationDocsPage() {
             answer: (
               <>
                 Yes. Gridly does not import Zod. Any object with a Zod-style <code>safeParse</code>{" "}
-                works. Add <code>.optional()</code> in Zod to let a number cell be empty.
+                works. Set <code>required: false</code> to let a number cell be empty.
               </>
             ),
           },

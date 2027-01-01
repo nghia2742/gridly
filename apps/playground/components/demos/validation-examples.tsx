@@ -428,6 +428,45 @@ export function ServerExample({ files }: ExampleProps) {
   );
 }
 
+/* Required columns ------------------------------------------------------- */
+
+type MemberRow = { id: string; name: string; team: string; age?: number };
+
+const memberRows: MemberRow[] = [
+  { id: "m1", name: "Maya Chen", team: "Design", age: 34 },
+  { id: "m2", name: "Jon Bell", team: "Sales", age: 41 },
+  { id: "m3", name: "Priya Shah", team: "Support" },
+];
+
+export const requiredColumns: GridColumnDef<MemberRow>[] = [
+  { id: "name", header: "Name", editable: true, required: true },
+  {
+    id: "team",
+    header: "Team",
+    editable: true,
+    validate: (value) => (value === "" ? "Pick a team" : null),
+  },
+  { id: "age", header: "Age", editable: true, editor: "number", required: false },
+];
+
+export function RequiredExample({ files }: ExampleProps) {
+  return (
+    <ValidationExample
+      label="Required columns example"
+      hint={
+        <>
+          Columns with a <code>*</code> must be filled in. Press <Keys>Delete</Keys> on a Name, then
+          on an Age.
+        </>
+      }
+      initialData={memberRows}
+      columns={requiredColumns}
+      getRowId={byId}
+      files={files}
+    />
+  );
+}
+
 /* Unique values ---------------------------------------------------------- */
 
 type LineRow = { id: string; order: string; sku: string; line: string };

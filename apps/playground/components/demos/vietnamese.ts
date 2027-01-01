@@ -99,6 +99,10 @@ export const vietnamese: GridLabelOverrides = {
     count: (count) => (count === 0 ? "Không có lỗi" : `${count} lỗi`),
     item: (row, column, message) => `Dòng ${row}, ${column}: ${message}`,
   },
-  cells: { invalidNumber: "Số không hợp lệ", invalidDate: "Ngày không hợp lệ" },
+  cells: {
+    required: "Bắt buộc nhập",
+    invalidNumber: "Số không hợp lệ",
+    invalidDate: "Ngày không hợp lệ",
+  },
   view: { fitToContent: "Vừa với nội dung" },
 };

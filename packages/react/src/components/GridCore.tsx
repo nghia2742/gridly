@@ -53,7 +53,7 @@ import { EDITOR_STYLE, EditorError, MessageInset } from "./EditorError.js";
 import { isCellEditable, isEditableColumn } from "../columns/editable.js";
 import { LabelsContext, mergeLabels, type GridLabelOverrides } from "../labels.js";
 import { isImeKey, isTextKey } from "../editing/ime.js";
-import { prepareCellValue, type EditPolicy } from "../editing/cellValue.js";
+import { prepareCellValue, rejectsEmpty, type EditPolicy } from "../editing/cellValue.js";
 import { HISTORY_LIMIT, readFormBinding, type GridFormBinding } from "../form/binding.js";
 import { DISCARD_STEP } from "../form/discardStep.js";
 import type { GridHistoryOutcome } from "../form/useGridForm.js";
@@ -588,6 +588,15 @@ export function GridCore<TData>(props: {
           ),
     [serverView, data, getRowId, hasOriginal],
   );
+  /** The columns whose header says that they must be filled in. */
+  const requiredIds = useMemo(() => {
+    const rows = data.slice(0, 10);
+    const required = columns.filter(
+      (column) =>
+        onDataChange !== undefined && isEditableColumn(column) && rejectsEmpty(column, rows),
+    );
+    return new Set(required.map((column) => column.id));
+  }, [columns, data, onDataChange === undefined]);
   const index = dataIndex();
   readIds(index, getRowId);
   const [rowModel] = useState(() => createRowModel<TData>());
@@ -3636,6 +3645,7 @@ export function GridCore<TData>(props: {
                     id={columnId}
                     header={column?.header}
                     icon={column?.icon}
+                    required={requiredIds.has(columnId)}
                     layout={headerLayout}
                     columnIndex={indexed ? slot.index : undefined}
                     leadingColumns={leadingColumns}

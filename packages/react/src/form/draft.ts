@@ -275,13 +275,18 @@ function addedCells<TData>(
     const next = (row as Record<string, unknown>)[field];
     const previous = ((created ?? row) as Record<string, unknown>)[field];
     const untouched = Object.is(previous, next);
-    if (untouched && !hasRule(column) && column.validateAsync === undefined) return [];
+    if (untouched && !checksEmpty(column) && column.validateAsync === undefined) return [];
     return [{ rowId, columnId: column.id, previous, next, untouched }];
   });
 }
 
 function hasRule<TData>(column: GridColumnDef<TData> | undefined): boolean {
   return column?.validate !== undefined || column?.schema !== undefined;
+}
+
+/** Whether the column itself says what an empty cell means. */
+function checksEmpty<TData>(column: GridColumnDef<TData> | undefined): boolean {
+  return hasRule(column) || column?.required === true;
 }
 
 /**
@@ -309,7 +314,7 @@ function rowValidator<TData>(columns: GridColumnDef<TData>[], labels: GridLabels
       const isOwnMatter = hasRule(column) && type.valueKind === "number" && !column?.format;
       const wasRead = Object.is(prepared.value, value) || Object.is(original, value);
       // A cleared number editor that closed on leaving it saved no value.
-      const cleared = value === undefined && type.valueKind === "number" && !hasRule(column);
+      const cleared = value === undefined && type.valueKind === "number" && !checksEmpty(column);
       const message = !prepared.ok
         ? cleared
           ? labels.invalidNumber
@@ -321,7 +326,7 @@ function rowValidator<TData>(columns: GridColumnDef<TData>[], labels: GridLabels
     };
     for (const { columnId, previous, next, untouched } of cells) {
       // Without a rule, a cell nobody filled in is not an error: `createRow` may leave it out.
-      if (untouched === true && !hasRule(byId.get(columnId)?.column)) continue;
+      if (untouched === true && !checksEmpty(byId.get(columnId)?.column)) continue;
       check(columnId, previous, next);
     }
     if (readsRow.length === 0) return found;

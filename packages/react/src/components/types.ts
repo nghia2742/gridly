@@ -269,6 +269,11 @@ export interface GridColumnMeta {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   validate?: (value: unknown, row?: any) => string | null;
   /**
+   * `true`: an empty cell is an error, and the header has a `*`. `false`: an empty cell is
+   * always fine, also for a number. Default: what `validate`, `schema` or `editor` says.
+   */
+  required?: boolean;
+  /**
    * No two rows of a form may have the same value in this column; `within` narrows that to rows
    * with the same values in those columns (column IDs). Every cell of a duplicate is an error
    * once one of its rows was edited or added. Empty cells do not count.

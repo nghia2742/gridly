@@ -376,9 +376,10 @@ const headerParts = [
   ".gridly-header-pin",
   ".gridly-header-sort",
   ".gridly-column-menu-button",
+  ".gridly-header-required",
 ];
 
-/** Icons and focus in the header use the accent, which can be too faint there. */
+/** Icons, focus and the `*` in the header use colors that can be too faint there. */
 function headerRule(theme: ThemeConfig, mode: Mode, selector: string): string[] {
   const needed = (which: Mode) => {
     const colors = paletteOf(theme, which);
@@ -391,6 +392,7 @@ function headerRule(theme: ThemeConfig, mode: Mode, selector: string): string[] 
     rule(`${selector} :is(${headerParts.join(", ")})`, [
       `--gridly-color-active-ring: ${headerAccent};`,
       `--gridly-focus-ring-color: ${headerAccent};`,
+      `--gridly-color-error: ${headerAccent};`,
     ]),
   ];
 }
