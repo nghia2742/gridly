@@ -4,6 +4,11 @@ import type { GridSelectOption } from "../components/types.js";
 export interface NormalizedOption {
   value: string | number;
   label: string;
+  color?: string;
+  /** For a person: the picture, and whether the name is left out. */
+  face?: { name: string; image?: string | undefined; only: boolean } | undefined;
+  /** More text a search finds the option by. */
+  keywords?: string | undefined;
 }
 
 /** Every cell of a column asks for its options, so a long list is spelled out only once. */
@@ -17,7 +22,13 @@ export function normalizeOptions(
   if (known?.length === options.length) return known;
   const result = options.map((option) =>
     typeof option === "object"
-      ? { value: option.value, label: option.label ?? String(option.value) }
+      ? {
+          value: option.value,
+          label: option.label ?? String(option.value),
+          ...(option.color === undefined ? {} : { color: option.color }),
+          ...("face" in option ? { face: option.face as NormalizedOption["face"] } : {}),
+          ...("keywords" in option ? { keywords: option.keywords as string | undefined } : {}),
+        }
       : { value: option, label: String(option) },
   );
   normalized.set(options, result);

@@ -1,9 +1,13 @@
+import { Fragment } from "react";
 import { parseCsv, serializeCsv } from "@niano/gridly-core";
 import type { GridColumnMeta } from "../components/types.js";
 import { normalizeOptions, optionLabel, parseOption, sameChoices } from "../editing/options.js";
 import { isEmptyCell } from "../filter/isEmptyCell.js";
+import { settingsOf } from "./settings.js";
+import type { GridChoiceSettings } from "../components/types.js";
 import { MultiSelectCellEditor } from "./editors.js";
 import { describeValue } from "./messages.js";
+import { choiceLabel } from "./tags.js";
 import { plainText, type CellType } from "./types.js";
 
 function labelsOf(value: unknown, column: GridColumnMeta | undefined): string {
@@ -31,14 +35,37 @@ export const multiSelectType: CellType = {
     }
     return { ok: true, value: [...new Set(values)] };
   },
-  format: labelsOf,
+  format: (value, column) => {
+    const options = normalizeOptions(column?.options);
+    if (
+      !Array.isArray(value) ||
+      !options.some((option) => option.color !== undefined || option.face !== undefined)
+    ) {
+      return labelsOf(value, column);
+    }
+    return value.map((entry, index) => (
+      // A comma between them, for a screen reader and for a stylesheet without tags.
+      <Fragment key={index}>
+        {index > 0 ? <span className="gridly-tag-comma">, </span> : null}
+        {choiceLabel(
+          options.find((option) => option.value === entry),
+          entry,
+        )}
+      </Fragment>
+    ));
+  },
   toText: (value) =>
     Array.isArray(value) ? serializeCsv([value.map(plainText)]) : plainText(value),
   validate: (value, column, labels) => {
     if (value === "" || value == null) return null;
     if (!Array.isArray(value)) return labels.invalidType("array", describeValue(value));
     const options = normalizeOptions(column?.options);
-    const unknown = value.find((entry) => !options.some((option) => option.value === entry));
+    const { allowNew } = settingsOf<GridChoiceSettings>(column);
+    const unknown = value.find(
+      (entry) =>
+        !(allowNew === true && typeof entry === "string") &&
+        !options.some((option) => option.value === entry),
+    );
     return unknown === undefined ? null : labels.unknownOption(plainText(unknown));
   },
   empty: () => [],

@@ -1,3 +1,4 @@
+import { choiceKind } from "../cellTypes/choiceKind.js";
 import type { GridColumnMeta } from "../components/types.js";
 import { conditionTest, isFilterCondition } from "../filter/condition.js";
 
@@ -97,7 +98,9 @@ export function filterTest(
   last: unknown,
   sample: () => ValueFilter,
 ): Test {
-  const labelled = column.editor === "select" || column.editor === "multiselect";
+  // Columns that show another text than they hold.
+  const labelled =
+    choiceKind(column) !== undefined || ["file", "phone", "time"].includes(column.editor as string);
   const condition =
     typeof first === "string" && first !== "" && labelled
       ? { operator: "contains" as const, value: first }

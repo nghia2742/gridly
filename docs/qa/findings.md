@@ -61,6 +61,26 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 | BUG-047 | bug | fixed | The keyboard stops after Undo paste or Close |
 | BUG-048 | ux | fixed | "Next error" goes in the order of the data |
 | BUG-049 | ux | fixed | Small things in the paste bar |
+| BUG-052 | bug | fixed | `pnpm test` is red: the two new theme tokens break two tests |
+| BUG-053 | bug | fixed | A file address like `/\host` links to another site |
+| BUG-054 | bug | fixed | The "Contains" filter of a file column finds nothing |
+| BUG-055 | bug | fixed | An address typed in the file editor is thrown away by Done or a click elsewhere |
+| BUG-056 | bug | fixed | The file editor cannot be used fully by keyboard |
+| BUG-057 | bug | fixed | A pasted name with a comma splits in a person column with `multiple` |
+| BUG-058 | bug | fixed | A person column sorts by ID, not by name |
+| BUG-059 | bug | fixed | With `allowNew`, Tab or a click elsewhere drops the typed value |
+| BUG-060 | bug | fixed | Find misses checkbox words and the unit of a number |
+| BUG-061 | ux | fixed | Filters of phone, time and checkbox words do not speak the words of the cell |
+| BUG-062 | ux | fixed | Typing a digit on a rating cell does nothing |
+| BUG-063 | ux | fixed | Two people with the same name cannot be told apart in the list |
+| BUG-064 | ux | fixed | The file editor looks unstyled, and its buttons are tiny on a phone |
+| BUG-065 | ux | open | Small things in the new cell types (left: filling two times does not count on) |
+| BUG-066 | bug | fixed | An invalid typed file address is saved unseen |
+| BUG-067 | bug | fixed | Tab out of the file editor loses the keyboard |
+| BUG-068 | bug | fixed | Removing a file by key leaves the editor stuck open |
+| BUG-069 | bug | fixed | A rating above 9 cannot be typed |
+| BUG-070 | bug | fixed | With `allowNew`, search text is saved as a new value |
+| BUG-071 | ux | fixed | Replace does nothing to checkbox words |
 
 ## BUG-001 Copy, cut and Delete do nothing after an edit
 
@@ -473,3 +493,200 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 - **Actual:** Ctrl+V of 495,479 rows: "RangeError: Maximum call stack size exceeded", no message, no change. 130,000 rows failed too; 50,000 worked.
 - **Cause:** `Math.max(...rows)` in `pasteTsv`. The same spread was in the fill series and in merging server rows.
 - **Now:** 495,479 rows paste. Regression tests in `paste.test.ts` and `series.test.ts`.
+
+## BUG-052 `pnpm test` is red
+
+- **Found:** 2027-01-01 on `3af7870` (new cell types, not released). New.
+- **Steps:** `pnpm test`.
+- **Expected:** green.
+- **Actual:** 1,940 pass and 2 fail: `tests/themes-contrast.test.ts` "uses no Tailwind palette value" (`--gridly-tag-tint: #6b7280`), and `apps/playground/app/docs/docs.test.tsx` "documents every theme token" (the theming page lacks `--gridly-tag-tint` and `--gridly-rating-fill`).
+- **Fixed** in `b768dff`, checked in Chromium. 1,953 unit tests pass.
+
+## BUG-053 A file address like `/\host` links to another site
+
+- **Found:** 2027-01-01 on `3af7870` (new cell types, not released). New.
+- **Steps:** in a `file` column, paste `/\example.org/x`, or add it in the file editor.
+- **Expected:** "Invalid file address", as for `//example.org/x`. Section 42 allows only `http`, `https`, `blob:` and paths of your site.
+- **Actual:** it is accepted without an error, and the link goes to `http://example.org/x`: browsers read `/\` as `//`.
+- **Cause:** the `SAFE` pattern in `cellTypes/files.ts` refuses only a second `/`.
+- **Evidence:** `qa/0.5.0-3af7870/file-backslash-link.png`.
+- **Fixed** in `b768dff`, checked in Chromium.
+
+## BUG-054 The "Contains" filter of a file column finds nothing
+
+- **Found:** 2027-01-01 on `3af7870` (new cell types, not released). New.
+- **Steps:** `filterable` file column whose rows hold `a.txt`. In the column menu, type `a.txt` under Contains and press Enter.
+- **Expected:** the rows with that file.
+- **Actual:** "No matching rows", for every name. `object` keeps every row that has a file.
+- **Cause:** a plain string goes to `textFilter` in `rowModel/filter.ts`, which reads `String(cell)`, not the file names.
+- **Evidence:** `qa/0.5.0-3af7870/file-filter-atxt.png`, `qa/0.5.0-3af7870/file-filter-object.png`.
+- **Fixed** in `b768dff`, checked in Chromium.
+
+## BUG-055 A typed file address is thrown away
+
+- **Found:** 2027-01-01 on `3af7870` (new cell types, not released). New.
+- **Steps:** in a `file` column without `upload`, press F2, type `https://example.org/report.pdf`, then click another cell. Or press "Done".
+- **Expected:** the address is added, as other editors save on leaving, or a word says why not.
+- **Actual:** the cell stays as it was. Nothing is said. Only Enter adds the address.
+- **Evidence:** `qa/0.5.0-3af7870/file-address-typed.png`.
+- **Fixed** in `b768dff`, checked in Chromium. An invalid address: BUG-066.
+
+## BUG-056 The file editor cannot be used fully by keyboard
+
+- **Found:** 2027-01-01 on `3af7870` (new cell types, not released). New.
+- **Steps:** in a `file` column with `upload`, press F2 on a cell with a file, then Tab. Again with Shift+Tab. Add a file and press Enter.
+- **Expected:** Tab reaches the remove buttons and "Done"; a key saves.
+- **Actual:** the focus is on "Add files", and Tab or Shift+Tab leaves the editor for the next or previous cell, so neither a single file's remove button nor "Done" can be reached. Enter does not save. Tab does save what was uploaded.
+- **Checked on `b768dff`:** partly fixed, still open. Tab reaches the buttons. Leaving by Tab and removing a file by key break: BUG-067 and BUG-068.
+
+## BUG-057 A name with a comma splits in a person column
+
+- **Found:** 2027-01-01 on `3af7870` (new cell types, not released). New.
+- **Steps:** a person "Doe, Jane". Paste `Doe, Jane` (from a spreadsheet, no quotes) into a person column with `multiple`. Or copy the cell of a single person column and paste it there.
+- **Expected:** that person, as in a single person column and in a multi-select.
+- **Actual:** `["Doe","Jane"]`, "Not an option: Doe".
+- **Cause:** `personType.parse` splits at commas before the whole-label fallback of the multi-select can see the text.
+- **Evidence:** `qa/0.5.0-3af7870/person-comma-name.png`.
+- **Fixed** in `b768dff`, checked in Chromium.
+
+## BUG-058 A person column sorts by ID
+
+- **Found:** 2027-01-01 on `3af7870` (new cell types, not released). New.
+- **Steps:** people with IDs `u1` "Nguyễn Văn An", `u2` "Trần Thị Bình", `u3` "Alex Kim". Sort the single person column ascending.
+- **Expected:** by name, Alex first, as the filter menu's "Sort A to Z" says.
+- **Actual:** Nguyễn, Trần, Alex: the order of the hidden IDs. With `multiple` it sorts by name.
+- **Evidence:** `qa/0.5.0-3af7870/person-sort-by-id.png`.
+- **Fixed** in `b768dff`, checked in Chromium.
+
+## BUG-059 With `allowNew`, the typed value is dropped
+
+- **Found:** 2027-01-01 on `3af7870` (new cell types, not released). New.
+- **Steps:** on a `select` with `allowNew`, type `Blocked` (the list shows "Add Blocked") and press Tab. Or click another cell.
+- **Expected:** "Blocked" is saved, as with Enter, and as typing and Tab save in every text cell.
+- **Actual:** the old value stays. Nothing is said.
+- **Evidence:** `qa/0.5.0-3af7870/allownew-before-tab.png`.
+- **Fixed** in `b768dff`, checked in Chromium. What it does to search text: BUG-070.
+
+## BUG-060 Find misses what the cell shows
+
+- **Found:** 2027-01-01 on `3af7870` (new cell types, not released). New.
+- **Steps:** press Ctrl+F in a table with a checkbox with `text: { checked: "Có", unchecked: "Không" }` and a number with `unit: "kg"`. Search `Có`, then `12 kg` for a cell that shows it.
+- **Expected:** matches: section 44 says find looks at what the cell shows.
+- **Actual:** "No matches".
+- **Fixed** in `b768dff`, checked in Chromium. Replacing the words: BUG-071.
+
+## BUG-061 Filters do not speak the words of the cell
+
+- **Found:** 2027-01-01 on `3af7870` (new cell types, not released). New. Kind: ux.
+- **Steps:** filter a phone column by `0901 234`, a time column by `9:00 AM`, both as shown. Open the filter of the checkbox with words.
+- **Expected:** matches; a checklist with "Có" and "Không".
+- **Actual:** no rows (`0901234` and `09:00` work), and the checklist says "Checked" and "Unchecked". Section 42 says the time filter compares the stored text.
+- **Evidence:** `qa/0.5.0-3af7870/checkbox-words-filter.png`.
+- **Fixed** in `b768dff`, checked in Chromium.
+
+## BUG-062 Typing a digit on a rating cell does nothing
+
+- **Found:** 2027-01-01 on `3af7870` (new cell types, not released). New. Kind: ux.
+- **Steps:** click a rating cell and type `5`.
+- **Expected:** 5 stars, or the editor opens with 5, as typing does on other cells and in a spreadsheet.
+- **Actual:** nothing. After F2 the digit works.
+- **Fixed** in `b768dff`, checked in Chromium. Above `max: 9`: BUG-069.
+
+## BUG-063 Two people with the same name look the same
+
+- **Found:** 2027-01-01 on `3af7870` (new cell types, not released). New. Kind: ux.
+- **Steps:** two "Alex Kim" with different email addresses. Open the person editor, or type `alex2@`.
+- **Expected:** the address is shown for a shared name, and search finds it.
+- **Actual:** two identical lines, and "No matches" for the address.
+- **Evidence:** `qa/0.5.0-3af7870/person-same-names.png`.
+- **Fixed** in `b768dff`, checked in Chromium.
+
+## BUG-064 The file editor looks unstyled
+
+- **Found:** 2027-01-01 on `3af7870` (new cell types, not released). New. Kind: ux.
+- **Steps:** open a file editor, also on a phone with touch (Pixel 7 emulation).
+- **Expected:** buttons like the rest of the grid, 44px on touch.
+- **Actual:** the browser's grey buttons, and "Add files" as underlined text. On the phone the remove button is 24 by 21px and "Done" 48 by 21px. Rating icons in the editor are 19 by 22px.
+- **Evidence:** `qa/0.5.0-3af7870/file-editor-phone.png`.
+- **Fixed** in `b768dff`, checked in Chromium.
+
+## BUG-065 Small things in the new cell types
+
+- **Found:** 2027-01-01 on `3af7870` (new cell types, not released). New. Kind: ux.
+- A rating with `max: 100` (or a narrow column): the editor spills over the cells beside it, and the far icons are out of reach.
+- A pasted duration `999999999999999999999h` shows as `1e+21:00:20`.
+- Drag to fill does not count on from two times (09:00, 09:15 repeats), as it does for dates and durations.
+- An `avatar` address that fails shows a broken picture, not the initials.
+- `domains: []` gives "Use an address at " with nothing after it.
+- **Evidence:** `qa/0.5.0-3af7870/rating-100-editor.png`.
+- **Checked on `b768dff`:** fixed, except filling times, which is left so on purpose.
+
+## BUG-066 An invalid typed file address is saved unseen
+
+- **Found:** 2027-01-01 on `b768dff`. New.
+- **Steps:** file column without `upload`: F2 on an empty cell, type `report.pdf`, click another cell.
+- **Expected:** the address is kept where it can be seen and is marked, as other cells do with an invalid value, or refused.
+- **Actual:** the row holds `[{"url": "report.pdf"}]`, but the cell is empty, has no error and the bar says "No changes". With a good file in the list the cell is marked, and the bad entry is still not shown.
+- **Evidence:** `qa/0.5.0-b768dff/v-invalid-address.png`.
+
+## BUG-067 Tab out of the file editor loses the keyboard
+
+- **Found:** 2027-01-01 on `b768dff`. New.
+- **Steps:** F2 on a file cell, then Tab until past "Done" (two presses).
+- **Expected:** the next cell, as from every other editor.
+- **Actual:** the files are saved, but the focus is on the page, so arrows and Tab no longer work in the grid. Shift+Tab past the first control of the URL editor goes to a header button. Before `b768dff`, Tab moved to the next cell.
+
+## BUG-068 Removing a file by key leaves the editor stuck open
+
+- **Found:** 2027-01-01 on `b768dff`. New.
+- **Steps:** F2 on a file cell, Shift+Tab to the remove button, press Enter or Space.
+- **Expected:** the file leaves the list and the focus stays in the editor.
+- **Actual:** the focus is on the page. Escape does nothing, and a click or double-click on another cell neither closes nor saves the editor. Only a click inside it helps.
+- **Evidence:** `qa/0.5.0-b768dff/v-stuck-editor.png`.
+
+## BUG-069 A rating above 9 cannot be typed
+
+- **Found:** 2027-01-01 on `b768dff`. New.
+- **Steps:** a rating with `max: 100`: type `42` on the cell and press Enter. Type `100` on an empty cell. With `max: 10`, type `10`.
+- **Expected:** 42, 100 and 10.
+- **Actual:** only the last digit counts: 42 gives 2, and 100 leaves the empty cell. Typing now opens the editor, so a value changes without a word.
+
+## BUG-070 With `allowNew`, search text is saved as a new value
+
+- **Found:** 2027-01-01 on `b768dff`. New.
+- **Steps:** a `multiselect` with `allowNew`: F2, type `don`, click the option "Done", click another cell.
+- **Expected:** "Done" is added.
+- **Actual:** "Done" and a new value "don". In a `select`, typing `do` and Enter picks "To do", but `do` and Tab saves a new value "do".
+
+## BUG-071 Replace does nothing to checkbox words
+
+- **Found:** 2027-01-01 on `b768dff`. New. Kind: ux.
+- **Steps:** checkbox with words. Ctrl+F `Không`, replace with `Có`, "Replace all".
+- **Expected:** the 4 matches change, or a reason why not.
+- **Actual:** "0 cells replaced". `replaceInCell` skips every boolean.
+
+## BUG-072 A PDF preview opened from the file editor closed the editor
+
+- **Found:** 2027-01-02 on `e96adbc`. Fixed.
+- **Steps:** a file cell, F2, click a PDF, click in the viewer. The editor saved and closed.
+
+## BUG-073 After a preview the focus stayed on the file link
+
+- **Found:** 2027-01-02 on `e96adbc`. Fixed.
+- **Steps:** click a file, Escape, then Delete (no undo after it) or Tab (left the grid).
+
+## BUG-074 The preview started on "Open", so Enter opened a tab
+
+- **Found:** 2027-01-02 on `e96adbc`. Fixed.
+
+## BUG-075 Escape does nothing inside the PDF viewer
+
+- **Found:** 2027-01-02 on `e96adbc`. Open, kind: ux. The keys go to the viewer, not to the page; × and a click beside the box close.
+
+## BUG-076 Long file names, small links and a scrolling page in the preview
+
+- **Found:** 2027-01-02 on `e96adbc`. Fixed. A long name at 390px became a narrow column, "Open" and "Download" were 20px high on touch, and the page behind scrolled.
+
+## BUG-077 A PDF that is gone framed the server's error page
+
+- **Found:** 2027-01-02 on `e96adbc`. Fixed for a 404 or 410 answer to `HEAD`.

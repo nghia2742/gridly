@@ -144,32 +144,21 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
         label: "Cell types",
         icon: "types",
         sections: [
-          { id: "how-to-use-it", title: "How to use it", keywords: "editor editable options" },
           {
-            id: "the-types",
-            title: "The types",
+            id: "settings",
+            title: "Settings",
             keywords:
-              "text number select checkbox date datetime time currency money percent link url email multi-select tags long text gallery",
+              "text long text number select multi-select tags checkbox date datetime time duration phone rating person file link url email editor options searchable currency percent",
           },
           {
-            id: "select-and-checkbox",
-            title: "Select and checkbox",
-            keywords: "space toggle dropdown options choice label value keys",
+            id: "what-a-paste-reads",
+            title: "What a paste reads",
+            keywords: "dateOrder dmy mdy ambiguous currency symbol locale separator percent phone",
           },
           {
-            id: "pasted-dates-and-amounts",
-            title: "Pasted dates and amounts",
-            keywords: "dateOrder dmy mdy ambiguous currency symbol locale separator percent",
-          },
-          {
-            id: "need-another-cell-type",
-            title: "Need another cell type?",
-            keywords: "request issue custom renderEditor",
-          },
-          {
-            id: "options",
-            title: "Options",
-            keywords: "editor options searchable format locale dateOrder",
+            id: "several-types-in-one-table",
+            title: "Several types in one table",
+            keywords: "example gallery choice label value space toggle",
           },
           {
             id: "good-to-know",

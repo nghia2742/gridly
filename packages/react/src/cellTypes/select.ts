@@ -1,5 +1,8 @@
-import { normalizeOptions, optionLabel, parseOption } from "../editing/options.js";
+import { normalizeOptions, parseOption } from "../editing/options.js";
+import { settingsOf } from "./settings.js";
+import type { GridChoiceSettings } from "../components/types.js";
 import { SelectCellEditor } from "./editors.js";
+import { choiceLabel } from "./tags.js";
 import { plainText, type CellType } from "./types.js";
 
 export const selectType: CellType = {
@@ -9,10 +12,17 @@ export const selectType: CellType = {
     ok: true,
     value: parseOption(normalizeOptions(column?.options), text),
   }),
-  format: (value, column) => optionLabel(normalizeOptions(column?.options), value),
+  format: (value, column) =>
+    choiceLabel(
+      normalizeOptions(column?.options).find((option) => option.value === value),
+      value,
+    ),
   toText: plainText,
   validate: (value, column, labels) => {
     if (value === "" || value == null) return null;
+    if (settingsOf<GridChoiceSettings>(column).allowNew === true && typeof value === "string") {
+      return null;
+    }
     const options = normalizeOptions(column?.options);
     if (options.some((option) => option.value === value)) return null;
     // A long list would make an endless message.

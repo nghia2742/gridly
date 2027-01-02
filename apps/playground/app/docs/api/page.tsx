@@ -714,6 +714,8 @@ const tokens = [
   ["--gridly-color-fill-target-border", "var(--gridly-color-active-ring)"],
   ["--gridly-color-fill-handle", "var(--gridly-color-active-ring)"],
   ["--gridly-color-control-bg", "#ffffff"],
+  ["--gridly-tag-tint", "#69707d"],
+  ["--gridly-rating-fill", "#b26a00"],
   ["--gridly-color-control-border", "#b2b8bf"],
   ["--gridly-color-error", "#b71824"],
   ["--gridly-color-pin-shadow", "rgb(31 42 56 / 18%)"],

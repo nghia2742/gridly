@@ -109,7 +109,7 @@ export default function TranslationDocsPage() {
             answer: (
               <>
                 No, that is <code>dateOrder</code>. The locale also sets which separators a paste may
-                use. <Link href="/docs/cell-types#pasted-dates-and-amounts">Pasted dates and amounts</Link>
+                use. <Link href="/docs/cell-types#what-a-paste-reads">What a paste reads</Link>
               </>
             ),
           },

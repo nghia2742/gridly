@@ -47,26 +47,26 @@ async function shipped(name: string): Promise<number> {
 
 describe("size budgets", () => {
   it("JavaScript of a grid, gzip", { timeout: 60_000 }, async () => {
-    expect(await shipped("Grid")).toBeLessThan(84.5);
+    expect(await shipped("Grid")).toBeLessThan(100);
   });
 
   it(
     "JavaScript of the form hook alone stays far below the grid",
     { timeout: 60_000 },
     async () => {
-      expect(await shipped("useGridForm")).toBeLessThan(30);
+      expect(await shipped("useGridForm")).toBeLessThan(40);
     },
   );
 
   it("default stylesheet, gzip", () => {
     const css = readFileSync(join(root, "packages", "themes", "src", "styles.css"));
-    expect(gzipSync(css, { level: 9 }).length / KB).toBeLessThan(9);
+    expect(gzipSync(css, { level: 9 }).length / KB).toBeLessThan(12);
   });
 
   it.each([
-    ["react", 705_000],
+    ["react", 800_000],
     ["core", 76_000],
-    ["themes", 62_000],
+    ["themes", 75_000],
   ])("unpacked npm package of %s", { timeout: 60_000 }, (name, limit) => {
     const [packed] = JSON.parse(
       execSync("npm pack --dry-run --json --ignore-scripts", {

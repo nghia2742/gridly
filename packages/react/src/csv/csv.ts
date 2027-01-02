@@ -1,4 +1,5 @@
-import { withLocale } from "../columns/withLocale.js";
+import { choiceKind } from "../cellTypes/choiceKind.js";
+import { resolveColumns } from "../columns/resolveColumns.js";
 import { parseCsv, serializeCsv } from "@niano/gridly-core";
 import { cellTypeOf } from "../cellTypes/index.js";
 import { defaultCellLabels } from "../cellTypes/messages.js";
@@ -222,7 +223,12 @@ function matchHeader(header: string[], columns: readonly GridColumnMeta[]) {
 
 function cellText(value: unknown, column: GridColumnMeta): string {
   if (value instanceof Date) return Number.isNaN(value.getTime()) ? "" : value.toISOString();
-  if (typeof value === "object" && value !== null && column.editor !== "multiselect") {
+  if (
+    typeof value === "object" &&
+    value !== null &&
+    choiceKind(column) !== "many" &&
+    column.editor !== "file"
+  ) {
     try {
       return JSON.stringify(value) ?? "";
     } catch {
@@ -250,7 +256,7 @@ export function exportCsv<TData>(
   givenColumns: readonly GridColumnMeta[],
   options?: CsvExportOptions,
 ): string {
-  const allColumns = withLocale(givenColumns, options?.locale);
+  const allColumns = resolveColumns(givenColumns, options?.locale);
   const hidden = options?.includeHiddenColumns === true ? undefined : options?.columnVisibility;
   const columns =
     hidden === undefined ? allColumns : allColumns.filter((column) => hidden[column.id] !== false);
@@ -292,7 +298,7 @@ export function importCsv(
   givenColumns: readonly GridColumnMeta[],
   options?: CsvImportOptions,
 ): CsvImportResult {
-  const columns = withLocale(givenColumns, options?.locale);
+  const columns = resolveColumns(givenColumns, options?.locale);
   const hasHeaderRow = options?.hasHeaderRow ?? false;
   const errors: CsvImportError[] = [];
   const matrix = parseCsv(text);

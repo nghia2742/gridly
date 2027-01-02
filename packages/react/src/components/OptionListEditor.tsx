@@ -14,6 +14,7 @@ import { isImeKey } from "../editing/ime.js";
 import { optionLabel, sameChoices, type NormalizedOption } from "../editing/options.js";
 import { FLOATING_STYLE, useFloatingPanel } from "../editing/useFloatingPanel.js";
 import { useLabels } from "../labels.js";
+import { choiceLabel } from "../cellTypes/tags.js";
 import { EDITOR_STYLE } from "./EditorError.js";
 
 /** Options seen at once; a longer list scrolls. */
@@ -35,6 +36,8 @@ export interface OptionListEditorProps {
   initial: unknown;
   /** Several options can be chosen; the value is an array. */
   multiple?: boolean;
+  /** Text that is no option can be chosen as a value of its own. */
+  allowNew?: boolean;
   prepare: (value: unknown) => PreparedValue;
   onCommit: (value: unknown) => void;
   onCancel: () => void;
@@ -54,6 +57,7 @@ export function OptionListEditor({
   options,
   initial,
   multiple = false,
+  allowNew = false,
   prepare,
   onCommit,
   onCancel,
@@ -68,7 +72,7 @@ export function OptionListEditor({
   /** One choice only: the option Tab takes along. */
   const tabbed = useRef<NormalizedOption | null>(null);
 
-  const [entries] = useState(() => {
+  const [entries, setEntries] = useState<readonly NormalizedOption[]>(() => {
     if (multiple) {
       // Values no option has, such as pasted ones, are listed so they can be taken out.
       const strays = Array.isArray(initial)
@@ -81,7 +85,10 @@ export function OptionListEditor({
     return clearable ? [{ value: "", label: labels.editor.noSelection }, ...options] : options;
   });
   const texts = useMemo(
-    () => entries.map((entry) => `${searchable(entry.label)}\n${searchable(String(entry.value))}`),
+    () =>
+      entries.map((entry) =>
+        [entry.label, String(entry.value), entry.keywords ?? ""].map(searchable).join("\n"),
+      ),
     [entries],
   );
   const [rowHeight] = useState(() =>
@@ -96,10 +103,19 @@ export function OptionListEditor({
   const [query, setQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
   const wanted = searchable(query);
-  const found = useMemo(
+  const matching = useMemo(
     () => (wanted === "" ? entries : entries.filter((_, index) => texts[index]?.includes(wanted))),
     [entries, texts, wanted],
   );
+  /** What was typed, offered as a new value while no option is called that. */
+  const added =
+    allowNew && wanted !== "" && !texts.some((text) => text.split("\n").includes(wanted))
+      ? query.trim()
+      : undefined;
+  const found =
+    added === undefined
+      ? matching
+      : [...matching, { value: added, label: labels.cells.addOption(added) }];
   const inChosen = useMemo(() => new Set(chosen), [chosen]);
 
   const startAt = () => entries.findIndex((entry) => inChosen.has(entry.value));
@@ -164,8 +180,11 @@ export function OptionListEditor({
   };
 
   const pick = (option: NormalizedOption) => {
-    if (multiple) toggle(option);
-    else save(option.value);
+    if (multiple) {
+      toggle(option);
+      if (option.value === added) setEntries([...entries, { value: added, label: added }]);
+      if (allowNew) setQuery("");
+    } else save(option.value);
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -214,12 +233,22 @@ export function OptionListEditor({
     if (current === undefined) return;
     toggle(current);
     setQuery("");
-    highlight(entries.indexOf(current), entries.length);
+    const at = entries.indexOf(current);
+    if (at === -1) {
+      setEntries([...entries, { value: current.value, label: String(current.value) }]);
+    }
+    highlight(at === -1 ? entries.length : at, entries.length + (at === -1 ? 1 : 0));
   };
 
   const handleBlur = () => {
     // Focus only leaves the field when it leaves the editor.
-    const value = multiple ? chosen : tabbed.current?.value;
+    // With `allowNew`, what is in the search field counts: one choice goes as Enter would
+    // take it; several take a new value only when no option could have been meant.
+    const value = multiple
+      ? added !== undefined && matching.length === 0
+        ? [...chosen, added]
+        : chosen
+      : (tabbed.current?.value ?? (allowNew && wanted !== "" ? found[active]?.value : undefined));
     if (!commitOnBlur || value === undefined || isUnchanged(value)) finish(onCancel);
     else finish(() => onCommit(prepare(value).value));
   };
@@ -318,7 +347,13 @@ export function OptionListEditor({
                   {multiple ? (
                     <span className="gridly-checkbox" aria-hidden="true" data-checked={selected} />
                   ) : null}
-                  <span className="gridly-option-label">{option.label}</span>
+                  <span className="gridly-option-label">
+                    {/* A person is picked by name, also in a column that shows only the picture. */}
+                    {choiceLabel(
+                      option.face ? { ...option, face: { ...option.face, only: false } } : option,
+                      option.value,
+                    )}
+                  </span>
                 </div>
               );
             })}

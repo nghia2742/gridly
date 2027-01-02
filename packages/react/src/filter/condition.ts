@@ -1,3 +1,7 @@
+import { fileNames } from "../cellTypes/files.js";
+import { cellTypeOf } from "../cellTypes/index.js";
+import { defaultLabels } from "../labels.js";
+import { choiceKind } from "../cellTypes/choiceKind.js";
 import type { GridColumnFiltersState, GridColumnMeta } from "../components/types.js";
 import { normalizeOptions, optionLabel } from "../editing/options.js";
 import { filterKind } from "./filterKind.js";
@@ -65,10 +69,20 @@ function holds(
  * label it shows, for an array also the label of each entry.
  */
 function textReader(column: GridColumnMeta | undefined): (cell: unknown) => string[] {
-  if (column?.editor !== "select" && column?.editor !== "multiselect") {
+  if (column?.editor === "file") return (cell) => [toText(fileNames(cell))];
+  // Also as shown and copied: "0901 234 567", "9:00 AM".
+  if (column?.editor === "phone" || column?.editor === "time") {
+    const type = cellTypeOf(column);
+    return (cell) => [
+      toText(cell),
+      toText(type.toText(cell, column)),
+      ...(column.editor === "time" ? [toText(type.format(cell, column, defaultLabels))] : []),
+    ];
+  }
+  if (choiceKind(column) === undefined) {
     return (cell) => [toText(cell)];
   }
-  const options = normalizeOptions(column.options);
+  const options = normalizeOptions(column!.options);
   const labels = new Map(options.map(({ value }) => [value, toText(optionLabel(options, value))]));
   const labelOf = (value: unknown) => labels.get(value as string) ?? toText(value);
   return (cell) => {

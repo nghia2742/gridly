@@ -34,7 +34,7 @@ export function isLinkGesture(event: { ctrlKey: boolean; metaKey: boolean }): bo
 /** Opens the address of the link cell a key was pressed on; false when it shows none. */
 export function openCellLink(target: EventTarget): boolean {
   if (!(target instanceof HTMLTableCellElement)) return false;
-  const link = target.querySelector<HTMLElement>(".gridly-link-open");
+  const link = target.querySelector<HTMLElement>(".gridly-link-open, .gridly-file");
   link?.click();
   return link !== null;
 }

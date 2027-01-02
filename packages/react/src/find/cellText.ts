@@ -1,3 +1,12 @@
+import { choiceKind } from "../cellTypes/choiceKind.js";
+import { fileNames } from "../cellTypes/files.js";
+import { settingsOf } from "../cellTypes/settings.js";
+import type {
+  GridCheckboxSettings,
+  GridDateSettings,
+  GridNumberSettings,
+} from "../components/types.js";
+import { defaultLabels } from "../labels.js";
 import { isDate, isDateTime, formatDate } from "../cellTypes/dateText.js";
 import { cellTypeOf } from "../cellTypes/index.js";
 import { numberFormatter } from "../cellTypes/numberFormat.js";
@@ -10,7 +19,7 @@ import { normalizeOptions } from "../editing/options.js";
  * `replace.ts`, that ties cell types to find. Returns a reader, so work per column is done once.
  */
 export function cellTextReader(column: GridColumnMeta): (value: unknown) => string {
-  if (column.editor === "select" || column.editor === "multiselect") {
+  if (choiceKind(column) !== undefined) {
     const labels = new Map(
       normalizeOptions(column.options).map(({ value, label }) => [value as unknown, label]),
     );
@@ -19,7 +28,11 @@ export function cellTextReader(column: GridColumnMeta): (value: unknown) => stri
   }
   // A checkbox shows no text, so there is none to find; a value that is not a boolean has some.
   if (column.editor === "checkbox") {
-    return (value) => (typeof value === "boolean" ? "" : plainText(value));
+    const words = settingsOf<GridCheckboxSettings>(column).text;
+    return (value) => {
+      if (typeof value !== "boolean") return plainText(value);
+      return (value ? words?.checked : words?.unchecked) ?? "";
+    };
   }
   const { toText } = cellTypeOf(column);
   return column.editor === undefined && column.format === undefined
@@ -43,7 +56,19 @@ export function shownTextReader(column: GridColumnMeta): ShownText | undefined {
   const { editor, format, locale } = column;
   if (editor === "date" || editor === "datetime") {
     const isValid = editor === "date" ? isDate : isDateTime;
-    return { read: remembered((value) => (isValid(value) ? formatDate(value, locale) : "")) };
+    const settings = settingsOf<GridDateSettings>(column);
+    return {
+      read: remembered((value) => (isValid(value) ? formatDate(value, locale, settings) : "")),
+    };
+  }
+  if (editor === "file") return { read: (value) => fileNames(value) };
+  if (editor === "time") {
+    return { read: (value) => String(cellTypeOf(column).format(value, column, defaultLabels)) };
+  }
+  const { unit } = settingsOf<GridNumberSettings>(column);
+  if (editor === "number" && unit !== undefined) {
+    const show = format === undefined ? String : numberFormatter(format, locale);
+    return { read: (value) => (Number.isFinite(value) ? `${show(value as number)} ${unit}` : "") };
   }
   if (editor === "longtext") {
     return {

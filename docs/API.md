@@ -229,7 +229,7 @@ Grid-level keyboard behavior (scoped to the grid root; editor-internal keys belo
 - **Jumps:** Home and End go to the first and last column of the row. Ctrl/Cmd+Home and Ctrl/Cmd+End go to the first and last cell of the grid. Ctrl/Cmd+Arrow goes to the edge in that direction. It does not stop at empty cells on the way, as a spreadsheet does. Page Up and Page Down move by the rows in view, less one. With Shift, each of them moves the free corner of the selection instead.
 - Ctrl/Cmd+A selects every displayed cell: the rows the filters leave and the shown columns.
 - **Delete and Backspace** empty the selected cells, like a cut without the copy: one undo step, and locked cells are skipped. The value is the empty value of the cell type (section 42): `""`, `false` in a checkbox and `[]` in a multi-select. If every selected cell is locked, the grid says so and changes nothing. The cells stay selected, unless a cleared column is sorted or filtered, because its rows can then move.
-- Shift+Space selects or deselects the row of the active cell when the grid has row checkboxes (section 45). Shift+F10 and the menu key open the row menu (section 41). Ctrl/Cmd+F opens the find bar (section 44). Ctrl/Cmd+Enter on a link or email cell opens its address (section 42).
+- Shift+Space selects or deselects the row of the active cell when the grid has row checkboxes (section 45). Shift+F10 and the menu key open the row menu (section 41). Ctrl/Cmd+F opens the find bar (section 44). Ctrl/Cmd+Enter on a link or email cell opens its address, and on a file cell previews its first file (section 42).
 - F2 opens the editor of the active cell when the cell is editable; on other cells it does nothing.
 - Keys already handled by a control (`preventDefault()`), and keys from portals such as a menu opened from a cell, are ignored.
 - Enter on a focused button or link (sort control, cell renderer content) is left to that control.
@@ -466,6 +466,15 @@ Gridly never requires Tailwind, shadcn/ui, or any CSS framework. Grid markup exp
 | `gridly-checkbox` | Built-in display of a boolean in a `checkbox` column; `data-checked="true"` when ticked |
 | `gridly-editor-panel` | Part of an open editor that floats over the grid: a `longtext` field or a list of options |
 | `gridly-editor-textarea` | The field of a `longtext` editor (also has `gridly-editor-input`) |
+| `gridly-rating`, `gridly-rating-full`, `gridly-rating-rest`, `gridly-editor-rating`, `gridly-rating-input` | A rating, its filled and empty icons, and its editor |
+| `gridly-person`, `gridly-avatar`, `gridly-person-hidden` | A person, the picture or initials, and the name that only a screen reader gets |
+| `gridly-switch` | A `checkbox` with `display: "switch"` |
+| `gridly-bar`, `gridly-bar-track`, `gridly-bar-fill` | A number with `display: "bar"` |
+| `gridly-files`, `gridly-file`, `gridly-thumbnail` | The files of a `file` cell, one of them, and a picture shown for one |
+| `gridly-file-editor`, `gridly-file-rows`, `gridly-file-status`, `gridly-file-actions`, `gridly-file-add` | The editor of a `file` cell, its list, the upload message, its buttons and "Add files" |
+| `gridly-file-drop`, `gridly-file-icon`, `gridly-file-info`, `gridly-file-progress`, `gridly-file-done` | Its drop area, the picture or ending of a file, its name and size, the bar of an upload and "Done" |
+| `gridly-preview`, `gridly-preview-bar`, `gridly-preview-name`, `gridly-preview-body`, `gridly-preview-steps` | The preview of a file: the dialog, its top bar, the file name, the file itself and the buttons between files |
+| `gridly-tag`, `gridly-tag-comma` | The tag of an option with a `color`, and the comma between two of them |
 | `gridly-option`, `gridly-option-label`, `gridly-option-empty` | An option of a searchable `select` or `multiselect` (`data-active` when highlighted), its label, and the text shown when none matches |
 | `gridly-link-cell`, `gridly-link`, `gridly-link-open` | Content of a `link` or `email` cell, its address, and the button that opens it, shown in the active cell |
 | `gridly-editor-error` | Validation error message inside the editing cell |
@@ -505,6 +514,8 @@ Defaults live in `@niano/gridly-themes/styles.css` and can be overridden on `:ro
 | Colors | `--gridly-color-pin-shadow` | `rgb(31 42 56 / 18%)` |
 | Colors | `--gridly-color-changed-marker` | `#c8800d` |
 | Colors | `--gridly-color-match-bg` | a yellow tint of `--gridly-color-bg` |
+| Colors | `--gridly-rating-fill` | `#b26a00` (a rating's `color` sets it) |
+| Colors | `--gridly-tag-tint` | `#69707d` (each tag sets it to its option's `color`) |
 | Colors | `--gridly-color-invalid-bg` | `color-mix(in oklab, var(--gridly-color-error) 8%, var(--gridly-color-bg))` |
 | Spacing | `--gridly-spacing-cell-x` | `0.625rem` |
 | Spacing | `--gridly-spacing-cell-y` | `0.375rem` |
@@ -1044,7 +1055,7 @@ const form = useGridForm<Product>({
 
 ## 42. Cell types
 
-`editor` picks a type. It decides how the value is shown, edited, checked, pasted, copied, sorted, filtered and written to CSV.
+`editor` picks a type. It decides how the value is shown, edited, checked, pasted, copied, sorted, filtered and written to CSV. A type with settings takes an object instead of the name: `editor: { type: "phone", country: "VN" }`. The settings are typed by `GridEditorSettings`.
 
 | `editor` | The row holds | Empty value |
 | --- | --- | --- |
@@ -1058,6 +1069,12 @@ const form = useGridForm<Product>({
 | `"checkbox"` | a boolean | `false` |
 | `"link"` | text, a web address | `""` |
 | `"email"` | text, one email address | `""` |
+| `"time"` | text, `HH:mm` | `""` |
+| `"phone"` | text, such as `0901234567` | `""` |
+| `"duration"` | a number of seconds | `""` |
+| `"rating"` | a whole number, 0 to `max` | `""` |
+| `"person"` | an ID, or with `multiple` an array of IDs | `""` or `[]` |
+| `"file"` | an array of `{ name, url, size?, type? }` | `[]` |
 
 Without an `editor`, a column with a `format` or a number in the cell is a `number`, anything else is `text`. Set `editor` whenever cells can be empty.
 
@@ -1077,6 +1094,15 @@ By default every type except `number` and `checkbox` accepts an empty cell. Use 
 - **Link and email.** A click selects the cell, as everywhere. Ctrl/Cmd+click, Ctrl/Cmd+Enter on the cell or the arrow button in the active cell opens the address, a web page in a new tab. An address without `https://` gets it. Only `http`, `https` and `mailto` addresses become links, so a `javascript:` address is shown as text. A wrong address is reported as "Invalid link" or "Invalid email address".
 - **Searchable select.** `searchable: true` on a `select` opens a list with a search field, for long lists. Search ignores case and accents: "da nang" finds "Đà Nẵng". Typing on the cell opens it. The arrow keys move, Enter or a click saves, Escape cancels, and Tab takes the option moved to. Only the options in view are in the DOM.
 - **Multi-select.** The same list, with a box per option. Space or a click ticks an option. While searching, Enter ticks the option found; with an empty search it saves. Leaving the editor saves. The cell shows the labels with commas. A paste reads values or labels with commas between them, in quotes when one holds a comma. The order of the list does not matter for "changed": two lists with the same values are equal. A value that is not an option stays as an error and is listed in the editor, so it can be taken out.
+- **Time.** Settings `hour12`, `min`, `max` (both `HH:mm`) and `step` in minutes (`GridTimeSettings`). A paste reads `8:30`, `8h30`, `8h`, `8:30 PM` and the Vietnamese `SA` and `CH`; a number alone, or seconds other than zero, are errors. The cell shows the time as `locale` writes it. The filter compares the stored text.
+- **Phone.** Settings `country` (`"VN"`, `"US"`, `"GB"`, `"SG"` and other common ones), `format` (`"national"`, `"international"` or a pattern such as `"#### ### ###"`) and `store` (`"national"` or `"international"`) (`GridPhoneSettings`). With a `country`, `+84 901 234 567`, `(090) 123-4567` and `901234567`, which a spreadsheet cut the 0 from, are all read as `0901234567`. A number of another country keeps its `+`. Without a `country` the digits are kept as typed. Copy writes the number as shown, so that a spreadsheet keeps the leading 0.
+- **Duration.** Settings `format` (`"h:mm"` or `"h:mm:ss"`) and `unit` of a number alone (`"minutes"` by default) (`GridDurationSettings`). A paste reads `1:30`, `1h30`, `90m`, `45s` and `1.5h`. Two parts such as `1:30` are hours and minutes, or minutes and seconds with `format: "h:mm:ss"`. The value is a number, so it sorts, filters and totals as one.
+- **Rating.** Settings `max` (5), `icon` (`"star"`, `"heart"`, `"flag"`) and `color` (`GridRatingSettings`). A paste reads `4`, `4/5` and `★★★★`. In the editor the arrows and digits set the value, and a click on an icon saves it.
+- **Person.** Settings `people` (`{ id, name, email?, avatar? }`), `multiple` and `display` (`"both"`, `"avatar"`, `"name"`) (`GridPersonSettings`). A paste reads an ID, a name or an email address. A name two people have is an error, not a guess. Copy writes the name, or the address for a shared name.
+- **Settings of the older types.** `text` and `longtext`: `maxLength`, and for `text` `case` (`"upper"`, `"lower"`, `"capitalize"`). `number`: `format`, `min`, `max`, `unit` and `display: "bar"`. `date` and `datetime`: `dateOrder`, `min`, `max`, `dateStyle` (`"short"`, `"long"`) and `hour12`. `select` and `multiselect`: `options`, `searchable`, `allowNew`. `checkbox`: `display: "switch"` and `text`. `link`: `display: "domain"`. `email`: `domains`. A value outside them stays in its cell and is reported.
+- **File.** Settings `upload`, `accept`, `maxFiles`, `maxSize` (bytes) and `display` (`"name"`, `"thumbnail"`) (`GridFileSettings`). Gridly sends nothing itself: it calls `upload(file)` and keeps the address it resolves with. Without `upload` the editor takes web addresses. Files can be picked or dropped on the editor, which shows the limits, a small picture of each image and a bar while a file uploads; "Done" saves, Escape cancels, and leaving the editor before an upload ends leaves that file out. Only `http`, `https`, `blob:` and paths of your site become links. Copy writes the addresses and a paste reads them back, with names taken from the addresses.
+- **File preview.** A click on a file, in its cell or in the editor, shows it in a dialog over the page; Ctrl/Cmd+click opens it in a new tab. Images, video, audio, PDF and plain text (`.txt`, `.csv`, `.md`, `.json`, the first 100,000 characters) are shown by the browser itself; any other file gets "Open" (a new tab) and "Download". Text is read with `fetch`, so a file on another site needs CORS. A PDF is framed only when its address ends in `.pdf` (or is a `blob:` address with such a name); a browser without a PDF viewer, as on many phones, and a server that forbids framing show none. Arrows step through the files of the cell; Escape, × or a click beside the box closes.
+- **Option colors.** An option can have a `color`, any CSS color: `{ value: "done", label: "Done", color: "#16a34a" }`. The cell and the searchable list show it as a tag with the classes `gridly-tag` (and, between the tags of a multi-select, `gridly-tag-comma`). The browser's own drop-down of a plain `select` shows no colors.
 - **Custom cells.** `cell`, `renderEditor`, `validate` and `schema` of the column take precedence, as for the older types.
 
 ## 43. Column filters

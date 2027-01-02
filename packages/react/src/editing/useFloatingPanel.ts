@@ -25,6 +25,8 @@ export function useFloatingPanel(
   anchorRef: RefObject<HTMLElement | null>,
   panelRef: RefObject<HTMLElement | null>,
   placement: "over" | "beside",
+  /** For a panel that should not grow as wide as a wide cell. */
+  widest = Infinity,
 ): void {
   const place = () => {
     const panel = panelRef.current;
@@ -35,7 +37,7 @@ export function useFloatingPanel(
     // A phone's keyboard covers the page without making it smaller.
     const visible = view.visualViewport;
     const bottom = visible == null ? clientHeight : visible.offsetTop + visible.height;
-    panel.style.minWidth = `${Math.max(anchor.width, MIN_WIDTH)}px`;
+    panel.style.minWidth = `${Math.min(widest, Math.max(anchor.width, MIN_WIDTH))}px`;
     const { width, height } = panel.getBoundingClientRect();
     const left = Math.max(GAP, Math.min(anchor.left, clientWidth - width - GAP));
     let top = placement === "over" ? anchor.top : anchor.bottom + GAP;

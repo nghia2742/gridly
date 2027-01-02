@@ -1,3 +1,4 @@
+import { readDuration, showDuration } from "../cellTypes/duration.js";
 import { numberToEditText, parseFormattedNumber } from "../cellTypes/numberFormat.js";
 import type { GridColumnMeta } from "../components/types.js";
 import { isFilterCondition } from "./condition.js";
@@ -29,10 +30,13 @@ export interface FilterDraft {
 }
 
 /** What the number filter needs to know to read and show a number as the column does. */
-type NumberColumn = Pick<GridColumnMeta, "format" | "locale"> | undefined;
+type NumberColumn = Partial<GridColumnMeta> | undefined;
 
 /** The end of a condition as the user would type it; the editor of the column shows the same. */
 function boundText(bound: string | number | null, column: NumberColumn): string {
+  if (typeof bound === "number" && column?.editor === "duration") {
+    return showDuration(bound, column as GridColumnMeta);
+  }
   return typeof bound === "number" && column?.format !== undefined
     ? numberToEditText(bound, column.format, column.locale)
     : String(bound ?? "");
@@ -67,6 +71,7 @@ export function readBound(
 ): string | number | undefined {
   if (kind !== "number") return text === "" ? undefined : text;
   if (text.trim() === "") return undefined;
+  if (column?.editor === "duration") return readDuration(text, column as GridColumnMeta);
   if (column?.format !== undefined) {
     return parseFormattedNumber(text, column.format, column.locale, true);
   }

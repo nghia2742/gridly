@@ -5,13 +5,15 @@ test.use({ permissions: ["clipboard-read", "clipboard-write"] });
 
 const COLUMN = { task: 0, status: 1, priority: 2, done: 3 } as const;
 
+/** Only the table under "Several types in one table": the page has another grid above it. */
+const table = (page: Page) => page.locator("#several-types-in-one-table");
 const cell = (page: Page, row: number, column: number) =>
-  page.locator(`tbody tr[data-index="${row}"] td`).nth(column);
+  table(page).locator(`tbody tr[data-index="${row}"] td`).nth(column);
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/docs/cell-types");
   await page.getByRole("button", { name: "Select and checkbox", exact: true }).click();
-  await expect(page.locator("tbody tr[data-index]").first()).toBeVisible();
+  await expect(cell(page, 0, 0)).toBeVisible();
 });
 
 test("a select cell shows a label, saves a chosen option and cancels with Escape", async ({
