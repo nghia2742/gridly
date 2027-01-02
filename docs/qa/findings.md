@@ -664,3 +664,29 @@ Bugs and UX problems found while testing, newest number last. How to record one:
 - **Steps:** checkbox with words. Ctrl+F `Không`, replace with `Có`, "Replace all".
 - **Expected:** the 4 matches change, or a reason why not.
 - **Actual:** "0 cells replaced". `replaceInCell` skips every boolean.
+
+## BUG-072 A PDF preview opened from the file editor closed the editor
+
+- **Found:** 2027-01-02 on `e96adbc`. Fixed.
+- **Steps:** a file cell, F2, click a PDF, click in the viewer. The editor saved and closed.
+
+## BUG-073 After a preview the focus stayed on the file link
+
+- **Found:** 2027-01-02 on `e96adbc`. Fixed.
+- **Steps:** click a file, Escape, then Delete (no undo after it) or Tab (left the grid).
+
+## BUG-074 The preview started on "Open", so Enter opened a tab
+
+- **Found:** 2027-01-02 on `e96adbc`. Fixed.
+
+## BUG-075 Escape does nothing inside the PDF viewer
+
+- **Found:** 2027-01-02 on `e96adbc`. Open, kind: ux. The keys go to the viewer, not to the page; × and a click beside the box close.
+
+## BUG-076 Long file names, small links and a scrolling page in the preview
+
+- **Found:** 2027-01-02 on `e96adbc`. Fixed. A long name at 390px became a narrow column, "Open" and "Download" were 20px high on touch, and the page behind scrolled.
+
+## BUG-077 A PDF that is gone framed the server's error page
+
+- **Found:** 2027-01-02 on `e96adbc`. Fixed for a 404 or 410 answer to `HEAD`.
