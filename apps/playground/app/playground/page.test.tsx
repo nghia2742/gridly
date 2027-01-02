@@ -237,4 +237,16 @@ describe("playground", () => {
     expect(alert.textContent).toContain("Row 2: Enter a date as YYYY-MM-DD");
     expect(cellAt(0).textContent).toBe("Maya Chen");
   });
+
+  it("shows an erased number as an empty cell, not as undefined", () => {
+    render(createElement(PlaygroundPage));
+    fireEvent.doubleClick(cellAt(6));
+    const input = cellAt(6).querySelector("input")!;
+    fireEvent.change(input, { target: { value: "" } });
+    // Clicking elsewhere saves what the editor holds.
+    fireEvent.blur(input);
+    expect(cellAt(6).querySelector("input")).toBeNull();
+    // The cell also holds the message of the rule it now fails.
+    expect(cellAt(6).textContent).not.toContain("undefined");
+  });
 });

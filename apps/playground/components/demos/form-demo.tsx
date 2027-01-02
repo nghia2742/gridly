@@ -47,7 +47,7 @@ export const checkSkus: GridAsyncValidate<Product> = async (cells, { signal }) =
 
 const money = (value: unknown) => (
   <span className="block text-right tabular-nums">
-    {typeof value === "number" ? `$${value.toFixed(2)}` : String(value)}
+    {typeof value === "number" ? `$${value.toFixed(2)}` : String(value ?? "")}
   </span>
 );
 
