@@ -5,8 +5,12 @@ import { accepts, entriesOf, nameOf, safeFileUrl } from "../cellTypes/files.js";
 import type { PreparedValue } from "../editing/cellValue.js";
 import { FLOATING_STYLE, useFloatingPanel } from "../editing/useFloatingPanel.js";
 import { useLabels } from "../labels.js";
+import { FileThumb, sizeText } from "./FileThumb.js";
 import { EDITOR_STYLE } from "./EditorError.js";
 import type { GridFile, GridFileSettings } from "./types.js";
+
+/** Width of the panel in pixels, as `.gridly-file-editor` has it. */
+const PANEL_WIDTH = 320;
 
 export interface FileEditorProps {
   initial: unknown;
@@ -39,10 +43,13 @@ export function FileEditor({
   const [files, setFiles] = useState(start);
   // The latest list, for uploads that finish and for leaving the editor.
   const latest = useRef(files);
-  const [uploading, setUploading] = useState(0);
+  /** The files on their way, by name. */
+  const [pending, setPending] = useState<File[]>([]);
+  const uploading = pending.length;
+  const [over, setOver] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [address, setAddress] = useState("");
-  useFloatingPanel(anchorRef, panelRef, "beside");
+  useFloatingPanel(anchorRef, panelRef, "beside", PANEL_WIDTH);
 
   const change = (next: GridFile[]) => {
     latest.current = next;
@@ -86,7 +93,7 @@ export function FileEditor({
       return false;
     });
     setErrors([...new Set(problems)]);
-    setUploading((count) => count + taken.length);
+    setPending((all) => [...all, ...taken]);
     await Promise.all(
       taken.map(async (file) => {
         try {
@@ -100,7 +107,7 @@ export function FileEditor({
         } catch {
           if (!done.current) setErrors((all) => [...all, labels.cells.uploadFailed(file.name)]);
         } finally {
-          if (!done.current) setUploading((count) => count - 1);
+          if (!done.current) setPending((all) => all.filter((other) => other !== file));
         }
       }),
     );
@@ -116,6 +123,12 @@ export function FileEditor({
     setAddress("");
     change(next);
   };
+
+  const limits = [
+    accept,
+    maxSize === undefined ? undefined : labels.cells.fileSizeLimit(sizeText(maxSize)),
+    maxFiles === undefined ? undefined : labels.cells.fileCountLimit(maxFiles),
+  ].filter(Boolean);
 
   return (
     <div
@@ -144,9 +157,17 @@ export function FileEditor({
         className="gridly-editor-panel gridly-file-editor"
         data-gridly-tabs=""
         style={FLOATING_STYLE}
-        onDragOver={(event) => event.preventDefault()}
+        data-drag={over ? "" : undefined}
+        onDragOver={(event) => {
+          event.preventDefault();
+          if (upload !== undefined) setOver(true);
+        }}
+        onDragLeave={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver(false);
+        }}
         onDrop={(event) => {
           event.preventDefault();
+          setOver(false);
           void add([...event.dataTransfer.files]);
         }}
         // Safari does not focus a clicked button, which would look like leaving.
@@ -159,23 +180,54 @@ export function FileEditor({
             {error}
           </span>
         ))}
+        {upload === undefined ? null : (
+          <div className="gridly-file-drop">
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+              <path d="M12 16V5m0 0L7 10m5-5 5 5M5 19h14" />
+            </svg>
+            <span>
+              {labels.cells.dropFiles}{" "}
+              <label className="gridly-file-add">
+                {labels.cells.addFiles}
+                <input
+                  type="file"
+                  autoFocus
+                  multiple={maxFiles !== 1}
+                  accept={accept}
+                  onChange={(event) => {
+                    void add([...(event.target.files ?? [])]);
+                    // So that the same file can be picked again.
+                    event.target.value = "";
+                  }}
+                />
+              </label>
+            </span>
+            {limits.length > 0 ? <small>{limits.join(" · ")}</small> : null}
+          </div>
+        )}
         <ul className="gridly-file-rows">
           {files.map((file, index) => (
             <li key={index}>
-              {safeFileUrl(file.url) ? (
-                <a href={file.url} target="_blank" rel="noopener noreferrer">
-                  {nameOf(file)}
-                </a>
-              ) : (
-                <span>{file.url}</span>
-              )}
+              <FileThumb name={nameOf(file)} url={file.url} type={file.type} />
+              <span className="gridly-file-info">
+                {safeFileUrl(file.url) ? (
+                  <a href={file.url} target="_blank" rel="noopener noreferrer">
+                    {nameOf(file)}
+                  </a>
+                ) : (
+                  <span>{file.url}</span>
+                )}
+                {file.size === undefined ? null : <small>{sizeText(file.size)}</small>}
+              </span>
               <button
                 type="button"
                 aria-label={labels.cells.removeFile(nameOf(file))}
                 onClick={() => {
                   // The button goes away, and the keyboard would go with it.
                   panelRef.current
-                    ?.querySelector<HTMLInputElement>(".gridly-file-actions input")
+                    ?.querySelector<HTMLInputElement>(
+                      ".gridly-file-add input, .gridly-file-actions input",
+                    )
                     ?.focus();
                   change(latest.current.filter((_, at) => at !== index));
                   setErrors([]);
@@ -183,6 +235,15 @@ export function FileEditor({
               >
                 ×
               </button>
+            </li>
+          ))}
+          {pending.map((file, index) => (
+            <li key={`pending-${index}`} aria-hidden="true">
+              <FileThumb name={file.name} />
+              <span className="gridly-file-info">
+                <span>{file.name}</span>
+                <span className="gridly-file-progress" />
+              </span>
             </li>
           ))}
         </ul>
@@ -205,23 +266,8 @@ export function FileEditor({
                 else addAddress();
               }}
             />
-          ) : (
-            <label className="gridly-file-add">
-              {labels.cells.addFiles}
-              <input
-                type="file"
-                autoFocus
-                multiple={maxFiles !== 1}
-                accept={accept}
-                onChange={(event) => {
-                  void add([...(event.target.files ?? [])]);
-                  // So that the same file can be picked again.
-                  event.target.value = "";
-                }}
-              />
-            </label>
-          )}
-          <button type="button" disabled={uploading > 0} onClick={save}>
+          ) : null}
+          <button type="button" className="gridly-file-done" disabled={uploading > 0} onClick={save}>
             {labels.cells.done}
           </button>
         </div>

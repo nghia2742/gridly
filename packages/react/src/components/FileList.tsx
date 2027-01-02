@@ -3,9 +3,8 @@
 import type { MouseEvent, ReactNode } from "react";
 import { nameOf, safeFileUrl } from "../cellTypes/files.js";
 import { isLinkGesture } from "../focus/domFocus.js";
+import { isPicture } from "./FileThumb.js";
 import type { GridFile } from "./types.js";
-
-const IMAGE = /\.(?:avif|gif|jpe?g|png|svg|webp)(?:[?#]|$)/i;
 
 /**
  * The files of a `file` cell. As with a link, a click selects the cell and Ctrl/Cmd+click opens
@@ -27,7 +26,7 @@ export function FileList({
       {files.map((file, index) => {
         const name = nameOf(file);
         if (!safeFileUrl(file.url)) return <span key={index}>{file.url}</span>;
-        const picture = thumbnails && (IMAGE.test(name) || file.type?.startsWith("image/"));
+        const picture = thumbnails && isPicture(name, file.type);
         return (
           <a
             key={index}

@@ -275,7 +275,7 @@ const TYPES: Record<GridEditorKind, Type> = {
     values: [
       [{ name: "logo.svg", url: "/corner-cells.svg" }],
       [],
-      [{ name: "cover.svg", url: picture("#6a9fd8") }],
+      [{ name: "cover.svg", url: "/page-cells.svg" }],
     ],
     fixed: { upload },
     shows: ["upload: uploadFile"],

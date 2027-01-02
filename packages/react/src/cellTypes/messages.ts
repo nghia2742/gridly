@@ -45,6 +45,9 @@ export const defaultCellLabels = {
   uploading: (count: number) => (count === 1 ? "Uploading 1 file…" : `Uploading ${count} files…`),
   addFiles: "Add files",
   fileAddress: "Web address of a file",
+  dropFiles: "Drop files here, or",
+  fileSizeLimit: (size: string) => `Up to ${size} each`,
+  fileCountLimit: (max: number) => (max === 1 ? "1 file" : `Up to ${max} files`),
   removeFile: (name: string) => `Remove ${name}`,
   /** Saves the files and closes their editor. */
   done: "Done",

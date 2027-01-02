@@ -2074,6 +2074,9 @@ button.gridly-header-pin:hover {
 }
 
 .gridly-file-editor {
+  box-sizing: border-box;
+  width: min(320px, calc(100vw - 8px));
+  padding: 8px;
   text-align: start;
 }
 
@@ -2087,22 +2090,34 @@ button.gridly-header-pin:hover {
   border-radius: var(--gridly-border-radius);
 }
 
-.gridly-file-editor button:disabled {
-  color: var(--gridly-color-muted);
-  cursor: default;
+.gridly-file-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 8px;
+  text-align: center;
+  border: 1px dashed var(--gridly-color-control-border);
+  border-radius: var(--gridly-border-radius);
 }
 
-@media (pointer: coarse) {
-  .gridly-file-editor button,
-  .gridly-file-add {
-    min-width: 44px;
-    min-height: 44px;
-  }
+.gridly-file-editor[data-drag] .gridly-file-drop {
+  background-color: var(--gridly-color-active-bg);
+  border-color: var(--gridly-color-active-ring);
+}
 
-  .gridly-file-add {
-    display: inline-flex;
-    align-items: center;
-  }
+.gridly-file-drop svg {
+  fill: none;
+  stroke: var(--gridly-color-muted);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.gridly-file-drop small,
+.gridly-file-info small {
+  color: var(--gridly-color-muted);
+  font-size: 0.75rem;
 }
 
 .gridly-file-rows {
@@ -2113,18 +2128,104 @@ button.gridly-header-pin:hover {
   list-style: none;
 }
 
-.gridly-file-rows li,
-.gridly-file-actions {
+.gridly-file-rows li {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
-  padding: var(--gridly-spacing-cell-y) var(--gridly-spacing-cell-x);
+  padding-top: 8px;
 }
 
-.gridly-file-status:not(:empty) {
-  padding: 0 var(--gridly-spacing-cell-x);
+.gridly-file-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  overflow: hidden;
   color: var(--gridly-color-muted);
+  font-size: 0.625rem;
+  font-weight: 700;
+  background-color: var(--gridly-color-header-bg);
+  border-radius: var(--gridly-border-radius);
+}
+
+.gridly-file-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.gridly-file-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.gridly-file-info > :not(small, .gridly-file-progress) {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.gridly-file-info a {
+  color: inherit;
+}
+
+.gridly-file-editor .gridly-file-rows button {
+  min-width: 28px;
+  padding: 2px 6px;
+  color: var(--gridly-color-muted);
+  background: none;
+  border-color: transparent;
+}
+
+.gridly-file-editor .gridly-file-rows button:hover {
+  color: var(--gridly-color-error);
+  background-color: var(--gridly-color-row-hover-bg);
+}
+
+/* `upload` reports no progress, so the bar only says that the file is on its way. */
+.gridly-file-progress {
+  height: 4px;
+  margin-top: 4px;
+  background: linear-gradient(var(--gridly-color-active-ring) 0 0) no-repeat
+    var(--gridly-color-header-bg);
+  background-size: 40% 100%;
+  border-radius: 2px;
+  animation: gridly-file-progress 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes gridly-file-progress {
+  from {
+    background-position: 0;
+  }
+  to {
+    background-position: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gridly-file-progress {
+    animation: none;
+  }
+}
+
+/* Read out, and shown by the bars. */
+.gridly-file-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.gridly-file-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 8px;
 }
 
 .gridly-file-actions input[type="url"] {
@@ -2133,7 +2234,26 @@ button.gridly-header-pin:hover {
   font: inherit;
 }
 
+.gridly-file-editor .gridly-file-done {
+  padding: 4px 16px;
+  color: var(--gridly-color-bg);
+  background-color: var(--gridly-color-active-ring);
+  border-color: var(--gridly-color-active-ring);
+}
+
+.gridly-file-editor button:disabled {
+  color: var(--gridly-color-muted);
+  cursor: default;
+}
+
+.gridly-file-editor .gridly-file-done:disabled {
+  background-color: var(--gridly-color-control-bg);
+  border-color: var(--gridly-color-control-border);
+}
+
 .gridly-file-add {
+  color: var(--gridly-color-active-ring);
+  font-weight: 600;
   cursor: pointer;
   text-decoration: underline;
 }
@@ -2149,6 +2269,20 @@ button.gridly-header-pin:hover {
 .gridly-file-add:focus-within {
   outline: var(--gridly-focus-ring-width) var(--gridly-focus-ring-style)
     var(--gridly-focus-ring-color);
+}
+
+@media (pointer: coarse) {
+  .gridly-file-editor button,
+  .gridly-file-editor .gridly-file-rows button,
+  .gridly-file-add {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .gridly-file-add {
+    display: inline-flex;
+    align-items: center;
+  }
 }
 
 /* The address of a link or email cell, and the button that opens it by touch. */
