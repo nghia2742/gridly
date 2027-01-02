@@ -1,5 +1,5 @@
 /** The tables of the API page. The docs search finds every name in them. */
-export const gridProps = [
+export const gridProps: Array<[name: string, type: string, description: string]> = [
   ["data", "TData[]", "Consumer-owned rows; Gridly never mutates them."],
   ["columns", "GridColumnDef<TData>[]", "Typed column definitions (required)."],
   ["getRowId", "(row, index) => string", "Stable row ID (required). Selection, undo and changes follow it."],
@@ -204,7 +204,7 @@ export const gridProps = [
   ],
 ];
 
-export const columnProps = [
+export const columnProps: Array<[name: string, type: string, description: string]> = [
   ["id", "string", "Stable column identifier (required)."],
   ["accessorKey", "string", "Object-key accessor; falls back to id."],
   ["header", "ReactNode", "Header content rendered in the header cell."],
@@ -399,3 +399,51 @@ export const exportedTypes = [
   "GridValidateRows",
   "GridValidateRowsContext",
 ];
+
+const guides: Record<string, string[]> = {
+  "/docs": ["data", "columns", "getRowId", "id", "accessorKey", "header"],
+  "/docs/sizing": ["height", "rowHeight", "overscan"],
+  "/docs/columns": [
+    "columnVirtualization", "columnOverscan", "group", "icon", "pinnable", "hideable",
+    "resizable", "reorderable", "width", "minWidth / maxWidth",
+    "columnSizing / defaultColumnSizing", "onColumnSizingChange",
+    "columnPinning / defaultColumnPinning", "onColumnPinningChange",
+    "columnOrder / defaultColumnOrder", "onColumnOrderChange",
+    "columnVisibility / defaultColumnVisibility", "onColumnVisibilityChange",
+  ],
+  "/docs/forms": ["onSubmit", "form / onDataChange", "validateRows"],
+  "/docs/saving": ["persistDraft", "warnOnLeave"],
+  "/docs/rows": ["createRow", "setRowId"],
+  "/docs/paste-from-excel": ["pasteMerged"],
+  "/docs/selection-clipboard": [
+    "pasteOverflow", "activeCell / defaultActiveCell", "onActiveCellChange",
+    "cellSelection / defaultCellSelection", "onCellSelectionChange",
+  ],
+  "/docs/toolbar": ["actions", "renderActions", "toolbar", "rowMenu"],
+  "/docs/find": ["find"],
+  "/docs/translation": ["labels", "locale"],
+  "/docs/accessibility": ["aria-label / aria-labelledby"],
+  "/docs/theming": ["className"],
+  "/docs/row-selection": [
+    "selectableRows", "rowSelection / defaultRowSelection", "onRowSelectionChange",
+    "renderSelectionActions",
+  ],
+  "/docs/pagination": [
+    "pagination / defaultPagination", "onPaginationChange", "pageSizeOptions", "renderPagination",
+  ],
+  "/docs/server-data": ["server", "loading", "emptyState", "manualSorting / manualFiltering"],
+  "/docs/sorting-filtering": [
+    "sorting / defaultSorting", "onSortingChange", "columnFilters / defaultColumnFilters",
+    "onColumnFiltersChange", "filterable", "filterKind", "filterChoices", "sortable",
+  ],
+  "/docs/cell-types": ["editor", "options", "searchable", "format", "dateOrder", "trim"],
+  "/docs/custom-cells": ["cell", "renderEditor"],
+  "/docs/editing": ["editable"],
+  "/docs/totals": ["summary"],
+  "/docs/validation": ["required", "schema", "validate", "unique", "validateAsync"],
+};
+
+/** The guide that shows a prop or column field in use. */
+export const propGuides = new Map(
+  Object.entries(guides).flatMap(([href, names]) => names.map((name) => [name, href] as const)),
+);

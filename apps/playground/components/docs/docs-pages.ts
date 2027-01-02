@@ -246,7 +246,7 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
           {
             id: "paste-from-excel",
             title: "Paste from Excel",
-            keywords: "merged cells header row vietnamese locale dong vnd numbers dates trim pasteMerged leading zero result bar next error undo paste",
+            keywords: "messy spreadsheet",
           },
           {
             id: "read-the-state-in-your-app",
@@ -255,6 +255,25 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
           },
           { id: "options", title: "Options", keywords: "activeCell cellSelection" },
           { id: "good-to-know", title: "Good to know", keywords: "https clipboard rules" },
+        ],
+      },
+      {
+        href: "/docs/paste-from-excel",
+        label: "Paste from Excel",
+        icon: "select",
+        sections: [
+          { id: "try-it", title: "Try it", keywords: "demo messy spreadsheet example" },
+          {
+            id: "what-gets-cleaned",
+            title: "What gets cleaned",
+            keywords: "merged cells header row vietnamese locale dong vnd numbers dates trim pasteMerged leading zero",
+          },
+          {
+            id: "when-something-is-wrong",
+            title: "When something is wrong",
+            keywords: "error result bar next error undo paste",
+          },
+          { id: "the-code", title: "The code", keywords: "example excel" },
         ],
       },
       {

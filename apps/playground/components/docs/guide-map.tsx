@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Glyph, type GlyphName } from "@/components/glyph";
 
 const guides: Array<{ href: string; need: string; guide: string; glyph: GlyphName }> = [
-  { href: "/docs/selection-clipboard", need: "Paste from Excel", guide: "Copy, paste and selection", glyph: "clipboard" },
+  { href: "/docs/paste-from-excel", need: "Paste from Excel", guide: "Paste from Excel", glyph: "clipboard" },
   { href: "/docs/validation", need: "Reject bad values", guide: "Validation", glyph: "check" },
   { href: "/docs/rows", need: "Add and delete rows", guide: "Add and delete rows", glyph: "rows" },
   { href: "/docs/sorting-filtering", need: "Sort and filter", guide: "Sort and filter", glyph: "sliders" },
