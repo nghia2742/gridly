@@ -179,3 +179,31 @@ describe("found by the tester, second round", () => {
     expect(cells()[0]!.textContent).toBe("Done");
   });
 });
+
+describe("person cells in a grid", () => {
+  it("names the people in the list of a column that shows only pictures", () => {
+    const people = [
+      { id: "u1", name: "Maya Chen" },
+      { id: "u2", name: "Luis Ortiz" },
+    ];
+    render(
+      <Grid
+        data={[{ id: "1", owner: ["u1"] }]}
+        columns={[
+          {
+            id: "owner",
+            editable: true,
+            editor: { type: "person", people, multiple: true, display: "avatar" },
+          },
+        ]}
+        getRowId={(row) => row.id}
+        onSubmit={() => {}}
+      />,
+    );
+    fireEvent.doubleClick(cells()[0]!);
+    for (const option of screen.getAllByRole("option")) {
+      expect(option.querySelector(".gridly-person-hidden")).toBeNull();
+    }
+    expect(screen.getByRole("option", { name: /Luis Ortiz/ })).toBeTruthy();
+  });
+});

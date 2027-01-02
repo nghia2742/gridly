@@ -347,7 +347,13 @@ export function OptionListEditor({
                   {multiple ? (
                     <span className="gridly-checkbox" aria-hidden="true" data-checked={selected} />
                   ) : null}
-                  <span className="gridly-option-label">{choiceLabel(option, option.value)}</span>
+                  <span className="gridly-option-label">
+                    {/* A person is picked by name, also in a column that shows only the picture. */}
+                    {choiceLabel(
+                      option.face ? { ...option, face: { ...option.face, only: false } } : option,
+                      option.value,
+                    )}
+                  </span>
                 </div>
               );
             })}
