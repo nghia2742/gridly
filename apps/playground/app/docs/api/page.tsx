@@ -1,301 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Fragment } from "react";
 import { CodeBlock } from "@/components/docs/code-block";
+import { columnProps, exportedTypes, gridProps } from "@/components/docs/api-data";
 import { DocsPage, DocsSection } from "@/components/docs/docs-page";
+import { parseClassTable } from "@/lib/api-classes";
 
 export const metadata: Metadata = {
   title: "API reference",
   description:
     "Gridly public component props, column definitions, state types, CSV helpers and styling hooks.",
 };
-
-const gridProps = [
-  ["data", "TData[]", "Consumer-owned rows; Gridly never mutates them."],
-  ["columns", "GridColumnDef<TData>[]", "Typed column definitions (required)."],
-  ["getRowId", "(row, index) => string", "Stable row ID (required). Selection, undo and changes follow it."],
-  ["className", "string", "Appended after the semantic gridly-grid root class."],
-  [
-    "aria-label / aria-labelledby",
-    "string",
-    "Accessible name of the grid: a text, or the ID of the element that names it. Without one the grid has no name.",
-  ],
-  ["overscan", "number", "Rows rendered above and below the visible window. Default 5."],
-  [
-    "columnVirtualization",
-    "boolean",
-    "Mount only the columns in view and the pinned ones. Default: on from 30 shown columns.",
-  ],
-  [
-    "columnOverscan",
-    "number",
-    "Columns mounted on each side of the visible ones when columns are virtualized. Default 3.",
-  ],
-  ["rowHeight", "number", "Estimated row height in px before measurement. Default 35."],
-  [
-    "height",
-    "number | string",
-    `Height of the scroll container: a number is px, a string any CSS length ("60vh", "100%"). Default 400.`,
-  ],
-  [
-    "onSubmit",
-    "(submission) => void | GridSubmitResult | Promise<…>",
-    "Called by Save with every change, once no cell has an error. A grid with an editable column is a form; without one it is read-only.",
-  ],
-  ["actions", "boolean", "Show the toolbar and the error list of a grid that runs its form. Default true."],
-  ["renderActions", "(form) => ReactNode", "Your own bar above the grid, in place of the toolbar."],
-  [
-    "toolbar",
-    "boolean | readonly GridToolbarItem[]",
-    "The bar above the grid. On for a grid that runs its form, else off.",
-  ],
-  [
-    "createRow",
-    "() => TData",
-    "Makes a new row with an ID no other row has. Turns on adding and duplicating rows.",
-  ],
-  [
-    "pasteOverflow",
-    '"clip" | "addRows"',
-    'What a paste does past the last row. Default "clip"; "addRows" needs createRow.',
-  ],
-  [
-    "validateRows",
-    "(rows, { getRowId, changedRowIds }) => { rowId, columnId, message }[]",
-    "Rules over all rows. Runs after each change; its errors block Save.",
-  ],
-  ["setRowId", "(row, rowId) => TData", "Writes a row ID, when it is not simply one field."],
-  [
-    "persistDraft",
-    "GridDraftOptions",
-    "Keeps unsaved changes in browser storage, as plain text. Ignored with rows from a server.",
-  ],
-  [
-    "warnOnLeave",
-    "boolean",
-    "The browser asks before the page is left with unsaved changes. Default false.",
-  ],
-  [
-    "rowMenu",
-    "boolean | (context: GridRowMenuContext) => GridToolbarButton[]",
-    "The right-click menu, with your own items. On in an editable grid.",
-  ],
-  ["find", "boolean", "The find bar on Ctrl/Cmd+F. Default true."],
-  ["labels", "GridLabelOverrides", "Your texts in place of the English ones."],
-  [
-    "selectableRows",
-    "boolean",
-    "A checkbox before every row. On by itself when a prop below is used.",
-  ],
-  [
-    "rowSelection / defaultRowSelection",
-    "GridRowSelectionState",
-    "Controlled IDs of the selected rows or initial uncontrolled value.",
-  ],
-  [
-    "onRowSelectionChange",
-    "(next: GridRowSelectionState) => void",
-    "Proposed next selected rows.",
-  ],
-  [
-    "renderSelectionActions",
-    "({ rowIds, clear }) => ReactNode",
-    "Your buttons, in place of Duplicate and Delete, while rows are ticked.",
-  ],
-  [
-    "pagination / defaultPagination",
-    "GridPaginationState",
-    "Controlled page or initial uncontrolled value. Either one splits the rows into pages.",
-  ],
-  ["onPaginationChange", "(next: GridPaginationState) => void", "Proposed next page."],
-  ["pageSizeOptions", "readonly number[]", "Choices for the rows per page. Default 20, 50, 100."],
-  [
-    "renderPagination",
-    "(pagination: GridPaginationContext) => ReactNode",
-    "Your own bar in place of the one under the grid.",
-  ],
-  ["loading", "boolean", "Placeholder rows while there is no data, and aria-busy."],
-  ["emptyState", "ReactNode", "Shown when data is empty and nothing loads."],
-  [
-    "manualSorting / manualFiltering",
-    "boolean",
-    "Your rows are already sorted or filtered; the grid only reports what the user asks for. Default false.",
-  ],
-  [
-    "server",
-    "GridServerBinding",
-    "From useGridServerData().gridProps. Spread them; do not set it yourself.",
-  ],
-  [
-    "form / onDataChange",
-    "from useGridForm().gridProps",
-    "Spread gridProps to run the form yourself, for a custom toolbar.",
-  ],
-  [
-    "activeCell / defaultActiveCell",
-    "CellAddress | null",
-    "Controlled active cell or initial uncontrolled value.",
-  ],
-  ["onActiveCellChange", "(next: CellAddress | null) => void", "Proposed next active cell."],
-  [
-    "cellSelection / defaultCellSelection",
-    "GridCellSelectionState",
-    "Controlled selection ranges or initial uncontrolled value.",
-  ],
-  [
-    "onCellSelectionChange",
-    "(next: GridCellSelectionState) => void",
-    "Proposed next selection state.",
-  ],
-  [
-    "sorting / defaultSorting",
-    "GridSortingState",
-    "Controlled sorting or initial uncontrolled value.",
-  ],
-  ["onSortingChange", "(next: GridSortingState) => void", "Proposed next sorting state."],
-  [
-    "columnFilters / defaultColumnFilters",
-    "GridColumnFiltersState",
-    "Controlled filters or initial uncontrolled value.",
-  ],
-  [
-    "onColumnFiltersChange",
-    "(next: GridColumnFiltersState) => void",
-    "Proposed next column filters.",
-  ],
-  [
-    "columnSizing / defaultColumnSizing",
-    "GridColumnSizingState",
-    "Controlled widths of resized columns or initial uncontrolled value.",
-  ],
-  [
-    "onColumnSizingChange",
-    "(next: GridColumnSizingState) => void",
-    "Proposed next widths, also during a drag.",
-  ],
-  [
-    "columnPinning / defaultColumnPinning",
-    "GridColumnPinningState",
-    "Controlled pinned columns or initial uncontrolled value.",
-  ],
-  [
-    "onColumnPinningChange",
-    "(next: GridColumnPinningState) => void",
-    "Proposed next pinned columns.",
-  ],
-  [
-    "columnOrder / defaultColumnOrder",
-    "GridColumnOrderState",
-    "Controlled column order or initial uncontrolled value.",
-  ],
-  [
-    "onColumnOrderChange",
-    "(next: GridColumnOrderState) => void",
-    "Proposed next order of all columns.",
-  ],
-  [
-    "columnVisibility / defaultColumnVisibility",
-    "GridColumnVisibilityState",
-    "Controlled column visibility (false hides) or initial uncontrolled value.",
-  ],
-  [
-    "onColumnVisibilityChange",
-    "(next: GridColumnVisibilityState) => void",
-    "Proposed next visibility.",
-  ],
-];
-
-const columnProps = [
-  ["id", "string", "Stable column identifier (required)."],
-  ["accessorKey", "string", "Object-key accessor; falls back to id."],
-  ["header", "ReactNode", "Header content rendered in the header cell."],
-  [
-    "editable",
-    "boolean | (row: TData) => boolean",
-    "Allow changes in this column, or only in some rows. Default false.",
-  ],
-  ["group", "string", "Name above the headers. Columns next to each other share it."],
-  [
-    "summary",
-    '"sum" | "average" | "min" | "max" | "count" | (rows) => ReactNode',
-    "Total at the bottom, over the rows the filters leave.",
-  ],
-  ["icon", "ReactNode", "Decorative icon before the header text."],
-  ["filterable", "boolean", "Offer a filter in the column menu. Default false."],
-  [
-    "filterKind",
-    '"text" | "number" | "date" | "choice"',
-    "What the filter offers. Default: by the type of the column.",
-  ],
-  [
-    "filterChoices",
-    "GridSelectOption[]",
-    "The values a checklist filter offers, instead of those found in the data. Needed when a server filters.",
-  ],
-  ["sortable", "boolean", "Allow sorting from the header and the column menu. Default true."],
-  ["pinnable", "boolean", "Allow pinning from the column menu. Default true."],
-  ["hideable", "boolean", "Allow hiding from the column menu. Default true."],
-  ["resizable", "boolean", "Allow resizing from the header. Default true."],
-  [
-    "reorderable",
-    "boolean",
-    "Allow moving by dragging the header or from the column menu. Default true.",
-  ],
-  ["width", "number", "Initial width in px. Default 160."],
-  ["minWidth / maxWidth", "number", "Limits for resizing in px. Default 60 and unlimited."],
-  [
-    "editor",
-    '"text" | "longtext" | "number" | "date" | "datetime" | "select" | "multiselect" | "checkbox" | "link" | "email"',
-    "Built-in cell type. When omitted, number for numeric values and text otherwise.",
-  ],
-  [
-    "options",
-    "GridSelectOption[]",
-    "Choices of a select or multi-select: a string, a number, or { value, label }.",
-  ],
-  ["searchable", "boolean", "Opens a select as a list with a search field. Default false."],
-  [
-    "format",
-    "GridNumberFormat",
-    'Shows and reads a number as money or percent: { style: "currency", currency: "USD" }.',
-  ],
-  ["locale", "string", 'How dates and formatted numbers look, such as "de-DE". Default "en-US".'],
-  [
-    "dateOrder",
-    '"dmy" | "mdy"',
-    "How a pasted date such as 01/02/2026 is read. Without it, that is an error.",
-  ],
-  ["schema", "GridColumnSchema", "Zod schema (3.25+ or 4, or any safeParse-shaped validator) overriding default validation. Install zod yourself to use it."],
-  [
-    "validate",
-    "(value: unknown, row: TData) => string | null",
-    "Plain validator; takes precedence over schema. The row has the new value in it.",
-  ],
-  [
-    "cell",
-    "(context: GridCellContext<TData>) => ReactNode",
-    "Custom cell content inside Gridly's td.",
-  ],
-  [
-    "renderEditor",
-    "(context: GridEditorContext<TData>) => ReactNode",
-    "Custom editor for editable cells.",
-  ],
-  [
-    "required",
-    "boolean",
-    "true: an empty cell is an error. false: it is always fine. Left out, worked out from the rules. The header shows * when empty is an error.",
-  ],
-  [
-    "unique",
-    "boolean | { within?: string[]; message?: string }",
-    "No two rows with this value, or within the same values of other columns. Forms only.",
-  ],
-  [
-    "validateAsync",
-    "(cells, { signal }) => Promise<(string | null)[]>",
-    "Async check of changed, otherwise valid cells, one call per column. Forms only.",
-  ],
-];
 
 const stateTypesCode = `type CellAddress = { rowId: string; columnId: string };
 
@@ -491,80 +206,6 @@ interface GridServerData<TData> {
   refresh: () => void;
 }`;
 
-const exportedTypes = [
-  "CellAddress",
-  "GridCellContext",
-  "GridCellRenderer",
-  "GridCellSelectionRange",
-  "GridCellSelectionState",
-  "GridColumnDef",
-  "GridColumnFilter",
-  "GridColumnFiltersState",
-  "GridColumnMeta",
-  "GridColumnOrderState",
-  "GridColumnPinningState",
-  "GridColumnSchema",
-  "GridColumnSizingState",
-  "GridColumnVisibilityState",
-  "GridEditorContext",
-  "GridEditorKind",
-  "GridEditorRenderer",
-  "GridSort",
-  "GridSortingState",
-  "CsvExportOptions",
-  "CsvImportError",
-  "CsvImportOptions",
-  "CsvImportResult",
-  "CsvParser",
-  "GridAsyncCell",
-  "GridAsyncValidate",
-  "GridCellChange",
-  "GridCellConflict",
-  "GridCellError",
-  "GridDraftOptions",
-  "GridDraftStorage",
-  "GridDroppedDraftChange",
-  "GridErrorListProps",
-  "GridForm",
-  "GridFormBinding",
-  "GridFilterChoiceValue",
-  "GridFilterCondition",
-  "GridFilterKind",
-  "GridFilterOperator",
-  "GridFormGridProps",
-  "GridHistoryOutcome",
-  "GridLabelOverrides",
-  "GridLabels",
-  "GridNumberFormat",
-  "GridProps",
-  "GridRestoredDraft",
-  "GridRowError",
-  "GridRowSelectionContext",
-  "GridRowSelectionState",
-  "GridRowsOutcome",
-  "GridRowMenuContext",
-  "GridRowsRejectReason",
-  "GridSelectOption",
-  "GridServerError",
-  "GridServerBinding",
-  "GridServerData",
-  "GridServerFormOptions",
-  "GridServerGridProps",
-  "GridServerRequest",
-  "GridServerResult",
-  "GridServerViewProps",
-  "GridSubmission",
-  "GridSubmitOutcome",
-  "GridSubmitResult",
-  "GridSummaryKind",
-  "GridToolbarAction",
-  "GridToolbarButton",
-  "GridToolbarCustom",
-  "GridToolbarItem",
-  "UseGridFormOptions",
-  "UseGridServerDataOptions",
-];
-
 const coreExports = [
   ["applyBatch, updateCell, updateRowData, updateRowFields", "Immutable updates by row and column ID."],
   ["applyEdits", "Changes cells and adds or deletes rows in one transaction."],
@@ -575,128 +216,6 @@ const coreExports = [
   ["fillTarget, fillSourceCell", "Which cells a fill covers and copies."],
   ["diffRows", "The cells that differ between two versions of the rows."],
   ["cellAddress, isSameCell, resolveRowId", "Row, column and cell identity."],
-];
-
-const classes = [
-  ["gridly-grid", "Root scroll container (consumer className appended)"],
-  ["gridly-table", "Table element"],
-  ["gridly-header", "Table head"],
-  ["gridly-header-row", "Header row"],
-  ["gridly-header-cell", "Header cell"],
-  ["gridly-header-sort", "Sortable header control"],
-  ["gridly-sort-indicator", "Sort direction mark inside the sort button"],
-  ["gridly-empty-row", "Row shown when filters match nothing"],
-  ["gridly-empty-cell", "Single cell of the empty row"],
-  ["gridly-filter-input", "Filter and column search input in the column menu"],
-  ["gridly-header-cell-pinned", "Header cell of a pinned column"],
-  ["gridly-header-content", "Row with the controls inside a header cell"],
-  ["gridly-header-label", "Header text"],
-  ["gridly-header-required", "The * of a column that must be filled in"],
-  ["gridly-header-state", "Icon that shows a filtered column"],
-  ["gridly-header-pin", "Pin icon of a pinned column; click it to unpin"],
-  ["gridly-column-menu-button", "Button that opens the column menu"],
-  ["gridly-column-menu", "Column menu panel"],
-  ["gridly-column-menu-section", "One setting's row in the menu: pin, move or width"],
-  ["gridly-column-menu-title", "Quiet text in the menu, such as the place of the column"],
-  ["gridly-column-menu-controls", "Round buttons at the end of a setting row"],
-  ["gridly-column-menu-value", "Place or width of the column, between two buttons"],
-  ["gridly-column-menu-item", "Button in the column menu"],
-  ["gridly-column-menu-field", "Filter or search input with its icon and clear button"],
-  ["gridly-column-menu-group", "Rows that belong together, with a line between groups"],
-  ["gridly-column-menu-header", 'Name and place of the column, or back and "Show all" above the list'],
-  ["gridly-column-menu-columns", "Scrollable list of columns in the column menu"],
-  ["gridly-column-menu-check", "One column's row in that list: a checkbox drawn as an eye"],
-  ["gridly-resize-handle", "Drag handle on the edge of a header cell"],
-  ["gridly-header-icon", "Icon before the header text (icon on the column)"],
-  ["gridly-pin-shadow", "Shadow where columns scroll under a pinned one"],
-  ["gridly-resize-guide", "Line over the rows while a column is resized"],
-  ["gridly-drop-indicator", "Line over the rows where a dragged column would land"],
-  ["gridly-resize-size", "Current width shown while a column is resized"],
-  ["gridly-cell-pinned", "Data cell of a pinned column"],
-  ["gridly-row", "Visible data row"],
-  ["gridly-cell", "Data cell"],
-  ["gridly-cell-active", "Active/focused cell modifier"],
-  ["gridly-cell-selected", "Selected cell modifier"],
-  ["gridly-cell-fill-target", "Cell a fill in progress would overwrite"],
-  ["gridly-fill-handle", "Fill handle of the selection"],
-  ["gridly-cell-editing", "Editing cell modifier"],
-  ["gridly-editor-form", "Active editor wrapper"],
-  ["gridly-editor-input", "Built-in editor input or select"],
-  ["gridly-editor-select", "Select of a select editor"],
-  ["gridly-editor-checkbox", "Checkbox of a checkbox editor"],
-  ["gridly-checkbox", "Box shown for a boolean in a checkbox column"],
-  ["gridly-editor-error", "Validation error inside editing cell"],
-  ["gridly-clipboard-error", "Alert for a failed copy, cut, paste, fill, undo or redo"],
-  ["gridly-spacer", "Virtualizer spacer for rows and columns that are not mounted"],
-  ["gridly-cell-changed", "Cell whose value differs from the original in a form"],
-  ["gridly-cell-invalid", "Cell with an error in a form"],
-  ["gridly-cell-error", "Error message of the active invalid cell"],
-  ["gridly-cell-pending", "Cell whose value validateAsync is checking"],
-  ["gridly-form-button", 'The "Try again" button of rows that did not load'],
-  ["gridly-error-list", "Root of GridErrorList"],
-  ["gridly-error-list-summary", "Error count of GridErrorList"],
-  ["gridly-error-list-items", "List of errors"],
-  ["gridly-error-list-item", "Button that goes to an error's cell"],
-  ["gridly-error-list-more", "Count of errors past the limit"],
-  ["gridly-header-group", "Header cell with the name of a group of columns"],
-  ["gridly-header-group-blank", "Header cell above a column without a group"],
-  ["gridly-header-group-label", "The text of a group name"],
-  ["gridly-row-selected", "Row selected with its checkbox"],
-  ["gridly-select-header", "Header cell of the checkbox column"],
-  ["gridly-select-cell", "Checkbox cell of a row"],
-  ["gridly-select-box", "The checkbox itself"],
-  ["gridly-selection-bar", "Bar with the actions for ticked rows, in a grid without a toolbar"],
-  ["gridly-selection-count", "Number of ticked rows"],
-  ["gridly-summary", "Totals row at the bottom"],
-  ["gridly-summary-cell", "One cell of the totals row"],
-  ["gridly-summary-content", "Name and value of a total"],
-  ["gridly-summary-kind", 'Name of a total, such as "Sum"'],
-  ["gridly-summary-value", "Value of a total"],
-  ["gridly-skeleton-cell", "Placeholder cell while data loads"],
-  ["gridly-skeleton", "The bar in a placeholder cell"],
-  ["gridly-empty-state-content", "Wrapper of emptyState"],
-  ["gridly-load-failure", 'Message with "Try again" when rows from a server did not load'],
-  ["gridly-frame", "With a toolbar: the frame around the toolbar, the grid and the pager"],
-  ["gridly-toolbar", "The toolbar; data-level is 0 to 3, how far it is shrunk"],
-  ["gridly-toolbar-selecting", "Modifier of the toolbar while rows are ticked"],
-  ["gridly-toolbar-button", "A button of the toolbar"],
-  ["gridly-toolbar-save", "Modifier of the Save button"],
-  ["gridly-toolbar-danger", "Modifier of the Delete button of ticked rows"],
-  ["gridly-toolbar-icon", "The icon of a button"],
-  ["gridly-toolbar-badge", "Number of changes on Save in a narrow toolbar"],
-  ["gridly-toolbar-separator", "Line between groups of buttons"],
-  ["gridly-toolbar-custom", "Wrapper of a control of your own"],
-  ["gridly-toolbar-status", "Changes and the result of the last save"],
-  ["gridly-toolbar-note", "Line under a narrow toolbar with the last save or a restored draft"],
-  ["gridly-row-menu", "The right-click menu"],
-  ["gridly-menu", "The right-click menu and the three-dot menu of the toolbar"],
-  ["gridly-menu-item", "An item of such a menu"],
-  ["gridly-menu-icon", "Its icon"],
-  ["gridly-menu-label", "Its text"],
-  ["gridly-menu-hint", "Its shortcut"],
-  ["gridly-menu-danger", 'Modifier of "Delete row"'],
-  ["gridly-menu-quick", "Top row of the right-click menu: cut, copy and paste"],
-  ["gridly-menu-separator", "Line between groups of items"],
-  ["gridly-column-filter", "The filter of a column in its menu"],
-  ["gridly-column-filter-condition", "The condition of the filter, with its clear button"],
-  ["gridly-column-filter-values", 'The value of the filter, or the two ends of "between"'],
-  ["gridly-column-filter-choices", "The checklist of values of a filter"],
-  ["gridly-sort-place", "Place of a header's column in a sort of several columns"],
-  ["gridly-find-bar", "Find and replace bar at the top of the grid"],
-  ["gridly-find-row", "One row of the find bar"],
-  ["gridly-find-field", "A text field of the find bar"],
-  ["gridly-find-status", "Match count or result in the find bar"],
-  ["gridly-find-tools", "The buttons at the end of a find bar row"],
-  ["gridly-find-button", "A button of the find bar"],
-  ["gridly-cell-match", "Cell that matches the search"],
-  ["gridly-editor-panel", "Part of an open editor that floats over the grid: a longtext field or a list of options"],
-  ["gridly-editor-textarea", "The field of a longtext editor"],
-  ["gridly-option", "An option of a searchable select or multi-select"],
-  ["gridly-option-label", "Text of such an option"],
-  ["gridly-option-empty", "Text shown when no option matches"],
-  ["gridly-link-cell", "Content of a link or email cell"],
-  ["gridly-link", "The address in that cell"],
-  ["gridly-link-open", "Button that opens the address, in the active cell"],
 ];
 
 const tokens = [
@@ -738,6 +257,8 @@ const tokens = [
 ];
 
 export default function ApiReferencePage() {
+  // next.config.ts puts the text of docs/API.md in the build.
+  const classes = parseClassTable(process.env.GRIDLY_API_DOC ?? "");
   return (
     <DocsPage
       title="API reference"
@@ -912,12 +433,21 @@ export default function ApiReferencePage() {
               </tr>
             </thead>
             <tbody>
-              {classes.map(([name, purpose]) => (
-                <tr key={name}>
+              {classes.map(({ names, purpose }) => (
+                <tr key={names[0]}>
                   <td>
-                    <code>{name}</code>
+                    {names.map((name, index) => (
+                      <Fragment key={name}>
+                        {index > 0 ? ", " : null}
+                        <code>{name}</code>
+                      </Fragment>
+                    ))}
                   </td>
-                  <td>{purpose}</td>
+                  <td>
+                    {purpose.split("`").map((part, index) =>
+                      index % 2 === 1 ? <code key={index}>{part}</code> : part,
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

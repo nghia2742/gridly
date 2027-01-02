@@ -1,3 +1,4 @@
+import { columnProps, exportedTypes, gridProps } from "@/components/docs/api-data";
 import type { LineIconName } from "@/components/line-icon";
 
 export interface DocsSectionEntry {
@@ -148,7 +149,7 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
             id: "settings",
             title: "Settings",
             keywords:
-              "text long text number select multi-select tags checkbox date datetime time duration phone rating person file link url email editor options searchable currency percent",
+              "text long text longtext number select multi-select multiselect tags checkbox date datetime time duration phone rating person file link url email editor options searchable currency percent upload image picture attachment avatar maxSize accept thumbnail switch bar unit maxLength min max country",
           },
           {
             id: "what-a-paste-reads",
@@ -163,7 +164,7 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
           {
             id: "good-to-know",
             title: "Good to know",
-            keywords: "paste cut csv import stored value yes no true false required",
+            keywords: "paste cut csv import stored value yes no true false required upload files",
           },
         ],
       },
@@ -245,7 +246,7 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
           {
             id: "paste-from-excel",
             title: "Paste from Excel",
-            keywords: "merged cells header row vietnamese locale dong numbers dates",
+            keywords: "merged cells header row vietnamese locale dong vnd numbers dates trim pasteMerged leading zero result bar next error undo paste",
           },
           {
             id: "read-the-state-in-your-app",
@@ -660,6 +661,11 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
             keywords: "virtualization overscan rowHeight 1,000,000 large performance",
           },
           {
+            id: "long-sorts-and-pastes",
+            title: "Long sorts and pastes",
+            keywords: "busy cancel progress percent slices large paste sort",
+          },
+          {
             id: "loading-and-empty",
             title: "Loading and empty",
             keywords: "loading skeleton placeholder emptyState no data",
@@ -767,13 +773,12 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
           {
             id: "props",
             title: "Grid props",
-            keywords:
-              "data columns getRowId className overscan columnVirtualization columnOverscan rowHeight onSubmit actions",
+            keywords: gridProps.map(([name]) => name).join(" "),
           },
           {
             id: "columns",
             title: "Column definition",
-            keywords: "GridColumnDef accessorKey header editable filterable width icon",
+            keywords: `GridColumnDef ${columnProps.map(([name]) => name).join(" ")}`,
           },
           {
             id: "contexts",
@@ -796,7 +801,7 @@ export const docsGroups: Array<{ title: string; pages: DocsPageEntry[] }> = [
             title: "Server data",
             keywords: "useGridServerData GridServerRequest GridServerResult getRows",
           },
-          { id: "exports", title: "Exported types", keywords: "typescript" },
+          { id: "exports", title: "Exported types", keywords: `typescript ${exportedTypes.join(" ")}` },
           {
             id: "core",
             title: "Core package",
