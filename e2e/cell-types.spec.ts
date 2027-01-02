@@ -13,7 +13,9 @@ const at = (page: Page, row: number, column: number) =>
     .locator(`tbody tr[data-index="${row}"] td`)
     .nth(column);
 const stores = (page: Page, value: string) =>
-  expect(page.locator("main p[role=status]").first()).toContainText(value);
+  expect(page.locator("#several-types-in-one-table p[role=status]").filter({ hasText: "stores" })).toContainText(
+    value,
+  );
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/docs/cell-types");

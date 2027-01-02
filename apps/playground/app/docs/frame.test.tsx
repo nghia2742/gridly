@@ -15,6 +15,8 @@ const OTHER_FORMS = [
   "/docs/api",
   "/docs/performance",
   "/docs/compare",
+  // A picker of types in place of one demo: cell-types.test.tsx checks it.
+  "/docs/cell-types",
 ];
 
 const framed = docsPages.map((page) => page.href).filter((href) => !OTHER_FORMS.includes(href));
@@ -29,7 +31,7 @@ afterEach(cleanup);
 
 describe("the frame of a feature page", () => {
   it("covers every feature page", () => {
-    expect(framed).toHaveLength(23);
+    expect(framed).toHaveLength(22);
   });
 
   it.each(framed)(

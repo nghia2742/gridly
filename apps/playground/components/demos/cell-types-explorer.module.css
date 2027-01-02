@@ -1,0 +1,157 @@
+/* The picker looks like a sheet: one cell for each type, the chosen one like an active cell. */
+.picker {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+}
+.group {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  border-top: 1px solid var(--border);
+}
+.group:first-child {
+  border-top: 0;
+}
+.groupName {
+  padding: 12px;
+  border-right: 1px solid var(--border);
+  background: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.cells {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.cells button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  min-height: 68px;
+  padding: 10px 10px 8px;
+  border-right: 1px solid var(--border);
+  text-align: left;
+  cursor: pointer;
+}
+.cells button:hover {
+  background: color-mix(in srgb, var(--primary) 6%, transparent);
+}
+.cells button:focus-visible {
+  outline: 2px dashed var(--primary);
+  outline-offset: -5px;
+}
+.cells button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--primary) 10%, var(--card));
+  box-shadow: inset 0 0 0 2px var(--primary);
+}
+.cells button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 7px;
+  height: 7px;
+  background: var(--primary);
+}
+.sample {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 100%;
+  height: 22px;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.sample u {
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 3px;
+}
+.sample :global(.gridly-tag) {
+  font-size: 12px;
+}
+.name {
+  color: var(--muted-foreground);
+  font: 600 13px/1.2 var(--font-geist-mono, ui-monospace, monospace);
+}
+.cells button[aria-pressed="true"] .name {
+  color: var(--primary);
+}
+.bar {
+  width: 72px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--border);
+}
+.bar i {
+  display: block;
+  width: 62%;
+  height: 100%;
+  background: var(--primary);
+}
+.stars {
+  color: #b26a00;
+  letter-spacing: 1px;
+}
+.stars s {
+  color: var(--border);
+  text-decoration: none;
+}
+.setting legend {
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.segments {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--muted);
+}
+.segments button {
+  min-height: 30px;
+  padding: 4px 11px;
+  border-radius: 7px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  cursor: pointer;
+}
+.segments button[aria-pressed="true"] {
+  background: var(--card);
+  color: var(--foreground);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+}
+.segments button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+@media (pointer: coarse) {
+  .segments button {
+    min-height: 44px;
+  }
+}
+@media (max-width: 760px) {
+  .group {
+    grid-template-columns: 1fr;
+  }
+  .groupName {
+    padding: 6px 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .cells {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cells button {
+    border-bottom: 1px solid var(--border);
+  }
+}
