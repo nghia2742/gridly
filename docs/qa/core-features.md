@@ -36,7 +36,7 @@ Every keyboard shortcut is in `docs/qa/shortcuts.md`.
 | Copy takes the active cell after an edit, never older text | `e2e/toolbar.spec.ts › after an edit, copy takes the cell Enter moved to, or the edited one above it` |
 | Cut copies and clears | `e2e/clipboard.spec.ts › cut copies the cell and clears it` |
 | A block from a spreadsheet fills several cells | `e2e/clipboard.spec.ts › a block copied from a spreadsheet fills several cells in one step` |
-| All 13 demo columns, of every cell type, paste back the value they copied | `e2e/core-features.spec.ts › every cell type pastes the value it copied` |
+| All 19 demo columns, of every cell type, paste back the value they copied | `e2e/core-features.spec.ts › every cell type pastes the value it copied` |
 | A paste keeps invalid values and marks them | `e2e/form.spec.ts › a pasted block with errors keeps them, lists them and blocks the save` |
 | A paste longer than the page goes on to the next | `e2e/pagination.spec.ts › a paste continues on the next page, and one undo takes it back` |
 | The fill handle copies one value down | `e2e/history.spec.ts › a drag on the fill handle copies a value down and undoes in one step` |
