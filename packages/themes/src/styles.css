@@ -2285,6 +2285,130 @@ button.gridly-header-pin:hover {
   }
 }
 
+/* The preview of the files of a cell: a dialog over the page. */
+.gridly-preview {
+  position: fixed;
+  inset: 0;
+  width: min(880px, calc(100vw - 24px));
+  height: fit-content;
+  margin: auto;
+  max-width: none;
+  max-height: calc(100vh - 24px);
+  padding: 0;
+  overflow: auto;
+  color: var(--gridly-color-text);
+  font-size: var(--gridly-font-size, 0.875rem);
+  font-weight: 400;
+  text-align: start;
+  white-space: normal;
+  cursor: default;
+  user-select: text;
+  background-color: var(--gridly-color-bg);
+  border: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
+  border-radius: calc(var(--gridly-border-radius) * 2);
+  box-shadow: 0 24px 64px rgb(0 0 0 / 30%);
+}
+
+.gridly-preview::backdrop {
+  background-color: rgb(8 12 18 / 66%);
+}
+
+.gridly-preview-bar,
+.gridly-preview-steps {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 14px;
+}
+
+.gridly-preview-bar {
+  flex-wrap: wrap;
+  border-bottom: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
+}
+
+.gridly-preview-steps {
+  justify-content: space-between;
+  border-top: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-border);
+}
+
+.gridly-preview-name {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 7em;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.gridly-preview-name small {
+  flex: none;
+  color: var(--gridly-color-muted);
+  font-weight: 400;
+}
+
+.gridly-preview a {
+  color: var(--gridly-color-active-ring);
+}
+
+.gridly-preview button {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 2px 10px;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  background-color: var(--gridly-color-control-bg);
+  border: var(--gridly-border-width) var(--gridly-border-style) var(--gridly-color-control-border);
+  border-radius: var(--gridly-border-radius);
+}
+
+.gridly-preview-body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 160px;
+  background-color: var(--gridly-color-header-bg);
+}
+
+.gridly-preview-body img,
+.gridly-preview-body video {
+  display: block;
+  max-width: 100%;
+  max-height: 70vh;
+}
+
+.gridly-preview-body iframe {
+  width: 100%;
+  height: 70vh;
+  border: 0;
+}
+
+.gridly-preview-body pre {
+  box-sizing: border-box;
+  width: 100%;
+  max-height: 70vh;
+  margin: 0;
+  padding: 14px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.gridly-preview-body p {
+  margin: 0;
+  padding: 24px;
+  color: var(--gridly-color-muted);
+  text-align: center;
+}
+
+@media (pointer: coarse) {
+  .gridly-preview button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
 /* The address of a link or email cell, and the button that opens it by touch. */
 .gridly-link-cell {
   display: flex;

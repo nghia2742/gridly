@@ -1,14 +1,15 @@
 "use client";
 
-import type { MouseEvent, ReactNode } from "react";
+import { useState, type MouseEvent, type ReactNode } from "react";
 import { nameOf, safeFileUrl } from "../cellTypes/files.js";
 import { isLinkGesture } from "../focus/domFocus.js";
+import { FilePreview } from "./FilePreview.js";
 import { isPicture } from "./FileThumb.js";
 import type { GridFile } from "./types.js";
 
 /**
- * The files of a `file` cell. As with a link, a click selects the cell and Ctrl/Cmd+click opens
- * the file.
+ * The files of a `file` cell. A click on a file shows it in a preview; Ctrl/Cmd+click opens it
+ * in a new tab, as for a link.
  */
 export function FileList({
   files,
@@ -17,9 +18,14 @@ export function FileList({
   files: readonly GridFile[];
   thumbnails: boolean;
 }): ReactNode {
-  const open = (event: MouseEvent) => {
-    if (isLinkGesture(event)) event.stopPropagation();
-    else event.preventDefault();
+  const [shown, setShown] = useState<number | null>(null);
+  const linked = files.filter((file) => safeFileUrl(file.url));
+  const open = (event: MouseEvent, file: GridFile) => {
+    // Not a click on the cell: on touch that could open the editor too.
+    event.stopPropagation();
+    if (isLinkGesture(event)) return;
+    event.preventDefault();
+    setShown(linked.indexOf(file));
   };
   return (
     <span className="gridly-files">
@@ -38,12 +44,15 @@ export function FileList({
             title={name}
             tabIndex={-1}
             draggable={false}
-            onClick={open}
+            onClick={(event) => open(event, file)}
           >
             {picture ? <img className="gridly-thumbnail" src={file.url} alt={name} /> : name}
           </a>
         );
       })}
+      {shown === null ? null : (
+        <FilePreview files={linked} start={shown} onClose={() => setShown(null)} />
+      )}
     </span>
   );
 }

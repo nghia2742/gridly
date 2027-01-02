@@ -207,3 +207,60 @@ describe("person cells in a grid", () => {
     expect(screen.getByRole("option", { name: /Luis Ortiz/ })).toBeTruthy();
   });
 });
+
+describe("file preview", () => {
+  const files = [
+    { name: "photo.png", url: "/files/photo.png" },
+    { name: "notes.docx", url: "/files/notes.docx" },
+  ];
+  const show = () => {
+    const onSubmit = vi.fn();
+    render(
+      <Grid
+        data={[{ id: "1", docs: files }]}
+        columns={[{ id: "docs", editable: true, editor: { type: "file" } }]}
+        getRowId={(row) => row.id}
+        onSubmit={onSubmit}
+      />,
+    );
+    return cells()[0]!;
+  };
+  const preview = () => screen.queryByRole("dialog", { hidden: true });
+
+  it("shows a clicked file and steps through the others", () => {
+    show();
+    fireEvent.click(screen.getByRole("link", { name: "photo.png" }));
+    expect(preview()!.querySelector("img")!.getAttribute("src")).toBe("/files/photo.png");
+    fireEvent.keyDown(preview()!, { key: "ArrowRight" });
+    expect(preview()!.textContent).toContain("no preview");
+    fireEvent.keyDown(preview()!, { key: "Escape" });
+    expect(preview()).toBeNull();
+  });
+
+  it("leaves Ctrl+click to the browser", () => {
+    show();
+    expect(
+      fireEvent.click(screen.getByRole("link", { name: "photo.png" }), { ctrlKey: true }),
+    ).toBe(true);
+    expect(preview()).toBeNull();
+  });
+
+  it("opens with Ctrl+Enter on the cell, and its keys do not reach the grid", () => {
+    const cell = show();
+    fireEvent.mouseDown(cell);
+    fireEvent.keyDown(cell, { key: "Enter", ctrlKey: true });
+    fireEvent.keyDown(preview()!, { key: "Delete" });
+    fireEvent.click(screen.getByRole("button", { name: "Close preview", hidden: true }));
+    expect(screen.getByRole("link", { name: "photo.png" })).toBeTruthy();
+  });
+
+  it("is also there in the editor, and Escape closes only the preview", () => {
+    const cell = show();
+    fireEvent.doubleClick(cell);
+    const link = document.querySelector<HTMLAnchorElement>(".gridly-file-info a")!;
+    fireEvent.click(link);
+    fireEvent.keyDown(preview()!, { key: "Escape" });
+    expect(preview()).toBeNull();
+    expect(document.querySelector(".gridly-file-editor")).not.toBeNull();
+  });
+});

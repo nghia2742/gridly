@@ -4,7 +4,9 @@ import { useRef, useState, type ReactNode } from "react";
 import { accepts, entriesOf, nameOf, safeFileUrl } from "../cellTypes/files.js";
 import type { PreparedValue } from "../editing/cellValue.js";
 import { FLOATING_STYLE, useFloatingPanel } from "../editing/useFloatingPanel.js";
+import { isLinkGesture } from "../focus/domFocus.js";
 import { useLabels } from "../labels.js";
+import { FilePreview } from "./FilePreview.js";
 import { FileThumb, sizeText } from "./FileThumb.js";
 import { EDITOR_STYLE } from "./EditorError.js";
 import type { GridFile, GridFileSettings } from "./types.js";
@@ -47,6 +49,7 @@ export function FileEditor({
   const [pending, setPending] = useState<File[]>([]);
   const uploading = pending.length;
   const [over, setOver] = useState(false);
+  const [shown, setShown] = useState<GridFile | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [address, setAddress] = useState("");
   useFloatingPanel(anchorRef, panelRef, "beside", PANEL_WIDTH);
@@ -211,7 +214,16 @@ export function FileEditor({
               <FileThumb name={nameOf(file)} url={file.url} type={file.type} />
               <span className="gridly-file-info">
                 {safeFileUrl(file.url) ? (
-                  <a href={file.url} target="_blank" rel="noopener noreferrer">
+                  <a
+                    href={file.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(event) => {
+                      if (isLinkGesture(event)) return;
+                      event.preventDefault();
+                      setShown(file);
+                    }}
+                  >
                     {nameOf(file)}
                   </a>
                 ) : (
@@ -271,6 +283,13 @@ export function FileEditor({
             {labels.cells.done}
           </button>
         </div>
+        {shown === null ? null : (
+          <FilePreview
+            files={files.filter((file) => safeFileUrl(file.url))}
+            start={files.filter((file) => safeFileUrl(file.url)).indexOf(shown)}
+            onClose={() => setShown(null)}
+          />
+        )}
       </div>
     </div>
   );

@@ -273,7 +273,10 @@ const TYPES: Record<GridEditorKind, Type> = {
   file: {
     header: "Attachment",
     values: [
-      [{ name: "logo.svg", url: "/corner-cells.svg" }],
+      [
+        { name: "logo.svg", url: "/corner-cells.svg" },
+        { name: "brief.pdf", url: "/demo/brief.pdf" },
+      ],
       [],
       [{ name: "cover.svg", url: "/page-cells.svg" }],
     ],

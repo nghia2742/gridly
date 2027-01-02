@@ -100,9 +100,9 @@ export const shortcuts = {
     },
     {
       id: "link",
-      action: "Open the address",
+      action: "Open the address or the file",
       keys: ["Ctrl/Cmd + Enter"],
-      hint: "On a link or email cell.",
+      hint: "On a link or email cell; a file cell shows its preview.",
     },
   ],
   editor: [
