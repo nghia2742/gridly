@@ -44,6 +44,8 @@ export function FileList({
             title={name}
             tabIndex={-1}
             draggable={false}
+            // The cell keeps the focus, so that keys go on working on it after the preview.
+            onMouseDown={(event) => event.preventDefault()}
             onClick={(event) => open(event, file)}
           >
             {picture ? <img className="gridly-thumbnail" src={file.url} alt={name} /> : name}

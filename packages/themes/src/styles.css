@@ -2402,10 +2402,23 @@ button.gridly-header-pin:hover {
   text-align: center;
 }
 
+@media (max-width: 520px) {
+  /* A line of its own, so that a long name does not become a narrow column. */
+  .gridly-preview-name {
+    flex-basis: 100%;
+  }
+}
+
 @media (pointer: coarse) {
-  .gridly-preview button {
+  .gridly-preview button,
+  .gridly-preview a {
     min-width: 44px;
     min-height: 44px;
+  }
+
+  .gridly-preview a {
+    display: inline-flex;
+    align-items: center;
   }
 }
 

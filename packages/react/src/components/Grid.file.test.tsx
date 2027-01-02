@@ -237,6 +237,22 @@ describe("file preview", () => {
     expect(preview()).toBeNull();
   });
 
+  it("starts on the close button and holds the page still", () => {
+    show();
+    fireEvent.click(screen.getByRole("link", { name: "photo.png" }));
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Close preview");
+    expect(document.documentElement.style.overflow).toBe("hidden");
+    fireEvent.keyDown(preview()!, { key: "Escape" });
+    expect(document.documentElement.style.overflow).toBe("");
+  });
+
+  it("keeps the editor open when the focus goes into the preview's viewer", () => {
+    fireEvent.doubleClick(show());
+    fireEvent.click(document.querySelector(".gridly-file-info a")!);
+    fireEvent.blur(screen.getByRole("button", { name: "Close preview", hidden: true }));
+    expect(document.querySelector(".gridly-file-editor")).not.toBeNull();
+  });
+
   it("leaves Ctrl+click to the browser", () => {
     show();
     expect(

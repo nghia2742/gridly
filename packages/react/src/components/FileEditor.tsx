@@ -151,6 +151,8 @@ export function FileEditor({
         if (editor.contains(event.relatedTarget)) return;
         // The window lost the focus, as when the file dialog opens.
         if (editor.contains(editor.ownerDocument.activeElement)) return;
+        // Nor is it left for the preview: a PDF viewer in it takes the focus out of the page.
+        if (editor.querySelector("dialog") !== null) return;
         if (!commitOnBlur || (!changed() && address.trim() === "")) return finish(onCancel);
         finish(() => onCommit(prepare(withTyped()).value));
       }}

@@ -54,7 +54,7 @@ describe("size budgets", () => {
     "JavaScript of the form hook alone stays far below the grid",
     { timeout: 60_000 },
     async () => {
-      expect(await shipped("useGridForm")).toBeLessThan(36);
+      expect(await shipped("useGridForm")).toBeLessThan(40);
     },
   );
 

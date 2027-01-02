@@ -52,6 +52,22 @@ function useText(url: string | undefined, onFail: () => void): string | null {
   return text;
 }
 
+/** A frame shows the server's error page, so a PDF that is gone is asked after first. */
+function useMissing(url: string | undefined, onMissing: () => void): void {
+  useEffect(() => {
+    if (url === undefined || url.startsWith("blob:")) return;
+    const abort = new AbortController();
+    fetch(url, { method: "HEAD", signal: abort.signal }).then(
+      (response) => {
+        if (response.status === 404 || response.status === 410) onMissing();
+      },
+      // Another site may not allow the question; the frame can still show it.
+      () => {},
+    );
+    return () => abort.abort();
+  }, [url]);
+}
+
 const stop = (event: SyntheticEvent) => event.stopPropagation();
 
 /**
@@ -91,6 +107,7 @@ export function FilePreview({
 }): ReactNode {
   const labels = useLabels().cells;
   const dialog = useRef<HTMLDialogElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
   const [index, setIndex] = useState(start);
   const [failed, setFailed] = useState<string | null>(null);
   const file = files[Math.min(index, files.length - 1)];
@@ -101,8 +118,17 @@ export function FilePreview({
     if (element === null) return;
     if (typeof element.showModal === "function") element.showModal();
     else element.setAttribute("open", "");
-    // Closing gives the focus back to where it was.
-    return () => element.close?.();
+    // `showModal` picks the first link, where Enter would open a tab.
+    closeButton.current?.focus();
+    // The page behind stays where it is.
+    const page = element.ownerDocument.documentElement;
+    const { overflow } = page.style;
+    page.style.overflow = "hidden";
+    return () => {
+      page.style.overflow = overflow;
+      // Closing gives the focus back to where it was.
+      element.close?.();
+    };
   }, []);
 
   let kind = file === undefined || failed === file.url ? undefined : previewKind(file);
@@ -110,6 +136,7 @@ export function FilePreview({
   if (kind === "pdf" && navigator.pdfViewerEnabled === false) kind = undefined;
   const fail = () => setFailed(file?.url ?? null);
   const text = useText(kind === "text" ? file?.url : undefined, fail);
+  useMissing(kind === "pdf" ? file?.url : undefined, fail);
   if (file === undefined) return null;
   const name = nameOf(file);
   const step = (by: number) => setIndex((index + by + files.length) % files.length);
@@ -162,7 +189,7 @@ export function FilePreview({
           <a href={file.url} download={name} target="_blank" rel="noopener noreferrer">
             {labels.downloadFile}
           </a>
-          <button type="button" autoFocus aria-label={labels.closePreview} onClick={onClose}>
+          <button ref={closeButton} type="button" aria-label={labels.closePreview} onClick={onClose}>
             ×
           </button>
         </div>
