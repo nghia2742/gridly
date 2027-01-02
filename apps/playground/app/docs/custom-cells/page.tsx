@@ -348,6 +348,11 @@ export default function CustomCellsDocsPage() {
             ),
           },
           {
+            question: "Why does my cell show undefined?",
+            answer:
+              "A number cell that was cleared in the editor holds undefined, so String(value) prints it. Write String(value ?? \"\").",
+          },
+          {
             question: "Do grid shortcuts fire inside my editor?",
             answer:
               "No. Keys pressed inside the editor are ignored by the grid, also in menus it opens elsewhere on the page.",

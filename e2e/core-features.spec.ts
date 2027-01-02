@@ -44,7 +44,7 @@ test("every cell type pastes the value it copied", async ({ page }) => {
   const stored = page.getByRole("status").filter({ hasText: "stores" });
   await expect(rowsOf(page, grid)).toHaveCount(3);
   const columns = await rowsOf(page, grid).first().locator("td").count();
-  expect(columns).toBe(13);
+  expect(columns).toBe(19);
   for (let column = 0; column < columns; column++) {
     await at(page, grid, 0, column).click();
     const value = await stored.innerText();

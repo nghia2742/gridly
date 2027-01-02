@@ -89,7 +89,8 @@ export default function TranslationDocsPage() {
 
       <DocsSection title="Dates and amounts">
         <p>
-          <code>labels</code> does not change how values look. Set <code>locale</code> on the column.
+          <code>labels</code> does not change how values look. Set <code>locale</code> once on the grid,
+          such as <code>{`<Grid locale="vi-VN">`}</code>. A column&apos;s own <code>locale</code> wins.
         </p>
         <CodeBlock title="columns.tsx" code={localeCode} />
       </DocsSection>
@@ -97,7 +98,7 @@ export default function TranslationDocsPage() {
       <Options
         rows={[
           ["labels", "Your texts in place of the English ones. On Grid, useGridForm and GridErrorList.", "English"],
-          ["locale", "Column: how dates and amounts look.", '"en-US"'],
+          ["locale", "On Grid or a column: how dates and amounts look.", '"en-US"'],
           ["dateOrder", 'Column: how 01/02/2026 is read, "dmy" or "mdy".', "Not set: an error"],
         ]}
       />

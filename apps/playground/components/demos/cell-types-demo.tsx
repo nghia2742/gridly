@@ -18,11 +18,28 @@ type Player = {
   notes: string;
   site: string;
   email: string;
+  time: string;
+  phone: string;
+  spent: number;
+  stars: number;
+  owner: string;
+  files: Array<{ name: string; url: string }>;
 };
+
+const people = [
+  { id: "u1", name: "Maya Chen" },
+  { id: "u2", name: "Luis Ortiz" },
+];
 
 const players: Player[] = [
   {
     id: "p1",
+    time: "09:30",
+    phone: "4155550132",
+    spent: 5400,
+    stars: 4,
+    owner: "u1",
+    files: [{ name: "brief.pdf", url: "https://example.com/brief.pdf" }],
     name: "Maya Chen",
     score: 42000,
     team: "design",
@@ -39,6 +56,12 @@ const players: Player[] = [
   },
   {
     id: "p2",
+    time: "14:00",
+    phone: "2125550198",
+    spent: 2700,
+    stars: 2,
+    owner: "u2",
+    files: [],
     name: "Luis Ortiz",
     score: 38500,
     team: "sales",
@@ -55,6 +78,12 @@ const players: Player[] = [
   },
   {
     id: "p3",
+    time: "",
+    phone: "",
+    spent: 28800,
+    stars: 5,
+    owner: "u1",
+    files: [],
     name: "Aiko Tanaka",
     score: 51200,
     team: "design",
@@ -134,6 +163,12 @@ const columns: GridColumnDef<Player>[] = [
   { id: "notes", header: "Long text", width: 200, editable: true, editor: "longtext" },
   { id: "site", header: "Link", width: 160, editable: true, editor: "link" },
   { id: "email", header: "Email", width: 200, editable: true, editor: "email" },
+  { id: "time", header: "Time", width: 130, editable: true, editor: "time" },
+  { id: "phone", header: "Phone", width: 170, editable: true, editor: { type: "phone", country: "US" } },
+  { id: "spent", header: "Duration", width: 130, editable: true, editor: "duration" },
+  { id: "stars", header: "Rating", width: 150, editable: true, editor: "rating" },
+  { id: "owner", header: "Person", width: 170, editable: true, editor: { type: "person", people } },
+  { id: "files", header: "File", width: 180, editable: true, editor: "file" },
 ];
 
 const getRowId = (row: Player) => row.id;
