@@ -7,8 +7,7 @@ import { GoodToKnow, HowToUse, Options, TopDemo } from "@/components/docs/frame"
 import { GridSketch, type GridSketchProps, type SketchCell } from "@/components/docs/grid-sketch";
 import { BeforeAfter, PictureList } from "@/components/docs/picture-list";
 import { SelectionTour } from "@/components/docs/selection-tour";
-import { pasteExcelCode, selectionDemoCode } from "@/components/demos/demo-code";
-import { PasteExcelDemo } from "@/components/demos/paste-excel-demo";
+import { selectionDemoCode } from "@/components/demos/demo-code";
 import { Keys } from "@/components/keys";
 
 export const metadata: Metadata = {
@@ -371,25 +370,8 @@ export default function SelectionClipboardDocsPage() {
 
       <DocsSection title="Paste from Excel">
         <p>
-          Merged cells fill every row, the header row is left out, and <code>vi-VN</code> numbers
-          and dates read as written. A value that cannot be read stays, with its reason.
-        </p>
-        <PasteExcelDemo />
-        <CodeBlock title="orders.tsx" code={pasteExcelCode} />
-        <DocsTable
-          head={["In the sheet", "In the grid"]}
-          rows={[
-            ["A merged cell", <>Every row gets the value. <code>pasteMerged=&quot;first&quot;</code> keeps one.</>],
-            ["A header row", "Left out, when it names the columns."],
-            [<code key="n">1.234,56</code>, <>Read with <code>format</code> and <code>locale</code>.</>],
-            [<code key="n">0901234567</code>, <>A number column drops the 0. Use the <Link href="/docs/cell-types">phone</Link> type for phone numbers.</>],
-            ["Spaces around a text", <>Dropped. <code>trim: false</code> keeps them.</>],
-          ]}
-        />
-        <p>
-          A paste that left errors, or lost rows, columns or read-only cells, shows a bar above the
-          rows. It says how many cells went in, and offers <strong>Next error</strong> and{" "}
-          <strong>Undo paste</strong>. A clean paste shows nothing.
+          Merged cells, header rows and local numbers and dates are cleaned on the way in:{" "}
+          <Link href="/docs/paste-from-excel">try it with a messy range</Link>.
         </p>
       </DocsSection>
 

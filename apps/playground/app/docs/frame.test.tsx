@@ -17,6 +17,8 @@ const OTHER_FORMS = [
   "/docs/compare",
   // A picker of types in place of one demo: cell-types.test.tsx checks it.
   "/docs/cell-types",
+  // Starts with the messy range itself, and ends with the code.
+  "/docs/paste-from-excel",
 ];
 
 const framed = docsPages.map((page) => page.href).filter((href) => !OTHER_FORMS.includes(href));

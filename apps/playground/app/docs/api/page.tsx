@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Fragment } from "react";
 import { CodeBlock } from "@/components/docs/code-block";
-import { columnProps, exportedTypes, gridProps } from "@/components/docs/api-data";
+import { columnProps, exportedTypes, gridProps, propGuides } from "@/components/docs/api-data";
+import { ApiFilter } from "@/components/docs/api-filter";
 import { DocsPage, DocsSection } from "@/components/docs/docs-page";
 import { parseClassTable } from "@/lib/api-classes";
 
@@ -256,6 +257,26 @@ const tokens = [
   ["--gridly-focus-ring-style", "solid"],
 ];
 
+/** The anchor of a prop: `prop-data`, `column-width`. */
+const anchor = (table: string, name: string) => `${table}-${name.split(" ")[0]}`;
+
+/** A link to the row itself, and one to the guide that shows it in use. */
+function RowLinks({ id, name }: { id: string; name: string }) {
+  const guide = propGuides.get(name);
+  return (
+    <span className="api-links">
+      <a href={`#${id}`} aria-label={`Link to ${name}`}>
+        #
+      </a>
+      {guide ? (
+        <Link href={guide} aria-label={`Guide for ${name}`}>
+          Guide
+        </Link>
+      ) : null}
+    </span>
+  );
+}
+
 export default function ApiReferencePage() {
   // next.config.ts puts the text of docs/API.md in the build.
   const classes = parseClassTable(process.env.GRIDLY_API_DOC ?? "");
@@ -264,6 +285,8 @@ export default function ApiReferencePage() {
       title="API reference"
       lead="The public surface exported from @niano/gridly: the Grid component, column definitions, renderer contexts, controlled state types, CSV helpers and styling hooks."
     >
+      <ApiFilter />
+
       <DocsSection title="Grid props" id="props">
         <div className="table-scroll table-stack">
           <table>
@@ -276,9 +299,10 @@ export default function ApiReferencePage() {
             </thead>
             <tbody>
               {gridProps.map(([name, type, description]) => (
-                <tr key={name}>
+                <tr key={name} id={anchor("prop", name)}>
                   <td>
                     <code>{name}</code>
+                    <RowLinks id={anchor("prop", name)} name={name} />
                   </td>
                   <td>
                     <code>{type}</code>
@@ -315,9 +339,10 @@ export default function ApiReferencePage() {
             </thead>
             <tbody>
               {columnProps.map(([name, type, description]) => (
-                <tr key={name}>
+                <tr key={name} id={anchor("column", name)}>
                   <td>
                     <code>{name}</code>
+                    <RowLinks id={anchor("column", name)} name={name} />
                   </td>
                   <td>
                     <code>{type}</code>
@@ -381,7 +406,7 @@ export default function ApiReferencePage() {
         <p>The package exports these TypeScript types alongside Grid, useGridForm, useGridServerData, GridErrorList, defaultLabels and the CSV helpers:</p>
         <p>
           {exportedTypes.map((name, index) => (
-            <span key={name}>
+            <span key={name} data-filter-item>
               <code>{name}</code>
               {index < exportedTypes.length - 1 ? ", " : "."}
             </span>

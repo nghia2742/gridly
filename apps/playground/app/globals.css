@@ -716,6 +716,30 @@ body:has(.theme-page) {
   }
 }
 
+/* The API page: what its filter hides, and the links of a row. The stacked tables of phones set
+   `display`, which would show a hidden row. */
+.docs-prose [hidden] {
+  display: none !important;
+}
+
+.api-links {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.docs-prose tr[id] {
+  scroll-margin-top: 112px;
+}
+
+.docs-prose tr:target {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
 /* Space below the site header; on small screens the docs menu also stays on top. */
 .docs-prose > section {
   scroll-margin-top: 76px;

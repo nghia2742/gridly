@@ -16,6 +16,7 @@ import { DocsSearch } from "@/components/docs/docs-search";
 import { DocsToc } from "@/components/docs/docs-toc";
 import DocsGettingStartedPage from "./page.js";
 import EditingDocsPage from "./editing/page.js";
+import PasteFromExcelDocsPage from "./paste-from-excel/page.js";
 import SelectionClipboardDocsPage from "./selection-clipboard/page.js";
 import FillUndoDocsPage from "./fill-undo/page.js";
 import ColumnsDocsPage from "./columns/page.js";
@@ -75,6 +76,7 @@ const docsPages: Array<[string, string, ComponentType]> = [
   ["/docs/custom-cells", "Custom cells", CustomCellsDocsPage],
   ["/docs/editing", "Editing", EditingDocsPage],
   ["/docs/selection-clipboard", "Copy, paste and selection", SelectionClipboardDocsPage],
+  ["/docs/paste-from-excel", "Paste from Excel", PasteFromExcelDocsPage],
   ["/docs/fill-undo", "Fill and undo", FillUndoDocsPage],
   ["/docs/rows", "Add and delete rows", RowsDocsPage],
   ["/docs/sorting-filtering", "Sort and filter", SortingFilteringDocsPage],
