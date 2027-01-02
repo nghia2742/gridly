@@ -3,7 +3,7 @@ import Link from "next/link";
 import { CodeBlock } from "@/components/docs/code-block";
 import { DemoSwitch } from "@/components/docs/demo-switch";
 import { DemoTabs } from "@/components/docs/demo-tabs";
-import { DocsPage, DocsSection } from "@/components/docs/docs-page";
+import { DocsPage, DocsSection, DocsTable } from "@/components/docs/docs-page";
 import { GoodToKnow, HowToUse, Options, TopDemo } from "@/components/docs/frame";
 import { GridSketch, type GridSketchProps } from "@/components/docs/grid-sketch";
 import { PictureList } from "@/components/docs/picture-list";
@@ -178,6 +178,26 @@ export default function SizingDocsPage() {
         </p>
         <PictureList items={rowPictures} />
         <CodeBlock title="rows.tsx" code={rowsCode} />
+      </DocsSection>
+
+      <DocsSection title="Long sorts and pastes">
+        <p>
+          Large tables stay responsive. A sort or paste that lasts more than 300 ms shows what is
+          going on, with Cancel.
+        </p>
+        <DocsTable
+          head={["Work", "What happens"]}
+          rows={[
+            [
+              "Sort of 50,000 rows or more",
+              "Runs in slices. The old order stays until the new one is ready. Cancel keeps it.",
+            ],
+            [
+              "Paste of 20,000 cells or more",
+              "Shows a percentage. Cancel or Escape changes nothing. onDataChange is called after the paste event.",
+            ],
+          ]}
+        />
       </DocsSection>
 
       <DocsSection title="Loading and empty">

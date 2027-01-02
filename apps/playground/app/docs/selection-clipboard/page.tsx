@@ -382,10 +382,15 @@ export default function SelectionClipboardDocsPage() {
             ["A merged cell", <>Every row gets the value. <code>pasteMerged=&quot;first&quot;</code> keeps one.</>],
             ["A header row", "Left out, when it names the columns."],
             [<code key="n">1.234,56</code>, <>Read with <code>format</code> and <code>locale</code>.</>],
-            [<code key="n">0901234567</code>, "A number column drops the 0. Keep phone numbers in a text column."],
+            [<code key="n">0901234567</code>, <>A number column drops the 0. Use the <Link href="/docs/cell-types">phone</Link> type for phone numbers.</>],
             ["Spaces around a text", <>Dropped. <code>trim: false</code> keeps them.</>],
           ]}
         />
+        <p>
+          A paste that left errors, or lost rows, columns or read-only cells, shows a bar above the
+          rows. It says how many cells went in, and offers <strong>Next error</strong> and{" "}
+          <strong>Undo paste</strong>. A clean paste shows nothing.
+        </p>
       </DocsSection>
 
       <DocsSection title="Read the state in your app">
@@ -452,7 +457,7 @@ export default function SelectionClipboardDocsPage() {
                   ["Delete, Backspace", "Empty the selected cells."],
                   ["Locked cells", "Never changed. If no target can change, the grid says so."],
                   ["Undo", "A cut or a paste is one undo step."],
-                  ["Messages", "Shown for three seconds and read by screen readers."],
+                  ["Messages", "Read by screen readers. Shown for three seconds; a blocked paste stays until the next key or press."],
                 ]}
               />
             ),

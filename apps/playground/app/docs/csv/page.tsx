@@ -192,7 +192,7 @@ const conversions = [
 const conversionPicture = [
   {
     title: "Text to values",
-    caption: "Number, select and checkbox columns convert text as pasting does.",
+    caption: "A column with an editor or a format converts text as pasting does.",
     wide: true,
     art: (
       <div className="grid grid-cols-[auto_auto_auto_auto] items-center justify-center gap-x-2 gap-y-1.5 text-[13px]">
@@ -256,7 +256,8 @@ export default function CsvDocsPage() {
 
       <DocsSection title="Typed import">
         <p>
-          Number, select and checkbox columns convert text as pasting does. For others, pass{" "}
+          A column with an <code>editor</code> or a <code>format</code> converts text as pasting does.
+          For others, pass{" "}
           <code>parsers</code> by column ID: <code>csvParsers.number</code>, <code>boolean</code>,{" "}
           <code>isoDate</code>, or a function that throws an <code>Error</code>.
         </p>
@@ -270,6 +271,7 @@ export default function CsvDocsPage() {
           ["includeHeader", "Export: write the header row.", "On"],
           ["columnVisibility", "Export: leave hidden columns out.", "All columns"],
           ["includeHiddenColumns", "Export: keep them anyway.", "Off"],
+          ["locale", "Both: for columns without a locale of their own.", "en-US"],
           ["hasHeaderRow", "Import: the first row is a header that names the columns.", "Off"],
           ["matchBy", 'Import: "position" takes the columns in order, whatever the names.', "header"],
           ["parsers", "Import: (text) => value, by column ID.", "None"],

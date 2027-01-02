@@ -117,10 +117,10 @@ const filterPictures = [
 ];
 
 const conditionRows: Array<[string, string]> = [
-  ["Text, long text, link, email", "Contains, Does not contain, Equals, Starts with"],
-  ["Number", "Equals, Does not equal, Greater than, Less than, their “or equal” forms, Between"],
+  ["Text, long text, link, email, phone, time, file", "Contains, Does not contain, Equals, Starts with"],
+  ["Number, duration, rating", "Equals, Does not equal, Greater than, Less than, their “or equal” forms, Between"],
   ["Date, date and time", "Is on, Before, After, Between"],
-  ["Select, multi-select, checkbox", "Is any of, with a checklist"],
+  ["Select, multi-select, checkbox, person", "Is any of, with a checklist"],
 ];
 
 export default function SortingFilteringDocsPage() {
@@ -163,6 +163,10 @@ export default function SortingFilteringDocsPage() {
         </p>
         <PictureList items={filterPictures} />
         <DocsTable head={["Column", "Conditions, the first is the default"]} rows={conditionRows} />
+        <p>
+          A text filter searches a phone or time as stored and as shown, and a file column by file
+          names.
+        </p>
       </DocsSection>
 
       <Options

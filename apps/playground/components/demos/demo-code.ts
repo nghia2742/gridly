@@ -777,6 +777,11 @@ const options = [
   { value: "sales", label: "Sales" },
 ];
 
+const people = [
+  { id: "u1", name: "Maya Chen" },
+  { id: "u2", name: "Luis Ortiz" },
+];
+
 const columns: GridColumnDef<Row>[] = [
   { id: "name", header: "Name", editable: true }, // text
   { id: "score", header: "Score", editable: true, editor: "number" },
@@ -795,6 +800,12 @@ const columns: GridColumnDef<Row>[] = [
   { id: "notes", header: "Long text", editable: true, editor: "longtext" },
   { id: "site", header: "Link", editable: true, editor: "link" },
   { id: "email", header: "Email", editable: true, editor: "email" },
+  { id: "time", header: "Time", editable: true, editor: "time" },
+  { id: "phone", header: "Phone", editable: true, editor: { type: "phone", country: "US" } },
+  { id: "spent", header: "Duration", editable: true, editor: "duration" },
+  { id: "stars", header: "Rating", editable: true, editor: "rating" },
+  { id: "owner", header: "Person", editable: true, editor: { type: "person", people } },
+  { id: "files", header: "File", editable: true, editor: "file" },
 ];
 
 export function AllTypes({ rows }: { rows: Row[] }) {

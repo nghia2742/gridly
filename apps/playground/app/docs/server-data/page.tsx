@@ -154,10 +154,6 @@ export default function ServerDataDocsPage() {
             Make a full export on your server.
           </li>
           <li>
-            <strong>There is a highest number of rows</strong>, set by how tall a browser element can
-            be. We have not measured it. Let users filter very large tables first.
-          </li>
-          <li>
             <strong>No rows are in the server-rendered page.</strong> Grey placeholder rows show
             until the first request answers.
           </li>

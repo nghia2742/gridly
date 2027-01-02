@@ -25,7 +25,7 @@ export function GuideMap() {
           <Glyph name="form" scale={2} />
           <span>
             <span className="guide-card-need">Build a bulk-edit table</span>
-            <span className="guide-card-name">Five steps, from describing columns to one save</span>
+            <span className="guide-card-name">Four steps, from describing columns to one save</span>
           </span>
         </Link>
       </li>

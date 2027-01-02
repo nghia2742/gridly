@@ -5,7 +5,7 @@ import { Grid, exportCsv, type GridColumnDef, type GridEditorKind } from "@niano
 import { readPaste } from "@/components/demos/read-paste";
 import { CodeLines } from "@/components/docs/code-tokens";
 import { DemoTabsView } from "@/components/docs/demo-tabs-view";
-import { DocsSection, StackLabel } from "@/components/docs/docs-page";
+import { DocsSection, DocsTable, StackLabel } from "@/components/docs/docs-page";
 import type { highlightLines } from "@/components/docs/highlight";
 import { cn } from "@/lib/utils";
 import styles from "./cell-types-explorer.module.css";
@@ -13,6 +13,44 @@ import styles from "./cell-types-explorer.module.css";
 type Row = { id: string; name: string; value: unknown };
 
 type Setting = { key: string; label: string; choices: Array<[name: string, value: unknown]> };
+
+/** Every setting of each type, in a table under its switches. */
+const ALL_SETTINGS: Record<GridEditorKind, Array<[string, string]>> = {
+  text: [["maxLength", "Longest text allowed"], ["case", "\"upper\", \"lower\" or \"capitalize\""]],
+  longtext: [["maxLength", "Longest text allowed"]],
+  link: [["display", "\"domain\" shows only the site's name"]],
+  email: [["domains", "The only domains allowed"]],
+  phone: [
+    ["country", "Country of numbers without a country code, such as \"VN\""],
+    ["format", "\"national\", \"international\" or a pattern such as \"#### ### ###\""],
+    ["store", "What the row holds: \"national\" or \"international\""],
+  ],
+  number: [
+    ["format", "Currency, percent or decimal"],
+    ["min, max", "Range allowed"],
+    ["unit", "Text after the number"],
+    ["display", "\"bar\" draws a bar behind it"],
+  ],
+  duration: [["format", "\"h:mm\" or \"h:mm:ss\""], ["unit", "What a number alone means"]],
+  rating: [["max", "Highest rating, 5 by default"], ["icon", "\"star\", \"heart\" or \"flag\""], ["color", "Any CSS color"]],
+  date: [
+    ["dateOrder", "\"dmy\" or \"mdy\" for a pasted 01/02/2026"],
+    ["min, max", "Range allowed"],
+    ["dateStyle", "\"short\" or \"long\""],
+  ],
+  datetime: [
+    ["dateOrder", "\"dmy\" or \"mdy\" for a pasted 01/02/2026"],
+    ["min, max", "Range allowed"],
+    ["dateStyle", "\"short\" or \"long\""],
+    ["hour12", "12 or 24 hour clock"],
+  ],
+  time: [["hour12", "12 or 24 hour clock"], ["step", "Minutes between allowed times"], ["min, max", "Range allowed"]],
+  checkbox: [["display", "\"switch\""], ["text", "Words shown and read instead of a box"]],
+  select: [["options", "The choices, each with a value, label and color"], ["searchable", "A list with a search field"], ["allowNew", "Keep a typed value that is not an option"]],
+  multiselect: [["options", "The choices, each with a value, label and color"], ["allowNew", "Keep a typed value that is not an option"]],
+  person: [["people", "Who can be picked: id, name, email, avatar"], ["multiple", "Several people per cell"], ["display", "\"both\", \"avatar\" or \"name\""]],
+  file: [["upload", "Sends a file and returns its address"], ["accept", "As on a file input"], ["maxFiles", "Files per cell"], ["maxSize", "Bytes per file"], ["display", "\"thumbnail\" shows pictures"]],
+};
 
 interface Type {
   header: string;
@@ -136,6 +174,11 @@ const TYPES: Record<GridEditorKind, Type> = {
       setting("display", "Show", [
         ["Number", undefined],
         ["Bar", "bar"],
+      ]),
+      setting("format", "Format", [
+        ["Plain", undefined],
+        ["Currency", { style: "currency", currency: "USD" }],
+        ["Percent", { style: "percent" }],
       ]),
       setting("unit", "Unit", [
         ["None", undefined],
@@ -390,6 +433,7 @@ function Chosen({ type }: { type: GridEditorKind }) {
   const [chosen, setChosen] = useState<Record<string, unknown>>(start);
   const highlight = useHighlight();
   const many = type === "person" && chosen.multiple === true;
+  const percent = (chosen.format as { style?: string } | undefined)?.style === "percent";
 
   const set = Object.entries(chosen).filter(([, value]) => value !== undefined);
   const extra = { ...fixed, ...Object.fromEntries(set) };
@@ -406,9 +450,10 @@ function Chosen({ type }: { type: GridEditorKind }) {
       values.map((value, index) => ({
         id: String(index),
         name: NAMES[index]!,
-        value: many ? [value] : value,
+        // A percent holds 0.35 for 35%.
+        value: many ? [value] : percent ? (value as number) / 100 : value,
       })),
-    [values, many],
+    [values, many, percent],
   );
 
   const parts = [...shows, ...set.map(([key, value]) => `${key}: ${literal(value)}`)];
@@ -461,7 +506,7 @@ function Chosen({ type }: { type: GridEditorKind }) {
         >
           <div className="min-w-0">
             <Grid<Row>
-              key={String(many)}
+              key={`${many}-${percent}`}
               data={rows}
               columns={columns}
               getRowId={getRowId}
@@ -472,6 +517,7 @@ function Chosen({ type }: { type: GridEditorKind }) {
             />
           </div>
         </DemoTabsView>
+        <DocsTable head={["Setting", "What it does"]} rows={ALL_SETTINGS[type].map(([key, meaning]) => [<code key={key}>{key}</code>, meaning])} />
       </DocsSection>
 
       <DocsSection title="What a paste reads" anchors={["pasted-dates-and-amounts"]}>

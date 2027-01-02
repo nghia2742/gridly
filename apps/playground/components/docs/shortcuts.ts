@@ -96,7 +96,7 @@ export const shortcuts = {
       id: "rowMenu",
       action: "Open the right-click menu",
       keys: ["Shift + F10"],
-      hint: "If rows can be added. Arrows move in it. The menu key works too.",
+      hint: "In an editable grid. Arrows move in it. The menu key works too.",
     },
     {
       id: "link",

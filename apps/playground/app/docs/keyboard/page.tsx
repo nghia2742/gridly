@@ -20,6 +20,7 @@ import {
 import { KeyPractice } from "@/components/docs/key-practice";
 import { ShortcutList } from "@/components/docs/shortcut-list";
 import { shortcuts } from "@/components/docs/shortcuts";
+import { Keys } from "@/components/keys";
 
 export const metadata: Metadata = {
   title: "Keyboard shortcuts",
@@ -87,6 +88,10 @@ export default function KeyboardDocsPage() {
           <ShortcutList title="On a cell" items={shortcuts.edit} />
           <ShortcutList title="In an open editor" items={shortcuts.editor} />
           <ShortcutList title="In a list of choices, such as Tags" items={shortcuts.list} />
+          <p>
+            In a rating cell, arrows or digits set the value, and <Keys>Home</Keys> or{" "}
+            <Keys>End</Keys> jumps to 0 or the top. A person column uses the list of choices.
+          </p>
           <p>
             A custom editor decides what its keys do. See{" "}
             <Link href="/docs/custom-cells">Custom cells</Link>.

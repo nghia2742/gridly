@@ -103,15 +103,38 @@ const compareRows: ReactNode[][] = [
     "Empty text",
     "The text, then checked",
   ],
+  ["Time", "string, HH:mm", "The browser's time field", "Many ways to write a time", "Empty text", "As a paste; bad text is listed in errors"],
+  ["Phone", "string", typing, "Read by the country, then checked", "Empty text", "As a paste; bad text is listed in errors"],
+  ["Duration", "number of seconds", typing, "Such as 1:30 or 90m", "Empty text", "As a paste; bad text is listed in errors"],
+  ["Rating", "whole number", <>Stars, arrows or digits</>, "4, 4/5 or stars", "Empty text", "As a paste; bad text is listed in errors"],
+  ["Person", "ID, or array of IDs", "A list of people", "Name, email or ID", "Empty text or array", "As a paste; bad text is listed in errors"],
+  ["File", "array of files", "Pick, drop or type an address", "Web addresses", "An empty array", "As a paste; bad text is listed in errors"],
 ];
+
+const uploadCode = `{
+  id: "files",
+  header: "Files",
+  editable: true,
+  editor: {
+    type: "file",
+    accept: "image/*,.pdf",
+    maxSize: 5_000_000, // bytes
+    upload: async (file) => {
+      const body = new FormData();
+      body.append("file", file);
+      const response = await fetch("/api/files", { method: "POST", body });
+      return { url: (await response.json()).url };
+    },
+  },
+}`;
 
 const validateCode = `{
   id: "status",
   editable: true,
   editor: "select",
   options: ["open", "done"],
-  // Rejecting "" makes a choice required and removes "No selection" from the list.
-  validate: (value) => (value === "" ? "Choose a status" : null),
+  // An empty cell is an error, and the list loses "No selection".
+  required: true,
 }`;
 
 export default function CellTypesDocsPage() {
@@ -230,10 +253,21 @@ export default function CellTypesDocsPage() {
             id: "validation",
             answer: (
               <>
-                Reject <code>&quot;&quot;</code> in <code>validate</code>. It also removes{" "}
-                <code>No selection</code> from the list. To word that entry yourself, add an option{" "}
+                Set <code>required: true</code>. It also removes <code>No selection</code> from the
+                list. To word that entry yourself, add an option{" "}
                 <code>{`{ value: "", label: "Unassigned" }`}</code>.
                 <CodeBlock title="required-select.tsx" code={validateCode} />
+              </>
+            ),
+          },
+          {
+            question: "How do I upload files?",
+            id: "upload-files",
+            answer: (
+              <>
+                Pass <code>upload</code>: Gridly calls it for each file and keeps the address it
+                returns. Without it, addresses are typed in. Click a file to preview it.
+                <CodeBlock title="files.tsx" code={uploadCode} />
               </>
             ),
           },
